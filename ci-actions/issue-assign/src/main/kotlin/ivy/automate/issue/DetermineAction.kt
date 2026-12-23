@@ -70,7 +70,7 @@ private suspend fun checkCommentsForIntention(
         .bind()
 
     val lastComment = comments.lastOrNull() ?: return@either null
-    if (lastComment.author.username.value == Constants.IVY_BOT_USERNAME) {
+    if (lastComment.author.username.value == Constants.BOT_USERNAME) {
         // Do nothing for Ivy BOT comments
         return@either null
     }

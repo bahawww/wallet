@@ -53,7 +53,7 @@ fun commentText(
     val guidelinesUrl = "**[Contribution Guidelines](${Constants.CONTRIBUTING_URL}) \uD83D\uDCDA**"
     append("What's next? Read our $guidelinesUrl.")
     append("\n\n")
-    append("_Tagging @${Constants.IVY_ADMIN} for review & approval \uD83D\uDC40_")
+    append("_Tagging @${Constants.ADMIN} for review & approval \uD83D\uDC40_")
 }
 
 context(service: GitHubService)

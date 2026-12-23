@@ -24,7 +24,7 @@ import org.junit.Test
 class DetermineActionTest {
     val user1 = GitHubUser(GitHubUsername("user1"))
     val user2 = GitHubUser(GitHubUsername("user2"))
-    val ivyBot = GitHubUser(GitHubUsername(Constants.IVY_BOT_USERNAME))
+    val bot = GitHubUser(GitHubUsername(Constants.BOT_USERNAME))
 
     val issueNumber = GitHubIssueNumber("1234")
     val args = GitHubIssueArgs(
@@ -145,7 +145,7 @@ class DetermineActionTest {
             gitHubService.fetchIssueComments(issueNumber)
         } returns listOf(
             GitHubComment(user1, "Can I take it?"),
-            GitHubComment(ivyBot, "Random message"),
+            GitHubComment(bot, "Random message"),
             GitHubComment(user2, "I'm on it")
         ).right()
         coEvery {
@@ -227,14 +227,14 @@ class DetermineActionTest {
     }
 
     @Test
-    fun `happy path - DoNothing - ivy bot comment`() = testScope {
+    fun `happy path - DoNothing - bot comment`() = testScope {
         // given
         coEvery {
             gitHubService.fetchIssueComments(issueNumber)
         } returns listOf(
             GitHubComment(user1, "I'm on it"),
             GitHubComment(user2, "I'm on it"),
-            GitHubComment(ivyBot, "Okay, I'm on it"),
+            GitHubComment(bot, "Okay, I'm on it"),
         ).right()
         coEvery {
             gitHubService.fetchIssue(issueNumber)

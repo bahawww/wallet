@@ -31,7 +31,7 @@ suspend fun Action.NotApproved.execute(
     val commentText = buildString {
         warn(user)
         append(" this issue is **not approved**, yet.")
-        append("\n@${Constants.IVY_ADMIN} must approve it first.")
+        append("\n@${Constants.ADMIN} must approve it first.")
         readContributingMd()
     }
     comment(args, commentText)

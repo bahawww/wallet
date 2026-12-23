@@ -17,12 +17,12 @@ class GitHubUsernameTest {
     @Test
     fun `valid username`() {
         // given
-        val rawUsername = " ILIYANGERMANOV "
+        val rawUsername = " bahawww "
 
         // when
         val res = GitHubUsername.from(rawUsername)
 
         // then
-        res.shouldBeRight().value shouldBe "ILIYANGERMANOV"
+        res.shouldBeRight().value shouldBe "bahawww"
     }
 }

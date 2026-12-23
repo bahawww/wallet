@@ -34,8 +34,8 @@ subprojects {
 
 wrapperUpgrade {
     gradle {
-        create("ivyWallet") {
-            repo.set("Ivy-Apps/ivy-wallet")
+        create("wallet") {
+            repo.set("bahawww/ivy-wallet")
             baseBranch.set("main")
         }
     }

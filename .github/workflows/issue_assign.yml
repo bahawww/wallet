@@ -4,6 +4,10 @@ on:
   issue_comment:
     types: [ created ]
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   handle-comment:
     runs-on: ubuntu-latest
@@ -21,4 +25,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Execute the "Issue Assign" automation
-        run: ./gradlew :ci-actions:issue-assign:run --args='issueNumber=${{ github.event.issue.number }} gitHubPAT=${{ secrets.IVYWALLET_BOT_GITHUB_PAT_2 }}'
+        run: ./gradlew :ci-actions:issue-assign:run --args='issueNumber=${{ github.event.issue.number }} gitHubPAT=${{ secrets.GITHUB_TOKEN }}'

@@ -168,7 +168,7 @@ class ActionExecutorTest {
         // then
         val commentText = """
                 ⚠️ Hey @user1, this issue is **not approved**, yet.
-                @${Constants.IVY_ADMIN} must approve it first.
+                @${Constants.ADMIN} must approve it first.
 
                 $readContributingMsg
             """.trimIndent()
