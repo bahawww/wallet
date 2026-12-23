@@ -2,11 +2,21 @@ package com.ivy.piechart
 
 import android.content.Context
 import com.ivy.base.legacy.Theme
+import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.SettingsEntity
+import com.ivy.data.model.Account
+import com.ivy.data.model.AccountId
+import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.model.primitive.ColorInt
+import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.piechart.action.PieChartAct
 import com.ivy.ui.testing.runAsyncTest
@@ -14,6 +24,7 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
+import java.time.Instant
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
@@ -22,6 +33,9 @@ import org.junit.Test
 
 class PieChartStatisticViewModelTest {
     private val accountId = UUID.randomUUID()
+    private val accountRepository = mockk<AccountRepository>()
+    private val transactionRepository = mockk<TransactionRepository>()
+    private val transactionMapper = TransactionMapper(accountRepository)
 
     @Test
     fun `two quick taps on next month move two months`() {
@@ -52,6 +66,54 @@ class PieChartStatisticViewModelTest {
         }
     }
 
+    @Test
+    fun `the chart of a report follows the edits of its transactions`() {
+        val account = Account(
+            id = AccountId(accountId),
+            name = NotBlankTrimmedString.unsafe("Bank"),
+            asset = AssetCode.unsafe("USD"),
+            color = ColorInt(0),
+            icon = null,
+            includeInBalance = true,
+            orderNum = 0.0,
+        )
+        coEvery { accountRepository.findById(any()) } returns account
+        val edited = expense(10)
+        val deleted = expense(20)
+        val screen = PieChartStatisticScreen(
+            type = TransactionType.EXPENSE,
+            transactions = persistentListOf(edited, deleted),
+        )
+
+        viewModel().run {
+            runAsyncTest { state ->
+                saved(edited, deleted)
+                onEvent(PieChartStatisticEvent.OnStart(screen))
+                eventually(5.seconds) { state().totalAmount shouldBe 30.0 }
+
+                saved(edited.copy(amount = 7.toBigDecimal()))
+                onEvent(PieChartStatisticEvent.OnStart(screen))
+                eventually(5.seconds) { state().totalAmount shouldBe 7.0 }
+
+                saved()
+                onEvent(PieChartStatisticEvent.OnStart(screen))
+                eventually(5.seconds) { state().totalAmount shouldBe 0.0 }
+            }
+        }
+    }
+
+    private fun expense(amount: Int) = Transaction(
+        accountId = accountId,
+        type = TransactionType.EXPENSE,
+        amount = amount.toBigDecimal(),
+        dateTime = Instant.now(),
+    )
+
+    private suspend fun saved(vararg transactions: Transaction) {
+        coEvery { transactionRepository.findByIds(any()) } returns
+            transactions.map { checkNotNull(it.toDomain(transactionMapper)) }
+    }
+
     private fun viewModel(): PieChartStatisticViewModel {
         appContext = mockk<Context>(relaxed = true)
         val settingsDao = mockk<SettingsDao>()
@@ -64,7 +126,9 @@ class PieChartStatisticViewModelTest {
         val pieChartAct = mockk<PieChartAct>()
         coEvery { pieChartAct(any()) } coAnswers {
             delay(500)
-            PieChartAct.Output(1.0, persistentListOf(), persistentListOf(accountId))
+            val picked = firstArg<PieChartAct.Input>().existingTransactions
+            val total = if (picked.isEmpty()) 1.0 else picked.sumOf { it.amount.toDouble() }
+            PieChartAct.Output(total, persistentListOf(), persistentListOf(accountId))
         }
         return PieChartStatisticViewModel(
             settingsDao = settingsDao,
@@ -72,6 +136,8 @@ class PieChartStatisticViewModelTest {
             pieChartAct = pieChartAct,
             timeProvider = mockk(relaxed = true),
             timeConverter = mockk(relaxed = true),
+            transactionRepository = transactionRepository,
+            transactionMapper = transactionMapper,
         )
     }
 }
