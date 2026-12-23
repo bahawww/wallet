@@ -178,6 +178,10 @@ class EditTransactionViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             editMode = screen.initialTransactionId != null
+            if (!editMode) {
+                transactionType = screen.type
+                amount = 0.0
+            }
 
             baseUserCurrency = baseCurrency()
 
@@ -428,7 +432,6 @@ class EditTransactionViewModel @Inject constructor(
     private suspend fun display(transaction: Transaction) {
         this.title = transaction.title
 
-        transactionType = transaction.type
         initialTitle = transaction.title
         dateTime = transaction.dateTime
         description = transaction.description
@@ -442,7 +445,11 @@ class EditTransactionViewModel @Inject constructor(
         category = transaction.categoryId?.let {
             categoryRepository.findById(CategoryId(it))
         }
-        amount = transaction.amount.toDouble()
+        // The type and the amount of a new entry can be entered while it loads
+        if (editMode) {
+            transactionType = transaction.type
+            amount = transaction.amount.toDouble()
+        }
 
         updateCurrency(account = selectedAccount)
 
@@ -508,6 +515,10 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun onAmountChanged(newAmount: Double) {
+        if (isLoading) {
+            amount = newAmount
+            return
+        }
         viewModelScope.launch {
             loadedTransaction = loadedTransaction().copy(
                 amount = newAmount.toBigDecimal()
@@ -640,10 +651,11 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun onSetTransactionType(newTransactionType: TransactionType) {
+        transactionType = newTransactionType
+        if (isLoading) return
         loadedTransaction = loadedTransaction().copy(
             type = newTransactionType
         )
-        transactionType = newTransactionType
         saveIfEditMode()
     }
 
@@ -807,6 +819,7 @@ class EditTransactionViewModel @Inject constructor(
             loadedTransaction = transaction
             val accountsChanged = accountsChanged
             this.accountsChanged = false
+            val newEntryTags = if (editMode) emptyList() else transactionAssociatedTags
 
             saveMutex.withLock {
                 ioThread {
@@ -824,6 +837,10 @@ class EditTransactionViewModel @Inject constructor(
                     }
 
                     transaction.toDomain(transactionMapper)?.let {
+                        val associatedId = AssociationId(transaction.id)
+                        newEntryTags.forEach { tagId ->
+                            tagRepository.associateTagToEntity(associatedId, tagId)
+                        }
                         transactionRepo.save(it)
                     }
 
@@ -1014,6 +1031,12 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun associateTagToTransaction(selectedTag: Tag) {
+        // A new entry can still be discarded, so its tags are stored when it is saved
+        if (!editMode) {
+            transactionAssociatedTags =
+                (transactionAssociatedTags - selectedTag.id + selectedTag.id).toImmutableList()
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val associatedId = AssociationId(loadedTransaction().id)
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
@@ -1032,6 +1055,11 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun removeTagAssociation(selectedTag: Tag) {
+        if (!editMode) {
+            transactionAssociatedTags =
+                (transactionAssociatedTags - selectedTag.id).toImmutableList()
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val associatedId = AssociationId(loadedTransaction().id)
             tagRepository.removeTagAssociation(associatedId, selectedTag.id)
@@ -1056,6 +1084,8 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun deleteTag(selectedTag: Tag) {
+        transactionAssociatedTags =
+            (transactionAssociatedTags - selectedTag.id).toImmutableList()
         viewModelScope.launch(Dispatchers.IO) {
             tagRepository.deleteById(selectedTag.id)
             tags = tagRepository.findAll().toImmutableList()

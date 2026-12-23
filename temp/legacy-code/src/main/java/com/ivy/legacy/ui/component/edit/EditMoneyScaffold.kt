@@ -231,7 +231,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
         dismiss = { calculatorVisible = false },
         onCalculation = {
             entry.open()
-            entry.type(it.formatForInput(currency))
+            entry.replace(it.formatForInput(currency))
         }
     )
 }
@@ -303,6 +303,7 @@ private fun EntryPanel(
                     modifier = Modifier.padding(bottom = if (isCompact) 12.dp else 16.dp),
                     currency = currency,
                     amount = entry.inputText(amount, currency),
+                    isFirstInput = entry.isFirstKey,
                     keyHeight = if (isCompact) 48.dp else 56.dp,
                     setAmount = entry::type
                 )
@@ -342,13 +343,20 @@ private fun EntryPanel(
     }
 }
 
-/** What an edit screen shows of itself before its entry is loaded. */
+/**
+ * What an edit screen shows of itself before its entry is loaded.
+ * The type and the amount of a new entry can be entered already.
+ */
+@Suppress("LongParameterList")
 class EntryFrame(
     val type: TransactionType,
     val types: List<TransactionType>,
     val isNew: Boolean,
     val action: EditAction,
     val onBack: () -> Unit,
+    val amount: Double,
+    val onAmountChange: (Double) -> Unit,
+    val onTypeChange: (TransactionType) -> Unit,
     val isKeypadOpen: Boolean = isNew,
 )
 
@@ -356,7 +364,7 @@ class EntryFrame(
  * The view models of the edit screens outlive them. [loaded] is null until the entry of this screen
  * is in the view model, and again once it holds another entry while this screen closes. Until then
  * the [frame] is there, so that the screen never opens empty. The form fades in over it, and a
- * closing screen keeps what it showed.
+ * closing screen keeps what it showed. The frame and the form of a new entry share the typed amount.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Suppress("ModifierMissing")
@@ -364,11 +372,16 @@ class EntryFrame(
 fun <T : Any> BoxWithConstraintsScope.EntryForm(
     loaded: T?,
     frame: EntryFrame,
-    form: @Composable BoxWithConstraintsScope.(T) -> Unit,
+    form: @Composable BoxWithConstraintsScope.(T, AmountEntry) -> Unit,
 ) {
     val last = remember { Ref<T>() }
     loaded?.let { last.value = it }
     val state = last.value
+    val entry = rememberAmountEntry(
+        isNew = frame.isNew,
+        openAtStart = frame.isKeypadOpen,
+        onAmountChange = frame.onAmountChange
+    )
     val alpha = animateFloatAsState(
         targetValue = if (state == null) 0f else 1f,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -380,15 +393,12 @@ fun <T : Any> BoxWithConstraintsScope.EntryForm(
             modifier = Modifier.clearAndSetSemantics {},
             type = frame.type,
             types = frame.types,
-            onTypeChange = {},
-            amount = 0.0,
+            onTypeChange = { if (frame.isNew) frame.onTypeChange(it) },
+            amount = if (frame.isNew) frame.amount else 0.0,
             isAmountVisible = frame.isNew,
             currency = "",
-            entry = rememberAmountEntry(
-                isNew = frame.isNew,
-                openAtStart = frame.isKeypadOpen,
-                onAmountChange = {}
-            ),
+            // The amount of an existing entry is not known yet, so nothing typed here is kept
+            entry = if (frame.isNew) entry else rememberAmountEntry(isNew = false, onAmountChange = {}),
             action = frame.action,
             onBack = frame.onBack,
             // An existing entry has the type switch below the bar
@@ -402,7 +412,7 @@ fun <T : Any> BoxWithConstraintsScope.EntryForm(
                 .fillMaxSize()
                 .graphicsLayer { this.alpha = alpha.value }
         ) {
-            this@EntryForm.form(state)
+            this@EntryForm.form(state, entry)
         }
     }
 }

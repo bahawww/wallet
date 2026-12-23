@@ -287,6 +287,7 @@ class EditPlannedViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             transactionType = screen.type
             editMode = screen.plannedPaymentRuleId != null
+            if (!editMode) amount = screen.amount ?: 0.0
 
             val accounts = accountsAct(Unit)
             if (accounts.isEmpty()) {
@@ -322,7 +323,6 @@ class EditPlannedViewModel @Inject constructor(
     private suspend fun display(rule: PlannedPaymentRule) {
         this.title = rule.title
 
-        transactionType = rule.type
         startDate = with(timeConverter) { rule.startDate?.toLocalDateTime() }
         intervalN = rule.intervalN
         oneTime = rule.oneTime
@@ -335,7 +335,11 @@ class EditPlannedViewModel @Inject constructor(
         category = rule.categoryId?.let {
             ioThread { categoryRepository.findById(CategoryId(it)) }
         }
-        amount = rule.amount
+        // The type and the amount of a new payment can be entered while it loads
+        if (editMode) {
+            transactionType = rule.type
+            amount = rule.amount
+        }
 
         updateCurrency(account = selectedAccount)
     }
@@ -367,10 +371,11 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     private fun updateAmount(newAmount: Double) {
+        amount = newAmount
+        if (isLoading) return
         loadedRule = loadedRule().copy(
             amount = newAmount
         )
-        this@EditPlannedViewModel.amount = newAmount
 
         saveIfEditMode()
     }
@@ -416,10 +421,11 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     private fun updateTransactionType(newTransactionType: TransactionType) {
+        transactionType = newTransactionType
+        if (isLoading) return
         loadedRule = loadedRule().copy(
             type = newTransactionType
         )
-        this@EditPlannedViewModel.transactionType = newTransactionType
 
         saveIfEditMode()
     }

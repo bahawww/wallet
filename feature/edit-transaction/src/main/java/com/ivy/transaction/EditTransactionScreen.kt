@@ -52,6 +52,7 @@ import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.edit.AccountStrip
+import com.ivy.legacy.ui.component.edit.AmountEntry
 import com.ivy.legacy.ui.component.edit.CategoryRow
 import com.ivy.legacy.ui.component.edit.CategoryStrip
 import com.ivy.legacy.ui.component.edit.DateTimeRow
@@ -114,11 +115,13 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
     val view = LocalView.current
     val nav = navigation()
     val isNew = screen.initialTransactionId == null
+    val started = uiState.takeIf { viewModel.isShowing(screen) }
+    val typed = started.takeIf { isNew }
 
     EntryForm(
-        loaded = uiState.takeIf { viewModel.isShowing(screen) && !it.isLoading },
+        loaded = started?.takeIf { !it.isLoading },
         frame = EntryFrame(
-            type = screen.type,
+            type = typed?.transactionType ?: screen.type,
             types = EntryTypes,
             isNew = isNew,
             action = if (isNew) {
@@ -126,9 +129,20 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             } else {
                 EditAction(stringResource(R.string.save), R.drawable.ic_check, "modal_save") {}
             },
-            onBack = { nav.leaveEntry() }
+            onBack = { nav.leaveEntry() },
+            amount = typed?.amount ?: 0.0,
+            onAmountChange = {
+                if (viewModel.isShowing(screen)) {
+                    viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(it))
+                }
+            },
+            onTypeChange = {
+                if (viewModel.isShowing(screen)) {
+                    viewModel.onEvent(EditTransactionViewEvent.OnSetTransactionType(it))
+                }
+            }
         )
-    ) { shown ->
+    ) { shown, entry ->
         UI(
             screen = screen,
             transactionType = shown.transactionType,
@@ -142,6 +156,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             toAccount = shown.toAccount,
             dueDate = shown.dueDate,
             amount = shown.amount,
+            entry = entry,
             loanData = shown.displayLoanHelper,
             backgroundProcessing = shown.backgroundProcessingStarted,
             customExchangeRateState = shown.customExchangeRateState,
@@ -162,9 +177,6 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             },
             onDescriptionChange = {
                 viewModel.onEvent(EditTransactionViewEvent.OnDescriptionChanged(it))
-            },
-            onAmountChange = {
-                viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(it))
             },
             onCategoryChange = {
                 viewModel.onEvent(EditTransactionViewEvent.OnCategoryChanged(it))
@@ -246,6 +258,7 @@ private fun BoxWithConstraintsScope.UI(
     toAccount: Account?,
     dueDate: Instant?,
     amount: Double,
+    entry: AmountEntry,
 
     customExchangeRateState: CustomExchangeRateState,
     categories: ImmutableList<Category>,
@@ -254,7 +267,6 @@ private fun BoxWithConstraintsScope.UI(
     transactionAssociatedTags: ImmutableList<TagId>,
     onTitleChange: (String?) -> Unit,
     onDescriptionChange: (String?) -> Unit,
-    onAmountChange: (Double) -> Unit,
     onCategoryChange: (Category?) -> Unit,
     onAccountChange: (Account) -> Unit,
     onToAccountChange: (Account) -> Unit,
@@ -294,7 +306,6 @@ private fun BoxWithConstraintsScope.UI(
     }
 
     val isNew = screen.initialTransactionId == null
-    val entry = rememberAmountEntry(isNew = isNew, onAmountChange = onAmountChange)
     val nav = navigation()
     val ivyContext = ivyWalletCtx()
     val timeConverter = LocalTimeConverter.current
@@ -733,6 +744,7 @@ private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Bool
         account = accounts.first(),
         toAccount = accounts[1].takeIf { isTransfer },
         amount = if (isNew) 0.0 else 3_250_450_000_000.0,
+        entry = rememberAmountEntry(isNew = isNew, onAmountChange = {}),
         dueDate = null,
         customExchangeRateState = CustomExchangeRateState(
             showCard = isTransfer,
@@ -748,7 +760,6 @@ private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Bool
         onToAccountChange = {},
         onDescriptionChange = {},
         onTitleChange = {},
-        onAmountChange = {},
         onCreateCategory = { },
         onEditCategory = {},
         onPayPlannedPayment = {},
