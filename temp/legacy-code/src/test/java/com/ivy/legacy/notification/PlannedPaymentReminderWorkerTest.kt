@@ -1,14 +1,18 @@
 package com.ivy.legacy.notification
 
+import android.content.Context
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.primitive.AssetCode
+import com.ivy.ui.R
 import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import io.kotest.matchers.shouldBe
@@ -32,6 +36,8 @@ class PlannedPaymentReminderWorkerTest {
     private val workManager = mockk<WorkManager>(relaxed = true)
     private val sharedPrefs = mockk<SharedPrefs>()
     private val transactionDao = mockk<TransactionDao>()
+    private val categoryDao = mockk<CategoryDao>()
+    private val appContext = mockk<Context>(relaxed = true)
     private val notificationService = mockk<NotificationService>(relaxed = true)
     private val timeProvider = mockk<TimeProvider> {
         every { getZoneId() } returns ZoneId.of("Asia/Jakarta")
@@ -50,11 +56,12 @@ class PlannedPaymentReminderWorkerTest {
     fun tearDown() = unmockkStatic(WorkManager::class)
 
     private fun worker() = PlannedPaymentReminderWorker(
-        appContext = mockk(relaxed = true),
+        appContext = appContext,
         params = mockk(relaxed = true),
         transactionDao = transactionDao,
         plannedPaymentRuleDao = mockk { coEvery { findAll() } returns emptyList() },
         accountDao = mockk { coEvery { findById(any()) } returns null },
+        categoryDao = categoryDao,
         currencyRepository = mockk { coEvery { getBaseCurrency() } returns AssetCode.unsafe("IDR") },
         notificationService = notificationService,
         sharedPrefs = sharedPrefs,
@@ -123,6 +130,40 @@ class PlannedPaymentReminderWorkerTest {
                 notificationService.notifyMoney(any(), bill.id.hashCode(), any(), any(), any(), timeout)
             }
         }
+    }
+
+    @Test
+    fun `a bill without a title is named after its category`() = runTest {
+        notifications(shown = true)
+        val water = CategoryEntity(name = "Water", color = 0)
+        fun bill(title: String?, categoryId: UUID?) = TransactionEntity(
+            accountId = UUID.randomUUID(),
+            type = TransactionType.EXPENSE,
+            amount = 10.0,
+            title = title,
+            categoryId = categoryId,
+            dueDate = Instant.parse("2027-01-10T05:00:00Z"),
+        )
+        coEvery { categoryDao.findById(any()) } returns null
+        coEvery { categoryDao.findById(water.id) } returns water
+        coEvery { transactionDao.findAllDueToBetween(any(), any()) } returns listOf(
+            bill("Rent", water.id),
+            bill(" ", water.id),
+            bill(null, UUID.randomUUID()),
+            bill(null, null),
+        )
+        every { appContext.getString(R.string.expense) } returns "Expense"
+        every { appContext.getString(R.string.bill_due_today, any()) } answers {
+            secondArg<Array<Any>>().single().toString()
+        }
+        val titles = mutableListOf<String>()
+        every {
+            notificationService.notifyMoney(any(), any(), capture(titles), any(), any(), any())
+        } returns Unit
+
+        worker().doWork()
+
+        titles shouldBe listOf("Rent", "Water", "Expense", "Expense")
     }
 
     @Test
