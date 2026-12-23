@@ -6,14 +6,13 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.ivy.design.system.IvyMaterial3Theme
-import org.junit.Before
 import org.junit.Rule
 import java.util.Locale
 
 open class PaparazziScreenshotTest {
 
-    @Before
-    fun setup() {
+    // The rule below reads the locale before any @Before runs
+    init {
         Locale.setDefault(Locale.US)
     }
 

@@ -19,6 +19,7 @@ import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
+import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.action.account.AccTrnsAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
@@ -26,6 +27,7 @@ import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -49,6 +51,7 @@ class PlannedPaymentsTest {
     private val transactionDao = FakeTransactionDao()
     private val settingsDao = FakeSettingsDao()
     private val ruleDao = FakePlannedPaymentDao()
+    private val notifications = mockk<NotificationService>(relaxed = true)
 
     private val mapper = TransactionMapper(
         AccountRepository(
@@ -66,7 +69,7 @@ class PlannedPaymentsTest {
         dispatchersProvider = TestDispatchersProvider,
         tagRepository = mockk(relaxed = true),
     )
-    private val generator = PlannedPaymentsGenerator(mapper, repository, timeProvider)
+    private val generator = PlannedPaymentsGenerator(mapper, repository, timeProvider, notifications)
     private val logic = PlannedPaymentsLogic(
         plannedPaymentRuleDao = ruleDao,
         transactionDao = transactionDao,
@@ -77,6 +80,7 @@ class PlannedPaymentsTest {
         plannedPaymentRuleWriter = ruleDao,
         transactionRepository = repository,
         timeProvider = timeProvider,
+        notificationService = notifications,
     )
 
     @Before
@@ -245,6 +249,43 @@ class PlannedPaymentsTest {
             dueDate shouldBe null
             paidForDateTime shouldBe planned.dueDate
         }
+    }
+
+    @Test
+    fun `paying or skipping a bill dismisses its notification`() = runTest {
+        val bills = List(5) { planned() }.onEach { transactionDao.save(it) }
+        suspend fun domain(n: Int) = repository.findById(TransactionId(bills[n].id))!!
+
+        logic.payOrGet(domain(0)) {}
+        logic.payOrGet(listOf(domain(1)), skipTransaction = true) {}
+        logic.payOrGetLegacy(bills[2].toLegacyDomain()) {}
+        logic.payOrGetLegacy(listOf(bills[3].toLegacyDomain())) {}
+        logic.skip(TransactionId(bills[4].id))
+
+        bills.forEach { verify { notifications.dismissNotification(it.id.hashCode()) } }
+    }
+
+    @Test
+    fun `deleting an account dismisses the notifications of its bills`() = runTest {
+        val bill = planned().also { transactionDao.save(it) }
+
+        logic.dismissRemindersOfAccount(account.id)
+
+        verify { notifications.dismissNotification(bill.id.hashCode()) }
+    }
+
+    @Test
+    fun `editing or deleting a rule dismisses the notifications of its open payments`() = runTest {
+        val rule = rule(start = NOW)
+        val edited = planned().copy(recurringRuleId = rule.id).also { transactionDao.save(it) }
+
+        generator.generate(rule)
+        val deleted = transactionDao.findAll().first()
+        generator.deleteUnpaid(rule.id)
+
+        transactionDao.findAll() shouldBe emptyList()
+        verify { notifications.dismissNotification(edited.id.hashCode()) }
+        verify { notifications.dismissNotification(deleted.id.hashCode()) }
     }
 
     @Test

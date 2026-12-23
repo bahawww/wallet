@@ -90,14 +90,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (finishIfLauncherStartAboveAnother()) return
         setupApp(isRecreated = savedInstanceState != null)
         setContent {
             val viewModel: RootViewModel = viewModel()
             val isSystemInDarkTheme = isSystemInDarkTheme()
 
-            LaunchedEffect(isSystemInDarkTheme) {
-                viewModel.start(isSystemInDarkTheme, intent)
-            }
+            LaunchedEffect(isSystemInDarkTheme) { viewModel.start(isSystemInDarkTheme, intent) }
 
             val appLocked by viewModel.appLocked.collectAsState()
             IvyMaterial3Theme(
@@ -152,11 +151,24 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
-    /** The task keeps the intent of the widget, but only a tap on the widget opens a new entry. */
+    /**
+     * A task that a widget or a notification started gets a second activity from the launcher,
+     * which would take over the navigation and the file pickers of the one below.
+     */
+    private fun finishIfLauncherStartAboveAnother(): Boolean {
+        val isAbove = !isTaskRoot && intent.action == Intent.ACTION_MAIN &&
+            intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        if (isAbove) finish()
+        return isAbove
+    }
+
+    /** The task keeps the intent, but only a new tap on a widget or notification opens its screen. */
     private fun dropUsedWidgetRequest(isRecreated: Boolean) {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (isRecreated || fromHistory) {
             intent.removeExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE)
+            intent.removeExtra(RootViewModel.EXTRA_TRANSACTION_ID)
+            intent.removeExtra(RootViewModel.EXTRA_OPEN_BUDGETS)
         }
     }
 

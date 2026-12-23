@@ -7,11 +7,13 @@ import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.legacy.incrementDate
+import com.ivy.wallet.android.notification.NotificationService
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,6 +22,7 @@ class PlannedPaymentsGenerator @Inject constructor(
     private val transactionMapper: TransactionMapper,
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
+    private val notificationService: NotificationService,
 ) {
     companion object {
         private const val GENERATED_INSTANCES_LIMIT = 72
@@ -30,15 +33,24 @@ class PlannedPaymentsGenerator @Inject constructor(
 
     suspend fun generate(rule: PlannedPaymentRule) = mutex.withLock {
         // delete all not happened transactions
-        transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
-            recurringRuleId = rule.id
-        )
+        erasePayments(rule.id)
 
         if (rule.oneTime) {
             generateOneTime(rule)
         } else {
             generateRecurring(rule)
         }
+    }
+
+    /** Deletes the payments of a rule that did not happen. */
+    suspend fun deleteUnpaid(ruleId: UUID): Unit = mutex.withLock { erasePayments(ruleId) }
+
+    private suspend fun erasePayments(ruleId: UUID) {
+        // Their notifications would stay and open nothing
+        transactionRepository.findAllByRecurringRuleId(recurringRuleId = ruleId)
+            .filter { !it.settled }
+            .forEach { notificationService.dismissNotification(it.id.value.hashCode()) }
+        transactionRepository.deletedByRecurringRuleIdAndNoDateTime(recurringRuleId = ruleId)
     }
 
     private suspend fun generateOneTime(rule: PlannedPaymentRule) {

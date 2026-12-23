@@ -8,7 +8,6 @@ import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.repository.TransactionRepository
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.navigation.EditPlannedScreen
@@ -46,7 +45,6 @@ class EditPlannedViewModelTest {
     private val log = CopyOnWriteArrayList<String>()
     private val ruleDao = mockk<PlannedPaymentRuleDao>()
     private val ruleWriter = mockk<WritePlannedPaymentRuleDao>(relaxed = true)
-    private val transactionRepository = mockk<TransactionRepository>(relaxed = true)
     private val accountsAct = mockk<AccountsAct>()
     private val generator = mockk<PlannedPaymentsGenerator>()
     private val nav = Navigation()
@@ -78,7 +76,6 @@ class EditPlannedViewModelTest {
             accountCreator = mockk(),
             accountsAct = accountsAct,
             plannedPaymentRuleWriter = ruleWriter,
-            transactionRepository = transactionRepository,
             timeConverter = converter,
             toaster = mockk(relaxed = true),
         )
@@ -106,7 +103,7 @@ class EditPlannedViewModelTest {
 
     @Test
     fun `delete waits for the running generation`() {
-        coEvery { transactionRepository.deletedByRecurringRuleIdAndNoDateTime(any()) } answers {
+        coEvery { generator.deleteUnpaid(any()) } answers {
             log += "delete"
         }
         viewModel.runAsyncTest { state ->

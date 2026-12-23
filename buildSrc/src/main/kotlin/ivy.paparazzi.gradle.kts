@@ -19,3 +19,9 @@ dependencies.constraints {
         )
     }
 }
+
+// Paparazzi needs the folder of the images in every module with tests,
+// but Git keeps no empty folder. Without this, the check fails on a fresh clone.
+if (file("src/test").isDirectory) {
+    file("src/test/snapshots").mkdirs()
+}

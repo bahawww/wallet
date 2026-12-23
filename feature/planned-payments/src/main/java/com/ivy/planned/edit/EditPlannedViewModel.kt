@@ -19,7 +19,6 @@ import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.repository.TransactionRepository
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
@@ -61,7 +60,6 @@ class EditPlannedViewModel @Inject constructor(
     private val accountCreator: AccountCreator,
     private val accountsAct: AccountsAct,
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
-    private val transactionRepository: TransactionRepository,
     private val timeConverter: TimeConverter,
     private val toaster: Toaster,
 ) : ComposeViewModel<EditPlannedScreenState, EditPlannedScreenEvent>() {
@@ -515,9 +513,7 @@ class EditPlannedViewModel @Inject constructor(
                 ioThread {
                     rule?.let {
                         plannedPaymentRuleWriter.deleteById(it.id)
-                        transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
-                            recurringRuleId = it.id
-                        )
+                        plannedPaymentsGenerator.deleteUnpaid(it.id)
                     }
                 }
             }

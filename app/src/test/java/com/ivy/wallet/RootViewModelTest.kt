@@ -1,16 +1,24 @@
 package com.ivy.wallet
 
+import android.content.Intent
 import arrow.core.left
 import arrow.core.right
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
+import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.model.Expense
+import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.navigation.BudgetScreen
+import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.SettingsScreen
+import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,11 +36,14 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class RootViewModelTest {
     private val navigation = mockk<Navigation>(relaxed = true)
     private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
     private val syncExchangeRates = mockk<SyncExchangeRatesUseCase>()
+    private val transactionRepository = mockk<TransactionRepository>()
+    private val transactionReminderLogic = mockk<TransactionReminderLogic>(relaxed = true)
     private lateinit var viewModel: RootViewModel
 
     @Before
@@ -51,11 +62,86 @@ class RootViewModelTest {
         nav = navigation,
         settingsDao = settingsDao,
         sharedPrefs = sharedPrefs,
-        transactionReminderLogic = mockk(relaxed = true),
+        transactionReminderLogic = transactionReminderLogic,
         legalRepo = mockk(relaxed = true),
         currencyRepository = mockk { coEvery { getBaseCurrency() } returns AssetCode.unsafe("IDR") },
         syncExchangeRatesUseCase = syncExchangeRates,
+        transactionRepository = transactionRepository,
     )
+
+    private fun notificationIntent(
+        transactionId: String? = null,
+        openBudgets: Boolean = false,
+    ) = mockk<Intent> {
+        every { getSerializableExtra(any()) } returns null
+        every { getStringExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE) } returns null
+        every { getStringExtra(RootViewModel.EXTRA_TRANSACTION_ID) } returns transactionId
+        every { getBooleanExtra(RootViewModel.EXTRA_OPEN_BUDGETS, false) } returns openBudgets
+    }
+
+    /** Starts the app and closes the disclaimer, which is above everything. */
+    private fun startWith(intent: Intent): Navigation {
+        val navigation = Navigation()
+        val viewModel = createViewModel(navigation = navigation)
+        viewModel.start(systemDarkMode = false, intent = intent)
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+        navigation.back() shouldBe true
+        return navigation
+    }
+
+    @Test
+    fun `a bill notification opens its transaction above the main screen`() {
+        val id = UUID.randomUUID()
+        coEvery { transactionRepository.findById(TransactionId(id)) } returns mockk<Expense>()
+
+        val navigation = startWith(notificationIntent(transactionId = id.toString()))
+
+        navigation.currentScreen shouldBe EditTransactionScreen(id, TransactionType.EXPENSE)
+        navigation.back() shouldBe true
+        navigation.currentScreen shouldBe MainScreen
+        navigation.back() shouldBe false
+    }
+
+    @Test
+    fun `a bill that no longer exists opens the main screen`() {
+        val id = UUID.randomUUID()
+        coEvery { transactionRepository.findById(TransactionId(id)) } returns null
+
+        val navigation = startWith(notificationIntent(transactionId = id.toString()))
+
+        navigation.currentScreen shouldBe MainScreen
+        navigation.back() shouldBe false
+    }
+
+    @Test
+    fun `a budget notification opens the budgets above the main screen`() {
+        val navigation = startWith(notificationIntent(openBudgets = true))
+
+        navigation.currentScreen shouldBe BudgetScreen
+        navigation.back() shouldBe true
+        navigation.currentScreen shouldBe MainScreen
+    }
+
+    @Test
+    fun `an extra that cannot be read opens the main screen`() {
+        val broken = notificationIntent(transactionId = "not-a-uuid")
+        every { broken.getSerializableExtra(any()) } throws RuntimeException("cannot unparcel")
+
+        val navigation = startWith(broken)
+
+        navigation.currentScreen shouldBe MainScreen
+        navigation.back() shouldBe false
+    }
+
+    @Test
+    fun `a start from the widget also schedules the bill reminder`() {
+        val widget = notificationIntent()
+        every { widget.getSerializableExtra(any()) } returns TransactionType.EXPENSE
+
+        startWith(widget)
+
+        verify { transactionReminderLogic.scheduleReminder() }
+    }
 
     @After
     fun tearDown() = Dispatchers.resetMain()

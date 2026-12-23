@@ -18,8 +18,10 @@ import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.utils.ioThread
+import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
+import java.util.UUID
 import javax.inject.Inject
 
 @Deprecated("Migrate to FP Style")
@@ -33,6 +35,7 @@ class PlannedPaymentsLogic @Inject constructor(
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
+    private val notificationService: NotificationService,
 ) {
     companion object {
         private const val AVG_DAYS_IN_MONTH = 30.436875
@@ -157,6 +160,24 @@ class PlannedPaymentsLogic @Inject constructor(
         }
     }
 
+    /** Skips a planned payment, or deletes a transaction that isn't one. */
+    suspend fun skip(id: TransactionId) {
+        transactionRepository.skipById(id)
+        dismissReminder(id.value)
+    }
+
+    /** Before the transactions of the account are deleted: their notifications would stay. */
+    suspend fun dismissRemindersOfAccount(accountId: UUID) {
+        transactionDao.findAllByAccount(accountId)
+            .filter { it.dueDate != null }
+            .forEach { dismissReminder(it.id) }
+    }
+
+    // The bill reminder uses this id. A notification that stays invites a second payment
+    private fun dismissReminder(transactionId: UUID) {
+        notificationService.dismissNotification(transactionId.hashCode())
+    }
+
     @Deprecated("Uses legacy Transaction")
     suspend fun payOrGetLegacy(
         transaction: Transaction,
@@ -187,6 +208,7 @@ class PlannedPaymentsLogic @Inject constructor(
                     transactionRepository.save(it)
                 }
             }
+            dismissReminder(paidTransaction.id)
 
             if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
                 // delete paid oneTime planned payment rules
@@ -219,6 +241,7 @@ class PlannedPaymentsLogic @Inject constructor(
             } else {
                 transactionRepository.save(paidTransaction)
             }
+            dismissReminder(paidTransaction.id.value)
 
             if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
                 // delete paid oneTime planned payment rules
@@ -258,6 +281,7 @@ class PlannedPaymentsLogic @Inject constructor(
                     transactionRepository.save(paidTransaction)
                 }
             }
+            paidTransactions.forEach { dismissReminder(it.id.value) }
 
             plannedPaymentRules.forEach { plannedPaymentRule ->
                 if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
@@ -310,6 +334,7 @@ class PlannedPaymentsLogic @Inject constructor(
                     }
                 }
             }
+            paidTransactions.forEach { dismissReminder(it.id) }
 
             plannedPaymentRules.forEach { plannedPaymentRule ->
                 if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {

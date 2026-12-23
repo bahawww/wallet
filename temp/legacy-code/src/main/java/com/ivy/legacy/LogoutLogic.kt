@@ -22,6 +22,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
+import com.ivy.wallet.android.notification.NotificationService
 import javax.inject.Inject
 
 @Deprecated("Migrate to an UseCase in the domain layer.")
@@ -41,7 +42,8 @@ class LogoutLogic @Inject constructor(
     private val writeBudgetDao: WriteBudgetDao,
     private val writeLoanDao: WriteLoanDao,
     private val writeLoanRecordDao: WriteLoanRecordDao,
-    private val exchangeRatesRepository: ExchangeRatesRepository
+    private val exchangeRatesRepository: ExchangeRatesRepository,
+    private val notificationService: NotificationService,
 ) {
     suspend fun logout() {
         ioThread {
@@ -51,6 +53,8 @@ class LogoutLogic @Inject constructor(
             }
             sharedPrefs.removeAll()
         }
+        // They show amounts and bills of the data that is gone
+        notificationService.dismissAll()
 
         // The old choices stay in memory after the data is gone
         ivyContext.reset()
