@@ -47,6 +47,9 @@ import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.feeId
+import com.ivy.data.model.looksLikeFeeId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
@@ -128,7 +131,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         loaded = started?.takeIf { !it.isLoading },
         frame = EntryFrame(
             type = typed?.transactionType ?: screen.type,
-            types = EntryTypes,
+            types = if (screen.isFee) emptyList() else EntryTypes,
             isNew = isNew,
             action = if (isNew) {
                 EditAction(stringResource(R.string.add), R.drawable.ic_plus, "modal_add") {}
@@ -238,6 +241,10 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         )
     }
 }
+
+/** A fee stays an expense, because its transaction can't find it as anything else. */
+internal val EditTransactionScreen.isFee: Boolean
+    get() = initialTransactionId?.let { TransactionId(it).looksLikeFeeId() } == true
 
 private val EntryTypes =
     listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
@@ -352,7 +359,7 @@ private fun BoxWithConstraintsScope.UI(
 
     EditMoneyScaffold(
         type = transactionType,
-        types = if (loanData.isLoanRecord) {
+        types = if (loanData.isLoanRecord || screen.isFee) {
             emptyList()
         } else {
             EntryTypes
@@ -482,7 +489,11 @@ private fun BoxWithConstraintsScope.UI(
                         testTag = "to_account",
                         onSelect = onToAccountChange,
                         onAdd = onAddAccount,
-                        onOther = { onSetTransactionType(TransactionType.EXPENSE) }
+                        onOther = if (screen.isFee) {
+                            null
+                        } else {
+                            { onSetTransactionType(TransactionType.EXPENSE) }
+                        }
                     )
                 }
             } else {
@@ -785,7 +796,9 @@ private fun BoxWithConstraintsScope.PreviewUi(
     isNew: Boolean,
     amount: Double,
     fee: Double?,
+    isFee: Boolean,
 ) {
+    val id = TransactionId(UUID.randomUUID())
     val categories = persistentListOf(
         previewCategory("Groceries", "groceries", 0xFF12B886),
         previewCategory("Transport", "transport", 0xFF3D5AFE),
@@ -801,7 +814,10 @@ private fun BoxWithConstraintsScope.PreviewUi(
     )
     val isTransfer = type == TransactionType.TRANSFER
     UI(
-        screen = EditTransactionScreen(if (isNew) null else UUID.randomUUID(), type),
+        screen = EditTransactionScreen(
+            initialTransactionId = (if (isFee) id.feeId() else id).value.takeUnless { isNew },
+            type = type
+        ),
         transactionType = type,
         initialTitle = "Weekly shopping".takeUnless { isNew },
         titleSuggestions = if (isNew || isTransfer) {
@@ -819,7 +835,7 @@ private fun BoxWithConstraintsScope.PreviewUi(
         toAccount = accounts[if (fee == null) 1 else 2].takeIf { isTransfer },
         amount = amount,
         fee = fee,
-        canHaveFee = type != TransactionType.INCOME,
+        canHaveFee = type != TransactionType.INCOME && !isFee,
         entry = rememberAmountEntry(isNew = isNew, onAmountChange = {}),
         dueDate = null,
         customExchangeRateState = CustomExchangeRateState(
@@ -859,10 +875,11 @@ fun EditTransactionScreenUiTest(
     isNew: Boolean = true,
     amount: Double = if (isNew) 0.0 else PreviewAmount,
     fee: Double? = null,
+    isFee: Boolean = false,
 ) {
     IvyWalletPreview(theme) {
         CompositionLocalProvider(LocalInspectionMode provides true) {
-            PreviewUi(type, isNew, amount, fee)
+            PreviewUi(type, isNew, amount, fee, isFee)
         }
     }
 }

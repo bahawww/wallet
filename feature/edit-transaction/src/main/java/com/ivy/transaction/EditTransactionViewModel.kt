@@ -24,7 +24,6 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
 import com.ivy.data.model.TransactionId
-import com.ivy.data.model.looksLikeFeeId
 import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.model.primitive.PositiveDouble
@@ -131,10 +130,16 @@ class EditTransactionViewModel @Inject constructor(
     private var toAccount by mutableStateOf<Account?>(null)
     private var category by mutableStateOf<Category?>(null)
     private var amount by mutableDoubleStateOf(0.0)
+
+    // Kept but not shown while the account has another currency, see shownFee()
     private var fee by mutableStateOf<PositiveDouble?>(null)
+    private var feeCurrency by mutableStateOf("")
 
     // Only a fee that was removed here is deleted, not one that is just not shown
     private var isFeeRemoved = false
+
+    // The user can edit the fee itself, so it is written only after a change here that concerns it
+    private var isFeeAffected = false
     private var hasChanges by mutableStateOf(false)
     private var displayLoanHelper by mutableStateOf(EditTransactionDisplayLoan())
 
@@ -226,15 +231,15 @@ class EditTransactionViewModel @Inject constructor(
                 toAmount = BigDecimal.ZERO
             )
 
-            fee = screen.initialTransactionId?.let {
-                transactionFee.find(TransactionId(it))
-            }
-
             tags = tagList.await()
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
                     .toImmutableList()
             display(loadedTransaction!!)
+            fee = screen.initialTransactionId?.let {
+                transactionFee.find(TransactionId(it))
+            }
+            feeCurrency = currencyOf(account)
             isLoading = false
             updateTitleSuggestions()
         }
@@ -339,7 +344,7 @@ class EditTransactionViewModel @Inject constructor(
 
     @Composable
     private fun getFee(): Double? {
-        return fee?.value
+        return shownFee()?.value
     }
 
     @Composable
@@ -570,14 +575,19 @@ class EditTransactionViewModel @Inject constructor(
 
     private fun canHaveFee(): Boolean {
         // A fee can be opened like any other expense, but does not have a fee of its own
-        val isFee = screen?.initialTransactionId?.let { TransactionId(it).looksLikeFeeId() } == true
-        return !isFee && transactionType != TransactionType.INCOME && dueDate == null
+        return screen?.isFee != true && transactionType != TransactionType.INCOME && dueDate == null
     }
 
+    private fun shownFee(): PositiveDouble? = fee?.takeIf { feeCurrency == currencyOf(account) }
+
     private fun onFeeChanged(newFee: Double) {
-        if (!canHaveFee()) return
-        fee = PositiveDouble.from(newFee).getOrNull()
-        isFeeRemoved = fee == null
+        val newValue = PositiveDouble.from(newFee).getOrNull()
+        // Confirming an empty field must not delete a fee that is not shown here
+        if (!canHaveFee() || newValue == shownFee()) return
+        fee = newValue
+        feeCurrency = currencyOf(account)
+        isFeeRemoved = newValue == null
+        isFeeAffected = true
 
         saveIfEditMode()
     }
@@ -607,17 +617,12 @@ class EditTransactionViewModel @Inject constructor(
             loadedTransaction = loadedTransaction().copy(
                 accountId = newAccount.id
             )
-            if (fee != null && currencyOf(newAccount) != currencyOf(account)) {
-                fee = null
-                isFeeRemoved = true
-            }
+            if (newAccount.id != account?.id) isFeeAffected = true
             account = newAccount
+            // Together with the account, or a fee that comes back shows in the old currency
+            currency = currencyOf(newAccount)
 
             updateCustomExchangeRateState(fromAccount = newAccount)
-
-            viewModelScope.launch {
-                updateCurrency(account = newAccount)
-            }
 
             accountsChanged = true
 
@@ -695,12 +700,15 @@ class EditTransactionViewModel @Inject constructor(
         loadedTransaction = loadedTransaction().copy(
             dateTime = newDateTimeUtc,
         )
+        if (newDateTimeUtc != dateTime) isFeeAffected = true
         dateTime = newDateTimeUtc
 
         saveIfEditMode()
     }
 
     private fun onSetTransactionType(newTransactionType: TransactionType) {
+        if (screen?.isFee == true) return
+        if (newTransactionType != transactionType) isFeeAffected = true
         transactionType = newTransactionType
         if (isLoading) return
         loadedTransaction = loadedTransaction().copy(
@@ -744,7 +752,7 @@ class EditTransactionViewModel @Inject constructor(
 
     private fun duplicate() {
         val original = currentTransaction()
-        val fee = fee.takeIf { canHaveFee() }
+        val fee = shownFee().takeIf { canHaveFee() }
         viewModelScope.launch {
             ioThread {
                 val id = UUID.randomUUID()
@@ -880,8 +888,8 @@ class EditTransactionViewModel @Inject constructor(
             // Another transaction can open before this save ends, so read the state now
             val transaction = currentTransaction()
             loadedTransaction = transaction
-            val fee = fee
-            val storesFee = fee != null || isFeeRemoved
+            val storesFee = isFeeAffected && (fee != null || isFeeRemoved)
+            val fee = shownFee()
             val accountsChanged = accountsChanged
             this.accountsChanged = false
             val newEntryTags = if (editMode) emptyList() else transactionAssociatedTags
@@ -999,6 +1007,7 @@ class EditTransactionViewModel @Inject constructor(
         category = null
         fee = null
         isFeeRemoved = false
+        isFeeAffected = false
         hasChanges = false
         accountsChanged = false
         suggestionsJob?.cancel()

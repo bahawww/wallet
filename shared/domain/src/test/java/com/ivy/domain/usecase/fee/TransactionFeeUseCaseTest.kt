@@ -109,6 +109,67 @@ class TransactionFeeUseCaseTest {
     }
 
     @Test
+    fun `a fee that the user moved to another account is not found`() = runTest {
+        val transfer = transfer()
+        transactions.save(transfer)
+        useCase.set(transfer, amount(2_500.0), label)
+
+        transactions.save(storedFee(transfer.id).copy(account = wallet.id))
+
+        useCase.find(transfer.id) shouldBe null
+    }
+
+    @Test
+    fun `an income and a transfer with the id of a fee are not found`() = runTest {
+        val transfer = transfer()
+        transactions.save(transfer)
+
+        transactions.save(income(transfer.id.feeId()))
+        useCase.find(transfer.id) shouldBe null
+
+        transactions.save(transfer().copy(id = transfer.id.feeId()))
+        useCase.find(transfer.id) shouldBe null
+    }
+
+    @Test
+    fun `a fee that comes back keeps what the user edited on it`() = runTest {
+        val transfer = transfer()
+        transactions.save(transfer)
+        useCase.set(transfer, amount(2_500.0), label)
+        val edited = storedFee(transfer.id).copy(
+            title = text("BI-FAST"),
+            category = CategoryId(UUID.randomUUID()),
+            description = text("Dari HP"),
+        )
+        transactions.save(edited)
+
+        useCase.set(income(transfer.id), amount(2_500.0), label)
+        // Nothing is stored now, and a second delete must not forget it
+        useCase.set(income(transfer.id), amount(2_500.0), label)
+        useCase.set(transfer, amount(2_500.0), label)
+
+        storedFee(transfer.id) shouldBe edited
+    }
+
+    @Test
+    fun `a deleted fee does not come back in another transaction or another form`() = runTest {
+        val transfer = transfer()
+        transactions.save(transfer)
+        useCase.set(transfer, amount(2_500.0), label)
+        transactions.save(storedFee(transfer.id).copy(title = text("BI-FAST")))
+        useCase.set(transfer, null, label)
+
+        val other = transfer()
+        useCase.set(other, amount(6_500.0), label)
+        storedFee(other.id).title shouldBe label
+
+        // Each form starts with it
+        useCase.find(transfer.id)
+        useCase.set(transfer, amount(2_500.0), label)
+        storedFee(transfer.id).title shouldBe label
+    }
+
+    @Test
     fun `a changed fee keeps what the user edited on it`() = runTest {
         val transfer = transfer()
         useCase.set(transfer, amount(2_500.0), label)
@@ -134,18 +195,19 @@ class TransactionFeeUseCaseTest {
     @Test
     fun `no fee and an income parent delete the fee`() = runTest {
         val transfer = transfer()
+        transactions.save(transfer)
         useCase.set(transfer, amount(2_500.0), label)
         useCase.set(transfer, null, label)
-        useCase.find(transfer.id) shouldBe null
+        transactions.findAll() shouldBe listOf(transfer)
 
         val income = income(transfer.id)
         useCase.set(transfer, amount(2_500.0), label)
         useCase.set(income, amount(2_500.0), label)
-        useCase.find(income.id) shouldBe null
+        transactions.findAll() shouldBe listOf(transfer)
 
         useCase.set(transfer, amount(2_500.0), label)
         useCase.follow(income)
-        useCase.find(income.id) shouldBe null
+        transactions.findAll() shouldBe listOf(transfer)
     }
 
     @Test
@@ -202,19 +264,20 @@ class TransactionFeeUseCaseTest {
     @Test
     fun `the fee follows its transaction to another account and time`() = runTest {
         val transfer = transfer()
+        transactions.save(transfer)
         useCase.set(transfer, amount(2_500.0), label)
         val fee = storedFee(transfer.id)
 
         useCase.follow(transfer.copy(fromAccount = wallet.id, time = Instant.ofEpochSecond(99)))
 
-        transactions.findAll() shouldBe listOf(
+        storedFee(transfer.id) shouldBe
             fee.copy(account = wallet.id, time = Instant.ofEpochSecond(99))
-        )
     }
 
     @Test
     fun `the fee stays when the new account has another currency`() = runTest {
         val transfer = transfer()
+        transactions.save(transfer)
         useCase.set(transfer, amount(2_500.0), label)
         val fee = storedFee(transfer.id)
 
@@ -226,7 +289,36 @@ class TransactionFeeUseCaseTest {
             )
         )
 
-        transactions.findAll() shouldBe listOf(fee)
+        storedFee(transfer.id) shouldBe fee
+    }
+
+    @Test
+    fun `a row that is not the fee any more does not follow`() = runTest {
+        val transfer = transfer()
+        transactions.save(transfer)
+        useCase.set(transfer, amount(2_500.0), label)
+        val moved = storedFee(transfer.id).copy(account = bni.id)
+        listOf(moved, income(moved.id), transfer().copy(id = moved.id)).forEach { row ->
+            transactions.save(row)
+
+            useCase.follow(transfer.copy(fromAccount = wallet.id, time = Instant.ofEpochSecond(99)))
+            useCase.follow(income(transfer.id))
+
+            transactions.findById(moved.id) shouldBe row
+        }
+    }
+
+    @Test
+    fun `the fee keeps its own time when its transaction stays where it is`() = runTest {
+        val transfer = transfer()
+        transactions.save(transfer)
+        useCase.set(transfer, amount(2_500.0), label)
+        val fee = storedFee(transfer.id).copy(time = Instant.ofEpochSecond(20))
+        transactions.save(fee)
+
+        useCase.follow(transfer.copy(title = text("Rent")))
+
+        storedFee(transfer.id) shouldBe fee
     }
 
     @Test

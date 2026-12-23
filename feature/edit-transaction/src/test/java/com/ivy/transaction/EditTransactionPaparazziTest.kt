@@ -46,6 +46,18 @@ class EditTransactionPaparazziTest(
     }
 
     @Test
+    fun `edit fee`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(
+                theme = appTheme,
+                isNew = false,
+                amount = 2_500.0,
+                isFee = true
+            )
+        }
+    }
+
+    @Test
     fun `edit income`() {
         snapshot(theme) {
             EditTransactionScreenUiTest(appTheme, TransactionType.INCOME, isNew = false)

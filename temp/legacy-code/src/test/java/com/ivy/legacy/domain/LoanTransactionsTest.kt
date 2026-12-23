@@ -196,8 +196,8 @@ class LoanTransactionsTest {
         (saved.captured is Expense) shouldBe true
         saved.captured.title?.value shouldBe "Rent"
         coVerifyOrder {
-            transactionRepo.save(saved.captured)
             transactionFee.follow(saved.captured)
+            transactionRepo.save(saved.captured)
         }
     }
 

@@ -192,8 +192,8 @@ class LoanTransactionsCore @Inject constructor(
 
         ioThread {
             modifiedTransaction.toDomain(transactionMapper)?.let {
-                transactionRepo.save(it)
                 transactionFee.follow(it)
+                transactionRepo.save(it)
             }
         }
     }

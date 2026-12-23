@@ -28,27 +28,34 @@ class TransactionFeeUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
 ) {
-    /** A fee in another currency than its transaction is not found: its number means nothing there. */
+    /**
+     * What the user gave the fee must survive a wrong tap on the type or the account. The class has
+     * no scope, so this is the last fee that one form deleted.
+     */
+    private var deleted: Transaction? = null
+
+    /** Call when a form opens. A fee that the user moved to another account is not found. */
     suspend fun find(parentId: TransactionId): PositiveDouble? {
-        val fee = transactionRepository.findById(parentId.feeId())?.getFromValue() ?: return null
-        val parent = transactionRepository.findById(parentId)?.getFromValue()
-        return fee.amount.takeIf { fee.asset == parent?.asset }
+        if (deleted?.id == parentId.feeId()) deleted = null
+        return transactionRepository.findById(parentId)?.let { feeOf(it) }?.value?.amount
     }
 
     /** Only a settled expense or transfer has a fee. For any other [parent] the fee is deleted. */
     suspend fun set(parent: Transaction, fee: PositiveDouble?, label: NotBlankTrimmedString) {
+        val feeId = parent.id.feeId()
+        val stored = transactionRepository.findById(feeId) ?: deleted?.takeIf { it.id == feeId }
         if (fee == null || !parent.canHaveFee()) {
-            transactionRepository.deleteById(parent.id.feeId())
+            deleted = stored
+            transactionRepository.deleteById(feeId)
             return
         }
 
-        val stored = transactionRepository.findById(parent.id.feeId())
         transactionRepository.save(
             if (stored != null) {
                 stored.asFeeOf(parent, fee)
             } else {
                 Expense(
-                    id = parent.id.feeId(),
+                    id = feeId,
                     title = label,
                     description = null,
                     category = feeCategory(label),
@@ -67,16 +74,24 @@ class TransactionFeeUseCase @Inject constructor(
         )
     }
 
-    /** Call after the [parent] was changed outside of its form. */
+    /**
+     * Call when the [parent] is changed outside of its form, and before it is saved: the fee follows
+     * only from the account that is still stored. One that the user moved elsewhere stays there.
+     */
     suspend fun follow(parent: Transaction) {
-        val fee = transactionRepository.findById(parent.id.feeId()) ?: return
-        val value = fee.getFromValue()
+        val old = transactionRepository.findById(parent.id) ?: return
+        val fee = feeOf(old) ?: return
+        val isMoved = old.getFromAccount() != parent.getFromAccount() || old.time != parent.time
         if (!parent.canHaveFee()) {
             transactionRepository.deleteById(fee.id)
-        } else if (value.asset == parent.getFromValue().asset) {
-            transactionRepository.save(fee.asFeeOf(parent, value.amount))
+        } else if (isMoved && fee.value.asset == parent.getFromValue().asset) {
+            transactionRepository.save(fee.asFeeOf(parent, fee.value.amount))
         }
     }
+
+    private suspend fun feeOf(parent: Transaction): Expense? =
+        (transactionRepository.findById(parent.id.feeId()) as? Expense)
+            ?.takeIf { it.account == parent.getFromAccount() }
 
     private fun Transaction.canHaveFee(): Boolean = settled && this !is Income
 
