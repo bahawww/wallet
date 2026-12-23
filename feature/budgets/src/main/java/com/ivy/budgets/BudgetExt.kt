@@ -23,7 +23,7 @@ internal fun periodBudget(budgets: List<DisplayBudget>): PeriodBudget {
         .maxByOrNull { it.budget.amount }
     val counted = total?.let(::listOf) ?: budgets
     return PeriodBudget(
-        limit = counted.sumOf { it.budget.amount },
-        spent = counted.sumOf { it.spentAmount }
+        limit = counted.sumOf { it.budget.amount.toBigDecimal() }.toDouble(),
+        spent = counted.sumOf { it.spentAmount.toBigDecimal() }.toDouble()
     )
 }

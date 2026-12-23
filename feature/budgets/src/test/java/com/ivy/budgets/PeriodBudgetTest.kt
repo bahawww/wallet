@@ -26,6 +26,13 @@ class PeriodBudgetTest {
     }
 
     @Test
+    fun `the sums have no rounding error`() {
+        val result = periodBudget(List(3) { budget(1.1, 1.1, true) })
+
+        assertEquals(PeriodBudget(limit = 3.3, spent = 3.3), result)
+    }
+
+    @Test
     fun `a total budget is the limit`() {
         val result = periodBudget(listOf(budget(100.0, 30.0, true), budget(500.0, 90.0, false)))
 
