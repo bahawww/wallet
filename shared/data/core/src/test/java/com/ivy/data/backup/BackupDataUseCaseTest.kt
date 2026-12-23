@@ -6,12 +6,14 @@ import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.base.model.TransactionType
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.di.KotlinxSerializationModule
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.SettingsEntity
 import kotlinx.serialization.encodeToString
 import com.ivy.data.DataObserver
+import com.ivy.data.db.DatabaseTransaction
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeBudgetDao
 import com.ivy.data.db.dao.fake.FakeCategoryDao
@@ -31,9 +33,11 @@ import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
 import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.testResource
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -48,25 +52,16 @@ class BackupDataUseCaseTest {
         loanDao: FakeLoanDao = FakeLoanDao(),
         loanRecordDao: FakeLoanRecordDao = FakeLoanRecordDao(),
         tagDao: FakeTagDao = FakeTagDao(),
-        tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao()
+        tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao(),
+        accountRepository: AccountRepository = accountRepository(accountDao, settingsDao),
+        sharedPrefs: SharedPrefs = mockk(relaxed = true),
+        databaseTransaction: DatabaseTransaction = DatabaseTransaction { it() },
     ): BackupDataUseCase {
-        val accountMapper = AccountMapper(
-            CurrencyRepository(
-                settingsDao = settingsDao,
-                writeSettingsDao = settingsDao,
-                dispatchersProvider = TestDispatchersProvider,
-            )
-        )
         return BackupDataUseCase(
             accountDao = accountDao,
-            accountMapper = accountMapper,
-            accountRepository = AccountRepository(
-                accountDao = accountDao,
-                writeAccountDao = accountDao,
-                mapper = accountMapper,
-                dispatchersProvider = TestDispatchersProvider,
-                memoFactory = fakeRepositoryMemoFactory(),
-            ),
+            accountMapper = accountMapper(settingsDao),
+            accountRepository = accountRepository,
+            accountWriter = accountDao,
             categoryRepository = CategoryRepository(
                 mapper = CategoryMapper(),
                 categoryDao = categoryDao,
@@ -99,7 +94,7 @@ class BackupDataUseCaseTest {
             plannedPaymentRuleWriter = plannedPaymentDao,
 
             context = mockk(relaxed = true),
-            sharedPrefs = mockk(relaxed = true),
+            sharedPrefs = sharedPrefs,
             json = KotlinxSerializationModule.provideJson(),
             dispatchersProvider = TestDispatchersProvider,
             fileSystem = mockk(relaxed = true),
@@ -107,9 +102,29 @@ class BackupDataUseCaseTest {
             tagsReader = tagDao,
             tagsWriter = tagDao,
             tagAssociationReader = tagAssociationDao,
-            tagAssociationWriter = tagAssociationDao
+            tagAssociationWriter = tagAssociationDao,
+            databaseTransaction = databaseTransaction,
         )
     }
+
+    private fun accountMapper(settingsDao: FakeSettingsDao) = AccountMapper(
+        CurrencyRepository(
+            settingsDao = settingsDao,
+            writeSettingsDao = settingsDao,
+            dispatchersProvider = TestDispatchersProvider,
+        )
+    )
+
+    private fun accountRepository(
+        accountDao: FakeAccountDao,
+        settingsDao: FakeSettingsDao = FakeSettingsDao(),
+    ) = AccountRepository(
+        accountDao = accountDao,
+        writeAccountDao = accountDao,
+        mapper = accountMapper(settingsDao),
+        dispatchersProvider = TestDispatchersProvider,
+        memoFactory = fakeRepositoryMemoFactory(),
+    )
 
     private suspend fun backupTestCase(backupVersion: String) {
         // given
@@ -211,4 +226,67 @@ class BackupDataUseCaseTest {
         restored.findByIsSyncedAndIsDeleted(synced = false, deleted = true) shouldBe listOf(skipped)
         result.transactionsImported shouldBe 0
     }
+
+    @Test
+    fun `a restore writes everything inside one transaction and the preferences after it`() = runTest {
+        val originalUseCase = newBackupDataUseCase()
+        originalUseCase.importJson(testResource("backups/450-150.json").readText(Charsets.UTF_16))
+        val backupJson = originalUseCase.generateJsonBackup()
+        val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+        var transactions = 0
+        val useCase = newBackupDataUseCase(
+            sharedPrefs = sharedPrefs,
+            databaseTransaction = { transactions++ },
+        )
+        val emptyJson = useCase.generateJsonBackup()
+
+        // This transaction skips its block, so whatever is saved was written outside of it
+        useCase.importJson(backupJson)
+
+        transactions shouldBe 1
+        useCase.generateJsonBackup() shouldBe emptyJson
+        verify(exactly = 4) { sharedPrefs.putBoolean(any(), any()) }
+    }
+
+    @Test
+    fun `a failed restore throws and leaves no trace in the memo and the preferences`() = runTest {
+        val accountDao = FakeAccountDao()
+        val accountRepository = accountRepository(accountDao)
+        accountRepository.findAll() shouldBe emptyList()
+        val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+        val useCase = newBackupDataUseCase(
+            accountDao = accountDao,
+            accountRepository = accountRepository,
+            sharedPrefs = sharedPrefs,
+            databaseTransaction = { block ->
+                block()
+                accountDao.deleteAll()
+                error("rolled back")
+            },
+        )
+
+        shouldThrow<IllegalStateException> { useCase.importJson(backupWithOneAccount()) }
+
+        accountRepository.findAll() shouldBe emptyList()
+        verify(exactly = 0) { sharedPrefs.putBoolean(any(), any()) }
+    }
+
+    @Test
+    fun `restored accounts are visible in an already loaded repository`() = runTest {
+        val accountDao = FakeAccountDao()
+        val accountRepository = accountRepository(accountDao)
+        accountRepository.findAll() shouldBe emptyList()
+
+        newBackupDataUseCase(accountDao = accountDao, accountRepository = accountRepository)
+            .importJson(backupWithOneAccount())
+
+        accountRepository.findAll().single().name.value shouldBe "Cash"
+    }
+
+    private fun backupWithOneAccount(): String = KotlinxSerializationModule.provideJson().encodeToString(
+        IvyWalletCompleteData(
+            accounts = listOf(AccountEntity(name = "Cash", currency = "USD", color = 0)),
+            sharedPrefs = hashMapOf(SharedPrefs.APP_LOCK_ENABLED to "true"),
+        )
+    )
 }

@@ -3,7 +3,9 @@ package com.ivy.budgets
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.ivy.budgets.model.DisplayBudget
+import com.ivy.data.model.Category
 import com.ivy.ui.R
+import java.util.UUID
 
 @Composable
 fun determineBudgetType(categoriesCount: Int): String {
@@ -13,6 +15,10 @@ fun determineBudgetType(categoriesCount: Int): String {
         else -> stringResource(R.string.multi_category_budget, categoriesCount.toString())
     }
 }
+
+/** Categories of a budget that no longer exist. The budget still counts them. */
+internal fun deletedCategoryIds(budgetCategoryIds: List<UUID>, categories: List<Category>): List<UUID> =
+    budgetCategoryIds - categories.map { category -> category.id.value }.toSet()
 
 internal data class PeriodBudget(val limit: Double, val spent: Double)
 

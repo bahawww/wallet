@@ -115,7 +115,7 @@ private fun BoxWithConstraintsScope.UI(
     val nav = navigation()
     val account = state.account
     val category = state.category
-    // The transfers of the reports come as a made-up category, which can not be edited or added to
+    // The transfers of the reports come as a made-up category, which can not be edited
     val isTransfers = screen.unspecifiedCategory == true && screen.transactions.isNotEmpty()
 
     var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
@@ -235,16 +235,17 @@ private fun BoxWithConstraintsScope.UI(
                 }
             }
 
-            if (!isTransfers) {
+            val quickAddTypes = state.quickAddTypes()
+            if (quickAddTypes.isNotEmpty()) {
                 item(key = "quick_actions") {
                     QuickActions(
-                        showTransfer = screen.accountId != null,
+                        types = quickAddTypes,
                         onAdd = { type ->
                             nav.navigateTo(
                                 EditTransactionScreen(
                                     initialTransactionId = null,
                                     type = type,
-                                    accountId = screen.accountId,
+                                    accountId = screen.onlyAccountId(),
                                     categoryId = screen.categoryId
                                 )
                             )
@@ -571,3 +572,6 @@ fun CategoryTransactionsUiTest(isDark: Boolean) {
 fun LongEmptyAccountUiTest(isDark: Boolean) {
     PreviewLongEmptyAccount(if (isDark) Theme.AMOLED_DARK else Theme.LIGHT)
 }
+
+private fun TransactionsScreen.onlyAccountId(): UUID? =
+    accountId ?: accountIdFilterList.singleOrNull()

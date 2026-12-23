@@ -56,7 +56,6 @@ import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.legacy.ui.theme.components.DateTimeRow
 import com.ivy.legacy.ui.component.edit.AccountChips
 import com.ivy.legacy.utils.FocusOnStart
-import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
@@ -78,6 +77,8 @@ import java.util.UUID
 data class LoanModalData(
     val loan: Loan?,
     val baseCurrency: String,
+    /** The currency of an account that has none of its own. */
+    val appBaseCurrency: String,
     val newLoanType: LoanType?,
     val selectedAccount: Account? = null,
     val autoFocusKeyboard: Boolean = true,
@@ -246,7 +247,7 @@ fun BoxWithConstraintsScope.LoanModal(
             horizontalPadding = 24.dp,
             onSelect = {
                 selectedAccId = it.id
-                currencyCode = it.currency ?: getDefaultFIATCurrency().currencyCode
+                currencyCode = it.currency ?: modal?.appBaseCurrency.orEmpty()
             },
             onAdd = {
                 accountModalData = AccountModalData(
@@ -557,6 +558,7 @@ private fun Preview() {
             modal = LoanModalData(
                 loan = null,
                 baseCurrency = "BGN",
+                appBaseCurrency = "BGN",
                 newLoanType = null,
             ),
             onCreateLoan = { },

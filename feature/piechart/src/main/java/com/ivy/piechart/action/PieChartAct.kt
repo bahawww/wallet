@@ -65,10 +65,6 @@ class PieChartAct @Inject constructor(
                     accountIdFilterSet = accountIdFilterSet
                 )
             )
-        }.filterNot { trn ->
-            // money moved between the used accounts is neither income nor expense
-            trn.type == TransactionType.TRANSFER &&
-                    trn.accountId in accountIdFilterSet && trn.toAccountId in accountIdFilterSet
         }
 
         Pair(accountsUsed, transactions)
@@ -108,7 +104,7 @@ class PieChartAct @Inject constructor(
             )
         }
 
-        Pair(incomeExpenseTransfer, categoryAmounts())
+        Triple(incomeExpenseTransfer, categoryAmounts(), accountsUsed)
     } then {
         val totalAmount = calculateTotalAmount(
             type = type,
@@ -116,11 +112,11 @@ class PieChartAct @Inject constructor(
             incomeExpenseTransfer = suspend { it.first }
         )
 
-        val catAmountList = it.second
-
-        Pair(totalAmount, catAmountList)
-    } then {
-        Output(it.first.toDouble(), it.second.toImmutableList())
+        Output(
+            totalAmount = totalAmount.toDouble(),
+            categoryAmounts = it.second.toImmutableList(),
+            accountIds = it.third.map { account -> account.id }.toImmutableList()
+        )
     }
 
     @Pure
@@ -302,5 +298,10 @@ class PieChartAct @Inject constructor(
         val existingTransactions: List<Transaction> = emptyList(),
     )
 
-    data class Output(val totalAmount: Double, val categoryAmounts: ImmutableList<CategoryAmount>)
+    data class Output(
+        val totalAmount: Double,
+        val categoryAmounts: ImmutableList<CategoryAmount>,
+        /** The accounts that the amounts are of. */
+        val accountIds: ImmutableList<UUID>,
+    )
 }

@@ -94,6 +94,7 @@ class SheetsPaparazziTest(
             buffer = 1_000_000.0,
             balance = 4_250_000.0,
             currency = "IDR",
+            hideBalance = false,
             onAmountClick = {}
         )
     }

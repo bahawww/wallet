@@ -53,17 +53,27 @@ import com.ivy.ui.motion.startOrigin
 class AmountEntry internal constructor(
     private val draftState: MutableState<String?>,
     private val openState: MutableState<Boolean>,
+    private val firstKeyState: MutableState<Boolean>,
     private val reportEachKey: Boolean,
     private val onAmountChange: (Double) -> Unit,
 ) {
     val draft: String? get() = draftState.value
     val isOpen: Boolean get() = openState.value
 
+    /** The first key after the keypad opens starts a new number. */
+    val isFirstKey: Boolean get() = firstKeyState.value
+
     fun open() {
         openState.value = true
     }
 
     fun type(text: String) {
+        firstKeyState.value = false
+        replace(text)
+    }
+
+    /** An amount that does not come from the keypad. */
+    fun replace(text: String) {
         draftState.value = text
         if (reportEachKey) {
             onAmountChange(text.amountToDoubleOrNull() ?: 0.0)
@@ -77,6 +87,7 @@ class AmountEntry internal constructor(
         }
         draftState.value = null
         openState.value = false
+        firstKeyState.value = true
     }
 
     fun value(amount: Double): Double = draft?.let { it.amountToDoubleOrNull() ?: 0.0 } ?: amount
@@ -90,11 +101,13 @@ fun rememberAmountEntry(
 ): AmountEntry {
     val draft = rememberSaveable { mutableStateOf<String?>(null) }
     val open = rememberSaveable { mutableStateOf(openAtStart) }
+    val firstKey = rememberSaveable { mutableStateOf(true) }
     val latestOnAmountChange = rememberUpdatedState(onAmountChange)
     return remember(isNew) {
         AmountEntry(
             draftState = draft,
             openState = open,
+            firstKeyState = firstKey,
             reportEachKey = isNew,
             onAmountChange = { latestOnAmountChange.value(it) }
         )

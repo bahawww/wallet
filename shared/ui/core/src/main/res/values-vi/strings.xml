@@ -253,7 +253,7 @@
     <string name="notification_3">Bạn đã ghi lại các giao dịch của mình ngày hôm nay chưa? 🏁</string>
     <string name="cash">Tiền mặt</string>
     <string name="bank">Ngân hàng</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Ăn uống]]></string>
     <string name="bills_fees"><![CDATA[Hóa đơn]]></string>
     <string name="transport">Di chuyển</string>
@@ -292,6 +292,7 @@
     <string name="total_budget">Tổng ngân sách</string>
     <string name="category_budget">Hạng mục ngân sách</string>
     <string name="multi_category_budget">Đa hạng mục(%1$s) ngân sách</string>
+    <string name="deleted_category">Danh mục đã xóa</string>
     <string name="borrowed">Vay</string>
     <string name="lent">Cho vay</string>
     <string name="january">Tháng 1</string>
@@ -399,6 +400,9 @@
     <string name="feature_decimals_description">Gồm phần thập phân trong số tiền</string>
     <string name="feature_keypad">Bàn phím kiểu điện thoại</string>
     <string name="feature_keypad_description">Xếp phím số như trên điện thoại</string>
+    <string name="feature_hide_idr_decimals">Ẩn ,00 ở rupiah</string>
+    <string name="feature_hide_idr_decimals_description">Hiện 10.000 IDR thay vì 10.000,00 IDR</string>
+    <string name="exchange_rates_source">Tỷ giá lấy từ các ngân hàng trung ương qua Frankfurter, và từ currency-api cho tiền mã hóa và các loại tiền khác. Tự động cập nhật.</string>
     <string name="feature_account_colors">Nhãn tài khoản có màu</string>
     <string name="feature_account_colors_description">Hiện màu tài khoản trên giao dịch</string>
     <string name="csv_col_type">Loại giao dịch</string>

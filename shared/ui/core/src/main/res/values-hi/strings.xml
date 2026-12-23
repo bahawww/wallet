@@ -160,6 +160,7 @@
     <string name="lent">रोज़ा</string>
     <string name="borrowed">उधार</string>
     <string name="multi_category_budget">बहु-श्रेणी (%1$s) बजट</string>
+    <string name="deleted_category">हटाई गई श्रेणी</string>
     <string name="category_budget">श्रेणी बजट</string>
     <string name="total_budget">कुल बजट</string>
     <string name="authentication_required_description">ऐप को अनलॉक करने के लिए अपनी पुष्टि करें</string>
@@ -196,6 +197,7 @@
     <string name="bills_fees"><![CDATA[बिल और शुल्क]]></string>
     <string name="food_drinks"><![CDATA[खाना और ड्रिंक्स]]></string>
     <string name="bank">बैंक</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="cash">नकद</string>
     <string name="notification_3">क्या आपने आज अपना लेन-देन रिकॉर्ड किया है? 🏁</string>
     <string name="notification_2">क्या आपने आज अपने खर्चों को ट्रैक किया? 💸</string>
@@ -318,7 +320,6 @@
     <string name="no_transactions_for_your_filter">आपके पास इस फ़िल्टर के लिए कोई लेन-देन नहीं है।</string>
     <string name="no_filter">कोई फिल्टर नहीं</string>
     <string name="invalid_filter_warning">रिपोर्ट जनरेट करने के लिए आपको पहले एक मान्य फ़िल्टर सेट करना होगा।</string>
-    <string name="revoult">Revolut</string>
     <string name="adjust_initial_balance_description"><![CDATA[आइए आरंभ करें। \"खाते\" पर जाएं -> किसी खाते पर टैप करें -> उसके शेष पर टैप करें -> वर्तमान शेष राशि दर्ज करें। बस इतना ही!]]></string>
     <string name="widget_description">Wallet में एक विजेट है जो आपको अपने होम स्क्रीन से 1-क्लिक के साथ आय/व्यय/हस्तांतरण लेनदेन जोड़ने देता है</string>
     <string name="transfers_as_income_expense_description">खाता स्थानान्तरण को खाता स्क्रीन में आय या व्यय के रूप में मानता है</string>
@@ -376,6 +377,9 @@
     <string name="feature_decimals_description">राशियों में दशमलव भाग शामिल करें</string>
     <string name="feature_keypad">फ़ोन कीपैड लेआउट</string>
     <string name="feature_keypad_description">अंक फ़ोन डायलर की तरह लगाएँ</string>
+    <string name="feature_hide_idr_decimals">रुपिया में ,00 छिपाएँ</string>
+    <string name="feature_hide_idr_decimals_description">10,000.00 IDR की जगह 10,000 IDR दिखाएँ</string>
+    <string name="exchange_rates_source">दरें Frankfurter के ज़रिए केंद्रीय बैंकों से और क्रिप्टो व अन्य मुद्राओं के लिए currency-api से आती हैं। ये अपने आप अपडेट होती हैं।</string>
     <string name="feature_account_colors">रंगीन खाता लेबल</string>
     <string name="feature_account_colors_description">लेन-देन पर खाते का रंग दिखाएँ</string>
     <string name="csv_col_type">लेन-देन का प्रकार</string>

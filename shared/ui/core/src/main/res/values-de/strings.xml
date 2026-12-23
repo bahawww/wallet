@@ -256,7 +256,7 @@
     <string name="notification_3">Hast du heute deine Transaktionen erfasst? 🏁</string>
     <string name="cash">Bargeld</string>
     <string name="bank">Bank</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Essen & Getränke]]></string>
     <string name="bills_fees"><![CDATA[Rechnungen & Gebühren]]></string>
     <string name="transport">Transport</string>
@@ -295,6 +295,7 @@
     <string name="total_budget">Gesamtbudget</string>
     <string name="category_budget">Kategorie-Budget</string>
     <string name="multi_category_budget">Mehrkategorie (%1$s) Budget</string>
+    <string name="deleted_category">Gelöschte Kategorie</string>
     <string name="borrowed">Geborgt</string>
     <string name="lent">Geliehen</string>
     <string name="january">Januar</string>
@@ -402,6 +403,9 @@
     <string name="feature_decimals_description">Beträge mit Nachkommastellen anzeigen</string>
     <string name="feature_keypad">Telefon-Tastenfeld</string>
     <string name="feature_keypad_description">Zifferntasten wie am Telefon anordnen</string>
+    <string name="feature_hide_idr_decimals">,00 bei Rupiah ausblenden</string>
+    <string name="feature_hide_idr_decimals_description">10.000 IDR statt 10.000,00 IDR anzeigen</string>
+    <string name="exchange_rates_source">Die Kurse stammen von Zentralbanken über Frankfurter und für Krypto und andere Währungen von currency-api. Sie werden automatisch aktualisiert.</string>
     <string name="feature_account_colors">Farbige Kontonamen</string>
     <string name="feature_account_colors_description">Kontofarben bei Buchungen anzeigen</string>
     <string name="csv_col_type">Buchungsart</string>

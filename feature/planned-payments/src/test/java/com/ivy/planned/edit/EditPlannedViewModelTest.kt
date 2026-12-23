@@ -27,6 +27,7 @@ import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import org.junit.Before
 import org.junit.Test
@@ -46,6 +47,7 @@ class EditPlannedViewModelTest {
     private val ruleDao = mockk<PlannedPaymentRuleDao>()
     private val ruleWriter = mockk<WritePlannedPaymentRuleDao>(relaxed = true)
     private val transactionRepository = mockk<TransactionRepository>(relaxed = true)
+    private val accountsAct = mockk<AccountsAct>()
     private val generator = mockk<PlannedPaymentsGenerator>()
     private val nav = Navigation()
     private val converter: TimeConverter = TestTimeConverter()
@@ -56,7 +58,6 @@ class EditPlannedViewModelTest {
     fun setup() {
         val accountDao = mockk<AccountDao>()
         coEvery { accountDao.findById(cash.id) } returns cash.toEntity()
-        val accountsAct = mockk<AccountsAct>()
         coEvery { accountsAct(Unit) } returns persistentListOf(cash)
         val categoryRepository = mockk<CategoryRepository>()
         coEvery { categoryRepository.findAll() } returns emptyList()
@@ -158,6 +159,27 @@ class EditPlannedViewModelTest {
             val screen = EditPlannedScreen(null, TransactionType.EXPENSE)
             viewModel.start(screen)
             viewModel.isShowing(screen) shouldBe true
+        }
+    }
+
+    @Test
+    fun `an amount and a type entered while a new payment loads are kept`() {
+        val accountsLoad = CompletableDeferred<Unit>()
+        coEvery { accountsAct(Unit) } coAnswers {
+            accountsLoad.await()
+            persistentListOf(cash)
+        }
+        viewModel.runAsyncTest { state ->
+            viewModel.start(EditPlannedScreen(null, TransactionType.EXPENSE, amount = 7.0))
+            state().amount shouldBe 7.0
+            viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(12.0))
+            viewModel.onEvent(EditPlannedScreenEvent.OnSetTransactionType(TransactionType.INCOME))
+
+            accountsLoad.complete(Unit)
+
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().amount shouldBe 12.0
+            state().transactionType shouldBe TransactionType.INCOME
         }
     }
 }

@@ -33,7 +33,6 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.LoanRecord
 import com.ivy.legacy.legacy.ui.theme.components.DateTimeRow
 import com.ivy.legacy.ui.component.edit.AccountChips
-import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
@@ -52,6 +51,8 @@ import java.util.UUID
 data class LoanRecordModalData(
     val loanRecord: LoanRecord?,
     val baseCurrency: String,
+    /** The currency of an account that has none of its own. */
+    val appBaseCurrency: String,
     val loanAccountCurrencyCode: String? = null,
     val selectedAccount: Account? = null,
     val createLoanRecordTransaction: Boolean = false,
@@ -205,7 +206,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
             selected = selectedAcc,
             horizontalPadding = 24.dp,
             onSelect = {
-                currencyCode = it.currency ?: getDefaultFIATCurrency().currencyCode
+                currencyCode = it.currency ?: modal?.appBaseCurrency.orEmpty()
 
                 reCalculateVisible =
                     initialRecord?.convertedAmount != null && selectedAcc != null && currencyCode == modal.baseCurrency
@@ -426,7 +427,8 @@ private fun Preview() {
         LoanRecordModal(
             modal = LoanRecordModalData(
                 loanRecord = null,
-                baseCurrency = "BGN"
+                baseCurrency = "BGN",
+                appBaseCurrency = "BGN",
             ),
             onCreate = {},
             onEdit = {},

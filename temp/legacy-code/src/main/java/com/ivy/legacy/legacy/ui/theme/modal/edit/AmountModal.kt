@@ -172,11 +172,14 @@ fun BoxWithConstraintsScope.AmountModal(
 
         Spacer(Modifier.height(24.dp))
 
+        var isFirstInput by rememberSaveable { mutableStateOf(true) }
         AmountInput(
             currency = currency,
             decimalCountMax = decimalCountMax,
-            amount = amount
+            amount = amount,
+            isFirstInput = isFirstInput
         ) {
+            isFirstInput = false
             amount = it
         }
 
@@ -254,24 +257,23 @@ internal fun AmountSection(
     }
 }
 
+/** @param isFirstInput the first key replaces the [amount] that was there. */
 @Composable
 fun AmountInput(
     currency: String,
     amount: String,
+    isFirstInput: Boolean,
     modifier: Modifier = Modifier,
     decimalCountMax: Int = 2,
     keyHeight: Dp = DefaultKeyHeight,
     setAmount: (String) -> Unit,
 ) {
-    var firstInput by rememberSaveable { mutableStateOf(true) }
-
     AmountKeyboard(
         modifier = modifier,
         keyHeight = keyHeight,
         onNumberPressed = {
-            if (firstInput) {
+            if (isFirstInput) {
                 setAmount(it)
-                firstInput = false
             } else {
                 val formattedAmount = formatInputAmount(
                     currency = currency,
@@ -285,9 +287,8 @@ fun AmountInput(
             }
         },
         onDecimalPoint = {
-            if (firstInput) {
+            if (isFirstInput) {
                 setAmount("0${localDecimalSeparator()}")
-                firstInput = false
             } else {
                 val newlyEnteredString = if (amount.isEmpty()) {
                     "0${localDecimalSeparator()}"
@@ -300,9 +301,8 @@ fun AmountInput(
             }
         },
         onBackspace = {
-            if (firstInput) {
+            if (isFirstInput) {
                 setAmount("")
-                firstInput = false
             } else {
                 if (amount.isNotEmpty()) {
                     val formattedNumber = formatNumber(amount.dropLast(1))

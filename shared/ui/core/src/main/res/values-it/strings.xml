@@ -259,7 +259,7 @@
     <string name="notification_3">Hai registrato le tue transazioni oggi? 🏁</string>
     <string name="cash">Contanti</string>
     <string name="bank">Banca</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Cibo e bevande]]></string>
     <string name="bills_fees"><![CDATA[Bollette e tasse]]></string>
     <string name="transport">Trasporti</string>
@@ -298,6 +298,7 @@
     <string name="total_budget">Budget generale</string>
     <string name="category_budget">Budget di categoria</string>
     <string name="multi_category_budget">Budget multi-categoria (%1$s)</string>
+    <string name="deleted_category">Categoria eliminata</string>
     <string name="borrowed">Ricevuto</string>
     <string name="lent">Prestato</string>
     <string name="january">Gennaio</string>
@@ -399,6 +400,9 @@
     <string name="feature_decimals_description">Includi la parte decimale negli importi</string>
     <string name="feature_keypad">Tastierino telefonico</string>
     <string name="feature_keypad_description">Disponi i numeri come su un telefono</string>
+    <string name="feature_hide_idr_decimals">Nascondi ,00 nelle rupie</string>
+    <string name="feature_hide_idr_decimals_description">Mostra 10.000 IDR invece di 10.000,00 IDR</string>
+    <string name="exchange_rates_source">I tassi provengono dalle banche centrali tramite Frankfurter e da currency-api per le cripto e altre valute. Si aggiornano automaticamente.</string>
     <string name="feature_account_colors">Etichette conto colorate</string>
     <string name="feature_account_colors_description">Mostra il colore del conto nelle transazioni</string>
     <string name="csv_col_type">Tipo di transazione</string>

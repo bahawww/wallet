@@ -144,6 +144,7 @@ class LTLoanMapper @Inject constructor(
                 amount = transaction.amount.toDouble(),
                 loanType = loanType,
                 selectedAccountId = transaction.accountId,
+                title = transaction.title,
                 isLoanRecord = true,
                 transaction = transaction,
                 loanRecordType = record.loanRecordType

@@ -257,7 +257,7 @@
     <string name="notification_3">Review your spending for today! 💳</string>
     <string name="cash">Cash</string>
     <string name="bank">Bank</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Food & Drinks]]></string>
     <string name="bills_fees"><![CDATA[Bills & Fees]]></string>
     <string name="transport">Transport</string>
@@ -296,6 +296,7 @@
     <string name="total_budget">Total budget</string>
     <string name="category_budget">Category budget</string>
     <string name="multi_category_budget">Multi-Category (%1$s) Budget</string>
+    <string name="deleted_category">Deleted category</string>
     <string name="borrowed">Borrowed</string>
     <string name="lent">Lent</string>
     <string name="january">January</string>
@@ -467,6 +468,9 @@
     <string name="feature_decimals_description">Include the decimal part in amounts</string>
     <string name="feature_keypad">Phone keypad layout</string>
     <string name="feature_keypad_description">Order the number keys like a phone dialer</string>
+    <string name="feature_hide_idr_decimals">Hide ,00 in rupiah</string>
+    <string name="feature_hide_idr_decimals_description">Show 10,000 IDR instead of 10,000.00 IDR</string>
+    <string name="exchange_rates_source">Rates come from central banks through Frankfurter, and from currency-api for crypto and other currencies. They update automatically.</string>
     <string name="feature_account_colors">Colored account labels</string>
     <string name="feature_account_colors_description">Show account colors on transactions</string>
     <string name="csv_col_type">Transaction type</string>

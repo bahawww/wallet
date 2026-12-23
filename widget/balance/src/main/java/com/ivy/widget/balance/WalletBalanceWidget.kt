@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
@@ -25,6 +26,7 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.domain.AppStarter
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
@@ -143,6 +145,9 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     lateinit var settingsAct: SettingsAct
 
     @Inject
+    lateinit var settingsDao: SettingsDao
+
+    @Inject
     lateinit var accountsAct: AccountsAct
 
     @Inject
@@ -185,12 +190,12 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     private suspend fun updateData(context: Context, appWidgetIds: IntArray) {
         val manager = GlanceAppWidgetManager(context)
         val glanceIds = appWidgetIds.map { manager.getGlanceIdBy(it) }
-        // No settings row before onboarding: nothing to calculate yet
-        val settings = runCatching { settingsAct(Unit) }.getOrNull()
-        if (settings == null) {
-            glanceIds.forEach { glanceAppWidget.update(context, it) }
+        // No settings row: before onboarding, or after all data was deleted
+        if (settingsDao.findFirstOrNull() == null) {
+            clearData(context, glanceIds)
             return
         }
+        val settings = settingsAct(Unit)
         val appLocked = com.ivy.legacy.utils.ioThread {
             sharedPrefs.getBoolean(
                 SharedPrefs.APP_LOCK_ENABLED,
@@ -236,6 +241,15 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
                     this[doublePreferencesKey(PrefsKey.EXPENSE)] =
                         incomeExpense.expense.toDouble()
                 }
+            }
+            glanceAppWidget.update(context, it)
+        }
+    }
+
+    private suspend fun clearData(context: Context, glanceIds: List<GlanceId>) {
+        glanceIds.forEach {
+            updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) {
+                emptyPreferences()
             }
             glanceAppWidget.update(context, it)
         }

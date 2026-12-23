@@ -1,14 +1,19 @@
 package com.ivy.wallet
 
+import arrow.core.left
+import arrow.core.right
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.model.primitive.AssetCode
+import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.SettingsScreen
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -27,6 +32,7 @@ import org.junit.Test
 class RootViewModelTest {
     private val navigation = mockk<Navigation>(relaxed = true)
     private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+    private val syncExchangeRates = mockk<SyncExchangeRatesUseCase>()
     private lateinit var viewModel: RootViewModel
 
     @Before
@@ -47,6 +53,8 @@ class RootViewModelTest {
         sharedPrefs = sharedPrefs,
         transactionReminderLogic = mockk(relaxed = true),
         legalRepo = mockk(relaxed = true),
+        currencyRepository = mockk { coEvery { getBaseCurrency() } returns AssetCode.unsafe("IDR") },
+        syncExchangeRatesUseCase = syncExchangeRates,
     )
 
     @After
@@ -114,5 +122,27 @@ class RootViewModelTest {
         viewModel.checkUserInactiveTimeStatus(now = 5_000)
 
         viewModel.isAppLocked() shouldBe false
+    }
+
+    @Test
+    fun `an app that stays open syncs the rates again after an hour, and retries a failure`() {
+        val hour = 3_600_000L
+        coEvery { syncExchangeRates.sync(any()) } returns "offline".left()
+
+        viewModel.syncExchangeRatesOnResume(now = 0)
+        viewModel.syncExchangeRatesOnResume(now = hour - 1)
+        coVerify(exactly = 0) { syncExchangeRates.sync(any()) }
+
+        viewModel.syncExchangeRatesOnResume(now = hour)
+        coVerify(timeout = 5_000, exactly = 1) { syncExchangeRates.sync(any()) }
+
+        coEvery { syncExchangeRates.sync(any()) } returns Unit.right()
+        viewModel.syncExchangeRatesOnResume(now = hour + 1)
+        coVerify(timeout = 5_000, exactly = 2) { syncExchangeRates.sync(any()) }
+
+        Thread.sleep(500)
+        viewModel.syncExchangeRatesOnResume(now = hour + 2)
+        Thread.sleep(500)
+        coVerify(exactly = 2) { syncExchangeRates.sync(any()) }
     }
 }

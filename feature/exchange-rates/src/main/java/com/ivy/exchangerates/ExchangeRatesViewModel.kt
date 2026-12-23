@@ -96,13 +96,14 @@ class ExchangeRatesViewModel @Inject constructor(
     private suspend fun handleRemoveOverride(event: RatesEvent.RemoveOverride) {
         withContext(dispatchers.io) {
             either {
-                exchangeRatesRepo.deleteByBaseCurrencyAndCurrency(
+                ExchangeRate(
                     baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind()
+                    currency = AssetCode.from(event.rate.to).bind(),
+                    rate = PositiveDouble.from(event.rate.rate).bind(),
+                    manualOverride = false
                 )
             }.onRight {
-                // Sync to fetch the real rate
-                baseCurrency?.let { syncExchangeRatesUseCase.sync(it) }
+                syncExchangeRatesUseCase.removeManualRate(it)
             }.onLeft { toaster.show(it) }
         }
     }

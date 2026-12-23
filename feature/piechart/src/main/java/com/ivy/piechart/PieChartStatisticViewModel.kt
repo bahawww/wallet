@@ -14,8 +14,12 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.model.Category
+import com.ivy.data.model.TransactionId
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.datamodel.temp.toLegacy
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.piechart.action.PieChartAct
@@ -26,6 +30,7 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -39,6 +44,8 @@ class PieChartStatisticViewModel @Inject constructor(
     private val pieChartAct: PieChartAct,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val transactionRepository: TransactionRepository,
+    private val transactionMapper: TransactionMapper,
 ) : ComposeViewModel<PieChartStatisticState, PieChartStatisticEvent>() {
 
     private var treatTransfersAsIncomeExpense by mutableStateOf(false)
@@ -49,6 +56,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private var categoryAmounts by mutableStateOf<ImmutableList<CategoryAmount>>(persistentListOf())
     private var selectedCategory by mutableStateOf<SelectedCategory?>(null)
     private var accountIdFilterList by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
+    private var chartAccountIds by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
     private var showCloseButtonOnly by mutableStateOf(false)
     private var filterExcluded by mutableStateOf(false)
     private var transactions by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
@@ -128,7 +136,7 @@ class PieChartStatisticViewModel @Inject constructor(
 
     @Composable
     private fun getAccountIdFilterList(): ImmutableList<UUID> {
-        return accountIdFilterList
+        return chartAccountIds
     }
 
     @Composable
@@ -228,7 +236,7 @@ class PieChartStatisticViewModel @Inject constructor(
             accountIdFilterList.isNotEmpty() && treatTransfersAsIncomeExpense
 
         val pieChartActOutput = ioThread {
-            pieChartAct(
+            chartOf(
                 PieChartAct.Input(
                     baseCurrency = baseCurrency,
                     range = range,
@@ -243,12 +251,33 @@ class PieChartStatisticViewModel @Inject constructor(
         val totalAmountValue = pieChartActOutput.totalAmount
         val categoryAmountsValue = pieChartActOutput.categoryAmounts
 
+        chartAccountIds = pieChartActOutput.accountIds
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
         selectedCategory = selectedCategory?.takeIf { selected ->
             categoryAmountsValue.any { it.category == selected.category }
         }
         loading = false
+    }
+
+    /** The transactions of a report can be edited or deleted from the lists of its chart. */
+    private suspend fun chartOf(input: PieChartAct.Input): PieChartAct.Output {
+        if (input.existingTransactions.isEmpty()) return pieChartAct(input)
+
+        val existing = input.existingTransactions.map { TransactionId(it.id) }
+            .chunked(MaxIdsInQuery)
+            .flatMap { transactionRepository.findByIds(it) }
+            .map { it.toLegacy(transactionMapper) }
+        return if (existing.isNotEmpty()) {
+            pieChartAct(input.copy(existingTransactions = existing))
+        } else {
+            // Without transactions the chart would be of the whole period
+            PieChartAct.Output(
+                totalAmount = 0.0,
+                categoryAmounts = persistentListOf(),
+                accountIds = input.accountIdFilterList.toImmutableList(),
+            )
+        }
     }
 
     private suspend fun onSetPeriod(periodValue: TimePeriod) {
@@ -291,5 +320,10 @@ class PieChartStatisticViewModel @Inject constructor(
     private fun onCategoryClicked(clickedCategory: Category?) {
         val clicked = SelectedCategory(category = clickedCategory)
         selectedCategory = clicked.takeIf { it != selectedCategory }
+    }
+
+    private companion object {
+        /** SQLite of old Android versions takes at most 999 parameters. */
+        const val MaxIdsInQuery = 500
     }
 }

@@ -151,6 +151,7 @@ class LoanDetailsViewModel @Inject constructor(
                 loanRecordModalData.value = LoanRecordModalData(
                     loanRecord = event.displayLoanRecord.loanRecord,
                     baseCurrency = event.displayLoanRecord.loanRecordCurrencyCode,
+                    appBaseCurrency = defaultCurrencyCode,
                     selectedAccount = event.displayLoanRecord.account,
                     createLoanRecordTransaction = event.displayLoanRecord.loanRecordTransaction,
                     isLoanInterest = event.displayLoanRecord.loanRecord.interest,
@@ -233,6 +234,7 @@ class LoanDetailsViewModel @Inject constructor(
                 loanModalData.value = LoanModalData(
                     loan = loan.value,
                     baseCurrency = baseCurrency.value,
+                    appBaseCurrency = defaultCurrencyCode,
                     newLoanType = null,
                     autoFocusKeyboard = false,
                     autoOpenAmountModal = true,
@@ -245,6 +247,7 @@ class LoanDetailsViewModel @Inject constructor(
                 loanModalData.value = LoanModalData(
                     loan = loan.value,
                     baseCurrency = baseCurrency.value,
+                    appBaseCurrency = defaultCurrencyCode,
                     newLoanType = null,
                     autoFocusKeyboard = false,
                     selectedAccount = selectedLoanAccount.value,
@@ -257,6 +260,7 @@ class LoanDetailsViewModel @Inject constructor(
                 loanRecordModalData.value = LoanRecordModalData(
                     loanRecord = null,
                     baseCurrency = baseCurrency.value,
+                    appBaseCurrency = defaultCurrencyCode,
                     selectedAccount = selectedLoanAccount.value
                 )
             }

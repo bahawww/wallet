@@ -136,6 +136,7 @@ internal fun BoxWithConstraintsScope.PieChartStatisticUi(
             TransactionsScreen(
                 categoryId = slice.category?.id?.value,
                 unspecifiedCategory = slice.isCategoryUnspecified,
+                transactionType = state.transactionType,
                 accountIdFilterList = state.accountIdFilterList,
                 transactions = slice.associatedTransactions
             )

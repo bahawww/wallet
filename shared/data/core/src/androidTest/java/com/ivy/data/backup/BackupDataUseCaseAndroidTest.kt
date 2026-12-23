@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,6 +24,7 @@ import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
 import com.ivy.data.repository.mapper.AccountMapper
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -83,6 +85,7 @@ class BackupDataUseCaseAndroidTest {
                 dispatchersProvider = TestDispatchersProvider,
                 memoFactory = fakeRepositoryMemoFactory(),
             ),
+            accountWriter = db.writeAccountDao,
             categoryWriter = db.writeCategoryDao,
             settingsWriter = db.writeSettingsDao,
             budgetWriter = db.writeBudgetDao,
@@ -97,7 +100,8 @@ class BackupDataUseCaseAndroidTest {
             tagsReader = db.tagDao,
             tagAssociationReader = db.tagAssociationDao,
             tagsWriter = db.writeTagDao,
-            tagAssociationWriter = db.writeTagAssociationDao
+            tagAssociationWriter = db.writeTagAssociationDao,
+            databaseTransaction = { block -> db.withTransaction(block) },
         )
     }
 
@@ -109,6 +113,21 @@ class BackupDataUseCaseAndroidTest {
     @Test
     fun backup450_150() = runBlocking {
         backupTestCase("450-150")
+    }
+
+    @Test
+    fun aFailedRestoreLeavesTheDatabaseUnchanged(): Unit = runBlocking {
+        val before = useCase.generateJsonBackup()
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_restore BEFORE INSERT ON planned_payment_rules " +
+                "BEGIN SELECT RAISE(ABORT, 'disk error'); END"
+        )
+        val backupUri = copyTestResourceToInternalStorage("backups/450-150.json")
+
+        val res = useCase.importBackupFile(backupUri, onProgress = {})
+
+        res.accountsImported shouldBe 0
+        useCase.generateJsonBackup() shouldBe before
     }
 
     private suspend fun backupTestCase(version: String) {

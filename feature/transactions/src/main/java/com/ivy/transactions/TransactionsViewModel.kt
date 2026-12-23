@@ -235,8 +235,8 @@ class TransactionsViewModel @Inject constructor(
         range: FromToTimeRange,
     ): TransactionsState {
         val legacyAccount = accountDao.findById(accountId)?.toLegacyDomain()
-            ?: error("account not found")
-        val account = accountRepository.findById(AccountId(accountId)) ?: error("account not found")
+            ?: throw DeletedException()
+        val account = accountRepository.findById(AccountId(accountId)) ?: throw DeletedException()
         val currency = legacyAccount.currency?.takeIf { it.isNotBlank() } ?: baseCurrency
 
         val balance = calcAccBalanceAct(CalcAccBalanceAct.Input(account = account)).balance
@@ -300,8 +300,9 @@ class TransactionsViewModel @Inject constructor(
             .sortedByDescending { it.time }
             .toLegacyWithTags()
 
-    private fun TransactionsState.isInAccounts(transaction: Transaction): Boolean =
-        screen.accountIdFilterList.isEmpty() || transaction.accountId in screen.accountIdFilterList
+    private fun TransactionsState.isOnScreen(transaction: Transaction): Boolean =
+        (screen.accountIdFilterList.isEmpty() || transaction.accountId in screen.accountIdFilterList) &&
+            (screen.transactionType == null || transaction.type == screen.transactionType)
 
     /** Also when its category was deleted, like in the pie chart. */
     private fun TransactionsState.isUnspecified(transaction: Transaction): Boolean =
@@ -317,7 +318,7 @@ class TransactionsViewModel @Inject constructor(
     ).toImmutableList()
 
     private suspend fun findCategory(categoryId: UUID): Category =
-        categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
+        categoryRepository.findById(CategoryId(categoryId)) ?: throw DeletedException()
 
     private suspend fun TransactionsState.loadCategory(
         categoryId: UUID,
@@ -338,9 +339,18 @@ class TransactionsViewModel @Inject constructor(
         ).loadCategoryDuePayments(category, range)
     }
 
-    private suspend fun TransactionsState.loadCategoryWithTransactions(
+    private suspend fun TransactionsState.loadCategoryOfOneType(
         categoryId: UUID,
         range: FromToTimeRange,
+    ): TransactionsState {
+        val category = findCategory(categoryId)
+        return copy(category = category)
+            .withHistory(categoryLogic.historyByCategory(category, range))
+            .loadCategoryDuePayments(category, range)
+    }
+
+    private suspend fun TransactionsState.loadCategoryWithTransactions(
+        categoryId: UUID,
     ): TransactionsState {
         val category = findCategory(categoryId)
         return copy(category = category)
@@ -349,7 +359,6 @@ class TransactionsViewModel @Inject constructor(
                     it.type != TransactionType.TRANSFER && it.categoryId == categoryId
                 }
             )
-            .loadCategoryDuePayments(category, range)
     }
 
     private suspend fun TransactionsState.loadCategoryDuePayments(
@@ -383,7 +392,7 @@ class TransactionsViewModel @Inject constructor(
     private suspend fun TransactionsState.withHistory(
         transactions: List<Transaction>
     ): TransactionsState {
-        val shown = transactions.filter { isInAccounts(it) }
+        val shown = transactions.filter { isOnScreen(it) }
         val (income, expenses) = incomeAndExpenses(shown)
         return copy(
             income = income,
@@ -397,8 +406,8 @@ class TransactionsViewModel @Inject constructor(
         upcoming: List<Transaction>,
         overdue: List<Transaction>,
     ): TransactionsState {
-        val shownUpcoming = upcoming.filter { isInAccounts(it) }.toImmutableList()
-        val shownOverdue = overdue.filter { isInAccounts(it) }.toImmutableList()
+        val shownUpcoming = upcoming.filter { isOnScreen(it) }.toImmutableList()
+        val shownOverdue = overdue.filter { isOnScreen(it) }.toImmutableList()
         val (upcomingIncome, upcomingExpenses) = incomeAndExpenses(shownUpcoming)
         val (overdueIncome, overdueExpenses) = incomeAndExpenses(shownOverdue)
         return copy(
@@ -438,8 +447,11 @@ class TransactionsViewModel @Inject constructor(
                 baseCurrency = baseCurrency
             )
         )
+        // A transfer between two of the accounts is both, but the chart shows one of them
         val income = incomeExpense.transferIncome.toDouble()
+            .takeIf { screen.transactionType != TransactionType.EXPENSE } ?: 0.0
         val expenses = incomeExpense.transferExpense.toDouble()
+            .takeIf { screen.transactionType != TransactionType.INCOME } ?: 0.0
         return copy(
             income = income,
             expenses = expenses,
@@ -472,7 +484,13 @@ class TransactionsViewModel @Inject constructor(
                     deleteCategory(screen.categoryId!!)
                 }
             }
+            goBackFrom(screen)
         }
+    }
+
+    /** The user can leave the [screen] while its account or category is being deleted. */
+    private fun goBackFrom(screen: TransactionsScreen) {
+        if (nav.currentScreen == screen) nav.back()
     }
 
     private suspend fun deleteAccount(accountId: UUID) {
@@ -480,16 +498,12 @@ class TransactionsViewModel @Inject constructor(
             transactionRepository.deleteAllByAccountId(accountId = AccountId(accountId))
             plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
             accountRepository.deleteById(AccountId(accountId))
-
-            nav.back()
         }
     }
 
     private suspend fun deleteCategory(categoryId: UUID) {
         ioThread {
             categoryRepository.deleteById(CategoryId(categoryId))
-
-            nav.back()
         }
     }
 
@@ -553,7 +567,12 @@ class TransactionsViewModel @Inject constructor(
         // A slower load of another period or screen must not overwrite this one
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val loaded = ioThread { opening.load() }
+            val loaded = try {
+                ioThread { opening.load() }
+            } catch (_: DeletedException) {
+                goBackFrom(screen)
+                return@launch
+            }
             state = loaded.copy(
                 upcomingExpanded = state.upcomingExpanded,
                 overdueExpanded = state.overdueExpanded,
@@ -585,10 +604,13 @@ class TransactionsViewModel @Inject constructor(
             when {
                 accountId != null -> loadAccount(accountId, range)
                 screen.isAccountTransfers -> loadAccountTransfers()
-                categoryId != null && screen.transactions.isEmpty() ->
-                    loadCategory(categoryId, range)
+                categoryId != null && screen.transactions.isNotEmpty() ->
+                    loadCategoryWithTransactions(categoryId)
 
-                categoryId != null -> loadCategoryWithTransactions(categoryId, range)
+                categoryId != null && screen.transactionType != null ->
+                    loadCategoryOfOneType(categoryId, range)
+
+                categoryId != null -> loadCategory(categoryId, range)
                 screen.unspecifiedCategory != true -> error("no id provided")
                 screen.transactions.isNotEmpty() ->
                     withHistory(pickedTransactions().filter { isUnspecified(it) })
@@ -597,6 +619,9 @@ class TransactionsViewModel @Inject constructor(
             }
         }
     }
+
+    /** The account or the category of the screen is not in the database any more. */
+    private class DeletedException : Exception()
 
     private companion object {
         /** SQLite of old Android versions takes at most 999 parameters. */

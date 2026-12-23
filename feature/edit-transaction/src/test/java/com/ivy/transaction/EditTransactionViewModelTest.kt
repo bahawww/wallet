@@ -10,7 +10,11 @@ import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.model.AccountId
+import com.ivy.data.model.Category
 import com.ivy.data.model.Expense
+import com.ivy.data.model.Income
+import com.ivy.data.model.Tag
+import com.ivy.data.model.TagId
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.AssetCode
@@ -62,6 +66,7 @@ class EditTransactionViewModelTest {
     private val dollar = Account(name = "Dollar", color = 0, currency = "USD")
     private val saved = CopyOnWriteArrayList<DomainTransaction>()
     private val trnByIdAct = mockk<TrnByIdAct>()
+    private val categoryRepository = mockk<CategoryRepository>()
     private val tagRepository = mockk<TagRepository>()
     private val loanTransactionsLogic = mockk<LoanTransactionsLogic>()
     private val titleSuggestionsLogic = mockk<SmartTitleSuggestionsLogic> {
@@ -85,7 +90,6 @@ class EditTransactionViewModelTest {
         val accountRepository = mockk<AccountRepository>()
         coEvery { accountRepository.findById(AccountId(rupiah.id)) } returns rupiah.toDomain()
         coEvery { accountRepository.findById(AccountId(dollar.id)) } returns dollar.toDomain()
-        val categoryRepository = mockk<CategoryRepository>()
         coEvery { categoryRepository.findAll() } returns emptyList()
         coEvery { tagRepository.findAll() } returns emptyList()
         coEvery { tagRepository.findByText(any()) } returns emptyList()
@@ -343,4 +347,74 @@ class EditTransactionViewModelTest {
             eventually(5.seconds) { state().initialTitle shouldBe "Lunch" }
         }
     }
+
+    @Test
+    fun `an amount and a type entered while a new entry loads are saved`() {
+        val categoriesLoad = CompletableDeferred<List<Category>>()
+        coEvery { categoryRepository.findAll() } coAnswers { categoriesLoad.await() }
+        viewModel.runAsyncTest { state ->
+            openNew()
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(1.0))
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(12.0))
+            viewModel.onEvent(EditTransactionViewEvent.OnSetTransactionType(TransactionType.INCOME))
+            state().isLoading shouldBe true
+
+            categoriesLoad.complete(emptyList())
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().amount shouldBe 12.0
+            state().transactionType shouldBe TransactionType.INCOME
+            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+
+            eventually(5.seconds) { saved.size shouldBe 1 }
+            (saved.single() as Income).value.amount.value shouldBe 12.0
+        }
+    }
+
+    @Test
+    fun `the tags of a new entry are stored only when it is saved`() {
+        val kept = tag("kept")
+        val removed = tag("removed")
+        val deleted = tag("deleted")
+        coEvery { tagRepository.associateTagToEntity(any(), any()) } returns Unit
+        coEvery { tagRepository.deleteById(any()) } returns Unit
+        viewModel.runAsyncTest { state ->
+            openNew()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            listOf(kept, removed, deleted).forEach {
+                viewModel.onEvent(EditTransactionViewEvent.TagEvent.OnTagSelect(it))
+            }
+            viewModel.onEvent(EditTransactionViewEvent.TagEvent.OnTagDeSelect(removed))
+            viewModel.onEvent(EditTransactionViewEvent.TagEvent.OnTagDelete(deleted))
+            eventually(5.seconds) { state().transactionAssociatedTags shouldBe listOf(kept.id) }
+            delay(200)
+            coVerify(exactly = 0) { tagRepository.associateTagToEntity(any(), any()) }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(5.0))
+            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+
+            eventually(5.seconds) { saved.size shouldBe 1 }
+            coVerify(exactly = 1) { tagRepository.associateTagToEntity(any(), any()) }
+            coVerify {
+                tagRepository.associateTagToEntity(AssociationId(saved.single().id.value), kept.id)
+            }
+        }
+    }
+
+    private fun openNew() {
+        val screen = EditTransactionScreen(null, TransactionType.EXPENSE, accountId = dollar.id)
+        nav.navigateTo(MainScreen)
+        nav.navigateTo(screen)
+        viewModel.start(screen)
+    }
+
+    private fun tag(name: String) = Tag(
+        id = TagId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe(name),
+        description = null,
+        color = ColorInt(0),
+        icon = null,
+        orderNum = 0.0,
+        creationTimestamp = Instant.EPOCH,
+    )
 }

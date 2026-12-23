@@ -62,7 +62,7 @@ class OnboardingPaparazziTest(
             suggestions = listOf(
                 account("Cash", Green, "cash"),
                 account("Bank", IvyDark, "bank"),
-                account("Revolut", Blue, "revolut")
+                account("E-Wallet", Blue, "account")
             ),
             accounts = listOf(
                 AccountBalance(

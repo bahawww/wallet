@@ -25,6 +25,7 @@ import com.ivy.data.model.IntervalType
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.component.edit.AccountStrip
+import com.ivy.legacy.ui.component.edit.AmountEntry
 import com.ivy.legacy.ui.component.edit.CategoryStrip
 import com.ivy.legacy.ui.component.edit.DescriptionRow
 import com.ivy.legacy.ui.component.edit.EditAction
@@ -68,26 +69,41 @@ fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
 
     val nav = navigation()
     val isNew = screen.plannedPaymentRuleId == null
+    val started = uiState.takeIf { viewModel.isShowing(screen) }
+    val typed = started.takeIf { isNew }
+    val amount = typed?.amount ?: screen.amount ?: 0.0
 
     EntryForm(
-        loaded = uiState.takeIf { viewModel.isShowing(screen) && !it.isLoading },
+        loaded = started?.takeIf { !it.isLoading },
         frame = EntryFrame(
-            type = screen.type,
+            type = typed?.transactionType ?: screen.type,
             types = PlannedTypes,
             isNew = isNew,
             // A transaction that is turned into a planned payment has its amount already
-            isKeypadOpen = isNew && (screen.amount ?: 0.0) == 0.0,
+            isKeypadOpen = isNew && amount == 0.0,
             action = EditAction(
                 stringResource(R.string.save),
                 R.drawable.ic_check,
                 "editPlannedScreen_set"
             ) {},
-            onBack = { nav.back() }
+            onBack = { nav.back() },
+            amount = amount,
+            onAmountChange = {
+                if (viewModel.isShowing(screen)) {
+                    viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(it))
+                }
+            },
+            onTypeChange = {
+                if (viewModel.isShowing(screen)) {
+                    viewModel.onEvent(EditPlannedScreenEvent.OnSetTransactionType(it))
+                }
+            }
         )
-    ) { shown ->
+    ) { shown, entry ->
         UI(
             screen = screen,
             state = shown,
+            entry = entry,
             onEvent = viewModel::onEvent
         )
     }
@@ -101,6 +117,7 @@ private val PlannedTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOM
 private fun BoxWithConstraintsScope.UI(
     screen: EditPlannedScreen,
     state: EditPlannedScreenState,
+    entry: AmountEntry,
     onEvent: (EditPlannedScreenEvent) -> Unit,
 ) {
     var title by rememberSaveable(state.initialTitle, stateSaver = TextFieldValue.Saver) {
@@ -115,11 +132,6 @@ private fun BoxWithConstraintsScope.UI(
         intervalN = state.intervalN,
         intervalType = state.intervalType,
         oneTime = state.oneTime
-    )
-    val entry = rememberAmountEntry(
-        isNew = isNew,
-        openAtStart = isNew && state.amount == 0.0,
-        onAmountChange = { onEvent(EditPlannedScreenEvent.OnAmountChanged(it)) }
     )
     val showRule = {
         onEvent(
@@ -383,6 +395,7 @@ private fun PreviewUi(theme: Theme, isNew: Boolean) {
                 deleteTransactionModalVisible = false,
                 recurringRuleModalData = null
             ),
+            entry = rememberAmountEntry(isNew = isNew, onAmountChange = {}),
             onEvent = {}
         )
     }

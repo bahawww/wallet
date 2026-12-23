@@ -69,4 +69,6 @@ class AccountRepository @Inject constructor(
     suspend fun deleteAll(): Unit = memo.deleteAll(
         deleteAllOperation = writeAccountDao::deleteAll
     )
+
+    suspend fun invalidateMemo(): Unit = memo.invalidate()
 }

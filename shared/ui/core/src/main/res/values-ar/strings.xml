@@ -265,7 +265,7 @@
     <string name="notification_3">هل قمت بتسجيل معاملاتك اليوم؟ 🏁</string>
     <string name="cash">نقدي</string>
     <string name="bank">البنك</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks">أطعمة ومشروبات</string>
     <string name="bills_fees">الفواتير والرسوم</string>
     <string name="transport">المواصلات</string>
@@ -304,6 +304,7 @@
     <string name="total_budget">الميزانية الإجمالية</string>
     <string name="category_budget">ميزانية بفئة</string>
     <string name="multi_category_budget">ميزانية بفئات (%1$s)</string>
+    <string name="deleted_category">فئة محذوفة</string>
     <string name="borrowed">مٌقتَرَض</string>
     <string name="lent">مُعَار</string>
     <string name="january">يناير</string>
@@ -388,6 +389,9 @@
     <string name="feature_decimals_description">تضمين الجزء العشري في المبالغ</string>
     <string name="feature_keypad">تخطيط لوحة مفاتيح الهاتف</string>
     <string name="feature_keypad_description">ترتيب الأرقام كما في لوحة الاتصال</string>
+    <string name="feature_hide_idr_decimals">إخفاء ‎,00 في الروبية</string>
+    <string name="feature_hide_idr_decimals_description">عرض 10,000 IDR بدلاً من 10,000.00 IDR</string>
+    <string name="exchange_rates_source">تأتي الأسعار من البنوك المركزية عبر Frankfurter، ومن currency-api للعملات المشفرة والعملات الأخرى. يتم تحديثها تلقائيًا.</string>
     <string name="feature_account_colors">ألوان أسماء الحسابات</string>
     <string name="feature_account_colors_description">عرض ألوان الحسابات على المعاملات</string>
     <string name="csv_col_type">نوع المعاملة</string>

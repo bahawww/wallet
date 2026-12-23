@@ -3,6 +3,7 @@ package com.ivy.legacy.utils
 import com.ivy.wallet.ui.theme.modal.edit.calculate
 import com.ivy.wallet.ui.theme.modal.edit.formatExpression
 import com.ivy.wallet.ui.theme.modal.edit.formatNumber
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import java.util.Locale
 import org.junit.After
@@ -20,6 +21,7 @@ class AmountFormattingTest {
     @After
     fun tearDown() {
         Locale.setDefault(original)
+        hideZeroDecimalsOfIdr = false
     }
 
     @Test
@@ -113,5 +115,40 @@ class AmountFormattingTest {
         calculate("5÷0") shouldBe null
         calculate("5+") shouldBe null
         calculate("") shouldBe null
+    }
+
+    @Test
+    fun `calculator starts from a negative amount in any locale`() {
+        listOf("en-US", "ar-EG", "ar-MA", "fa-IR", "he-IL", "sv-SE", "nb-NO", "fi-FI").forEach {
+            Locale.setDefault(Locale.forLanguageTag(it))
+            val initial = (-1250.5).formatForInput("USD")
+
+            withClue(it) {
+                calculate(initial) shouldBe -1250.5
+                calculate("$initial+1") shouldBe -1249.5
+                calculate(formatExpression("$initial×2", currency = "USD")) shouldBe -2501.0
+            }
+        }
+    }
+
+    @Test
+    fun `only the zero decimals of rupiah are hidden and only when asked`() {
+        listOf("id-ID" to "10.000", "en-US" to "10,000", "ar-EG" to "١٠٬٠٠٠").forEach { (locale, short) ->
+            Locale.setDefault(Locale.forLanguageTag(locale))
+            val separator = localDecimalSeparator()
+
+            withClue(locale) {
+                hideZeroDecimalsOfIdr = false
+                10_000.0.format("IDR") shouldBe short + separator + formatInt(0).repeat(2)
+
+                hideZeroDecimalsOfIdr = true
+                10_000.0.format("IDR") shouldBe short
+                (-10_000.0).format("IDR").amountToDouble() shouldBe -10_000.0
+                0.0.format("IDR") shouldBe formatInt(0)
+                10_000.0.format("USD") shouldBe short + separator + formatInt(0).repeat(2)
+                1_234.5.format("IDR").amountToDouble() shouldBe 1_234.5
+                10_000.0.formatForInput("IDR").amountToDouble() shouldBe 10_000.0
+            }
+        }
     }
 }
