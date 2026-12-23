@@ -399,6 +399,7 @@ class SettingsViewModel @Inject constructor(
     private fun logout() {
         viewModelScope.launch {
             logoutLogic.logout()
+            refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
     }
 
