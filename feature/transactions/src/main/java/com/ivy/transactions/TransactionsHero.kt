@@ -284,7 +284,8 @@ private fun RowScope.AmountTile(
 @Composable
 private fun transactionsCount(state: TransactionsState, type: TransactionType): String {
     // A list of transfers shows them as the income or the expense that they are for its accounts
-    val countTransfers = state.screen.accountId == null
+    val countTransfers = state.screen.accountId == null &&
+        state.screen.categoryId != null && state.screen.unspecifiedCategory == true
     val count = state.history.count {
         it is Transaction && (it.type == type || countTransfers && it.type == TransactionType.TRANSFER)
     }
