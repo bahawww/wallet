@@ -245,8 +245,7 @@ private fun BoxWithConstraintsScope.UI(
                                 EditTransactionScreen(
                                     initialTransactionId = null,
                                     type = type,
-                                    accountId = screen.accountId
-                                        ?: screen.accountIdFilterList.singleOrNull(),
+                                    accountId = screen.onlyAccountId(),
                                     categoryId = screen.categoryId
                                 )
                             )
@@ -573,3 +572,6 @@ fun CategoryTransactionsUiTest(isDark: Boolean) {
 fun LongEmptyAccountUiTest(isDark: Boolean) {
     PreviewLongEmptyAccount(if (isDark) Theme.AMOLED_DARK else Theme.LIGHT)
 }
+
+private fun TransactionsScreen.onlyAccountId(): UUID? =
+    accountId ?: accountIdFilterList.singleOrNull()
