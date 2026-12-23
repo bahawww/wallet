@@ -11,6 +11,7 @@ internal fun monthlySaving(
     saved: BigDecimal,
     deadline: LocalDate,
     today: LocalDate,
+    decimals: Int = 0,
 ): BigDecimal? {
     val rest = target - saved
     if (rest.signum() <= 0 || deadline < today) return null
@@ -18,5 +19,5 @@ internal fun monthlySaving(
     val whole = ChronoUnit.MONTHS.between(today, deadline)
     // A month that is not full counts, and on the last day there is still one
     val months = if (today.plusMonths(whole) < deadline) whole + 1 else whole.coerceAtLeast(1)
-    return rest.divide(months.toBigDecimal(), 0, RoundingMode.CEILING)
+    return rest.divide(months.toBigDecimal(), decimals, RoundingMode.CEILING)
 }

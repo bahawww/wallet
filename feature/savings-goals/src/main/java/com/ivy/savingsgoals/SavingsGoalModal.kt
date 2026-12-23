@@ -56,6 +56,7 @@ import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import com.ivy.wallet.ui.theme.modal.edit.rememberLastShown
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import java.time.LocalDate
 import java.util.UUID
@@ -81,9 +82,7 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
     var deleteModalVisible by remember(shown) { mutableStateOf(false) }
     var accountModal by remember { mutableStateOf<AccountModalData?>(null) }
 
-    // An account has one goal, so those of the other goals are not offered
-    val taken = state.goals.orEmpty().map { it.accountId }.toSet() - setOfNotNull(goal?.accountId)
-    val offered = state.accounts.filterNot { it.id in taken }.toImmutableList()
+    val offered = rememberOfferedAccounts(state)
     val account = offered.find { it.id == accountId }
     val currency = account?.currency ?: state.baseCurrency
 
@@ -163,6 +162,18 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
         deleteModalVisible = false
         onEvent(SavingsGoalsEvent.Dismiss)
     }
+}
+
+/** An account has one goal, so those of the other goals are not offered. */
+@Composable
+internal fun rememberOfferedAccounts(state: SavingsGoalsState): ImmutableList<Account> {
+    val offered = state.editing?.let { edit ->
+        val others = state.goals.orEmpty().map { it.accountId }.toSet() -
+                setOfNotNull(edit.goal?.accountId)
+        state.accounts.filterNot { it.id in others }.toImmutableList()
+    }
+    // Kept while the sheet slides away: the goal just saved would take its own account out
+    return rememberLastShown(offered) ?: persistentListOf()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

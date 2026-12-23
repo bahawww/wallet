@@ -27,6 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.ivy.base.legacy.Theme
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.system.FitAmountText
@@ -60,6 +62,11 @@ fun BoxWithConstraintsScope.SavingsGoalsScreen(screen: SavingsGoalsScreen) {
         state = viewModel.uiState(),
         onEvent = viewModel::onEvent
     )
+
+    // After uiState: it must know that the screen is shown
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onEvent(SavingsGoalsEvent.Resume)
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

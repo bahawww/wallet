@@ -21,6 +21,7 @@ import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
+import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -35,6 +36,9 @@ import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import com.ivy.data.model.Account as DomainAccount
+
+// A coin is worth too much to round to a whole one
+private const val CryptoDecimals = 8
 
 @Stable
 @HiltViewModel
@@ -56,6 +60,9 @@ class SavingsGoalsViewModel @Inject constructor(
     private var baseCurrency by mutableStateOf("")
     private var loadJob: Job? = null
 
+    // Counted: a reopened screen can start before the one that is leaving is gone
+    private var screens = 0
+
     init {
         viewModelScope.launch {
             dataObserver.writeEvents.collect { event ->
@@ -66,16 +73,19 @@ class SavingsGoalsViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): SavingsGoalsState {
-        LaunchedEffect(Unit) {
-            load()
-        }
         DisposableEffect(Unit) {
+            screens++
             // This viewModel outlives the screen: a later visit must not start with old
             // balances, or show them after "hide balance" was turned on
             onDispose {
-                loadJob?.cancel()
-                goals = null
+                if (--screens == 0) {
+                    loadJob?.cancel()
+                    goals = null
+                }
             }
+        }
+        LaunchedEffect(Unit) {
+            load()
         }
 
         return SavingsGoalsState(
@@ -89,6 +99,8 @@ class SavingsGoalsViewModel @Inject constructor(
 
     override fun onEvent(event: SavingsGoalsEvent) {
         when (event) {
+            // The day can have changed. Nothing is shown before the first load has ended
+            SavingsGoalsEvent.Resume -> if (goals != null) load()
             is SavingsGoalsEvent.Edit -> editing = SavingsGoalEdit(event.goal)
             SavingsGoalsEvent.Dismiss -> editing = null
             is SavingsGoalsEvent.Save -> save(event.previousAccountId, event.goal)
@@ -122,6 +134,8 @@ class SavingsGoalsViewModel @Inject constructor(
     }
 
     private fun load() {
+        // A write or an account change can end after the screen is gone
+        if (screens == 0) return
         // A slower earlier load must not overwrite this one
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -158,10 +172,14 @@ class SavingsGoalsViewModel @Inject constructor(
             saved = saved.toDouble(),
             deadline = deadline,
             perMonth = deadline?.let {
-                monthlySaving(BigDecimal.valueOf(goal.amount), saved, it, today)?.toDouble()
+                val target = BigDecimal.valueOf(goal.amount)
+                monthlySaving(target, saved, it, today, decimals(account))?.toDouble()
             },
         )
     }
+
+    private fun decimals(account: DomainAccount): Int =
+        if (IvyCurrency.fromCode(account.asset.code)?.isCrypto == true) CryptoDecimals else 0
 
     private fun DomainAccount.toStripAccount(): Account = Account(
         name = name.value,
