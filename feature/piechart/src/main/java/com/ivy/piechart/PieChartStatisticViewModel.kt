@@ -49,6 +49,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private var categoryAmounts by mutableStateOf<ImmutableList<CategoryAmount>>(persistentListOf())
     private var selectedCategory by mutableStateOf<SelectedCategory?>(null)
     private var accountIdFilterList by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
+    private var chartAccountIds by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
     private var showCloseButtonOnly by mutableStateOf(false)
     private var filterExcluded by mutableStateOf(false)
     private var transactions by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
@@ -128,7 +129,7 @@ class PieChartStatisticViewModel @Inject constructor(
 
     @Composable
     private fun getAccountIdFilterList(): ImmutableList<UUID> {
-        return accountIdFilterList
+        return chartAccountIds
     }
 
     @Composable
@@ -243,6 +244,7 @@ class PieChartStatisticViewModel @Inject constructor(
         val totalAmountValue = pieChartActOutput.totalAmount
         val categoryAmountsValue = pieChartActOutput.categoryAmounts
 
+        chartAccountIds = pieChartActOutput.accountIds
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
         selectedCategory = selectedCategory?.takeIf { selected ->

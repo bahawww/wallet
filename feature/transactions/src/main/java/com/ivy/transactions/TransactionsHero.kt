@@ -60,6 +60,8 @@ import com.ivy.ui.component.CashflowBar
 import com.ivy.ui.component.CashflowTile
 import com.ivy.ui.component.IconShapes
 import kotlin.math.absoluteValue
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 private const val HeroPressedScale = 0.98f
 private const val ActionPressedScale = 0.94f
@@ -295,10 +297,23 @@ private fun tileAmountText(amount: Double, currency: String): String =
         amountText(amount, currency)
     }
 
+/** Only what the screen shows once it is added: a report can filter by more than it passes on. */
+internal fun TransactionsState.quickAddTypes(): ImmutableList<TransactionType> = when {
+    initWithTransactions -> persistentListOf()
+    screen.accountId != null -> persistentListOf(
+        TransactionType.INCOME,
+        TransactionType.EXPENSE,
+        TransactionType.TRANSFER
+    )
+
+    else -> screen.transactionType?.let { persistentListOf(it) }
+        ?: persistentListOf(TransactionType.INCOME, TransactionType.EXPENSE)
+}
+
 /** Adds a transaction to the account or the category of the screen. */
 @Composable
 internal fun QuickActions(
-    showTransfer: Boolean,
+    types: ImmutableList<TransactionType>,
     onAdd: (TransactionType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -309,16 +324,13 @@ internal fun QuickActions(
             .height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        QuickAction(R.drawable.ic_income, stringResource(R.string.add_income)) {
-            onAdd(TransactionType.INCOME)
-        }
-        QuickAction(R.drawable.ic_expense, stringResource(R.string.add_expense)) {
-            onAdd(TransactionType.EXPENSE)
-        }
-        if (showTransfer) {
-            QuickAction(R.drawable.ic_transfer, stringResource(R.string.transfer)) {
-                onAdd(TransactionType.TRANSFER)
+        types.forEach { type ->
+            val (icon, text) = when (type) {
+                TransactionType.INCOME -> R.drawable.ic_income to R.string.add_income
+                TransactionType.EXPENSE -> R.drawable.ic_expense to R.string.add_expense
+                TransactionType.TRANSFER -> R.drawable.ic_transfer to R.string.transfer
             }
+            QuickAction(icon, stringResource(text)) { onAdd(type) }
         }
     }
 }

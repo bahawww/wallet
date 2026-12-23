@@ -27,6 +27,8 @@ import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.temp.toDomain
+import com.ivy.navigation.CategoriesScreen
+import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.ui.testing.runAsyncTest
@@ -71,6 +73,8 @@ class TransactionsViewModelTest {
     private val calcAccBalanceAct = mockk<CalcAccBalanceAct>()
     private val calcAccIncomeExpenseAct = mockk<CalcAccIncomeExpenseAct>()
 
+    private val navigation = Navigation()
+
     private lateinit var ivyContext: IvyWalletCtx
     private lateinit var viewModel: TransactionsViewModel
 
@@ -109,7 +113,7 @@ class TransactionsViewModelTest {
             accountDao = accountDao,
             categoryRepository = categoryRepository,
             ivyContext = ivyContext,
-            nav = Navigation(),
+            nav = navigation,
             accountLogic = accountLogic,
             categoryLogic = categoryLogic,
             categoryCreator = mockk(),
@@ -295,6 +299,90 @@ class TransactionsViewModelTest {
 
             eventually(5.seconds) { state().overdue shouldBe listOf(own) }
             state().overdueExpenses shouldBe 10.0
+        }
+    }
+
+    @Test
+    fun `a slice of a chart opens with only its type and accounts`() {
+        val category = category("Food")
+        coEvery { categoryRepository.findById(category.id) } returns category
+        emptyCategoryLogic()
+        val expense = transaction(TransactionType.EXPENSE, category.id.value)
+        coEvery { categoryLogic.historyByCategory(any(), any(), any(), any()) } returns listOf(
+            expense,
+            transaction(TransactionType.INCOME, category.id.value),
+            transaction(TransactionType.EXPENSE, category.id.value, account = UUID.randomUUID()),
+        )
+
+        viewModel.runAsyncTest { state ->
+            viewModel.start(
+                TransactionsScreen(
+                    categoryId = category.id.value,
+                    transactionType = TransactionType.EXPENSE,
+                    accountIdFilterList = listOf(accountId),
+                )
+            )
+
+            eventually(5.seconds) { state().shownIds() shouldBe listOf(expense.id) }
+            state().expenses shouldBe 10.0
+            state().income shouldBe 0.0
+            state().quickAddTypes() shouldBe listOf(TransactionType.EXPENSE)
+        }
+    }
+
+    @Test
+    fun `transfers in an income chart are not expenses too`() {
+        val transfer = transaction(TransactionType.TRANSFER)
+        viewModel.runAsyncTest { state ->
+            saved(transfer)
+            viewModel.start(
+                TransactionsScreen(
+                    categoryId = UUID.randomUUID(),
+                    unspecifiedCategory = true,
+                    transactionType = TransactionType.INCOME,
+                    accountIdFilterList = listOf(accountId),
+                    transactions = listOf(transfer),
+                )
+            )
+
+            eventually(5.seconds) { state().shownIds() shouldBe listOf(transfer.id) }
+            state().expenses shouldBe 0.0
+        }
+    }
+
+    @Test
+    fun `nothing can be added to a list that a report picked`() {
+        val picked = listOf(transaction(TransactionType.EXPENSE))
+        val categoryId = UUID.randomUUID()
+        fun types(screen: TransactionsScreen) = viewModel.openingState(screen).quickAddTypes()
+
+        types(TransactionsScreen(categoryId = categoryId, transactions = picked)) shouldBe emptyList()
+        types(TransactionsScreen(unspecifiedCategory = true, transactions = picked)) shouldBe emptyList()
+        types(TransactionsScreen(categoryId = categoryId)) shouldBe
+            listOf(TransactionType.INCOME, TransactionType.EXPENSE)
+        types(TransactionsScreen(accountId = accountId)) shouldBe
+            listOf(TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.TRANSFER)
+    }
+
+    @Test
+    fun `a delete goes back only from its own screen`() {
+        coEvery { categoryRepository.deleteById(any()) } coAnswers { delay(300) }
+        val screen = TransactionsScreen(categoryId = UUID.randomUUID())
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(CategoriesScreen)
+        navigation.navigateTo(screen)
+
+        viewModel.runAsyncTest {
+            viewModel.onEvent(TransactionsEvent.Delete(screen))
+            eventually(5.seconds) { navigation.currentScreen shouldBe CategoriesScreen }
+
+            navigation.navigateTo(screen)
+            viewModel.onEvent(TransactionsEvent.Delete(screen))
+            delay(100)
+            navigation.back()
+            delay(600)
+
+            navigation.currentScreen shouldBe CategoriesScreen
         }
     }
 

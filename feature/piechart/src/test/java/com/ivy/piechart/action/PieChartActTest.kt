@@ -29,7 +29,8 @@ import org.junit.Test
 class PieChartActTest {
     private val cash = Account(name = "Cash", currency = "USD", color = 0)
     private val bank = Account(name = "Bank", currency = "USD", color = 0)
-    private val savings = Account(name = "Savings", currency = "USD", color = 0)
+    private val savings =
+        Account(name = "Savings", currency = "USD", color = 0, includeInBalance = false)
     private val food = Category(
         id = CategoryId(UUID.randomUUID()),
         name = NotBlankTrimmedString.unsafe("Food"),
@@ -74,17 +75,31 @@ class PieChartActTest {
     }
 
     @Test
-    fun `a transfer between two included accounts isn't counted`() = runTest {
+    fun `a transfer between two accounts of a report is its expense and its income`() = runTest {
         val out = transfer(savings, 50.0)
-        val transactions = persistentListOf(expense(30.0, food), out, transfer(bank, 1_000.0))
+        val between = transfer(bank, 1_000.0)
+        val input = input(treatTransferAsIncExp = true)
+            .copy(existingTransactions = listOf(expense(30.0, food), out, between))
+
+        val expenses = pieChartAct(input)
+        expenses.totalAmount shouldBe 1_080.0
+        expenses.categoryAmounts.map { it.amount } shouldBe listOf(1_050.0, 30.0)
+        expenses.categoryAmounts.first().associatedTransactions shouldBe listOf(out, between)
+
+        val income = pieChartAct(input.copy(type = TransactionType.INCOME))
+        income.totalAmount shouldBe 1_000.0
+        income.categoryAmounts.first().associatedTransactions shouldBe listOf(between)
+    }
+
+    @Test
+    fun `without an account filter the chart is of the accounts in the balance`() = runTest {
+        coEvery { transactionsAct(any()) } returns listOf(expense(30.0, food))
 
         val output = pieChartAct(
-            input(treatTransferAsIncExp = true).copy(existingTransactions = transactions)
+            input(treatTransferAsIncExp = false).copy(accountIdFilterList = emptyList())
         )
 
-        output.totalAmount shouldBe 80.0
-        output.categoryAmounts.map { it.amount } shouldBe listOf(50.0, 30.0)
-        output.categoryAmounts.first().associatedTransactions shouldBe listOf(out)
+        output.accountIds shouldBe listOf(cash.id, bank.id)
     }
 
     @Test
