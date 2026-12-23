@@ -44,6 +44,8 @@ import com.ivy.design.system.onHero
 import com.ivy.design.system.warning
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Budget
+import com.ivy.legacy.domain.action.budget.BudgetLevel
+import com.ivy.legacy.domain.action.budget.budgetLevel
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.BudgetScreen
@@ -62,7 +64,6 @@ import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
 
-private const val NearLimit = 0.8
 private const val TrackAlpha = 0.24f
 
 @Composable
@@ -282,10 +283,10 @@ private fun BudgetRow(
     val left = budget.amount - spent
     val ratio = progressOf(spent, budget.amount)
     val colors = MaterialTheme.colorScheme
-    val (color, stateText) = when {
-        left < 0 -> colors.error to stringResource(R.string.budget_exceeded_by)
-        ratio > NearLimit -> colors.warning to stringResource(R.string.near_budget_limit)
-        else -> colors.primary to stringResource(R.string.left_to_spend)
+    val (color, stateText) = when (budgetLevel(spent, budget.amount)) {
+        BudgetLevel.EXCEEDED -> colors.error to stringResource(R.string.budget_exceeded_by)
+        BudgetLevel.NEAR -> colors.warning to stringResource(R.string.near_budget_limit)
+        null -> colors.primary to stringResource(R.string.left_to_spend)
     }
 
     val level = animatedLevel("budget-${budget.id}", ratio)
