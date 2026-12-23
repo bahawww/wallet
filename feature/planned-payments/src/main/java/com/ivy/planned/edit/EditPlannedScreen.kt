@@ -30,6 +30,8 @@ import com.ivy.legacy.ui.component.edit.DescriptionRow
 import com.ivy.legacy.ui.component.edit.EditAction
 import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
 import com.ivy.legacy.ui.component.edit.EditRows
+import com.ivy.legacy.ui.component.edit.EntryForm
+import com.ivy.legacy.ui.component.edit.EntryFrame
 import com.ivy.legacy.ui.component.edit.TitleRow
 import com.ivy.legacy.ui.component.edit.rememberAmountEntry
 import com.ivy.legacy.utils.selectEndTextFieldValue
@@ -37,6 +39,7 @@ import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.motion.isScreenCurrent
 import com.ivy.wallet.ui.theme.components.DeleteButton
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModal
@@ -57,20 +60,40 @@ fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
     val viewModel: EditPlannedViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
 
-    // The view model outlives the screen, so its first state can be that of the previous entry
-    var started by remember(screen) { mutableStateOf(false) }
-    LaunchedEffect(screen) {
-        viewModel.start(screen)
-        started = true
+    // The screen can come back before it is gone, when another one used the same view model
+    val isCurrent = isScreenCurrent()
+    LaunchedEffect(screen, isCurrent) {
+        if (isCurrent) viewModel.start(screen)
     }
-    if (!started || uiState.isLoading) return
 
-    UI(
-        screen = screen,
-        state = uiState,
-        onEvent = viewModel::onEvent
-    )
+    val nav = navigation()
+    val isNew = screen.plannedPaymentRuleId == null
+
+    EntryForm(
+        loaded = uiState.takeIf { viewModel.isShowing(screen) && !it.isLoading },
+        frame = EntryFrame(
+            type = screen.type,
+            types = PlannedTypes,
+            isNew = isNew,
+            // A transaction that is turned into a planned payment has its amount already
+            isKeypadOpen = isNew && (screen.amount ?: 0.0) == 0.0,
+            action = EditAction(
+                stringResource(R.string.save),
+                R.drawable.ic_check,
+                "editPlannedScreen_set"
+            ) {},
+            onBack = { nav.back() }
+        )
+    ) { shown ->
+        UI(
+            screen = screen,
+            state = shown,
+            onEvent = viewModel::onEvent
+        )
+    }
 }
+
+private val PlannedTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME)
 
 @Suppress("LongMethod")
 @ExperimentalFoundationApi
@@ -118,11 +141,12 @@ private fun BoxWithConstraintsScope.UI(
     // An existing payment is saved on every change, a new one would be lost
     val isUnsaved = isNew &&
         (state.amount > 0 || title.text.isNotBlank() || !state.description.isNullOrBlank())
-    BackHandler(enabled = isUnsaved) { discardModalVisible = true }
+    // A screen that closes must not take the back press of the one below
+    BackHandler(enabled = isUnsaved && nav.currentScreen == screen) { discardModalVisible = true }
 
     EditMoneyScaffold(
         type = state.transactionType,
-        types = listOf(TransactionType.EXPENSE, TransactionType.INCOME),
+        types = PlannedTypes,
         onTypeChange = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
         amount = state.amount,
         currency = state.currency,

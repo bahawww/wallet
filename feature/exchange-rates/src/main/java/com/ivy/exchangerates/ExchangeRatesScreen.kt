@@ -213,6 +213,7 @@ private fun LazyListScope.rates(
         key = { _, rate -> "$title ${rate.from} ${rate.to}" }
     ) { index, rate ->
         RateItem(
+            modifier = Modifier.animateItem(),
             index = index,
             count = rates.size,
             rate = rate,

@@ -22,6 +22,7 @@ import com.ivy.exchangerates.data.RateUi
 import com.ivy.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -37,6 +38,7 @@ class ExchangeRatesViewModel @Inject constructor(
 ) : ComposeViewModel<RatesState, RatesEvent>() {
     private var searchQuery by mutableStateOf("")
     private var baseCurrency by mutableStateOf<AssetCode?>(null)
+    private var lastRates = emptyList<ExchangeRate>()
 
     private fun toUi(exchangeRate: ExchangeRate): RateUi = RateUi(
         from = exchangeRate.baseCurrency.code,
@@ -46,8 +48,9 @@ class ExchangeRatesViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): RatesState {
+        // Before the first frame, the search field starts empty
+        remember { "".also { searchQuery = it } }
         LaunchedEffect(Unit) {
-            searchQuery = ""
             baseCurrency = currencyRepo.getBaseCurrency().also {
                 viewModelScope.launch {
                     syncExchangeRatesUseCase.sync(it)
@@ -66,8 +69,8 @@ class ExchangeRatesViewModel @Inject constructor(
 
     @Composable
     private fun getRates(): List<ExchangeRate> {
-        val rates by remember { exchangeRatesRepo.findAll() }
-            .collectAsState(initial = emptyList())
+        val rates by remember { exchangeRatesRepo.findAll().onEach { lastRates = it } }
+            .collectAsState(initial = lastRates)
 
         return rates.filter {
             if (searchQuery.isNotBlank()) {

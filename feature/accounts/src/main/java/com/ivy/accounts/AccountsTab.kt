@@ -1,32 +1,32 @@
 package com.ivy.accounts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -49,6 +49,7 @@ import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.animateAmountAsState
 import com.ivy.design.system.income
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.IvyWalletPreview
@@ -66,10 +67,13 @@ import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.motion.ContainerKeys
+import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import java.util.UUID
 import kotlin.math.absoluteValue
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -91,20 +95,19 @@ private fun BoxWithConstraintsScope.UI(
 ) {
     val nav = navigation()
     val ivyContext = com.ivy.legacy.ivyWalletCtx()
-    var listState = rememberLazyListState()
-    if (!state.accountsData.isEmpty()) {
-        listState = rememberScrollPositionListState(
-            key = "accounts_lazy_column",
-            initialFirstVisibleItemIndex = ivyContext.accountsListState?.firstVisibleItemIndex ?: 0,
-            initialFirstVisibleItemScrollOffset = ivyContext.accountsListState?.firstVisibleItemScrollOffset
-                ?: 0
-        )
+    val listState = rememberScrollPositionListState(key = "accounts_lazy_column")
+    val shares = remember(state.accountsData, state.baseCurrency) {
+        sharesOfTotal(state.accountsData, state.baseCurrency)
     }
+    // Lives above the list, so the bar grows in with the first data and not again on scroll
+    val sharesBar = remember { SharesBarState(if (state.isLoading) emptyList() else shares) }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            // The rows scroll under the floating bar and the gesture bar
+            .windowInsetsPadding(
+                WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+            )
             .horizontalSwipeListener(
                 sensitivity = 200,
                 state = rememberSwipeListenerState(),
@@ -120,7 +123,7 @@ private fun BoxWithConstraintsScope.UI(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 180.dp),
         verticalArrangement = GroupedListArrangement
     ) {
-        item {
+        item(key = "title") {
             Row(
                 modifier = Modifier.heightIn(min = 64.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -148,12 +151,20 @@ private fun BoxWithConstraintsScope.UI(
         }
 
         if (!state.hideTotalBalance && state.accountsData.isNotEmpty()) {
-            item { TotalBalance(state) }
+            item(key = "total") {
+                TotalBalance(
+                    modifier = animateRow(),
+                    state = state,
+                    shares = shares,
+                    sharesBar = sharesBar
+                )
+            }
         }
 
         if (state.accountsData.isEmpty() && !state.isLoading) {
-            item {
+            item(key = "empty") {
                 EmptyState(
+                    modifier = animateRow(),
                     icon = R.drawable.ic_accounts,
                     title = stringResource(R.string.no_accounts),
                     text = stringResource(R.string.no_accounts_description)
@@ -161,8 +172,19 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
 
-        itemsIndexed(state.accountsData) { index, accountData ->
+        itemsIndexed(
+            items = state.accountsData,
+            key = { _, accountData -> accountData.account.id.value }
+        ) { index, accountData ->
             AccountRow(
+                modifier = animateRow()
+                    .containerTransform(
+                        key = ContainerKeys.account(accountData.account.id.value),
+                        shape = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = state.accountsData.size
+                        ).shape
+                    ),
                 index = index,
                 count = state.accountsData.size,
                 accountData = accountData,
@@ -201,65 +223,58 @@ private fun BoxWithConstraintsScope.UI(
     }
 }
 
+/** Rows fade in and out and glide to their new place. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TotalBalance(state: AccountsState) {
+private fun LazyItemScope.animateRow(): Modifier = Modifier.animateItem(
+    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec()
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TotalBalance(
+    state: AccountsState,
+    shares: ImmutableList<Share>,
+    sharesBar: SharesBarState,
+    modifier: Modifier = Modifier,
+) {
     val total = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.0
     val withExcluded = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.0
-    Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
+    Column(modifier = modifier.padding(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
         Text(
             text = stringResource(R.string.total_balance),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        FitAmountText(
-            text = amountText(total, state.baseCurrency),
-            style = MaterialTheme.typography.displaySmallEmphasized
-        )
+        TotalAmount(total, state.baseCurrency)
         if (state.accountsData.any { !it.account.includeInBalance }) {
-            Text(
-                text = "${stringResource(R.string.total_balance_excluded)}: " +
-                    amountText(withExcluded, state.baseCurrency),
-                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            TotalWithExcluded(withExcluded, state.baseCurrency)
         }
-        SharesOfTotal(state.accountsData, state.baseCurrency)
+        if (shares.size > 1) SharesOfTotal(shares, sharesBar)
     }
 }
 
-/** How the money is spread over the accounts. The colors are the ones of the account icons. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SharesOfTotal(accounts: List<AccountData>, baseCurrency: String) {
-    val shares = accounts
-        .filter { it.account.includeInBalance }
-        .mapNotNull { data ->
-            // Without an exchange rate the balance can't be compared with the others
-            val balance = data.balanceBaseCurrency
-                ?: data.balance.takeIf { data.account.asset.code == baseCurrency }
-            balance?.let { data.account.color.value.toComposeColor() to it }
-        }
-        .filter { (_, balance) -> balance > 0 }
-        .sortedByDescending { (_, balance) -> balance }
-    if (shares.size < 2) return
+private fun TotalAmount(amount: Double, currency: String) {
+    val shown by animateAmountAsState(amount, unit = currency)
+    FitAmountText(
+        text = amountText(shown, currency),
+        style = MaterialTheme.typography.displaySmallEmphasized
+    )
+}
 
-    val total = shares.sumOf { (_, balance) -> balance }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp)
-            .height(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        shares.forEach { (color, balance) ->
-            Box(
-                modifier = Modifier
-                    .weight((balance / total).toFloat().coerceAtLeast(MinShare))
-                    .fillMaxHeight()
-                    .background(color = color, shape = CircleShape)
-            )
-        }
-    }
+@Composable
+private fun TotalWithExcluded(amount: Double, currency: String) {
+    val shown by animateAmountAsState(amount, unit = currency)
+    Text(
+        text = "${stringResource(R.string.total_balance_excluded)}: " +
+            amountText(shown, currency),
+        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -270,7 +285,8 @@ private fun AccountRow(
     accountData: AccountData,
     baseCurrency: String,
     compact: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val account = accountData.account
     val currency = account.asset.code
@@ -301,6 +317,7 @@ private fun AccountRow(
     }
 
     GroupedListItem(
+        modifier = modifier,
         index = index,
         count = count,
         onClick = onClick,
@@ -343,14 +360,17 @@ private fun MonthCashflow(accountData: AccountData, currency: String) {
     Text(
         text = buildAnnotatedString {
             append(stringResource(R.string.this_month))
+            val hasBoth = accountData.monthlyIncome != 0.0 && accountData.monthlyExpenses != 0.0
+            // Two amounts do not fit beside the label
+            append(if (hasBoth) "\n" else "  ")
             if (accountData.monthlyIncome != 0.0) {
-                append("  ")
                 withStyle(SpanStyle(color = incomeColor)) {
                     append("+${shortAmount(accountData.monthlyIncome, currency)}")
                 }
             }
             if (accountData.monthlyExpenses != 0.0) {
-                append("  \u2212${shortAmount(accountData.monthlyExpenses.absoluteValue, currency)}")
+                if (hasBoth) append("  ")
+                append("\u2212${shortAmount(accountData.monthlyExpenses.absoluteValue, currency)}")
             }
         },
         style = MaterialTheme.typography.bodySmall.tabularNumbers()
@@ -362,8 +382,6 @@ private fun shortAmount(amount: Double, currency: String): String =
 
 private fun amountText(amount: Double, currency: String): String =
     "${amount.format(currency)} $currency"
-
-private const val MinShare = 0.02f
 
 /** A longer balance goes below the name, or it leaves no space for the name. */
 private const val MaxTrailingChars = 16

@@ -543,6 +543,16 @@ class CSVViewModel @Inject constructor(
         }
     }
 
+    private var finished = false
+
+    /** Starts over after a finished import. Not at its end, or the leaving screen would change. */
+    fun open() {
+        if (finished) {
+            finished = false
+            resetState()
+        }
+    }
+
     private fun handleFinishImport(event: CSVEvent.FinishImport) {
         if (event.launchedFromOnboarding) {
             val importSuccess = (uiState as? UIState.Result)?.importResult
@@ -554,7 +564,7 @@ class CSVViewModel @Inject constructor(
         }
 
         nav.back()
-        resetState()
+        finished = true
     }
 
     private fun resetState() {

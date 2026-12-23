@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,10 +41,10 @@ import com.ivy.design.l0_system.GreenDark
 import com.ivy.design.l0_system.IvyDark
 import com.ivy.design.l0_system.Orange
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.OnUserColor
 import com.ivy.design.system.income
-import com.ivy.design.system.incomeContainer
-import com.ivy.design.system.onIncomeContainer
 import com.ivy.design.system.tabularNumbers
+import com.ivy.design.system.userColor
 import com.ivy.design.system.warning
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
@@ -58,6 +59,7 @@ import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.IconShapes
 import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.time.TimeFormatter
 import java.time.ZoneOffset
 import java.util.UUID
@@ -75,6 +77,7 @@ fun TransactionCard(
     index: Int = 0,
     count: Int = 1,
     onSkipTransaction: (Transaction) -> Unit = {},
+    containerKey: String? = null,
     onClick: (Transaction) -> Unit,
 ) {
     val account = account(transaction.accountId, baseData.accounts)
@@ -86,6 +89,7 @@ fun TransactionCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
+            .containerTransform(containerKey, ListItemDefaults.segmentedShapes(index, count).shape)
             .testTag("transaction_card"),
         index = index,
         count = count,
@@ -145,7 +149,9 @@ fun TransactionIcon(
     when {
         type == TransactionType.TRANSFER -> ShapedIcon(
             icon = R.drawable.ic_transfer,
-            shape = IconShapes.category
+            shape = IconShapes.category,
+            containerColor = userColor(colors.secondary),
+            contentColor = OnUserColor
         )
 
         category != null -> CategoryIcon(
@@ -156,15 +162,15 @@ fun TransactionIcon(
         type == TransactionType.INCOME -> ShapedIcon(
             icon = R.drawable.ic_income,
             shape = IconShapes.category,
-            containerColor = colors.incomeContainer,
-            contentColor = colors.onIncomeContainer
+            containerColor = userColor(colors.income),
+            contentColor = OnUserColor
         )
 
         else -> ShapedIcon(
             icon = R.drawable.ic_expense,
             shape = IconShapes.category,
-            containerColor = colors.surfaceContainerHighest,
-            contentColor = colors.onSurface
+            containerColor = userColor(colors.outline),
+            contentColor = OnUserColor
         )
     }
 }

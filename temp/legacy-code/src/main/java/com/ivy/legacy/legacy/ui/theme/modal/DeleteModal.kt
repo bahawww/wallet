@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.ui.R
+import com.ivy.ui.motion.isScreenCurrent
 import com.ivy.wallet.ui.theme.components.IvyOutlinedTextField
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -45,7 +46,8 @@ fun BoxWithConstraintsScope.DeleteModal(
     iconStart: Int = R.drawable.ic_delete,
     onDelete: () -> Unit,
 ) {
-    if (visible) {
+    // Its window would stay above the next screen until this one is gone
+    if (visible && isScreenCurrent()) {
         AlertDialog(
             onDismissRequest = dismiss,
             icon = {

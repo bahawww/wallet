@@ -34,7 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_PREMIUM
-import com.ivy.design.system.contentColorOn
+import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.userColor
 import com.ivy.ui.R
 
 private const val ROWS = 2
@@ -104,14 +105,14 @@ private fun ColorItem(
             .semantics { contentDescription = label }
             .testTag("color_item_${color.value}")
             .padding(if (selected) 6.dp else 4.dp)
-            .background(color, CircleShape),
+            .background(userColor(color), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (selected) {
             Icon(
                 painter = painterResource(R.drawable.ic_check),
                 contentDescription = null,
-                tint = contentColorOn(color)
+                tint = OnUserColor
             )
         }
     }

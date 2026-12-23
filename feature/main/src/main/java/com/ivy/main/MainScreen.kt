@@ -1,21 +1,35 @@
 package com.ivy.main
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.accounts.AccountsTab
 import com.ivy.base.model.TransactionType
@@ -29,6 +43,8 @@ import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.navigation
+import com.ivy.ui.motion.backdropSource
+import com.ivy.ui.motion.rememberBackdrop
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
@@ -47,7 +63,6 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
 
     val ivyContext = ivyWalletCtx()
     UI(
-        screen = screen,
         tab = ivyContext.mainTab,
         baseCurrency = currency,
         selectTab = viewModel::selectTab,
@@ -55,11 +70,11 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
 @Composable
 private fun BoxWithConstraintsScope.UI(
-    screen: MainScreen,
     tab: MainTab,
 
     baseCurrency: String,
@@ -67,56 +82,54 @@ private fun BoxWithConstraintsScope.UI(
     selectTab: (MainTab) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
 ) {
-    val addButtonScroll = remember(tab) { AddButtonScrollConnection() }
-    Box(modifier = Modifier.nestedScroll(addButtonScroll)) {
-        when (tab) {
-            MainTab.HOME -> this@UI.HomeTab()
-            MainTab.ACCOUNTS -> this@UI.AccountsTab()
-            MainTab.MORE -> this@UI.MoreTab()
+    val backdrop = rememberBackdrop()
+    var menuExpanded by remember { mutableStateOf(false) }
+    val menuProgress = animateFloatAsState(
+        targetValue = if (menuExpanded) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "add menu backdrop"
+    )
+    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    AnimatedContent(
+        modifier = Modifier
+            .fillMaxSize()
+            .backdropSource(backdrop)
+            .behindMenu(menuProgress, MaterialTheme.colorScheme.scrim),
+        targetState = tab,
+        transitionSpec = {
+            val towards = if (targetState > initialState) {
+                SlideDirection.Start
+            } else {
+                SlideDirection.End
+            }
+            ContentTransform(
+                targetContentEnter = slideIntoContainer(towards, slide) { it / TabSlidePart } +
+                    fadeIn(tween(TabFadeInMillis, delayMillis = TabFadeInDelayMillis)),
+                initialContentExit = slideOutOfContainer(towards, slide) { it / TabSlidePart } +
+                    fadeOut(tween(TabFadeOutMillis)),
+                sizeTransform = null
+            )
+        },
+        label = "tab"
+    ) { shownTab ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (shownTab) {
+                MainTab.HOME -> this@UI.HomeTab()
+                MainTab.ACCOUNTS -> this@UI.AccountsTab()
+                MainTab.MORE -> this@UI.MoreTab()
+            }
         }
     }
 
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
 
-    val nav = navigation()
     BottomBar(
         tab = tab,
-        addButtonVisible = addButtonScroll.buttonVisible,
+        backdrop = backdrop,
+        menuExpanded = menuExpanded,
+        setMenuExpanded = { menuExpanded = it },
         selectTab = selectTab,
-
-        onAddIncome = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.INCOME
-                )
-            )
-        },
-        onAddExpense = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.EXPENSE
-                )
-            )
-        },
-        onAddTransfer = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.TRANSFER
-                )
-            )
-        },
-        onAddPlannedPayment = {
-            nav.navigateTo(
-                EditPlannedScreen(
-                    type = TransactionType.EXPENSE,
-                    plannedPaymentRuleId = null
-                )
-            )
-        },
-
+        addActions = rememberAddActions(),
         showAddAccountModal = {
             accountModalData = AccountModalData(
                 account = null,
@@ -136,24 +149,48 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-/** Hides the add button on the way down. It is back on the way up and at both ends of the list. */
-private class AddButtonScrollConnection : NestedScrollConnection {
-    var buttonVisible by mutableStateOf(true)
-        private set
-
-    override fun onPostScroll(
-        consumed: Offset,
-        available: Offset,
-        source: NestedScrollSource
-    ): Offset {
-        when {
-            // The list did not use the whole scroll, so it is at an end or too short to scroll
-            available.y != 0f || consumed.y > 0f -> buttonVisible = true
-            consumed.y < 0f -> buttonVisible = false
+@Composable
+private fun rememberAddActions(): AddActions {
+    val nav = navigation()
+    return remember(nav) {
+        fun add(type: TransactionType) = {
+            nav.navigateTo(EditTransactionScreen(initialTransactionId = null, type = type))
         }
-        return Offset.Zero
+        AddActions(
+            expense = add(TransactionType.EXPENSE),
+            income = add(TransactionType.INCOME),
+            transfer = add(TransactionType.TRANSFER),
+            plannedPayment = {
+                nav.navigateTo(
+                    EditPlannedScreen(
+                        type = TransactionType.EXPENSE,
+                        plannedPaymentRuleId = null
+                    )
+                )
+            }
+        )
     }
 }
+
+/** Dims and, from Android 12, blurs the content while the add menu is open. */
+internal fun Modifier.behindMenu(progress: State<Float>, scrim: Color): Modifier = this
+    .drawWithContent {
+        drawContent()
+        drawRect(scrim, alpha = ScrimAlpha * progress.value.coerceIn(0f, 1f))
+    }
+    .graphicsLayer {
+        val radius = MenuBlur.toPx() * progress.value
+        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
+    }
+
+private const val ScrimAlpha = 0.32f
+private const val TabSlidePart = 8
+
+// Almost one after the other, so that the titles of two tabs do not overlap
+private const val TabFadeOutMillis = 80
+private const val TabFadeInDelayMillis = 40
+private const val TabFadeInMillis = 180
+private val MenuBlur = 16.dp
 
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
@@ -162,7 +199,6 @@ private class AddButtonScrollConnection : NestedScrollConnection {
 private fun PreviewMainScreen() {
     IvyWalletPreview {
         UI(
-            screen = MainScreen,
             tab = MainTab.HOME,
             baseCurrency = "BGN",
             selectTab = {},

@@ -1,5 +1,6 @@
 package com.ivy.onboarding.steps
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,29 +24,35 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.util.lerp
 import com.ivy.design.system.hero
 import com.ivy.design.system.onHero
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.utils.setStatusBarDarkTextCompat
 import com.ivy.onboarding.OnboardingState
 import com.ivy.ui.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-private const val LightSurfaceLuminance = 0.5f
 private const val MarkWidthPart = 0.62f
 private const val MarkHeightPart = 0.38f
 private const val LogoPart = 0.52f
+private const val LogoStartScale = 0.4f
+private const val LogoStartDegrees = -120f
+private const val TitleDelayMillis = 120L
+private val RiseDistance = 24.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -60,11 +67,17 @@ fun OnboardingSplashLogin(
         label = "loginAlpha"
     )
 
-    val view = LocalView.current
-    val lightTheme = MaterialTheme.colorScheme.surface.luminance() > LightSurfaceLuminance
-    DisposableEffect(view, lightTheme) {
-        setStatusBarDarkTextCompat(view = view, darkText = false)
-        onDispose { setStatusBarDarkTextCompat(view = view, darkText = lightTheme) }
+    // Only on the splash, so a way back to this screen does not replay the entrance
+    val preview = LocalInspectionMode.current
+    val enters = remember { !preview && onboardingState == OnboardingState.SPLASH }
+    val logo = remember { Animatable(if (enters) 0f else 1f) }
+    val title = remember { Animatable(if (enters) 0f else 1f) }
+    val logoSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val titleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(Unit) {
+        launch { logo.animateTo(1f, logoSpec) }
+        delay(TitleDelayMillis)
+        title.animateTo(1f, titleSpec)
     }
 
     Surface(
@@ -83,13 +96,24 @@ fun OnboardingSplashLogin(
                 Spacer(Modifier.weight(1f))
                 Box(
                     modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
                         .size(markSize)
-                        .background(
-                            color = MaterialTheme.colorScheme.onHero,
-                            shape = MaterialShapes.Cookie9Sided.toShape()
-                        ),
+                        .graphicsLayer {
+                            alpha = logo.value.coerceIn(0f, 1f)
+                            scaleX = lerp(LogoStartScale, 1f, logo.value)
+                            scaleY = scaleX
+                        },
                     contentAlignment = Alignment.Center
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { rotationZ = (1f - logo.value) * LogoStartDegrees }
+                            .background(
+                                color = MaterialTheme.colorScheme.onHero,
+                                shape = MaterialShapes.Cookie9Sided.toShape()
+                            )
+                    )
                     Image(
                         modifier = Modifier.size(markSize * LogoPart),
                         painter = painterResource(R.drawable.wallet_logo),
@@ -98,19 +122,27 @@ fun OnboardingSplashLogin(
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .riseIn { title.value },
                     text = "Wallet",
-                    style = MaterialTheme.typography.displayLargeEmphasized
+                    style = MaterialTheme.typography.displayLargeEmphasized,
+                    textAlign = TextAlign.Center
                 )
                 Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .riseIn { title.value },
                     text = stringResource(R.string.your_personal_money_manager),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(40.dp))
                 Button(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 64.dp)
-                        .alpha(loginAlpha),
+                        .riseIn { loginAlpha },
                     onClick = onSkip,
                     enabled = loginVisible,
                     shapes = ButtonDefaults.shapes(),
@@ -127,6 +159,12 @@ fun OnboardingSplashLogin(
             }
         }
     }
+}
+
+private fun Modifier.riseIn(progress: () -> Float): Modifier = graphicsLayer {
+    val value = progress()
+    alpha = value.coerceIn(0f, 1f)
+    translationY = (1f - value) * RiseDistance.toPx()
 }
 
 @Preview

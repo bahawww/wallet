@@ -6,6 +6,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
+import com.ivy.ui.motion.isScreenCurrent
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -15,7 +16,8 @@ fun ProgressModal(
     description: String,
     visible: Boolean,
 ) {
-    if (!visible) return
+    // Its window would stay above the next screen until this one is gone
+    if (!visible || !isScreenCurrent()) return
     AlertDialog(
         onDismissRequest = {}, // the work can't be cancelled
         confirmButton = {},

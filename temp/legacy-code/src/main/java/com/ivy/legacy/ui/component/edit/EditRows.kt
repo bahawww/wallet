@@ -1,15 +1,17 @@
 package com.ivy.legacy.ui.component.edit
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,9 +29,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +63,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.time.TimeFormatter
+import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
 
 private const val SuggestionsLimit = 10
@@ -59,13 +72,16 @@ private const val SuggestionsLimit = 10
 typealias EditRow = @Composable (index: Int, count: Int) -> Unit
 
 /** The optional details of an entry as one connected group. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditRows(
     rows: List<EditRow>,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         verticalArrangement = GroupedListArrangement
     ) {
         rows.forEachIndexed { index, row -> row(index, rows.size) }
@@ -73,7 +89,7 @@ fun EditRows(
 }
 
 @Suppress("LongParameterList")
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TitleRow(
     index: Int,
@@ -85,8 +101,11 @@ fun TitleRow(
     onFocus: () -> Unit,
     onDone: () -> Unit,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .staysAboveKeyboard(active = isFocused),
         shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -94,7 +113,10 @@ fun TitleRow(
             TextField(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onFocusChanged { if (it.isFocused) onFocus() }
+                    .onFocusChanged {
+                        isFocused = it.isFocused
+                        if (it.isFocused) onFocus()
+                    }
                     .testTag("input_field"),
                 value = title,
                 onValueChange = onTitleChange,
@@ -129,7 +151,7 @@ fun TitleRow(
                 ),
                 keyboardActions = KeyboardActions(onDone = { onDone() })
             )
-            if (WindowInsets.isImeVisible && suggestions.isNotEmpty()) {
+            if (suggestions.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState())
@@ -146,6 +168,28 @@ fun TitleRow(
             }
         }
     }
+}
+
+/**
+ * A focused field scrolls only its own text into view. This does it for the whole row, again when
+ * the keyboard moves or the row grows, but not when the user scrolls away.
+ */
+@Suppress("ModifierComposable")
+@Composable
+private fun Modifier.staysAboveKeyboard(active: Boolean): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    var height by remember { mutableIntStateOf(0) }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(active, ime, density) {
+        if (!active) return@LaunchedEffect
+        snapshotFlow { ime.getBottom(density) to height }.collectLatest {
+            // The list gets its new height in the frame after the keyboard moves
+            withFrameNanos {}
+            requester.bringIntoView()
+        }
+    }
+    return bringIntoViewRequester(requester).onSizeChanged { height = it.height }
 }
 
 @Composable

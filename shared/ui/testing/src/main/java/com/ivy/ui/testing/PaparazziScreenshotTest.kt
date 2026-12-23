@@ -1,6 +1,8 @@
 package com.ivy.ui.testing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.ivy.design.system.IvyMaterial3Theme
@@ -31,7 +33,8 @@ open class PaparazziScreenshotTest {
                 },
                 isTrueBlack = false
             ) {
-                content()
+                // Shows what moves in at the start in its final state
+                CompositionLocalProvider(LocalInspectionMode provides true, content = content)
             }
         }
     }

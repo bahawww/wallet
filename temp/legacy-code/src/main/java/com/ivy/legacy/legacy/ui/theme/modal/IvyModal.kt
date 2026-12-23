@@ -40,6 +40,7 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.motion.isScreenCurrent
 import java.util.UUID
 
 const val DURATION_MODAL_ANIM = 200
@@ -61,16 +62,18 @@ fun BoxScope.IvyModal(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var inComposition by remember { mutableStateOf(visible) }
-    LaunchedEffect(visible) {
+    // The sheet has its own window, so it would stay above the next screen until this one is gone
+    val shown = visible && isScreenCurrent()
+    LaunchedEffect(shown) {
         when {
-            !visible && inComposition -> {
+            !shown && inComposition -> {
                 sheetState.hide()
                 inComposition = false
             }
 
-            visible && !inComposition -> inComposition = true
+            shown && !inComposition -> inComposition = true
             // Reopened while the hide animation was still running
-            visible && sheetState.targetValue == SheetValue.Hidden -> sheetState.show()
+            shown && sheetState.targetValue == SheetValue.Hidden -> sheetState.show()
         }
     }
 
@@ -123,39 +126,20 @@ fun AddModalBackHandling(
 ) {
     val latestAction by rememberUpdatedState(action)
     val nav = navigation()
-    DisposableEffect(visible) {
-        if (visible) {
-            val lastModalBackHandlingId = nav.lastModalBackHandlerId()
-
-            if (modalId != null && modalId != lastModalBackHandlingId) {
-                nav.modalBackHandling.add(
-                    Navigation.ModalBackHandler(
-                        id = modalId,
-                        onBackPressed = {
-                            if (visible) {
-                                latestAction()
-                                true
-                            } else {
-                                false
-                            }
-                        }
-                    )
-                )
-            }
+    // The modal of a screen on its way out must not take the back press of the next one
+    val active = visible && modalId != null && isScreenCurrent()
+    DisposableEffect(active) {
+        val handler = modalId?.takeIf { active }?.let { id ->
+            Navigation.ModalBackHandler(
+                id = id,
+                onBackPressed = {
+                    latestAction()
+                    true
+                }
+            )
         }
-
-        onDispose {
-            val lastModalBackHandlingId = nav.lastModalBackHandlerId()
-            if (modalId != null && lastModalBackHandlingId == modalId) {
-                removeLastBackHandlerSafe(nav)
-            }
-        }
-    }
-}
-
-private fun removeLastBackHandlerSafe(nav: Navigation) {
-    if (nav.modalBackHandling.isNotEmpty()) {
-        nav.modalBackHandling.pop()
+        handler?.let(nav.modalBackHandling::add)
+        onDispose { handler?.let(nav.modalBackHandling::remove) }
     }
 }
 

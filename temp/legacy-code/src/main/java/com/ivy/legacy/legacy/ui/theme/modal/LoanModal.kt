@@ -47,7 +47,8 @@ import com.ivy.data.model.LoanType
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.l0_system.Green
-import com.ivy.design.system.contentColorOn
+import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.userColor
 import com.ivy.domain.legacy.ui.IvyColorPicker
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
@@ -416,13 +417,13 @@ private fun LoanNameRow(
                 .testTag("modal_item_icon"),
             onClick = showChooseIconModal,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = color,
-                contentColor = contentColorOn(color)
+                containerColor = userColor(color),
+                contentColor = OnUserColor
             )
         ) {
             ItemIconMDefaultIcon(
                 iconName = icon,
-                tint = contentColorOn(color),
+                tint = OnUserColor,
                 defaultIcon = defaultIcon
             )
         }

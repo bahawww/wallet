@@ -13,7 +13,9 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,12 +27,15 @@ import com.ivy.base.legacy.stringRes
 import com.ivy.design.system.warning
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
+import com.ivy.legacy.ui.component.listItemMotion
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
+import com.ivy.ui.motion.ContainerKeys
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
+import java.util.UUID
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun LazyListScope.transactions(
@@ -54,7 +59,10 @@ fun LazyListScope.transactions(
     onSkipTransaction: (Transaction) -> Unit = {},
     onSkipAllTransactions: (List<Transaction>) -> Unit = {}
 ) {
+    val keys = ItemKeys()
+
     upcomingSection(
+        keys = keys,
         baseData = baseData,
         upcoming = upcoming,
         currency = dueCurrency,
@@ -65,6 +73,7 @@ fun LazyListScope.transactions(
     )
 
     overdueSection(
+        keys = keys,
         baseData = baseData,
         overdue = overdue,
         currency = dueCurrency,
@@ -77,6 +86,7 @@ fun LazyListScope.transactions(
     )
 
     historySection(
+        keys = keys,
         baseData = baseData,
 
         history = history,
@@ -89,21 +99,24 @@ fun LazyListScope.transactions(
         (overdue == null || overdue.trns.isEmpty()) &&
         history.isEmpty()
     ) {
-        item {
-            EmptyState(
-                icon = R.drawable.ic_notransactions,
-                title = emptyStateTitle,
-                text = emptyStateText
-            )
+        item(key = "trns_empty") {
+            Box(listItemMotion()) {
+                EmptyState(
+                    icon = R.drawable.ic_notransactions,
+                    title = emptyStateTitle,
+                    text = emptyStateText
+                )
+            }
         }
     }
 
-    item {
+    item(key = "trns_end") {
         Spacer(Modifier.height(lastItemSpacer))
     }
 }
 
 private fun LazyListScope.upcomingSection(
+    keys: ItemKeys,
     baseData: AppBaseData,
 
     upcoming: LegacyDueSection?,
@@ -120,6 +133,7 @@ private fun LazyListScope.upcomingSection(
             key = "upcoming_section"
         ) {
             SectionDivider(
+                modifier = listItemMotion(),
                 expanded = upcoming.expanded,
                 setExpanded = setExpanded,
                 title = stringRes(R.string.upcoming),
@@ -132,6 +146,7 @@ private fun LazyListScope.upcomingSection(
 
         if (upcoming.expanded) {
             trnItems(
+                keys = keys,
                 baseData = baseData,
 
                 transactions = upcoming.trns,
@@ -145,6 +160,7 @@ private fun LazyListScope.upcomingSection(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.overdueSection(
+    keys: ItemKeys,
     baseData: AppBaseData,
 
     overdue: LegacyDueSection?,
@@ -162,6 +178,7 @@ private fun LazyListScope.overdueSection(
             key = "overdue_section"
         ) {
             SectionDivider(
+                modifier = listItemMotion(),
                 expanded = overdue.expanded,
                 setExpanded = setExpanded,
                 title = stringRes(R.string.overdue),
@@ -173,9 +190,9 @@ private fun LazyListScope.overdueSection(
         }
 
         if (overdue.expanded) {
-            item {
+            item(key = "overdue_skip_all") {
                 Box(
-                    modifier = Modifier
+                    modifier = listItemMotion()
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.CenterEnd
@@ -190,6 +207,7 @@ private fun LazyListScope.overdueSection(
             }
 
             trnItems(
+                keys = keys,
                 baseData = baseData,
 
                 transactions = overdue.trns,
@@ -202,6 +220,7 @@ private fun LazyListScope.overdueSection(
 }
 
 private fun LazyListScope.trnItems(
+    keys: ItemKeys,
     baseData: AppBaseData,
 
     transactions: List<Transaction>,
@@ -209,13 +228,15 @@ private fun LazyListScope.trnItems(
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
 ) {
+    val rowKeys = transactions.map { keys.unique(it.id.toString()) }
     itemsIndexed(
         items = transactions,
-        key = { _, transaction -> transaction.id }
+        key = { index, _ -> rowKeys[index] }
     ) { index, transaction ->
         val nav = navigation()
         TransactionCard(
-            modifier = Modifier.groupGap(isFirst = index == 0),
+            modifier = listItemMotion().groupGap(isFirst = index == 0),
+            containerKey = transactionContainerKey(nav, transaction.id, rowKeys[index]),
             baseData = baseData,
             index = index,
             count = transactions.size,
@@ -234,6 +255,7 @@ private fun LazyListScope.trnItems(
 }
 
 private fun LazyListScope.historySection(
+    keys: ItemKeys,
     baseData: AppBaseData,
 
     history: List<TransactionHistoryItem>,
@@ -245,21 +267,25 @@ private fun LazyListScope.historySection(
 
     // Each day is one connected group
     val rows = history.withPlaceInDay()
-    itemsIndexed(
-        items = rows,
-        key = { index, row ->
+    val rowKeys = rows.map { row ->
+        keys.unique(
             when (val item = row.item) {
                 is Transaction -> item.id.toString()
                 is TransactionHistoryDateDivider -> item.date.toString()
-                else -> "unknown_$index"
+                else -> "unknown"
             }
-        }
-    ) { _, row ->
+        )
+    }
+    itemsIndexed(
+        items = rows,
+        key = { index, _ -> rowKeys[index] }
+    ) { position, row ->
         when (val item = row.item) {
             is Transaction -> {
                 val nav = navigation()
                 TransactionCard(
-                    modifier = Modifier.groupGap(isFirst = row.index == 0),
+                    modifier = listItemMotion().groupGap(isFirst = row.index == 0),
+                    containerKey = transactionContainerKey(nav, item.id, rowKeys[position]),
                     baseData = baseData,
                     index = row.index,
                     count = row.count,
@@ -277,6 +303,7 @@ private fun LazyListScope.historySection(
 
             is TransactionHistoryDateDivider -> {
                 HistoryDateDivider(
+                    modifier = listItemMotion(),
                     date = item.date,
                     baseCurrency = baseData.baseCurrency,
                     income = item.income,
@@ -285,6 +312,31 @@ private fun LazyListScope.historySection(
             }
         }
     }
+}
+
+/** A lazy list crashes on a repeated key, so a second occurrence gets a suffix. */
+internal class ItemKeys {
+    private val used = mutableSetOf<String>()
+
+    fun unique(base: String): String {
+        var key = base
+        var repeat = 1
+        while (!used.add(key)) key = "$base#${repeat++}"
+        return key
+    }
+}
+
+/**
+ * Only the first row of a transaction can grow into its editor, and only on the screen of the row.
+ * Without that the row of one list would fly to the row of the next screen.
+ */
+@Composable
+private fun transactionContainerKey(nav: Navigation, id: UUID, rowKey: String): String? {
+    val host = remember { nav.currentScreen }
+    val current = nav.currentScreen
+    val isEditorOfRow = current is EditTransactionScreen && current.initialTransactionId == id
+    return ContainerKeys.transaction(id)
+        .takeIf { rowKey == id.toString() && (current == host || isEditorOfRow) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

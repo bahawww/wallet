@@ -25,6 +25,13 @@ class HistoryRowTest {
         history.withPlaceInDay().map { it.item } shouldBe history
     }
 
+    @Test
+    fun `a repeated item gets its own key`() {
+        val keys = ItemKeys()
+
+        listOf("a", "b", "a", "a").map(keys::unique) shouldBe listOf("a", "b", "a#1", "a#2")
+    }
+
     private fun divider() = object : TransactionHistoryItem {}
 
     private fun transaction() = Transaction(

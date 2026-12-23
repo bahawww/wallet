@@ -1,14 +1,19 @@
 package com.ivy.home
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +55,7 @@ import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.pressMorphShape
 import com.ivy.ui.rememberScrollPositionState
 import com.ivy.wallet.ui.theme.components.BufferBattery
 import com.ivy.wallet.ui.theme.modal.BufferModal
@@ -76,7 +82,9 @@ private fun BoxWithConstraintsScope.MoreUi(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .systemBarsPadding()
+            .windowInsetsPadding(
+                WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+            )
             .horizontalSwipeListener(
                 sensitivity = SWIPE_HORIZONTAL_THRESHOLD,
                 state = rememberSwipeListenerState(),
@@ -85,7 +93,7 @@ private fun BoxWithConstraintsScope.MoreUi(
             )
             .verticalScroll(rememberScrollPositionState(key = "more"))
             // The main screen draws its navigation bar over the bottom of this list
-            .padding(start = 16.dp, end = 16.dp, bottom = 96.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 160.dp)
     ) {
         Row(
             modifier = Modifier.heightIn(min = 64.dp),
@@ -208,12 +216,14 @@ private fun SavingsGoal(
     hideBalance: Boolean,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("savings_goal_row"),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = pressMorphShape(interactionSource, resting = 28.dp, pressed = 16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        interactionSource = interactionSource,
         onClick = onClick
     ) {
         Column(modifier = Modifier.padding(24.dp)) {

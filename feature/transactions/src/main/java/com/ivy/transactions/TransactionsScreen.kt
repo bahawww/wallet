@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -51,14 +52,15 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.motion.isScreenCurrent
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
+import com.ivy.wallet.ui.theme.components.DeleteButton
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
-import com.ivy.wallet.ui.theme.components.DeleteButton
 import com.ivy.wallet.ui.theme.modal.DeleteConfirmationModal
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
@@ -73,29 +75,43 @@ import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 
 @Composable
 fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
     val viewModel: TransactionsViewModel = screenScopedViewModel()
 
-    LaunchedEffect(Unit) {
-        viewModel.start(screen)
+    // The screen can come back before it is gone, when another one used the same view model
+    val isCurrent = isScreenCurrent()
+    LaunchedEffect(screen, isCurrent) {
+        if (isCurrent) viewModel.start(screen)
     }
 
     UI(
-        screen = screen,
-        state = viewModel.uiState(),
+        state = viewModel.stateOf(screen),
         onEvent = viewModel::onEvent
     )
+}
+
+/**
+ * The viewModel is shared by all the screens of this type, so on the first frame of a screen, and
+ * while it leaves, the state may be of another one. The screen never shows that.
+ */
+@Composable
+private fun TransactionsViewModel.stateOf(screen: TransactionsScreen): TransactionsState {
+    val current = uiState()
+    val own = remember(screen) { mutableStateOf(openingState(screen)) }
+    if (current.screen == screen) own.value = current
+    return own.value
 }
 
 @Suppress("LongMethod")
 @Composable
 private fun BoxWithConstraintsScope.UI(
-    screen: TransactionsScreen,
     state: TransactionsState,
     onEvent: (TransactionsEvent) -> Unit = {},
 ) {
+    val screen = state.screen
     val nav = navigation()
     val account = state.account
     val category = state.category
@@ -106,10 +122,12 @@ private fun BoxWithConstraintsScope.UI(
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
 
     fun openAccountModal(adjustBalance: Boolean) {
+        // The modal corrects the balance by the difference, so it needs the loaded one
+        val balance = state.balance.takeUnless { state.isLoading } ?: return
         accountModalData = AccountModalData(
             account = account,
             baseCurrency = state.currency,
-            balance = state.balance,
+            balance = balance,
             adjustBalanceMode = adjustBalance,
             autoFocusKeyboard = false
         )
@@ -152,11 +170,13 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
     ) { innerPadding ->
-        if (state.isLoading) {
-            LoadingState(Modifier.padding(innerPadding))
-            return@WalletScaffold
+        val isSlow by produceState(initialValue = false, state.isLoading) {
+            value = false
+            if (state.isLoading) {
+                delay(LoadingIndicatorDelayMillis)
+                value = true
+            }
         }
-
         val period = state.period.toDisplayLong(
             startDateOfMonth = ivyWalletCtx().startDayOfMonth,
             timeProvider = LocalTimeProvider.current,
@@ -176,7 +196,7 @@ private fun BoxWithConstraintsScope.UI(
             ),
             contentPadding = innerPadding,
         ) {
-            item {
+            item(key = "hero") {
                 TransactionsHero(
                     state = state,
                     onBalanceClick = { openAccountModal(adjustBalance = true) },
@@ -198,7 +218,7 @@ private fun BoxWithConstraintsScope.UI(
 
             // Transactions that were picked by another screen do not follow a period
             if (!state.initWithTransactions) {
-                item {
+                item(key = "period") {
                     PeriodSelector(
                         modifier = Modifier.fillMaxWidth(),
                         period = state.period,
@@ -216,21 +236,30 @@ private fun BoxWithConstraintsScope.UI(
             }
 
             if (!isTransfers) {
-                item {
+                item(key = "quick_actions") {
                     QuickActions(
-                        showTransfer = account != null,
+                        showTransfer = screen.accountId != null,
                         onAdd = { type ->
                             nav.navigateTo(
                                 EditTransactionScreen(
                                     initialTransactionId = null,
                                     type = type,
-                                    accountId = account?.id,
-                                    categoryId = category?.id?.value
+                                    accountId = screen.accountId,
+                                    categoryId = screen.categoryId
                                 )
                             )
                         }
                     )
                 }
+            }
+
+            if (state.isLoading) {
+                if (isSlow) {
+                    item(key = "loading") {
+                        LoadingState(Modifier.animateItem().padding(vertical = 48.dp))
+                    }
+                }
+                return@LazyColumn
             }
 
             transactions(
@@ -390,6 +419,7 @@ private fun BoxWithConstraintsScope.DeleteModals(
     }
 }
 
+private const val LoadingIndicatorDelayMillis = 300L
 private const val PreviewCurrency = "IDR"
 
 @Composable
@@ -428,6 +458,7 @@ private fun previewState(
         dateTime = Instant.parse("2023-01-12T09:00:00Z")
     )
     return TransactionsState(
+        screen = TransactionsScreen(accountId = account?.id, categoryId = category?.id?.value),
         isLoading = false,
         period = TimePeriod(month = Month.monthsList().first(), year = 2023),
         baseCurrency = PreviewCurrency,
@@ -484,7 +515,6 @@ private fun previewState(
 private fun PreviewAccount(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme) {
         UI(
-            screen = TransactionsScreen(),
             state = previewState(account = previewAccount(), category = null)
         )
     }
@@ -495,7 +525,6 @@ private fun PreviewAccount(theme: Theme = Theme.LIGHT) {
 private fun PreviewCategory(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme) {
         UI(
-            screen = TransactionsScreen(),
             state = previewState(account = null, category = previewCategory())
         )
     }
@@ -507,7 +536,6 @@ private fun PreviewCategory(theme: Theme = Theme.LIGHT) {
 private fun PreviewLongEmptyAccount(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme) {
         UI(
-            screen = TransactionsScreen(),
             state = previewState(
                 account = previewAccount().copy(
                     name = "Savings for the new house",

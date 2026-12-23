@@ -1,8 +1,15 @@
 package com.ivy.legacy.ui.component.edit
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -43,22 +50,29 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.ui.component.ConnectedChoice
+import com.ivy.legacy.ui.component.pressScale
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.formatForInput
 import com.ivy.ui.R
 import com.ivy.ui.component.BackButton
+import com.ivy.ui.component.ConnectedChoice
 import com.ivy.wallet.ui.theme.modal.edit.AmountInput
 import com.ivy.wallet.ui.theme.modal.edit.CalculatorModal
 
@@ -95,6 +109,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
     actions: (@Composable RowScope.() -> Unit)?,
     modifier: Modifier = Modifier,
     convertedAmount: String? = null,
+    isAmountVisible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isLandscape = maxHeight < LANDSCAPE_HEIGHT && maxWidth > maxHeight
@@ -181,6 +196,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                     )
                 }
                 AmountHero(
+                    modifier = Modifier.alpha(if (isAmountVisible) 1f else 0f),
                     type = type,
                     amount = amount,
                     currency = currency,
@@ -291,24 +307,102 @@ private fun EntryPanel(
                     setAmount = entry::type
                 )
             }
+            val interactionSource = remember { MutableInteractionSource() }
             Button(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
+                    .pressScale(interactionSource)
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .testTag(action.testTag),
                 enabled = entry.value(amount) > 0,
                 shapes = ButtonDefaults.shapes(),
+                interactionSource = interactionSource,
                 onClick = action.onClick
             ) {
-                Icon(
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                    painter = painterResource(action.icon),
-                    contentDescription = null
-                )
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(text = action.label, style = MaterialTheme.typography.titleMedium)
+                val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                AnimatedContent(
+                    targetState = action.icon to action.label,
+                    transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                    contentAlignment = Alignment.Center,
+                    label = "action"
+                ) { (icon, label) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                            painter = painterResource(icon),
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(text = label, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
             }
+        }
+    }
+}
+
+/** What an edit screen shows of itself before its entry is loaded. */
+class EntryFrame(
+    val type: TransactionType,
+    val types: List<TransactionType>,
+    val isNew: Boolean,
+    val action: EditAction,
+    val onBack: () -> Unit,
+    val isKeypadOpen: Boolean = isNew,
+)
+
+/**
+ * The view models of the edit screens outlive them. [loaded] is null until the entry of this screen
+ * is in the view model, and again once it holds another entry while this screen closes. Until then
+ * the [frame] is there, so that the screen never opens empty. The form fades in over it, and a
+ * closing screen keeps what it showed.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Suppress("ModifierMissing")
+@Composable
+fun <T : Any> BoxWithConstraintsScope.EntryForm(
+    loaded: T?,
+    frame: EntryFrame,
+    form: @Composable BoxWithConstraintsScope.(T) -> Unit,
+) {
+    val last = remember { Ref<T>() }
+    loaded?.let { last.value = it }
+    val state = last.value
+    val alpha = animateFloatAsState(
+        targetValue = if (state == null) 0f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "form"
+    )
+    val isFrameVisible by remember { derivedStateOf { alpha.value < 1f } }
+    if (isFrameVisible) {
+        EditMoneyScaffold(
+            modifier = Modifier.clearAndSetSemantics {},
+            type = frame.type,
+            types = frame.types,
+            onTypeChange = {},
+            amount = 0.0,
+            isAmountVisible = frame.isNew,
+            currency = "",
+            entry = rememberAmountEntry(
+                isNew = frame.isNew,
+                openAtStart = frame.isKeypadOpen,
+                onAmountChange = {}
+            ),
+            action = frame.action,
+            onBack = frame.onBack,
+            // An existing entry has the type switch below the bar
+            actions = if (frame.isNew) null else ({}),
+            content = {}
+        )
+    }
+    if (state != null) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { this.alpha = alpha.value }
+        ) {
+            this@EntryForm.form(state)
         }
     }
 }

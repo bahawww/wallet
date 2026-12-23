@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,6 +51,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.ui.component.listItemMotion
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.FocusOnStart
 import com.ivy.navigation.SearchScreen
@@ -71,8 +73,13 @@ fun SearchScreen(screen: SearchScreen) {
     val viewModel: SearchViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
 
+    // Leaving clears the query, and the closing screen must keep showing the results
+    val nav = navigation()
+    val shown = remember { Ref<SearchState>() }
+    if (nav.currentScreen == screen) shown.value = uiState
+
     SearchUi(
-        uiState = uiState,
+        uiState = shown.value ?: uiState,
         onEvent = viewModel::onEvent
     )
 }
@@ -89,7 +96,8 @@ private fun SearchUi(
         nav.back()
         Unit
     }
-    BackHandler(onBack = leave)
+    // A screen that closes must not take the back press of the one below
+    BackHandler(enabled = nav.currentScreen == SearchScreen, onBack = leave)
 
     val listState = rememberScrollPositionListState(key = "search")
     var shownTransactions by remember { mutableStateOf(uiState.transactions) }
@@ -122,12 +130,14 @@ private fun SearchUi(
             contentPadding = innerPadding
         ) {
             if (uiState.searchQuery.isBlank()) {
-                item {
-                    EmptyState(
-                        icon = R.drawable.ic_search,
-                        title = stringResource(R.string.search_transactions),
-                        text = stringResource(R.string.search_transactions_hint)
-                    )
+                item(key = "search_hint") {
+                    Box(listItemMotion()) {
+                        EmptyState(
+                            icon = R.drawable.ic_search,
+                            title = stringResource(R.string.search_transactions),
+                            text = stringResource(R.string.search_transactions_hint)
+                        )
+                    }
                 }
             } else {
                 transactions(

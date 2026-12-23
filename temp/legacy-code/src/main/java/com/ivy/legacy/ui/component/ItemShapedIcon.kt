@@ -11,7 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ivy.design.system.contentColorOn
+import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.userColor
 import com.ivy.ui.R
 import com.ivy.ui.component.IconShapes
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
@@ -49,14 +50,14 @@ private fun ItemShapedIcon(
     Box(
         modifier = modifier
             .size(size)
-            .background(color = color, shape = shape),
+            .background(color = userColor(color), shape = shape),
         contentAlignment = Alignment.Center
     ) {
         ItemIconSDefaultIcon(
             modifier = Modifier.size(size * IconPart),
             iconName = iconName,
             defaultIcon = defaultIcon,
-            tint = contentColorOn(color)
+            tint = OnUserColor
         )
     }
 }

@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import com.ivy.navigation.navigation
+import com.ivy.ui.motion.isScreenCurrent
 
 @Deprecated("Legacy code. Don't use it, please.")
 @SuppressLint("ComposableNaming")
@@ -16,8 +16,10 @@ fun onScreenStart(
 ) {
     val latestStart by rememberUpdatedState(start)
     val latestCleanup by rememberUpdatedState(cleanUp)
-    DisposableEffect(navigation().currentScreen) {
-        latestStart()
-        onDispose { latestCleanup() }
+    // The screen can come back before it is gone, when another one used the same view model
+    val current = isScreenCurrent()
+    DisposableEffect(current) {
+        if (current) latestStart()
+        onDispose { if (current) latestCleanup() }
     }
 }

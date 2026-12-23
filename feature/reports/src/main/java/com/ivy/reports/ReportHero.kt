@@ -13,8 +13,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.hero
@@ -26,6 +29,8 @@ import com.ivy.legacy.utils.shouldShortAmount
 import com.ivy.ui.R
 import com.ivy.ui.component.CashflowBar
 import com.ivy.ui.component.CashflowTile
+import com.ivy.ui.motion.animatedLevel
+import com.ivy.ui.motion.startOrigin
 
 /** The result of the report, and how its income and expenses compare. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -61,7 +66,16 @@ internal fun ReportHero(
                 style = MaterialTheme.typography.displayMediumEmphasized
             )
             Spacer(Modifier.height(24.dp))
-            CashflowBar(income = income, expenses = expenses)
+            val grown = animatedLevel("report-cashflow", 1f)
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            CashflowBar(
+                income = income,
+                expenses = expenses,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = grown()
+                    transformOrigin = startOrigin(rtl)
+                }
+            )
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CashflowTile(

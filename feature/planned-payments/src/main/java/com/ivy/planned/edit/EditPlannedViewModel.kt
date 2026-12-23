@@ -40,6 +40,7 @@ import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -85,7 +86,8 @@ class EditPlannedViewModel @Inject constructor(
     private var editMode = false
     private var title: String? = null
 
-    private var screen: EditPlannedScreen? = null
+    private var screen by mutableStateOf<EditPlannedScreen?>(null)
+    private var loadJob: Job? = null
     private var isLoading by mutableStateOf(true)
 
     // A second tap must not go back twice
@@ -261,6 +263,9 @@ class EditPlannedViewModel @Inject constructor(
         action()
     }
 
+    /** False while the state is still, or already, that of another entry. */
+    fun isShowing(screen: EditPlannedScreen): Boolean = this.screen === screen
+
     fun start(screen: EditPlannedScreen) {
         // The activity is recreated on rotation, and what was typed must stay
         if (this.screen === screen) return
@@ -268,7 +273,9 @@ class EditPlannedViewModel @Inject constructor(
         isLoading = true
         isClosing = false
 
-        viewModelScope.launch {
+        // A slower load of the previous entry must not end up on this one
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             transactionType = screen.type
             editMode = screen.plannedPaymentRuleId != null
 
@@ -455,7 +462,8 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     private fun closeScreen() {
-        if (nav.currentScreen is EditPlannedScreen) {
+        // A slow save of an entry that was already left must not close the next one
+        if (isClosing && nav.currentScreen is EditPlannedScreen) {
             nav.back()
         }
     }

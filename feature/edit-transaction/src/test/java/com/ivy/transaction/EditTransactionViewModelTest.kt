@@ -31,6 +31,7 @@ import com.ivy.ui.testing.runAsyncTest
 import com.ivy.wallet.domain.action.account.AccountByIdAct
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.transaction.TrnByIdAct
+import com.ivy.wallet.domain.deprecated.logic.SmartTitleSuggestionsLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import io.kotest.assertions.nondeterministic.eventually
@@ -63,6 +64,9 @@ class EditTransactionViewModelTest {
     private val trnByIdAct = mockk<TrnByIdAct>()
     private val tagRepository = mockk<TagRepository>()
     private val loanTransactionsLogic = mockk<LoanTransactionsLogic>()
+    private val titleSuggestionsLogic = mockk<SmartTitleSuggestionsLogic> {
+        coEvery { suggest(any(), any(), any()) } returns emptySet()
+    }
     private val nav = Navigation()
 
     private lateinit var viewModel: EditTransactionViewModel
@@ -107,7 +111,7 @@ class EditTransactionViewModelTest {
             categoryCreator = mockk(),
             accountCreator = mockk(),
             plannedPaymentsLogic = mockk(),
-            smartTitleSuggestionsLogic = mockk { coEvery { suggest(any(), any(), any()) } returns emptySet() },
+            smartTitleSuggestionsLogic = titleSuggestionsLogic,
             loanTransactionsLogic = loanTransactionsLogic,
             accountsAct = accountsAct,
             categoryRepository = categoryRepository,
@@ -140,6 +144,15 @@ class EditTransactionViewModelTest {
         amount = BigDecimal(amount),
         dateTime = Instant.EPOCH,
     )
+
+    @Test
+    fun `titles are suggested as soon as a transaction opens`() = viewModel.runAsyncTest {
+        open(expense("10").copy(title = "Umkm"))
+
+        eventually(5.seconds) {
+            coVerify { titleSuggestionsLogic.suggest("Umkm", null, dollar.id) }
+        }
+    }
 
     @Test
     fun `changing the amount of a transfer keeps its exchange rate`() {

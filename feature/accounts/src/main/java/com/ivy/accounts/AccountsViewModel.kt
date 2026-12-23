@@ -21,7 +21,6 @@ import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.ioThread
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
@@ -29,13 +28,15 @@ import com.ivy.wallet.domain.action.viewmodel.account.AccountDataAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @Stable
@@ -56,14 +57,21 @@ class AccountsViewModel @Inject constructor(
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<AccountsState, AccountsEvent>() {
-    private var baseCurrency by mutableStateOf("")
-    private var accountsData by mutableStateOf(listOf<AccountData>())
-    private var totalBalanceWithExcluded by mutableStateOf("")
-    private var totalBalanceWithExcludedText by mutableStateOf("")
-    private var totalBalanceWithoutExcluded by mutableStateOf("")
-    private var totalBalanceWithoutExcludedText by mutableStateOf("")
-    private var reorderVisible by mutableStateOf(false)
-    private var isLoading by mutableStateOf(true)
+    private var state by mutableStateOf(
+        AccountsState(
+            isLoading = true,
+            baseCurrency = "",
+            accountsData = persistentListOf(),
+            totalBalanceWithExcluded = "",
+            totalBalanceWithExcludedText = "",
+            totalBalanceWithoutExcluded = "",
+            totalBalanceWithoutExcludedText = "",
+            reorderVisible = false,
+            compactAccountsModeEnabled = false,
+            hideTotalBalance = false,
+        )
+    )
+    private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -92,91 +100,39 @@ class AccountsViewModel @Inject constructor(
             exchangeRatesRepository.findAll().distinctUntilChanged().drop(1).collect { onStart() }
         }
 
-        return AccountsState(
-            isLoading = isLoading,
-            baseCurrency = getBaseCurrency(),
-            accountsData = getAccountsData(),
-            totalBalanceWithExcluded = getTotalBalanceWithExcluded(),
-            totalBalanceWithExcludedText = getTotalBalanceWithExcludedText(),
-            totalBalanceWithoutExcluded = getTotalBalanceWithoutExcluded(),
-            totalBalanceWithoutExcludedText = getTotalBalanceWithoutExcludedText(),
-            reorderVisible = getReorderVisible(),
-            compactAccountsModeEnabled = getCompactAccountsMode(),
-            hideTotalBalance = getHideTotalBalance()
-        )
-    }
-
-    @Composable
-    private fun getHideTotalBalance(): Boolean {
-        return features.hideTotalBalance.asEnabledState()
-    }
-
-    @Composable
-    private fun getBaseCurrency(): String {
-        return baseCurrency
-    }
-
-    @Composable
-    private fun getAccountsData(): ImmutableList<AccountData> {
-        return accountsData.toImmutableList()
-    }
-
-    @Composable
-    private fun getTotalBalanceWithExcluded(): String {
-        return totalBalanceWithExcluded
-    }
-
-    @Composable
-    private fun getTotalBalanceWithExcludedText(): String {
-        return totalBalanceWithExcludedText
-    }
-
-    @Composable
-    private fun getTotalBalanceWithoutExcluded(): String {
-        return totalBalanceWithoutExcluded
-    }
-
-    @Composable
-    private fun getTotalBalanceWithoutExcludedText(): String {
-        return totalBalanceWithoutExcludedText
-    }
-
-    @Composable
-    private fun getReorderVisible(): Boolean {
-        return reorderVisible
-    }
-
-    @Composable
-    private fun getCompactAccountsMode(): Boolean {
-        return features.compactAccountsMode.asEnabledState()
+        return state
     }
 
     override fun onEvent(event: AccountsEvent) {
-        viewModelScope.launch(Dispatchers.Default) {
-            when (event) {
-                is AccountsEvent.OnReorder -> reorder(event.reorderedList)
-                is AccountsEvent.OnReorderModalVisible -> reorderModalVisible(event.reorderVisible)
-            }
+        when (event) {
+            is AccountsEvent.OnReorder -> reorder(event.reorderedList)
+            is AccountsEvent.OnReorderModalVisible ->
+                state = state.copy(reorderVisible = event.reorderVisible)
         }
     }
 
-    private suspend fun reorder(newOrder: List<AccountData>) {
-        ioThread {
-            newOrder.mapIndexed { index, accountData ->
-                accountRepository.save(accountData.account.copy(orderNum = index.toDouble()))
-            }
+    /** Saves the whole order at once. The write event of the save reloads the tab. */
+    private fun reorder(newOrder: List<AccountData>) {
+        viewModelScope.launch {
+            accountRepository.saveMany(
+                newOrder.mapIndexed { index, accountData ->
+                    accountData.account.copy(orderNum = index.toDouble())
+                }
+            )
         }
-
-        startInternally()
     }
 
     private fun onStart() {
-        viewModelScope.launch(Dispatchers.Default) {
-            startInternally()
+        // A slower earlier load must not overwrite this one
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val loaded = withContext(Dispatchers.Default) { load() }
+            ivyContext.accountsData = loaded.accountsData
+            state = loaded.copy(reorderVisible = state.reorderVisible)
         }
     }
 
-    private suspend fun startInternally() {
+    private suspend fun load(): AccountsState {
         val period = com.ivy.legacy.data.model.TimePeriod.currentMonth(
             startDayOfMonth = ivyContext.startDayOfMonth
         ) // this must be monthly
@@ -210,28 +166,29 @@ class AccountsViewModel @Inject constructor(
             )
         ).toDouble()
 
-        baseCurrency = baseCurrencyCode
-        accountsData = accountsDataList
-        totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
-        totalBalanceWithExcludedText = context.getString(
-            R.string.total,
-            baseCurrencyCode,
-            totalBalanceWithExcludedAccounts.format(
-                baseCurrencyCode
-            )
+        return AccountsState(
+            isLoading = false,
+            baseCurrency = baseCurrencyCode,
+            accountsData = accountsDataList,
+            totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString(),
+            totalBalanceWithExcludedText = context.getString(
+                R.string.total,
+                baseCurrencyCode,
+                totalBalanceWithExcludedAccounts.format(
+                    baseCurrencyCode
+                )
+            ),
+            totalBalanceWithoutExcluded = totalBalanceWithoutExcludedAccounts.toString(),
+            totalBalanceWithoutExcludedText = context.getString(
+                R.string.total_exclusive,
+                baseCurrencyCode,
+                totalBalanceWithoutExcludedAccounts.format(
+                    baseCurrencyCode
+                )
+            ),
+            reorderVisible = false,
+            compactAccountsModeEnabled = features.compactAccountsMode.isEnabled(context),
+            hideTotalBalance = features.hideTotalBalance.isEnabled(context),
         )
-        totalBalanceWithoutExcluded = totalBalanceWithoutExcludedAccounts.toString()
-        totalBalanceWithoutExcludedText = context.getString(
-            R.string.total_exclusive,
-            baseCurrencyCode,
-            totalBalanceWithoutExcludedAccounts.format(
-                baseCurrencyCode
-            )
-        )
-        isLoading = false
-    }
-
-    private fun reorderModalVisible(visible: Boolean) {
-        reorderVisible = visible
     }
 }

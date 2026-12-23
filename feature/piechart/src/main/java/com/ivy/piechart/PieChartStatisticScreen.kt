@@ -1,8 +1,15 @@
 package com.ivy.piechart
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
@@ -32,6 +38,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +47,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -48,6 +58,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
@@ -70,6 +81,9 @@ import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.motion.ContainerKeys
+import com.ivy.ui.motion.animatedLevel
+import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.wallet.PeriodSelector
@@ -85,7 +99,8 @@ private const val TrackAlpha = 0.12f
 fun BoxWithConstraintsScope.PieChartStatisticScreen(
     screen: PieChartStatisticScreen
 ) {
-    val viewModel: PieChartStatisticViewModel = screenScopedViewModel()
+    val model: PieChartStatisticViewModel = screenScopedViewModel()
+    val viewModel = remember(screen) { model.apply { open(screen) } }
     val uiState = viewModel.uiState()
 
     LaunchedEffect(Unit) {
@@ -94,7 +109,8 @@ fun BoxWithConstraintsScope.PieChartStatisticScreen(
 
     PieChartStatisticUi(
         state = uiState,
-        onEvent = viewModel::onEvent
+        onEvent = viewModel::onEvent,
+        entrance = viewModel.entrance
     )
 }
 
@@ -102,7 +118,8 @@ fun BoxWithConstraintsScope.PieChartStatisticScreen(
 @Composable
 internal fun BoxWithConstraintsScope.PieChartStatisticUi(
     state: PieChartStatisticState,
-    onEvent: (PieChartStatisticEvent) -> Unit = {}
+    onEvent: (PieChartStatisticEvent) -> Unit = {},
+    entrance: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) }
 ) {
     val nav = navigation()
     val listState = rememberScrollPositionListState(key = "item_pie_chart_lazy_column")
@@ -185,6 +202,7 @@ internal fun BoxWithConstraintsScope.PieChartStatisticUi(
                         PieChart(
                             slices = slices,
                             selectedCategory = state.selectedCategory,
+                            entrance = entrance,
                             description = donutDescription(title, state, slices, slicesTotal),
                             onSliceClick = { onEvent(PieChartStatisticEvent.OnCategoryClicked(it)) }
                         ) {
@@ -202,7 +220,15 @@ internal fun BoxWithConstraintsScope.PieChartStatisticUi(
                     items = slices,
                     key = { _, slice -> slice.category?.id?.value?.toString() ?: "unspecified" }
                 ) { index, slice ->
+                    val categoryId = slice.category?.id?.value
                     CategoryRow(
+                        modifier = Modifier
+                            .animateItem()
+                            .containerTransform(
+                                key = categoryId?.let(ContainerKeys::category),
+                                shape = ListItemDefaults.segmentedShapes(index, slices.size).shape
+                            ),
+                        barKey = "share-${state.transactionType}-$categoryId",
                         index = index,
                         count = slices.size,
                         slice = slice,
@@ -295,11 +321,44 @@ private fun DonutCenter(
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (selected != null) {
+        val scheme = MaterialTheme.motionScheme
+        AnimatedContent(
+            targetState = CenterText(
+                category = selected?.let { categoryName(it.category) },
+                amount = centerAmount(selected?.amount ?: state.totalAmount, state.baseCurrency),
+                detail = if (selected != null) {
+                    percentText(selected.amount / slicesTotal)
+                } else {
+                    pluralStringResource(R.plurals.categories_count, slices.size, slices.size)
+                }
+            ),
+            transitionSpec = {
+                val enter = fadeIn(scheme.defaultEffectsSpec()) +
+                    scaleIn(scheme.defaultSpatialSpec(), initialScale = 0.85f)
+                enter togetherWith fadeOut(scheme.fastEffectsSpec()) using null
+            },
+            contentAlignment = Alignment.Center,
+            label = "Donut center"
+        ) { center ->
+            CenterContent(center)
+        }
+    }
+}
+
+private data class CenterText(val category: String?, val amount: String, val detail: String)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CenterContent(center: CenterText) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (center.category != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     modifier = Modifier.weight(1f, fill = false),
-                    text = categoryName(selected.category),
+                    text = center.category,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -314,18 +373,18 @@ private fun DonutCenter(
             }
         }
         FitAmountText(
-            modifier = if (selected == null) Modifier.testTag("piechart_total_amount") else Modifier,
-            text = centerAmount(selected?.amount ?: state.totalAmount, state.baseCurrency),
+            modifier = if (center.category == null) {
+                Modifier.testTag("piechart_total_amount")
+            } else {
+                Modifier
+            },
+            text = center.amount,
             style = MaterialTheme.typography.displaySmallEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
         Text(
-            text = if (selected != null) {
-                percentText(selected.amount / slicesTotal)
-            } else {
-                pluralStringResource(R.plurals.categories_count, slices.size, slices.size)
-            },
+            text = center.detail,
             style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -335,6 +394,7 @@ private fun DonutCenter(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryRow(
+    barKey: String,
     index: Int,
     count: Int,
     slice: CategoryAmount,
@@ -342,12 +402,13 @@ private fun CategoryRow(
     currency: String,
     selected: Boolean,
     onClick: () -> Unit,
-    onShowTransactions: () -> Unit
+    onShowTransactions: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val color = categoryColor(slice.category)
     GroupedListItem(
-        modifier = Modifier.semantics { this.selected = selected },
+        modifier = modifier.semantics { this.selected = selected },
         index = index,
         count = count,
         onClick = onClick,
@@ -365,6 +426,7 @@ private fun CategoryRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     ShareBar(
+                        key = barKey,
                         modifier = Modifier.weight(1f),
                         share = share,
                         color = color
@@ -411,22 +473,18 @@ private fun CategoryRow(
 }
 
 @Composable
-private fun ShareBar(share: Double, color: Color, modifier: Modifier = Modifier) {
-    Box(
+private fun ShareBar(key: String, share: Double, color: Color, modifier: Modifier = Modifier) {
+    val level = animatedLevel(key, share.toFloat())
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = TrackAlpha)
+    Canvas(
         modifier = modifier
             .height(4.dp)
-            .background(
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = TrackAlpha),
-                shape = CircleShape
-            )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(share.toFloat())
-                .widthIn(min = 4.dp)
-                .height(4.dp)
-                .background(color = color, shape = CircleShape)
-        )
+        val round = CornerRadius(size.height / 2)
+        val filled = (size.width * level()).coerceAtLeast(size.height)
+        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - filled else 0f
+        drawRoundRect(color = track, cornerRadius = round)
+        drawRoundRect(color, Offset(left, 0f), Size(filled, size.height), round)
     }
 }
 

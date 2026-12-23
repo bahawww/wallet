@@ -43,7 +43,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.system.contentColorOn
+import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
@@ -194,7 +195,7 @@ private fun IconCell(
             .aspectRatio(1f)
             .clip(shape)
             .background(
-                if (selected) color else MaterialTheme.colorScheme.surfaceContainerHigh
+                if (selected) userColor(color) else MaterialTheme.colorScheme.surfaceContainerHigh
             )
             .selectable(
                 selected = selected,
@@ -207,7 +208,7 @@ private fun IconCell(
         ItemIconS(
             iconName = icon,
             tint = if (selected) {
-                contentColorOn(color)
+                OnUserColor
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }

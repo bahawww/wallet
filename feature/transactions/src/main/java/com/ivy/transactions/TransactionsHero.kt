@@ -1,6 +1,9 @@
 package com.ivy.transactions
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +25,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -37,12 +44,14 @@ import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.animateAmountAsState
 import com.ivy.design.system.hero
 import com.ivy.design.system.heroAccent
 import com.ivy.design.system.onHero
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.ui.component.AccountIcon
 import com.ivy.legacy.ui.component.CategoryIcon
+import com.ivy.legacy.ui.component.pressScale
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.legacy.utils.shouldShortAmount
@@ -52,7 +61,11 @@ import com.ivy.ui.component.CashflowTile
 import com.ivy.ui.component.IconShapes
 import kotlin.math.absoluteValue
 
+private const val HeroPressedScale = 0.98f
+private const val ActionPressedScale = 0.94f
+
 /** The balance of the account, or what the category cost or brought in during the period. */
+@Suppress("CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TransactionsHero(
@@ -61,17 +74,26 @@ internal fun TransactionsHero(
     onTypeClick: (TransactionType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isAccount = state.account != null
+    val isAccount = state.screen.accountId != null
     val expenses = state.expenses.absoluteValue
     // One number says it all when money only goes one way
     val showParts = isAccount || (state.income != 0.0 && expenses != 0.0)
     val onlyIncome = !showParts && state.income != 0.0
     val adjustBalance = stringResource(R.string.adjust_balance)
+    val interactionSource = remember { MutableInteractionSource() }
+    val loaded = animateFloatAsState(
+        targetValue = if (state.isLoading) 0f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "loaded"
+    )
+    val knownAtFirst = remember { state.balance != null }
+    val fadeIn = Modifier.graphicsLayer { alpha = loaded.value }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
+            .pressScale(interactionSource, HeroPressedScale)
             .semantics {
                 if (isAccount) onClick(label = adjustBalance, action = null)
             },
@@ -79,15 +101,22 @@ internal fun TransactionsHero(
         color = MaterialTheme.colorScheme.hero,
         contentColor = MaterialTheme.colorScheme.onHero,
         enabled = isAccount,
+        interactionSource = interactionSource,
         onClick = onBalanceClick
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                .padding(16.dp)
+        ) {
             Row(
                 modifier = Modifier.padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (isAccount) Modifier else fadeIn),
                     text = stringResource(
                         when {
                             showParts -> R.string.balance_summary
@@ -99,34 +128,35 @@ internal fun TransactionsHero(
                 )
                 HeroIcon(state)
             }
-            FitAmountText(
+            HeroAmount(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
-                    .testTag("balance"),
-                text = when {
-                    showParts -> amountText(state.balance, state.currency)
-                    onlyIncome -> "+${amountText(state.income, state.currency)}"
-                    else -> amountText(expenses, state.currency)
+                    .testTag("balance")
+                    .then(if (knownAtFirst) Modifier else fadeIn),
+                amount = when {
+                    showParts -> state.balance
+                    onlyIncome -> state.income
+                    else -> expenses.takeUnless { state.isLoading }
                 },
-                style = MaterialTheme.typography.displayMediumEmphasized
+                currency = state.currency,
+                prefix = if (onlyIncome) "+" else ""
             )
-            if (isAccount && state.currency != state.baseCurrency) {
-                state.balanceBaseCurrency?.let { inBaseCurrency ->
-                    Text(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        text = amountText(inBaseCurrency, state.baseCurrency),
-                        style = MaterialTheme.typography.bodyMedium.tabularNumbers()
-                    )
-                }
+            if (isAccount && state.currency != state.baseCurrency && state.baseCurrency.isNotEmpty()) {
+                state.balanceBaseCurrency?.let { BaseCurrencyAmount(it, state.baseCurrency) }
             }
             if (showParts) {
                 Spacer(Modifier.height(24.dp))
                 CashflowBar(income = state.income, expenses = expenses)
                 Spacer(Modifier.height(12.dp))
-                CashflowTiles(state, expenses, onTypeClick.takeIf { isAccount })
+                CashflowTiles(
+                    modifier = fadeIn,
+                    state = state,
+                    expenses = expenses,
+                    onTypeClick = onTypeClick.takeIf { isAccount && !state.isLoading }
+                )
             } else {
                 Text(
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                    modifier = fadeIn.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                     text = transactionsCount(
                         state,
                         if (onlyIncome) TransactionType.INCOME else TransactionType.EXPENSE
@@ -136,6 +166,38 @@ internal fun TransactionsHero(
             }
         }
     }
+}
+
+/** Keeps its place in the block while the [amount] is not known. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HeroAmount(
+    amount: Double?,
+    currency: String,
+    prefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val text = if (amount == null) {
+        ""
+    } else {
+        val shown by animateAmountAsState(amount, unit = prefix + currency)
+        prefix + amountText(shown, currency)
+    }
+    FitAmountText(
+        modifier = modifier,
+        text = text,
+        style = MaterialTheme.typography.displayMediumEmphasized
+    )
+}
+
+@Composable
+private fun BaseCurrencyAmount(amount: Double, currency: String) {
+    val shown by animateAmountAsState(amount, unit = currency)
+    Text(
+        modifier = Modifier.padding(horizontal = 8.dp),
+        text = amountText(shown, currency),
+        style = MaterialTheme.typography.bodyMedium.tabularNumbers()
+    )
 }
 
 /** The rim keeps the icon visible when the user picked a color close to the one of the block. */
@@ -169,32 +231,52 @@ private fun CashflowTiles(
     state: TransactionsState,
     expenses: Double,
     onTypeClick: ((TransactionType) -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.height(IntrinsicSize.Max),
+        modifier = modifier.height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CashflowTile(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+        AmountTile(
             label = stringResource(R.string.income),
-            amount = tileAmountText(state.income, state.currency),
+            amount = state.income,
             barColor = MaterialTheme.colorScheme.onHero,
-            supporting = transactionsCount(state, TransactionType.INCOME),
-            onClick = onTypeClick?.let { { it(TransactionType.INCOME) } }
+            type = TransactionType.INCOME,
+            state = state,
+            onTypeClick = onTypeClick
         )
-        CashflowTile(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
+        AmountTile(
             label = stringResource(R.string.expenses),
-            amount = tileAmountText(expenses, state.currency),
+            amount = expenses,
             barColor = MaterialTheme.colorScheme.heroAccent,
-            supporting = transactionsCount(state, TransactionType.EXPENSE),
-            onClick = onTypeClick?.let { { it(TransactionType.EXPENSE) } }
+            type = TransactionType.EXPENSE,
+            state = state,
+            onTypeClick = onTypeClick
         )
     }
+}
+
+@Composable
+private fun RowScope.AmountTile(
+    label: String,
+    amount: Double,
+    barColor: Color,
+    type: TransactionType,
+    state: TransactionsState,
+    onTypeClick: ((TransactionType) -> Unit)?,
+) {
+    // The amounts of an opening screen are not a start to count from
+    val shown by animateAmountAsState(amount, unit = state.currency to state.isLoading)
+    CashflowTile(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight(),
+        label = label,
+        amount = tileAmountText(shown, state.currency),
+        barColor = barColor,
+        supporting = transactionsCount(state, type),
+        onClick = onTypeClick?.let { { it(type) } }
+    )
 }
 
 @Composable
@@ -248,15 +330,18 @@ private fun RowScope.QuickAction(
     text: String,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     FilledTonalButton(
         modifier = Modifier
             .weight(1f)
-            .fillMaxHeight(),
+            .fillMaxHeight()
+            .pressScale(interactionSource, ActionPressedScale),
         shapes = ButtonDefaults.shapes(
             shape = MaterialTheme.shapes.largeIncreased,
             pressedShape = MaterialTheme.shapes.small
         ),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+        interactionSource = interactionSource,
         onClick = onClick
     ) {
         Column(

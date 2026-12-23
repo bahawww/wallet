@@ -1,9 +1,11 @@
 package com.ivy.transactions
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
 import arrow.core.toOption
@@ -16,6 +18,7 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
+import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
@@ -29,19 +32,16 @@ import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.design.l0_system.RedLight
 import com.ivy.domain.features.Features
-import com.ivy.frp.then
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.datamodel.Account as LegacyAccount
 import com.ivy.legacy.datamodel.temp.toImmutableLegacyTags
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.deprecated.logic.AccountCreator
-import com.ivy.legacy.utils.computationThread
 import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.ioThread
-import com.ivy.legacy.utils.isNotNullOrBlank
-import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.ui.ComposeViewModel
@@ -59,8 +59,8 @@ import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.deprecated.logic.WalletAccountLogic
 import com.ivy.wallet.domain.deprecated.logic.WalletCategoryLogic
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
-import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
@@ -72,6 +72,8 @@ import kotlinx.coroutines.launch
 @Stable
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
+    @param:ApplicationContext
+    private val context: Context,
     private val accountRepository: AccountRepository,
     private val accountDao: AccountDao,
     private val categoryRepository: CategoryRepository,
@@ -100,214 +102,90 @@ class TransactionsViewModel @Inject constructor(
     private val features: Features
 ) : ComposeViewModel<TransactionsState, TransactionsEvent>() {
 
-    private var shownScreen: TransactionsScreen? = null
+    private var state by mutableStateOf(
+        openingState(TransactionsScreen(), ivyContext.selectedPeriod, previous = null)
+    )
+
+    /** Ahead of the period of the [state] while its transactions load. */
+    private var requestedPeriod = ivyContext.selectedPeriod
     private var loadJob: Job? = null
 
-    private val isLoading = mutableStateOf(true)
-    private val period = mutableStateOf(ivyContext.selectedPeriod)
-    private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
-    private val accounts = mutableStateOf<ImmutableList<LegacyAccount>>(persistentListOf())
-    private val baseCurrency = mutableStateOf("")
-    private val currency = mutableStateOf("")
-    private val balance = mutableDoubleStateOf(0.0)
-    private val balanceBaseCurrency = mutableStateOf<Double?>(null)
-    private val income = mutableDoubleStateOf(0.0)
-    private val expenses = mutableDoubleStateOf(0.0)
-
-    // Upcoming
-    private val upcoming = mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
-    private val upcomingIncome = mutableDoubleStateOf(0.0)
-    private val upcomingExpenses = mutableDoubleStateOf(0.0)
-    private val upcomingExpanded = mutableStateOf(false)
-
-    // Overdue
-    private val overdue = mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
-    private val overdueIncome = mutableDoubleStateOf(0.0)
-    private val overdueExpenses = mutableDoubleStateOf(0.0)
-    private val overdueExpanded = mutableStateOf(true)
-
-    // History
-    private val history =
-        mutableStateOf<ImmutableList<TransactionHistoryItem>>(persistentListOf())
-
-    private val account = mutableStateOf<LegacyAccount?>(null)
-    private val category = mutableStateOf<Category?>(null)
-    private val initWithTransactions = mutableStateOf(false)
-    private val treatTransfersAsIncomeExpense = mutableStateOf(false)
-    private val accountNameConfirmation = mutableStateOf(selectEndTextFieldValue(""))
-    private val enableDeletionButton = mutableStateOf(false)
-    private val skipAllModalVisible = mutableStateOf(false)
-    private val deleteModal1Visible = mutableStateOf(false)
-    private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
-
     @Composable
-    override fun uiState(): TransactionsState {
+    override fun uiState(): TransactionsState = state
+
+    /** What is known about the [screen] before its transactions are loaded. */
+    fun openingState(screen: TransactionsScreen): TransactionsState =
+        openingState(screen, ivyContext.selectedPeriod, previous = state)
+
+    private fun openingState(
+        screen: TransactionsScreen,
+        period: TimePeriod,
+        previous: TransactionsState?,
+    ): TransactionsState {
+        val accountData = ivyContext.accountsData.find { it.account.id.value == screen.accountId }
+        val account = accountData?.account?.toLegacy()
+            ?: previous?.accounts?.find { it.id == screen.accountId }
+            ?: screen.accountId?.let(ivyContext.accountMap::get)
+        val baseCurrency = previous?.baseCurrency.orEmpty()
         return TransactionsState(
-            isLoading = isLoading.value,
-            period = getPeriod(),
-            baseCurrency = getBaseCurrency(),
-            currency = getCurrency(),
-            categories = getCategories(),
-            accounts = getAccounts(),
-            account = getAccount(),
-            category = getCategory(),
-            balance = getBalance(),
-            balanceBaseCurrency = getBalanceBaseCurrency(),
-            income = getIncome(),
-            expenses = getExpenses(),
-            initWithTransactions = getInitWithTransactions(),
-            treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
-            history = getHistory(),
-            upcoming = getUpcoming(),
-            upcomingExpanded = getUpcomingExpanded(),
-            upcomingIncome = getUpcomingIncome(),
-            upcomingExpenses = getUpcomingExpenses(),
-            overdue = getOverdue(),
-            overdueExpanded = getOverdueExpanded(),
-            overdueIncome = getOverdueIncome(),
-            overdueExpenses = getOverdueExpenses(),
-            enableDeletionButton = getEnableDeletionButton(),
-            skipAllModalVisible = getSkipAllModalVisible(),
-            deleteModal1Visible = getDeleteModal1Visible(),
-            choosePeriodModal = getChoosePeriodModal(),
-            showAccountColorsInTransactions = getShouldShowAccountSpecificColorInTransactions()
+            screen = screen,
+            isLoading = true,
+            period = period,
+            baseCurrency = baseCurrency,
+            currency = account?.currency?.takeIf { it.isNotBlank() } ?: baseCurrency,
+            categories = previous?.categories ?: persistentListOf(),
+            accounts = previous?.accounts ?: persistentListOf(),
+            account = account,
+            category = when {
+                screen.isAccountTransfers -> accountTransfersCategory(screen)
+                else -> previous?.categories?.find { it.id.value == screen.categoryId }
+                    ?: screen.categoryId?.let(ivyContext.categoryMap::get)
+            },
+            balance = accountData?.balance,
+            balanceBaseCurrency = accountData?.balanceBaseCurrency,
+            income = 0.0,
+            expenses = 0.0,
+            initWithTransactions = screen.accountId == null &&
+                (screen.transactions.isNotEmpty() || screen.isAccountTransfers),
+            treatTransfersAsIncomeExpense = previous?.treatTransfersAsIncomeExpense ?: false,
+            history = persistentListOf(),
+            upcoming = persistentListOf(),
+            upcomingExpanded = previous?.upcomingExpanded ?: false,
+            upcomingIncome = 0.0,
+            upcomingExpenses = 0.0,
+            overdue = persistentListOf(),
+            overdueExpanded = previous?.overdueExpanded ?: true,
+            overdueIncome = 0.0,
+            overdueExpenses = 0.0,
+            enableDeletionButton = false,
+            skipAllModalVisible = false,
+            deleteModal1Visible = false,
+            choosePeriodModal = null,
+            showAccountColorsInTransactions = previous?.showAccountColorsInTransactions ?: false,
         )
     }
 
-    @Composable
-    fun getShouldShowAccountSpecificColorInTransactions(): Boolean {
-        return features.showAccountColorsInTransactions.asEnabledState()
-    }
+    private val TransactionsScreen.isAccountTransfers: Boolean
+        get() = accountId == null && categoryId != null && unspecifiedCategory == true
 
-    @Composable
-    private fun getPeriod(): TimePeriod {
-        return period.value
-    }
+    /** The transfers of the reports come as a category that is not in the database. */
+    private fun accountTransfersCategory(screen: TransactionsScreen): Category = Category(
+        name = NotBlankTrimmedString.unsafe(stringRes(R.string.account_transfers)),
+        color = ColorInt(RedLight.toArgb()),
+        icon = IconAsset.unsafe("transfer"),
+        id = CategoryId(requireNotNull(screen.categoryId)),
+        orderNum = 0.0,
+    )
 
-    @Composable
-    private fun getBaseCurrency(): String {
-        return baseCurrency.value
-    }
-
-    @Composable
-    private fun getAccount(): LegacyAccount? {
-        return account.value
-    }
-
-    @Composable
-    private fun getCurrency(): String {
-        return currency.value
-    }
-
-    @Composable
-    private fun getCategories(): ImmutableList<Category> {
-        return categories.value
-    }
-
-    @Composable
-    private fun getAccounts(): ImmutableList<LegacyAccount> {
-        return accounts.value
-    }
-
-    @Composable
-    private fun getCategory(): Category? {
-        return category.value
-    }
-
-    @Composable
-    private fun getBalance(): Double {
-        return balance.doubleValue
-    }
-
-    @Composable
-    private fun getBalanceBaseCurrency(): Double? {
-        return balanceBaseCurrency.value
-    }
-
-    @Composable
-    private fun getIncome(): Double {
-        return income.doubleValue
-    }
-
-    @Composable
-    private fun getExpenses(): Double {
-        return expenses.doubleValue
-    }
-
-    @Composable
-    private fun getInitWithTransactions(): Boolean {
-        return initWithTransactions.value
-    }
-
-    @Composable
-    private fun getTreatTransfersAsIncomeExpense(): Boolean {
-        return treatTransfersAsIncomeExpense.value
-    }
-
-    @Composable
-    private fun getUpcomingExpenses(): Double {
-        return upcomingExpenses.doubleValue
-    }
-
-    @Composable
-    private fun getUpcoming(): ImmutableList<Transaction> {
-        return upcoming.value
-    }
-
-    @Composable
-    private fun getUpcomingExpanded(): Boolean {
-        return upcomingExpanded.value
-    }
-
-    @Composable
-    private fun getUpcomingIncome(): Double {
-        return upcomingIncome.doubleValue
-    }
-
-    @Composable
-    private fun getHistory(): ImmutableList<TransactionHistoryItem> {
-        return history.value
-    }
-
-    @Composable
-    private fun getOverdue(): ImmutableList<Transaction> {
-        return overdue.value
-    }
-
-    @Composable
-    private fun getOverdueExpanded(): Boolean {
-        return overdueExpanded.value
-    }
-
-    @Composable
-    private fun getOverdueIncome(): Double {
-        return overdueIncome.doubleValue
-    }
-
-    @Composable
-    private fun getOverdueExpenses(): Double {
-        return overdueExpenses.doubleValue
-    }
-
-    @Composable
-    private fun getEnableDeletionButton(): Boolean {
-        return enableDeletionButton.value
-    }
-
-    @Composable
-    private fun getSkipAllModalVisible(): Boolean {
-        return skipAllModalVisible.value
-    }
-
-    @Composable
-    private fun getDeleteModal1Visible(): Boolean {
-        return deleteModal1Visible.value
-    }
-
-    @Composable
-    private fun getChoosePeriodModal(): ChoosePeriodModalData? {
-        return choosePeriodModal.value
-    }
+    private fun Account.toLegacy(): LegacyAccount = LegacyAccount(
+        name = name.value,
+        color = color.value,
+        currency = asset.code,
+        icon = icon?.id,
+        orderNum = orderNum,
+        includeInBalance = includeInBalance,
+        id = id.value,
+    )
 
     override fun onEvent(event: TransactionsEvent) {
         when (event) {
@@ -319,10 +197,10 @@ class TransactionsViewModel @Inject constructor(
             )
 
             is TransactionsEvent.EditCategory -> editCategory(event.updatedCategory)
-            is TransactionsEvent.NextMonth -> nextMonth(event.screen)
+            is TransactionsEvent.NextMonth -> changeMonth(event.screen, 1L)
             is TransactionsEvent.PayOrGet -> payOrGet(event.screen, event.transaction)
-            is TransactionsEvent.PreviousMonth -> previousMonth(event.screen)
-            is TransactionsEvent.SetPeriod -> setPeriod(event.screen, event.period)
+            is TransactionsEvent.PreviousMonth -> changeMonth(event.screen, -1L)
+            is TransactionsEvent.SetPeriod -> refresh(event.screen, event.period)
             is TransactionsEvent.SkipTransaction -> skipTransaction(event.screen, event.transaction)
             is TransactionsEvent.SkipTransactions -> skipTransactions(
                 event.screen,
@@ -333,435 +211,227 @@ class TransactionsViewModel @Inject constructor(
                 event.confirmationText
             )
 
-            is TransactionsEvent.SetOverdueExpanded -> setOverdueExpanded(event.expanded)
-            is TransactionsEvent.SetUpcomingExpanded -> setUpcomingExpanded(event.expanded)
-            is TransactionsEvent.SetSkipAllModalVisible -> setSkipAllModalVisible(event.visible)
-            is TransactionsEvent.OnDeleteModal1Visible -> setDeleteModal1Visible(event.delete)
-            is TransactionsEvent.OnChoosePeriodModalData -> setChoosePeriodModalData(event.data)
+            is TransactionsEvent.SetOverdueExpanded ->
+                state = state.copy(overdueExpanded = event.expanded)
+            is TransactionsEvent.SetUpcomingExpanded ->
+                state = state.copy(upcomingExpanded = event.expanded)
+            is TransactionsEvent.SetSkipAllModalVisible ->
+                state = state.copy(skipAllModalVisible = event.visible)
+            is TransactionsEvent.OnDeleteModal1Visible ->
+                state = state.copy(deleteModal1Visible = event.delete)
+            is TransactionsEvent.OnChoosePeriodModalData ->
+                state = state.copy(choosePeriodModal = event.data)
         }
     }
 
-    private suspend fun initForAccount(accountId: UUID) {
-        val initialAccount = ioThread {
-            accountDao.findById(accountId)?.toLegacyDomain() ?: error("account not found")
-        }
-        account.value = initialAccount
-        val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-
-        if (initialAccount.currency.isNotNullOrBlank()) {
-            currency.value = initialAccount.currency!!
-        }
-
+    private suspend fun TransactionsState.loadAccount(
+        accountId: UUID,
+        range: FromToTimeRange,
+    ): TransactionsState {
+        val legacyAccount = accountDao.findById(accountId)?.toLegacyDomain()
+            ?: error("account not found")
         val account = accountRepository.findById(AccountId(accountId)) ?: error("account not found")
+        val currency = legacyAccount.currency?.takeIf { it.isNotBlank() } ?: baseCurrency
 
-        val balanceValue = calcAccBalanceAct(
-            CalcAccBalanceAct.Input(
-                account = account
-            )
-        ).balance.toDouble()
-        balance.doubleValue = balanceValue
-        if (baseCurrency.value != currency.value) {
-            balanceBaseCurrency.value = exchangeAct(
+        val balance = calcAccBalanceAct(CalcAccBalanceAct.Input(account = account)).balance
+        val balanceBaseCurrency = if (baseCurrency != currency) {
+            exchangeAct(
                 ExchangeAct.Input(
                     data = ExchangeData(
-                        baseCurrency = baseCurrency.value,
-                        fromCurrency = currency.value.toOption()
+                        baseCurrency = baseCurrency,
+                        fromCurrency = currency.toOption()
                     ),
-                    amount = balanceValue.toBigDecimal()
+                    amount = balance
                 )
             ).orNull()?.toDouble()
+        } else {
+            null
         }
-
-        val includeTransfersInCalc =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
 
         val incomeExpensePair = calcAccIncomeExpenseAct(
             CalcAccIncomeExpenseAct.Input(
                 account = account,
                 range = range.toCloseTimeRange(),
-                includeTransfersInCalc = includeTransfersInCalc
+                includeTransfersInCalc = treatTransfersAsIncomeExpense
             )
         ).incomeExpensePair
-        income.doubleValue = incomeExpensePair.income.toDouble()
-        expenses.doubleValue = incomeExpensePair.expense.toDouble()
 
-        history.value = (
-                accTrnsAct then {
-                    trnsWithDateDivsAct(
-                        LegacyTrnsWithDateDivsAct.Input(
-                            baseCurrency = baseCurrency.value,
-                            transactions = with(transactionMapper) {
-                                it.map {
-                                    val tags =
-                                        tagRepository.findByIds(it.tags).toImmutableLegacyTags()
-                                    it.toEntity().toLegacyDomain(tags = tags)
-                                }
-                            }
-                        )
-                    )
-                }
-                )(
-            AccTrnsAct.Input(
-                accountId = initialAccount.id,
-                range = range.toCloseTimeRange()
-            )
-        ).toImmutableList()
-
-        // Upcoming
-        upcomingIncome.doubleValue = ioThread {
-            accountLogic.calculateUpcomingIncome(initialAccount, range)
+        val transactions = accTrnsAct(
+            AccTrnsAct.Input(accountId = accountId, range = range.toCloseTimeRange())
+        ).map {
+            val tags = tagRepository.findByIds(it.tags).toImmutableLegacyTags()
+            with(transactionMapper) { it.toEntity() }.toLegacyDomain(tags = tags)
         }
 
-        upcomingExpenses.doubleValue = ioThread {
-            accountLogic.calculateUpcomingExpenses(initialAccount, range)
-        }
-
-        upcoming.value = ioThread {
-            with(transactionMapper) {
-                accountLogic.upcoming(initialAccount, range).map { it.toEntity().toLegacyDomain() }
-            }.toImmutableList()
-        }
-
-        // Overdue
-        overdueIncome.doubleValue = ioThread {
-            accountLogic.calculateOverdueIncome(initialAccount, range)
-        }
-
-        overdueExpenses.doubleValue = ioThread {
-            accountLogic.calculateOverdueExpenses(initialAccount, range)
-        }
-
-        overdue.value = ioThread {
-            with(transactionMapper) {
-                accountLogic.overdue(initialAccount, range).map {
-                    it.toEntity().toLegacyDomain()
-                }.toImmutableList()
-            }
-        }
+        return copy(
+            account = legacyAccount,
+            currency = currency,
+            balance = balance.toDouble(),
+            balanceBaseCurrency = balanceBaseCurrency,
+            income = incomeExpensePair.income.toDouble(),
+            expenses = incomeExpensePair.expense.toDouble(),
+            history = withDateDividers(transactions),
+            upcomingIncome = accountLogic.calculateUpcomingIncome(legacyAccount, range),
+            upcomingExpenses = accountLogic.calculateUpcomingExpenses(legacyAccount, range),
+            upcoming = with(transactionMapper) {
+                accountLogic.upcoming(legacyAccount, range).map { it.toEntity().toLegacyDomain() }
+            }.toImmutableList(),
+            overdueIncome = accountLogic.calculateOverdueIncome(legacyAccount, range),
+            overdueExpenses = accountLogic.calculateOverdueExpenses(legacyAccount, range),
+            overdue = with(transactionMapper) {
+                accountLogic.overdue(legacyAccount, range).map { it.toEntity().toLegacyDomain() }
+            }.toImmutableList(),
+        )
     }
 
-    private suspend fun initForCategory(categoryId: UUID, accountFilterList: List<UUID>) {
-        val accountFilterSet = accountFilterList.toSet()
-        val initialCategory = ioThread {
-            categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
-        }
-        category.value = initialCategory
-        val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+    private suspend fun TransactionsState.withDateDividers(
+        transactions: List<Transaction>
+    ): ImmutableList<TransactionHistoryItem> = trnsWithDateDivsAct(
+        LegacyTrnsWithDateDivsAct.Input(
+            baseCurrency = baseCurrency,
+            transactions = transactions
+        )
+    ).toImmutableList()
 
-        balance.doubleValue = ioThread {
-            categoryLogic.calculateCategoryBalance(initialCategory, range, accountFilterSet)
-        }
+    private suspend fun findCategory(categoryId: UUID): Category =
+        categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
 
-        income.doubleValue = ioThread {
-            categoryLogic.calculateCategoryIncome(initialCategory, range, accountFilterSet)
-        }
-
-        expenses.doubleValue = ioThread {
-            categoryLogic.calculateCategoryExpenses(initialCategory, range, accountFilterSet)
-        }
-
-        history.value = ioThread {
-            categoryLogic.historyByCategoryAccountWithDateDividers(
-                initialCategory,
-                range,
-                accountFilterSet = accountFilterList.toSet(),
-            ).toImmutableList()
-        }
-
-        // Upcoming
-        // TODO: Rework Upcoming to FP
-        upcomingIncome.doubleValue = ioThread {
-            categoryLogic.calculateUpcomingIncomeByCategory(initialCategory, range)
-        }
-
-        upcomingExpenses.doubleValue = ioThread {
-            categoryLogic.calculateUpcomingExpensesByCategory(initialCategory, range)
-        }
-
-        upcoming.value = ioThread {
-            categoryLogic.upcomingByCategoryLegacy(initialCategory, range).toImmutableList()
-        }
-
-        // Overdue
-        // TODO: Rework Overdue to FP
-        overdueIncome.doubleValue = ioThread {
-            categoryLogic.calculateOverdueIncomeByCategory(initialCategory, range)
-        }
-
-        overdueExpenses.doubleValue = ioThread {
-            categoryLogic.calculateOverdueExpensesByCategory(initialCategory, range)
-        }
-
-        overdue.value =
-            ioThread {
-                categoryLogic.overdueByCategoryLegacy(initialCategory, range).toImmutableList()
-            }
-    }
-
-    private suspend fun initForCategoryWithTransactions(
+    private suspend fun TransactionsState.loadCategory(
         categoryId: UUID,
-        accountFilterList: List<UUID>,
-        transactions: List<Transaction>,
-    ) {
-        computationThread {
-            initWithTransactions.value = true
-
-            val trans = transactions.filter {
-                it.type != TransactionType.TRANSFER && it.categoryId == categoryId
-            }
-
-            val accountFilterSet = accountFilterList.toSet()
-            val initialCategory = ioThread {
-                categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
-            }
-            category.value = initialCategory
-            val range =
-                period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-
-            val incomeTrans = transactions.filter {
-                it.categoryId == categoryId && it.type == TransactionType.INCOME
-            }
-
-            val expenseTrans = transactions.filter {
-                it.categoryId == categoryId && it.type == TransactionType.EXPENSE
-            }
-
-            balance.value = ioThread {
-                categoryLogic.calculateCategoryBalance(
-                    initialCategory,
-                    range,
-                    accountFilterSet,
-                    transactions = trans
-                )
-            }
-
-            income.value = ioThread {
-                categoryLogic.calculateCategoryIncome(
-                    incomeTransaction = incomeTrans,
-                    accountFilterSet = accountFilterSet
-                )
-            }
-
-            expenses.doubleValue = ioThread {
-                categoryLogic.calculateCategoryExpenses(
-                    expenseTransactions = expenseTrans,
-                    accountFilterSet = accountFilterSet
-                )
-            }
-
-            history.value = ioThread {
-                categoryLogic.historyByCategoryAccountWithDateDividers(
-                    initialCategory,
-                    range,
-                    accountFilterSet = accountFilterList.toSet(),
-                    transactions = trans
-                ).toImmutableList()
-            }
-
-            // Upcoming
-            // TODO: Rework Upcoming to FP
-            upcomingIncome.doubleValue = ioThread {
-                categoryLogic.calculateUpcomingIncomeByCategory(initialCategory, range)
-            }
-
-            upcomingExpenses.doubleValue = ioThread {
-                categoryLogic.calculateUpcomingExpensesByCategory(initialCategory, range)
-            }
-
-            upcoming.value = ioThread {
-                categoryLogic.upcomingByCategoryLegacy(initialCategory, range).toImmutableList()
-            }
-
-            // Overdue
-            // TODO: Rework Overdue to FP
-            overdueIncome.doubleValue = ioThread {
-                categoryLogic.calculateOverdueIncomeByCategory(initialCategory, range)
-            }
-
-            overdueExpenses.doubleValue = ioThread {
-                categoryLogic.calculateOverdueExpensesByCategory(initialCategory, range)
-            }
-
-            overdue.value =
-                ioThread {
-                    categoryLogic.overdueByCategoryLegacy(initialCategory, range).toImmutableList()
-                }
-        }
+        range: FromToTimeRange,
+    ): TransactionsState {
+        val category = findCategory(categoryId)
+        val accountFilterSet = screen.accountIdFilterList.toSet()
+        return copy(
+            category = category,
+            balance = categoryLogic.calculateCategoryBalance(category, range, accountFilterSet),
+            income = categoryLogic.calculateCategoryIncome(category, range, accountFilterSet),
+            expenses = categoryLogic.calculateCategoryExpenses(category, range, accountFilterSet),
+            history = categoryLogic.historyByCategoryAccountWithDateDividers(
+                category,
+                range,
+                accountFilterSet = accountFilterSet,
+            ).toImmutableList(),
+        ).loadCategoryDuePayments(category, range)
     }
 
-    private suspend fun initForUnspecifiedCategory() {
-        val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-
-        balance.doubleValue = ioThread {
-            categoryLogic.calculateUnspecifiedBalance(range)
+    private suspend fun TransactionsState.loadCategoryWithTransactions(
+        categoryId: UUID,
+        range: FromToTimeRange,
+    ): TransactionsState {
+        val category = findCategory(categoryId)
+        val accountFilterSet = screen.accountIdFilterList.toSet()
+        val transactions = screen.transactions.filter {
+            it.type != TransactionType.TRANSFER && it.categoryId == categoryId
         }
-
-        income.doubleValue = ioThread {
-            categoryLogic.calculateUnspecifiedIncome(range)
-        }
-
-        expenses.doubleValue = ioThread {
-            categoryLogic.calculateUnspecifiedExpenses(range)
-        }
-
-        history.value = ioThread {
-            categoryLogic.historyUnspecified(range).toImmutableList()
-        }
-
-        // Upcoming
-        upcomingIncome.doubleValue = ioThread {
-            categoryLogic.calculateUpcomingIncomeUnspecified(range)
-        }
-
-        upcomingExpenses.value = ioThread {
-            categoryLogic.calculateUpcomingExpensesUnspecified(range)
-        }
-
-        upcoming.value = ioThread {
-            categoryLogic.upcomingUnspecifiedLegacy(range).toImmutableList()
-        }
-
-        // Overdue
-        overdueIncome.doubleValue = ioThread {
-            categoryLogic.calculateOverdueIncomeUnspecified(range)
-        }
-
-        overdueExpenses.doubleValue = ioThread {
-            categoryLogic.calculateOverdueExpensesUnspecified(range)
-        }
-
-        overdue.value = ioThread { categoryLogic.overdueUnspecifiedLegacy(range).toImmutableList() }
+        return copy(
+            category = category,
+            balance = categoryLogic.calculateCategoryBalance(
+                category,
+                range,
+                accountFilterSet,
+                transactions = transactions
+            ),
+            income = categoryLogic.calculateCategoryIncome(
+                incomeTransaction = transactions.filter { it.type == TransactionType.INCOME },
+                accountFilterSet = accountFilterSet
+            ),
+            expenses = categoryLogic.calculateCategoryExpenses(
+                expenseTransactions = transactions.filter { it.type == TransactionType.EXPENSE },
+                accountFilterSet = accountFilterSet
+            ),
+            history = categoryLogic.historyByCategoryAccountWithDateDividers(
+                category,
+                range,
+                accountFilterSet = accountFilterSet,
+                transactions = transactions
+            ).toImmutableList(),
+        ).loadCategoryDuePayments(category, range)
     }
 
-    private suspend fun initForUnspecifiedCategoryWithTransactions(
-        transactions: List<Transaction>,
-    ) {
-        initWithTransactions.value = true
+    // TODO: Rework Upcoming and Overdue to FP
+    private suspend fun TransactionsState.loadCategoryDuePayments(
+        category: Category,
+        range: FromToTimeRange,
+    ): TransactionsState = copy(
+        upcomingIncome = categoryLogic.calculateUpcomingIncomeByCategory(category, range),
+        upcomingExpenses = categoryLogic.calculateUpcomingExpensesByCategory(category, range),
+        upcoming = categoryLogic.upcomingByCategoryLegacy(category, range).toImmutableList(),
+        overdueIncome = categoryLogic.calculateOverdueIncomeByCategory(category, range),
+        overdueExpenses = categoryLogic.calculateOverdueExpensesByCategory(category, range),
+        overdue = categoryLogic.overdueByCategoryLegacy(category, range).toImmutableList(),
+    )
+
+    private suspend fun TransactionsState.loadUnspecifiedCategory(
+        range: FromToTimeRange
+    ): TransactionsState = copy(
+        balance = categoryLogic.calculateUnspecifiedBalance(range),
+        income = categoryLogic.calculateUnspecifiedIncome(range),
+        expenses = categoryLogic.calculateUnspecifiedExpenses(range),
+        history = categoryLogic.historyUnspecified(range).toImmutableList(),
+        upcomingIncome = categoryLogic.calculateUpcomingIncomeUnspecified(range),
+        upcomingExpenses = categoryLogic.calculateUpcomingExpensesUnspecified(range),
+        upcoming = categoryLogic.upcomingUnspecifiedLegacy(range).toImmutableList(),
+        overdueIncome = categoryLogic.calculateOverdueIncomeUnspecified(range),
+        overdueExpenses = categoryLogic.calculateOverdueExpensesUnspecified(range),
+        overdue = categoryLogic.overdueUnspecifiedLegacy(range).toImmutableList(),
+    )
+
+    private suspend fun TransactionsState.loadUnspecifiedCategoryWithTransactions(): TransactionsState {
         val incomeExpense = calcTrnsIncomeExpenseAct(
             LegacyCalcTrnsIncomeExpenseAct.Input(
-                transactions = transactions,
-                accounts = accounts.value,
-                baseCurrency = baseCurrency.value
+                transactions = screen.transactions,
+                accounts = accounts,
+                baseCurrency = baseCurrency
             )
         )
-
-        income.doubleValue = incomeExpense.income.toDouble()
-        expenses.doubleValue = incomeExpense.expense.toDouble()
-        balance.doubleValue = income.doubleValue - expenses.doubleValue
-        history.value = trnsWithDateDivsAct(
-            LegacyTrnsWithDateDivsAct.Input(
-                baseCurrency = baseCurrency.value,
-                transactions = transactions
-            )
-        ).toImmutableList()
-        clearDuePayments()
-    }
-
-    private fun clearDuePayments() {
-        upcoming.value = persistentListOf()
-        upcomingIncome.doubleValue = 0.0
-        upcomingExpenses.doubleValue = 0.0
-        overdue.value = persistentListOf()
-        overdueIncome.doubleValue = 0.0
-        overdueExpenses.doubleValue = 0.0
-    }
-
-    private suspend fun initForAccountTransfersCategory(
-        accountFilterList: List<UUID>,
-        transactions: List<Transaction>,
-    ) {
-        initWithTransactions.value = true
-        val accountTransferCategory = Category(
-            name = NotBlankTrimmedString.unsafe(stringRes(R.string.account_transfers)),
-            color = ColorInt(RedLight.toArgb()),
-            icon = IconAsset.unsafe("transfer"),
-            id = CategoryId(UUID.randomUUID()),
-            orderNum = 0.0,
+        val income = incomeExpense.income.toDouble()
+        val expenses = incomeExpense.expense.toDouble()
+        return copy(
+            income = income,
+            expenses = expenses,
+            balance = income - expenses,
+            history = withDateDividers(screen.transactions),
         )
-        category.value = accountTransferCategory
-        val accountFilterIdSet = accountFilterList.toHashSet()
-        val trans = transactions.filter {
-            it.type == TransactionType.TRANSFER && (
-                    accountFilterIdSet.contains(it.accountId) || accountFilterIdSet.contains(
-                        it.toAccountId
-                    )
-                    )
-        }
+    }
 
-        val historyIncomeExpense = calcTrnsIncomeExpenseAct(
+    private suspend fun TransactionsState.loadAccountTransfers(): TransactionsState {
+        val accountFilterList = screen.accountIdFilterList
+        val accountFilterSet = accountFilterList.toSet()
+        val incomeExpense = calcTrnsIncomeExpenseAct(
             LegacyCalcTrnsIncomeExpenseAct.Input(
-                transactions = trans,
-                accounts = accountFilterList.mapNotNull { accID -> accounts.value.find { it.id == accID } },
-                baseCurrency = baseCurrency.value
+                transactions = screen.transactions.filter {
+                    it.type == TransactionType.TRANSFER &&
+                        (it.accountId in accountFilterSet || it.toAccountId in accountFilterSet)
+                },
+                accounts = accountFilterList.mapNotNull { id -> accounts.find { it.id == id } },
+                baseCurrency = baseCurrency
             )
         )
-
-        income.doubleValue = historyIncomeExpense.transferIncome.toDouble()
-        expenses.doubleValue = historyIncomeExpense.transferExpense.toDouble()
-        balance.doubleValue = income.doubleValue - expenses.doubleValue
-        history.value = trnsWithDateDivsAct(
-            LegacyTrnsWithDateDivsAct.Input(
-                baseCurrency = baseCurrency.value,
-                transactions = transactions
-            )
-        ).toImmutableList()
-        clearDuePayments()
-    }
-
-    private fun reset() {
-        account.value = null
-        category.value = null
-        isLoading.value = true
-    }
-
-    private fun setUpcomingExpanded(expanded: Boolean) {
-        upcomingExpanded.value = expanded
-    }
-
-    private fun setOverdueExpanded(expanded: Boolean) {
-        overdueExpanded.value = expanded
-    }
-
-    private fun setPeriod(
-        screen: TransactionsScreen,
-        period: TimePeriod,
-    ) {
-        start(
-            screen = screen,
-            timePeriod = period,
-            reset = false
+        val income = incomeExpense.transferIncome.toDouble()
+        val expenses = incomeExpense.transferExpense.toDouble()
+        return copy(
+            income = income,
+            expenses = expenses,
+            balance = income - expenses,
+            history = withDateDividers(screen.transactions),
         )
     }
 
-    private fun setSkipAllModalVisible(visible: Boolean) {
-        skipAllModalVisible.value = visible
+    /** For work that ends later: by then the user may be on another screen. */
+    private fun refresh(screen: TransactionsScreen, period: TimePeriod = requestedPeriod) {
+        if (screen == state.screen) start(screen, period)
     }
 
-    private fun nextMonth(screen: TransactionsScreen) {
-        val month = period.value.month
-        val year = period.value.year ?: dateNowLocal().year
-        if (month != null) {
-            start(
-                screen = screen,
-                timePeriod = month.incrementMonthPeriod(ivyContext, 1L, year),
-                reset = false
-            )
-        }
-    }
-
-    private fun previousMonth(screen: TransactionsScreen) {
-        val month = period.value.month
-        val year = period.value.year ?: dateNowLocal().year
-        if (month != null) {
-            start(
-                screen = screen,
-                timePeriod = month.incrementMonthPeriod(ivyContext, -1L, year),
-                reset = false
-            )
-        }
+    private fun changeMonth(screen: TransactionsScreen, increment: Long) {
+        val month = requestedPeriod.month ?: return
+        val year = requestedPeriod.year ?: dateNowLocal().year
+        refresh(screen, month.incrementMonthPeriod(ivyContext, increment, year))
     }
 
     private fun delete(screen: TransactionsScreen) {
+        // A load that looks for what is being deleted would fail
+        loadJob?.cancel()
         viewModelScope.launch {
             when {
                 screen.accountId != null -> {
@@ -793,19 +463,10 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private fun setDeleteModal1Visible(delete: Boolean) {
-        deleteModal1Visible.value = delete
-    }
-
-    private fun setChoosePeriodModalData(data: ChoosePeriodModalData?) {
-        choosePeriodModal.value = data
-    }
-
     private fun editCategory(updatedCategory: Category) {
+        val screen = state.screen
         viewModelScope.launch {
-            categoryCreator.editCategory(updatedCategory) {
-                category.value = it
-            }
+            categoryCreator.editCategory(updatedCategory) { refresh(screen) }
         }
     }
 
@@ -815,24 +476,13 @@ class TransactionsViewModel @Inject constructor(
         newBalance: Double,
     ) {
         viewModelScope.launch {
-            accountCreator.editAccount(account, newBalance) {
-                start(
-                    screen = screen,
-                    timePeriod = period.value,
-                    reset = false
-                )
-            }
+            accountCreator.editAccount(account, newBalance) { refresh(screen) }
         }
     }
 
     private fun payOrGet(screen: TransactionsScreen, transaction: Transaction) {
         viewModelScope.launch {
-            plannedPaymentsLogic.payOrGetLegacy(transaction = transaction) {
-                start(
-                    screen = screen,
-                    reset = false
-                )
-            }
+            plannedPaymentsLogic.payOrGetLegacy(transaction = transaction) { refresh(screen) }
         }
     }
 
@@ -841,12 +491,7 @@ class TransactionsViewModel @Inject constructor(
             plannedPaymentsLogic.payOrGetLegacy(
                 transaction = transaction,
                 skipTransaction = true
-            ) {
-                start(
-                    screen = screen,
-                    reset = false
-                )
-            }
+            ) { refresh(screen) }
         }
     }
 
@@ -855,85 +500,69 @@ class TransactionsViewModel @Inject constructor(
             plannedPaymentsLogic.payOrGetLegacy(
                 transactions = transactions,
                 skipTransaction = true
-            ) {
-                start(
-                    screen = screen,
-                    reset = false
-                )
-            }
+            ) { refresh(screen) }
         }
     }
 
     private fun updateAccountDeletionState(confirmationText: String) {
-        accountNameConfirmation.value = selectEndTextFieldValue(confirmationText)
-        enableDeletionButton.value = account.value?.name == confirmationText ||
-                category.value?.name?.value == confirmationText
+        state = state.copy(
+            enableDeletionButton = state.account?.name == confirmationText ||
+                state.category?.name?.value == confirmationText
+        )
     }
 
     fun start(
         screen: TransactionsScreen,
-        timePeriod: TimePeriod? = ivyContext.selectedPeriod,
-        reset: Boolean = true,
+        period: TimePeriod = ivyContext.selectedPeriod,
     ) {
+        requestedPeriod = period
+        val opening = openingState(screen, period, previous = state)
         // Coming back to the same screen keeps its content until the fresh one is ready
-        if (reset && screen != shownScreen) {
-            reset()
-        }
-        shownScreen = screen
+        if (screen != state.screen) state = opening
 
         // A slower load of another period or screen must not overwrite this one
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            period.value = timePeriod ?: ivyContext.selectedPeriod
+            val loaded = ioThread { opening.load() }
+            state = loaded.copy(
+                upcomingExpanded = state.upcomingExpanded,
+                overdueExpanded = state.overdueExpanded,
+                enableDeletionButton = state.enableDeletionButton,
+                skipAllModalVisible = state.skipAllModalVisible,
+                deleteModal1Visible = state.deleteModal1Visible,
+                choosePeriodModal = state.choosePeriodModal,
+            )
+        }
+    }
 
-            val baseCurrencyValue = baseCurrencyAct(Unit)
-            baseCurrency.value = baseCurrencyValue
-            currency.value = baseCurrency.value
-
-            categories.value = categoryRepository.findAll().toImmutableList()
-            accounts.value = accountsAct(Unit)
-            initWithTransactions.value = false
-            treatTransfersAsIncomeExpense.value =
-                sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
-
+    private suspend fun TransactionsState.load(): TransactionsState {
+        val baseCurrency = baseCurrencyAct(Unit)
+        val range = period.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+        val accountId = screen.accountId
+        val categoryId = screen.categoryId
+        val loading = copy(
+            isLoading = false,
+            baseCurrency = baseCurrency,
+            currency = baseCurrency,
+            categories = categoryRepository.findAll().toImmutableList(),
+            accounts = accountsAct(Unit),
+            treatTransfersAsIncomeExpense =
+            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false),
+            showAccountColorsInTransactions =
+            features.showAccountColorsInTransactions.isEnabled(context),
+        )
+        return with(loading) {
             when {
-                screen.accountId != null -> {
-                    initForAccount(screen.accountId!!)
-                }
+                accountId != null -> loadAccount(accountId, range)
+                screen.isAccountTransfers -> loadAccountTransfers()
+                categoryId != null && screen.transactions.isEmpty() ->
+                    loadCategory(categoryId, range)
 
-                screen.categoryId != null && screen.transactions.isEmpty() &&
-                        screen.unspecifiedCategory != true -> {
-                    initForCategory(screen.categoryId!!, screen.accountIdFilterList)
-                }
-                // unspecifiedCategory==false is explicitly checked to accommodate for a temp
-                // AccountTransfers Category during Reports Screen
-                screen.categoryId != null && screen.transactions.isNotEmpty() &&
-                        screen.unspecifiedCategory == false -> {
-                    initForCategoryWithTransactions(
-                        screen.categoryId!!,
-                        screen.accountIdFilterList,
-                        screen.transactions
-                    )
-                }
-
-                screen.unspecifiedCategory == true && screen.categoryId != null -> {
-                    initForAccountTransfersCategory(
-                        screen.accountIdFilterList,
-                        screen.transactions
-                    )
-                }
-
-                screen.unspecifiedCategory == true && screen.transactions.isNotEmpty() -> {
-                    initForUnspecifiedCategoryWithTransactions(screen.transactions)
-                }
-
-                screen.unspecifiedCategory == true -> {
-                    initForUnspecifiedCategory()
-                }
-
-                else -> error("no id provided")
+                categoryId != null -> loadCategoryWithTransactions(categoryId, range)
+                screen.unspecifiedCategory != true -> error("no id provided")
+                screen.transactions.isNotEmpty() -> loadUnspecifiedCategoryWithTransactions()
+                else -> loadUnspecifiedCategory(range)
             }
-            isLoading.value = false
         }
     }
 }

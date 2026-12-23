@@ -2,6 +2,7 @@ package com.ivy.navigation
 
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
+import com.ivy.ui.motion.ContainerKeys
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
@@ -32,6 +33,8 @@ data class EditTransactionScreen(
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
+    override val containerKey: String?
+        get() = initialTransactionId?.let(ContainerKeys::transaction) ?: ContainerKeys.Add
 }
 
 data class TransactionsScreen(
@@ -44,6 +47,9 @@ data class TransactionsScreen(
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
+    override val containerKey: String?
+        get() = accountId?.let(ContainerKeys::account)
+            ?: categoryId?.let(ContainerKeys::category)
 }
 
 data class PieChartStatisticScreen(
@@ -68,6 +74,8 @@ data class EditPlannedScreen(
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
+    override val containerKey: String?
+        get() = plannedPaymentRuleId?.let(ContainerKeys::plannedPayment) ?: ContainerKeys.Add
 
     fun mandatoryFilled(): Boolean {
         return amount != null && amount > 0.0 &&
@@ -121,6 +129,8 @@ data object LoansScreen : Screen {
 data object SearchScreen : Screen {
     override val isLegacy: Boolean
         get() = true
+    override val containerKey: String?
+        get() = ContainerKeys.Search
 }
 
 data class LoanDetailsScreen(
@@ -128,6 +138,8 @@ data class LoanDetailsScreen(
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
+    override val containerKey: String?
+        get() = ContainerKeys.loan(loanId)
 }
 
 data object ExchangeRatesScreen : Screen {

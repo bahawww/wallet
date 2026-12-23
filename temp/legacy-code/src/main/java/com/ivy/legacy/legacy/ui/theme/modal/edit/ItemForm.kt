@@ -29,7 +29,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.ivy.design.system.contentColorOn
+import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.userColor
 import com.ivy.legacy.utils.FocusOnStart
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.ui.R
@@ -61,7 +62,7 @@ internal fun ItemPreviewAndName(
                 .padding(top = 16.dp, bottom = 8.dp)
                 .size(96.dp)
                 .clip(shape)
-                .background(color)
+                .background(userColor(color))
                 .clickable(role = Role.Button, onClick = onIconClick)
                 .semantics { contentDescription = chooseIconLabel }
                 .testTag("modal_item_icon"),
@@ -70,7 +71,7 @@ internal fun ItemPreviewAndName(
             ItemIconMDefaultIcon(
                 iconName = icon,
                 defaultIcon = defaultIcon,
-                tint = contentColorOn(color)
+                tint = OnUserColor
             )
         }
 
