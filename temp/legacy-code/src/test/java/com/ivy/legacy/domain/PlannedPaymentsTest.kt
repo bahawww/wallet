@@ -11,6 +11,7 @@ import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.IntervalType
 import com.ivy.data.model.TransactionId
+import com.ivy.data.model.feeId
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.TransactionRepository
@@ -28,15 +29,15 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runTest
-import org.junit.Before
-import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import org.junit.Before
+import org.junit.Test
 
 class PlannedPaymentsTest {
     private val jakarta = ZoneId.of("Asia/Jakarta")
@@ -268,10 +269,32 @@ class PlannedPaymentsTest {
     @Test
     fun `deleting an account dismisses the notifications of its bills`() = runTest {
         val bill = planned().also { transactionDao.save(it) }
+        val transferIn = planned().copy(
+            accountId = savings.id,
+            type = TransactionType.TRANSFER,
+            toAccountId = account.id,
+        ).also { transactionDao.save(it) }
 
         logic.dismissRemindersOfAccount(account.id)
 
         verify { notifications.dismissNotification(bill.id.hashCode()) }
+        verify { notifications.dismissNotification(transferIn.id.hashCode()) }
+    }
+
+    @Test
+    fun `deleting a rule deletes the fee of an open payment`() = runTest {
+        val rule = rule(start = NOW)
+        val open = planned().copy(recurringRuleId = rule.id)
+        val fee = paid(rule, NOW).copy(
+            id = TransactionId(open.id).feeId().value,
+            dateTime = NOW,
+            recurringRuleId = null,
+        )
+        transactionDao.saveMany(listOf(open, fee))
+
+        generator.deleteUnpaid(rule.id)
+
+        transactionDao.findAll() shouldBe emptyList()
     }
 
     @Test

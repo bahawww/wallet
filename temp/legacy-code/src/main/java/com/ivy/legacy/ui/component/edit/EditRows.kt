@@ -46,8 +46,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -259,10 +257,9 @@ fun FeeRow(
         text = amount,
         placeholder = label,
         supporting = amount?.let {
-            stringResource(R.string.total_out, "${total.format(currency)} $currency")
+            val totalOut = stringResource(R.string.total_out, "${total.format(currency)} $currency")
+            "$label · $totalOut"
         },
-        // The icon that explains the number is silent
-        textModifier = Modifier.semantics { contentDescription = "$label: $amount" },
         onClick = onClick
     )
 }

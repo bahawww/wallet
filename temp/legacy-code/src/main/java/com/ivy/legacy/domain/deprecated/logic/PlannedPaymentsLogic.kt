@@ -168,7 +168,7 @@ class PlannedPaymentsLogic @Inject constructor(
 
     /** Before the transactions of the account are deleted: their notifications would stay. */
     suspend fun dismissRemindersOfAccount(accountId: UUID) {
-        transactionDao.findAllByAccount(accountId)
+        (transactionDao.findAllByAccount(accountId) + transactionDao.findAllTransfersToAccount(accountId))
             .filter { it.dueDate != null }
             .forEach { dismissReminder(it.id) }
     }
