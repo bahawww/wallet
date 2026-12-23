@@ -31,6 +31,7 @@ import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.deprecated.logic.loantrasactions.LoanTransactionsCore
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanMapper
+import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanRecordMapper
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
@@ -176,6 +177,7 @@ class LoanTransactionsTest {
             dateTime = Instant.EPOCH,
             loanId = loan.id,
             loanRecordId = record.id,
+            title = "Rent",
         )
         transactionDao.save(payment)
         val saved = slot<Transaction>()
@@ -188,6 +190,32 @@ class LoanTransactionsTest {
 
         saved.captured.id.value shouldBe payment.id
         (saved.captured is Expense) shouldBe true
+        saved.captured.title?.value shouldBe "Rent"
+    }
+
+    @Test
+    fun `clearing the note of a record clears the title of its transaction`() = runTest {
+        transactionDao.save(
+            TransactionEntity(
+                accountId = usd.id,
+                type = TransactionType.INCOME,
+                amount = 10.0,
+                dateTime = Instant.EPOCH,
+                loanId = loan.id,
+                loanRecordId = record.id,
+                title = "Rent",
+            )
+        )
+        val saved = slot<Transaction>()
+        coEvery { transactionRepo.save(capture(saved)) } returns Unit
+
+        LTLoanRecordMapper(core).editAssociatedLoanRecordTransaction(
+            loan = loan.toLegacyDomain(),
+            loanRecord = record.toLegacyDomain().copy(note = null),
+            createLoanRecordTransaction = true
+        )
+
+        saved.captured.title shouldBe null
     }
 
     private fun ExchangeRatesDao.rate(base: String, currency: String, rate: Double) {
