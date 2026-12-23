@@ -5,8 +5,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.data.db.dao.read.AccountDao
@@ -26,6 +28,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.Navigation
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
@@ -60,6 +63,7 @@ class EditPlannedViewModel @Inject constructor(
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val transactionRepository: TransactionRepository,
     private val timeConverter: TimeConverter,
+    private val toaster: Toaster,
 ) : ComposeViewModel<EditPlannedScreenState, EditPlannedScreenEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.INCOME)
@@ -86,7 +90,8 @@ class EditPlannedViewModel @Inject constructor(
     private var editMode = false
     private var title: String? = null
 
-    private var screen by mutableStateOf<EditPlannedScreen?>(null)
+    // By reference: a new entry is equal to the previous one, and would not be stored
+    private var screen by mutableStateOf<EditPlannedScreen?>(null, referentialEqualityPolicy())
     private var loadJob: Job? = null
     private var isLoading by mutableStateOf(true)
 
@@ -268,7 +273,11 @@ class EditPlannedViewModel @Inject constructor(
 
     fun start(screen: EditPlannedScreen) {
         // The activity is recreated on rotation, and what was typed must stay
-        if (this.screen === screen) return
+        if (this.screen === screen) {
+            // The title field is new after an unlock, and must not go back to the loaded title
+            if (!isLoading) initialTitle = title
+            return
+        }
         this.screen = screen
         isLoading = true
         isClosing = false
@@ -282,6 +291,7 @@ class EditPlannedViewModel @Inject constructor(
             val accounts = accountsAct(Unit)
             if (accounts.isEmpty()) {
                 nav.back()
+                toaster.show(R.string.no_accounts)
                 return@launch
             }
             this@EditPlannedViewModel.accounts = accounts

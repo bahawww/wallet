@@ -5,20 +5,28 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
+import com.ivy.base.time.impl.DeviceTimeProvider
+import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
+import com.ivy.data.model.TagId
+import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.ui.testing.runAsyncTest
@@ -41,6 +49,8 @@ import io.mockk.mockk
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
@@ -53,6 +63,9 @@ class TransactionsViewModelTest {
     private val categoryLogic = mockk<WalletCategoryLogic>()
     private val accountRepository = mockk<AccountRepository>()
     private val accountDao = mockk<AccountDao>()
+    private val transactionRepository = mockk<TransactionRepository>()
+    private val tagRepository = mockk<TagRepository>()
+    private val transactionMapper = TransactionMapper(accountRepository)
     private val accountLogic = mockk<WalletAccountLogic>()
     private val accTrnsAct = mockk<AccTrnsAct>()
     private val calcAccBalanceAct = mockk<CalcAccBalanceAct>()
@@ -67,6 +80,8 @@ class TransactionsViewModelTest {
         every { appContext.getString(any(), *anyVararg()) } returns "Account transfers"
         every { appContext.getString(any()) } returns "Account transfers"
         coEvery { categoryRepository.findAll() } returns emptyList()
+        coEvery { tagRepository.findByIds(any<List<TagId>>()) } returns emptyList()
+        coEvery { accountRepository.findById(any()) } returns domainAccount(AccountId(accountId))
         val accountsAct = mockk<AccountsAct>()
         coEvery { accountsAct(Unit) } returns persistentListOf()
         val baseCurrencyAct = mockk<BaseCurrencyAct>()
@@ -109,28 +124,46 @@ class TransactionsViewModelTest {
             calcAccIncomeExpenseAct = calcAccIncomeExpenseAct,
             calcTrnsIncomeExpenseAct = incomeExpenseAct,
             exchangeAct = mockk(),
-            transactionRepository = mockk(),
+            transactionRepository = transactionRepository,
             plannedPaymentRuleWriter = mockk(),
-            transactionMapper = mockk(),
-            tagRepository = mockk(),
-            timeProvider = mockk(relaxed = true),
-            timeConverter = mockk(relaxed = true),
+            transactionMapper = transactionMapper,
+            tagRepository = tagRepository,
+            timeProvider = DeviceTimeProvider(),
+            timeConverter = TestTimeConverter(),
             features = mockk(relaxed = true),
         )
     }
 
-    private fun transaction(type: TransactionType, categoryId: UUID? = null) = Transaction(
-        accountId = accountId,
+    private fun transaction(
+        type: TransactionType,
+        categoryId: UUID? = null,
+        account: UUID = accountId,
+    ) = Transaction(
+        accountId = account,
         type = type,
         amount = BigDecimal.TEN,
         toAccountId = UUID.randomUUID().takeIf { type == TransactionType.TRANSFER },
         categoryId = categoryId,
+        dateTime = Instant.now(),
     )
+
+    private suspend fun saved(vararg transactions: Transaction) {
+        val domain = transactions.map { checkNotNull(it.toDomain(transactionMapper)) }
+        coEvery { transactionRepository.findByIds(any()) } answers {
+            val ids = firstArg<List<TransactionId>>()
+            domain.filter { it.id in ids }
+        }
+        coEvery { transactionRepository.findAllBetween(any(), any()) } returns domain
+    }
+
+    private fun TransactionsState.shownIds() =
+        history.filterIsInstance<Transaction>().map { it.id }
 
     @Test
     fun `unspecified category of a report shows its own expenses`() {
         val expense = transaction(TransactionType.EXPENSE)
         viewModel.runAsyncTest { state ->
+            saved(expense)
             viewModel.start(
                 TransactionsScreen(
                     unspecifiedCategory = true,
@@ -139,7 +172,7 @@ class TransactionsViewModelTest {
                 )
             )
 
-            eventually(5.seconds) { state().history shouldBe listOf(expense) }
+            eventually(5.seconds) { state().shownIds() shouldBe listOf(expense.id) }
             state().category shouldBe null
             state().expenses shouldBe 10.0
             state().balance shouldBe -10.0
@@ -166,19 +199,102 @@ class TransactionsViewModelTest {
 
     @Test
     fun `account transfers count a transfer that has a category`() {
+        val transfer = transaction(TransactionType.TRANSFER, categoryId = UUID.randomUUID())
         viewModel.runAsyncTest { state ->
+            saved(transfer)
             viewModel.start(
                 TransactionsScreen(
                     categoryId = UUID.randomUUID(),
                     unspecifiedCategory = true,
                     accountIdFilterList = listOf(accountId),
-                    transactions = listOf(
-                        transaction(TransactionType.TRANSFER, categoryId = UUID.randomUUID())
-                    ),
+                    transactions = listOf(transfer),
                 )
             )
 
             eventually(5.seconds) { state().expenses shouldBe 10.0 }
+        }
+    }
+
+    @Test
+    fun `a category of a report follows the edits of its transactions`() {
+        val category = category("Food")
+        coEvery { categoryRepository.findById(category.id) } returns category
+        emptyCategoryLogic()
+        val edited = transaction(TransactionType.EXPENSE, category.id.value)
+        val deleted = transaction(TransactionType.EXPENSE, category.id.value)
+        val screen = TransactionsScreen(
+            categoryId = category.id.value,
+            transactions = listOf(edited, deleted),
+        )
+
+        viewModel.runAsyncTest { state ->
+            saved(edited, deleted)
+            viewModel.start(screen)
+            eventually(5.seconds) { state().expenses shouldBe 20.0 }
+
+            saved(edited.copy(amount = 7.toBigDecimal()))
+            viewModel.start(screen)
+
+            eventually(5.seconds) { state().expenses shouldBe 7.0 }
+            state().shownIds() shouldBe listOf(edited.id)
+
+            saved()
+            viewModel.start(screen)
+
+            eventually(5.seconds) { state().expenses shouldBe 0.0 }
+            state().shownIds() shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `unspecified of one account has its transactions, also of a deleted category`() {
+        val category = category("Food")
+        coEvery { categoryRepository.findAll() } returns listOf(category)
+        val noCategory = transaction(TransactionType.EXPENSE)
+        val deletedCategory = transaction(TransactionType.EXPENSE, categoryId = UUID.randomUUID())
+        val otherCategory = transaction(TransactionType.EXPENSE, category.id.value)
+        val otherAccount = transaction(TransactionType.EXPENSE, account = UUID.randomUUID())
+        coEvery { transactionRepository.findAllDueToBetween(any(), any()) } returns emptyList()
+
+        viewModel.runAsyncTest { state ->
+            saved(noCategory, deletedCategory, otherCategory, otherAccount)
+            viewModel.start(
+                TransactionsScreen(
+                    unspecifiedCategory = true,
+                    accountIdFilterList = listOf(accountId),
+                )
+            )
+
+            eventually(5.seconds) {
+                state().shownIds() shouldBe listOf(noCategory.id, deletedCategory.id)
+            }
+            state().expenses shouldBe 20.0
+            state().balance shouldBe -20.0
+        }
+    }
+
+    @Test
+    fun `a category of one account has only the due payments of that account`() {
+        val category = category("Rent")
+        coEvery { categoryRepository.findById(category.id) } returns category
+        emptyCategoryLogic()
+        fun overdue(account: UUID) =
+            transaction(TransactionType.EXPENSE, category.id.value, account)
+                .copy(dateTime = null, dueDate = Instant.now().minus(3, ChronoUnit.DAYS))
+        val own = overdue(accountId)
+        coEvery { categoryLogic.overdueByCategoryLegacy(any(), any()) } returns
+            listOf(own, overdue(UUID.randomUUID()))
+
+        viewModel.runAsyncTest { state ->
+            viewModel.start(
+                TransactionsScreen(
+                    categoryId = category.id.value,
+                    accountIdFilterList = listOf(accountId),
+                )
+            )
+
+            eventually(5.seconds) { state().overdue shouldBe listOf(own) }
+            state().overdueExpenses shouldBe 10.0
         }
     }
 
@@ -287,21 +403,23 @@ class TransactionsViewModelTest {
         seen
     }
 
+    private fun domainAccount(id: AccountId, name: String = "Cash") = Account(
+        id = id,
+        name = NotBlankTrimmedString.unsafe(name),
+        asset = AssetCode.unsafe("USD"),
+        color = ColorInt(0),
+        icon = null,
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
+
     /** An account with [balance] and the next numbers as its income, expenses and upcoming income. */
     private fun account(
         name: String,
         balance: Int,
         id: AccountId = AccountId(UUID.randomUUID())
     ): AccountId {
-        val account = Account(
-            id = id,
-            name = NotBlankTrimmedString.unsafe(name),
-            asset = AssetCode.unsafe("USD"),
-            color = ColorInt(0),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
+        val account = domainAccount(id, name)
         coEvery { accountDao.findById(id.value) } returns
             AccountEntity(name = name, currency = "USD", color = 0, id = id.value)
         coEvery { accountRepository.findById(id) } returns account
@@ -343,11 +461,7 @@ class TransactionsViewModelTest {
         coEvery {
             categoryLogic.historyByCategoryAccountWithDateDividers(any(), any(), any(), any())
         } returns emptyList()
-        coEvery { categoryLogic.calculateUpcomingIncomeByCategory(any(), any()) } returns 0.0
-        coEvery { categoryLogic.calculateUpcomingExpensesByCategory(any(), any()) } returns 0.0
         coEvery { categoryLogic.upcomingByCategoryLegacy(any(), any()) } returns emptyList()
-        coEvery { categoryLogic.calculateOverdueIncomeByCategory(any(), any()) } returns 0.0
-        coEvery { categoryLogic.calculateOverdueExpensesByCategory(any(), any()) } returns 0.0
         coEvery { categoryLogic.overdueByCategoryLegacy(any(), any()) } returns emptyList()
     }
 

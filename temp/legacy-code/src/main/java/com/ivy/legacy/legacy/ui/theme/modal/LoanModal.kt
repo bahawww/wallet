@@ -251,7 +251,7 @@ fun BoxWithConstraintsScope.LoanModal(
             onAdd = {
                 accountModalData = AccountModalData(
                     account = null,
-                    baseCurrency = selectedAcc?.currency ?: "USD",
+                    baseCurrency = currencyCode,
                     balance = 0.0
                 )
             },
@@ -348,6 +348,7 @@ fun BoxWithConstraintsScope.LoanModal(
         iconStart = R.drawable.ic_agreed,
         dismiss = {
             selectedAccId = modal?.selectedAccount?.id ?: selectedAccId
+            currencyCode = modal?.baseCurrency ?: currencyCode
             accountChangeModal = false
         }
     ) {

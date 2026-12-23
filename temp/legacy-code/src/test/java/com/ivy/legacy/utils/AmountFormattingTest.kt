@@ -1,6 +1,7 @@
 package com.ivy.legacy.utils
 
 import com.ivy.wallet.ui.theme.modal.edit.calculate
+import com.ivy.wallet.ui.theme.modal.edit.formatExpression
 import com.ivy.wallet.ui.theme.modal.edit.formatNumber
 import io.kotest.matchers.shouldBe
 import java.util.Locale
@@ -67,6 +68,22 @@ class AmountFormattingTest {
     }
 
     @Test
+    fun `a negative amount can be read back in a locale with its own minus`() {
+        listOf("sv-SE", "he-IL").forEach {
+            Locale.setDefault(Locale.forLanguageTag(it))
+
+            (-1250.5).format("SEK").amountToDouble() shouldBe -1250.5
+        }
+    }
+
+    @Test
+    fun `a locale without a country has a default currency`() {
+        Locale.setDefault(Locale.forLanguageTag("es-419"))
+
+        getDefaultFIATCurrency().currencyCode shouldBe "USD"
+    }
+
+    @Test
     fun `short amounts below one thousand have at most two decimals`() {
         shortenAmount(312.508123) shouldBe "312.51"
         shortenAmount(500.0) shouldBe "500"
@@ -82,6 +99,12 @@ class AmountFormattingTest {
         formatNumber("0.0000542512") shouldBe "0.0000542512"
         formatNumber("1,25") shouldBe "125"
         formatNumber("-") shouldBe null
+    }
+
+    @Test
+    fun `a number typed in the calculator does not change the other numbers`() {
+        formatExpression("105+05", currency = "USD") shouldBe "105+5"
+        formatExpression("1,000×1,0000", currency = "USD") shouldBe "1,000×10,000"
     }
 
     @Test

@@ -22,8 +22,8 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
 import com.ivy.data.model.Tag
+import com.ivy.data.model.TagId
 import com.ivy.data.model.Transaction
-import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
@@ -146,8 +146,6 @@ class ReportViewModel @Inject constructor(
     override fun uiState(): ReportScreenState {
         LaunchedEffect(Unit) {
             start()
-            // A transaction could have changed while the report was in the back stack
-            filter?.let { onEvent(ReportScreenEvent.OnFilter(it)) }
         }
 
         return ReportScreenState(
@@ -221,24 +219,31 @@ class ReportViewModel @Inject constructor(
     private fun start() {
         viewModelScope.launch(Dispatchers.IO) {
             baseCurrency = baseCurrencyAct(Unit)
-            accounts = accountsAct(Unit)
-            categories =
-                (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             allTags = tagRepository.findAll().toImmutableList()
+            val newAccounts = accountsAct(Unit)
+            val newCategories =
+                (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             filterMutex.withLock {
-                if (filter == null) {
-                    // Open with a report of the current period instead of an empty screen
-                    applyFilter(
-                        ReportFilter.everything(
-                            baseCurrency = baseCurrency,
-                            period = ivyContext.selectedPeriod,
-                            accounts = accounts,
-                            categories = categories
-                        )
-                    )
-                }
+                // Something could have changed while the report was in the back stack
+                val refreshed = filter?.refreshed(
+                    baseCurrency = baseCurrency,
+                    oldAccounts = accounts,
+                    newAccounts = newAccounts,
+                    oldCategories = categories,
+                    newCategories = newCategories
+                )
+                accounts = newAccounts
+                categories = newCategories
+                // Open with a report of the current period instead of an empty screen
+                val newFilter = refreshed ?: ReportFilter.everything(
+                    baseCurrency = baseCurrency,
+                    period = ivyContext.selectedPeriod,
+                    accounts = accounts,
+                    categories = categories
+                )
+                // An invalid filter (no accounts yet) shows the empty state
+                applyFilter(newFilter.takeIf { it.validate() })
             }
-            // An invalid filter (no accounts yet) shows the empty state
             loading = false
         }
     }
@@ -411,38 +416,13 @@ class ReportViewModel @Inject constructor(
         val filterRange =
             filter.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
-        val transactions = if (filter.includedTags.isNotEmpty()) {
-            tagRepository.findByAllAssociatedIdForTagId(filter.includedTags)
-                .asSequence()
-                .flatMap { it.value }
-                .map { TransactionId(it.associatedId.value) }
-                .distinct()
-                .toList()
-                .let {
-                    transactionRepository.findByIds(it)
-                }
-        } else {
-            transactionRepository.findAll()
-        }
+        val knownCategoryIds = categories.map { it.id }.toSet()
+        val includedIds = filter.includedTags.takeIf { it.isNotEmpty() }?.let { taggedIds(it) }
+        val excludedIds = filter.excludedTags.takeIf { it.isNotEmpty() }?.let { taggedIds(it) }.orEmpty()
 
-        val excludeableByTagTransactionsIds = if (filter.excludedTags.isNotEmpty()) {
-            tagRepository.findByAllAssociatedIdForTagId(filter.excludedTags)
-                .asSequence()
-                .flatMap { it.value }
-                .distinct()
-                .map { TransactionId(it.associatedId.value) }
-                .toList()
-                .let {
-                    transactionRepository.findByIds(it)
-                }.map {
-                    it.id
-                }
-        } else {
-            emptyList()
-        }
-
-        return transactions
-            .filter { !excludeableByTagTransactionsIds.contains(it.id) }
+        return transactionRepository.findAll()
+            .filter { includedIds == null || it.id.value in includedIds }
+            .filter { it.id.value !in excludedIds }
             .filter {
                 with(transactionMapper) {
                     filter.trnTypes.contains(it.getTransactionType())
@@ -475,7 +455,8 @@ class ReportViewModel @Inject constructor(
             .filter { trn ->
                 // Filter by Categories
 
-                filterCategoryIds.contains(trn.category) || with(transactionMapper) {
+                // A deleted category stays on its transactions, they count as unspecified
+                filterCategoryIds.contains(trn.category?.takeIf { it in knownCategoryIds }) || with(transactionMapper) {
                     (trn.getTransactionType() == TransactionType.TRANSFER)
                 }
             }
@@ -543,6 +524,11 @@ class ReportViewModel @Inject constructor(
                 true
             }.toImmutableList()
     }
+
+    private suspend fun taggedIds(tags: List<TagId>): Set<UUID> =
+        tagRepository.findByAllAssociatedIdForTagId(tags).values
+            .flatMap { associations -> associations.map { it.associatedId.value } }
+            .toSet()
 
     private fun String.containsLowercase(anotherString: String): Boolean {
         return this.toLowerCaseLocal().contains(anotherString.toLowerCaseLocal())

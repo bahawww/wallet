@@ -51,7 +51,7 @@ class IvyFeatures @Inject constructor() : Features {
     override val standardKeypadLayout = BoolFeature(
         key = "enable_standard_keypad_layout",
         group = FeatureGroup.Other,
-        defaultValue = false
+        defaultValue = true
     )
 
     override val showAccountColorsInTransactions = BoolFeature(

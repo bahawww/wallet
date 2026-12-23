@@ -141,6 +141,20 @@ class PlannedPaymentsTest {
     }
 
     @Test
+    fun `editing a rule that started years ago keeps its open payments`() = runTest {
+        val rule = rule(start = local("2022-01-10"))
+        val open = LocalDate.parse("2026-05-10")
+        generateSequence(LocalDate.parse("2022-01-10")) { it.plusMonths(1) }
+            .takeWhile { it <= LocalDate.parse("2026-12-10") }
+            .filter { it != open }
+            .forEach { transactionDao.save(paid(rule, local(it.toString()))) }
+
+        generator.generate(rule)
+
+        dueDates().take(2) shouldBe listOf(open, LocalDate.parse("2027-01-10"))
+    }
+
+    @Test
     fun `editing a rule doesn't bring back a skipped payment`() = runTest {
         val rule = rule(start = local("2026-12-10"))
         generator.generate(rule)

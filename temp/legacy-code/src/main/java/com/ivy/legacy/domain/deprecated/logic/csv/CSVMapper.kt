@@ -3,7 +3,6 @@ package com.ivy.wallet.domain.deprecated.logic.csv
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
-import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.wallet.domain.deprecated.logic.csv.model.JoinResult
 import com.ivy.wallet.domain.deprecated.logic.csv.model.RowMapping
 import javax.inject.Inject
@@ -176,7 +175,7 @@ class CSVMapper @Inject constructor() {
 
         transformTransaction = { transaction, category, _ ->
             transaction.copy(
-                type = if (category?.name?.value?.toLowerCaseLocal() == "income") {
+                type = if (category?.name?.value.equals("income", ignoreCase = true)) {
                     TransactionType.INCOME
                 } else {
                     TransactionType.EXPENSE

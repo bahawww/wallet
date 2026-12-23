@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,10 +82,11 @@ fun BoxWithConstraintsScope.AmountModal(
     amountSpacerTop: Dp = 24.dp,
     onAmountChanged: (Double) -> Unit,
 ) {
-    var amount by remember(id) {
-        mutableStateOf(
-            initialAmount?.takeIf { it != 0.0 }?.formatForInput(currency).orEmpty()
-        )
+    val initialInput = initialAmount?.takeIf { it != 0.0 }?.formatForInput(currency).orEmpty()
+    var amount by remember(id) { mutableStateOf(initialInput) }
+    LaunchedEffect(visible) {
+        // Not the number that was typed and cancelled before
+        if (visible) amount = initialInput
     }
 
     var calculatorModalVisible by remember(id) {

@@ -25,7 +25,7 @@ class Navigation @Inject constructor() {
   @Deprecated("Legacy code. Use Compose `BackHandler {}` instead.")
   val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableMapOf()
 
-  private val backStack: Stack<Screen> = Stack()
+  private val backStack: Stack<ScreenEntry> = Stack()
   var lastScreen: Screen? = null
     private set
 
@@ -38,9 +38,12 @@ class Navigation @Inject constructor() {
   fun navigateTo(screen: Screen) {
     if (screen == lastScreen) return
     if (lastScreen != null) {
-      backStack.push(lastScreen)
+      change.to?.let(backStack::push)
     }
-    switchScreen(screen, step = 1)
+    lastScreen = screen
+    // After a back stack reset the same screen can be opened again
+    if (screen == currentScreen) return
+    show(ScreenEntry(screen, (change.to?.depth ?: 0) + 1))
   }
 
   fun backStackEmpty() = backStack.empty()
@@ -60,18 +63,16 @@ class Navigation @Inject constructor() {
 
   fun back(): Boolean {
     if (!backStack.empty()) {
-      switchScreen(backStack.pop(), step = -1)
+      val entry = backStack.pop()
+      lastScreen = entry.screen
+      show(entry)
       return true
     }
     return false
   }
 
-  private fun switchScreen(screen: Screen, step: Int) {
-    lastScreen = screen
-    // After a back stack reset the same screen can be opened again
-    if (screen == currentScreen) return
-    val from = change.to
-    change = ScreenChange(from = from, to = ScreenEntry(screen, (from?.depth ?: 0) + step))
+  private fun show(entry: ScreenEntry) {
+    change = ScreenChange(from = change.to, to = entry)
   }
 
   fun resetBackStack() {
@@ -82,8 +83,11 @@ class Navigation @Inject constructor() {
   }
 }
 
-/** A screen and how deep it is. A deeper screen is always drawn above the others. */
-internal data class ScreenEntry(val screen: Screen, val depth: Int)
+/**
+ * One opening of a screen and how deep it is. A deeper screen is always drawn above the others.
+ * Not a data class: the same screen opened twice must not continue with the state of the first one.
+ */
+internal class ScreenEntry(val screen: Screen, val depth: Int)
 
 internal data class ScreenChange(val from: ScreenEntry?, val to: ScreenEntry?) {
   /** The screen that comes or goes, while the other one stays below it. */

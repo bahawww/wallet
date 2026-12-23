@@ -68,7 +68,7 @@ fun CSVScreen(
     screen: CSVScreen,
 ) {
     val model: CSVViewModel = viewModel()
-    val viewModel = remember { model.apply { open() } }
+    val viewModel = remember { model.apply { open(screen) } }
     val state = viewModel.uiState()
     val onboardingViewModel: OnboardingViewModel = viewModel()
 

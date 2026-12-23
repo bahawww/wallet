@@ -119,10 +119,12 @@ class OnboardingViewModel @Inject constructor(
 
     private suspend fun initiateSettings(isSystemDarkMode: Boolean) {
         val defaultCurrency = IvyCurrency.getDefault()
-        _currency.value = defaultCurrency
+
+        // The screen starts again when the activity is recreated: keep the chosen currency
+        val existing = ioThread { settingsDao.findAll().firstOrNull() }
+        _currency.value = existing?.let { IvyCurrency.fromCode(it.currency) } ?: defaultCurrency
 
         ioThread {
-            val existing = settingsDao.findAll().firstOrNull()
             if (existing == null) {
                 val settings = Settings(
                     theme = if (isSystemDarkMode) Theme.DARK else Theme.LIGHT,

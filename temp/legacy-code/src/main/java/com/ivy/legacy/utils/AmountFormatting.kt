@@ -28,6 +28,7 @@ fun String.amountToDouble(): Double {
 fun String.normalizeAmount(): String {
     return this.removeGroupingSeparator()
         .normalizeDecimalSeparator()
+        .normalizeMinus()
         .normalizeDigits()
 }
 
@@ -44,6 +45,9 @@ fun String.removeGroupingSeparator(): String {
 fun String.normalizeDecimalSeparator(): String {
     return replace(localDecimalSeparator(), ".")
 }
+
+/** Locales like sv-SE format negative numbers with a minus that can't be parsed. */
+private fun String.normalizeMinus(): String = replace(DecimalFormat("0").negativePrefix, "-")
 
 /** Locales like ar-EG format numbers with their own digits, which can't be parsed. */
 private fun String.normalizeDigits(): String =
@@ -231,7 +235,7 @@ fun formatInputAmount(
             ""
         }
 
-        val sign = if (intPart == 0L && newlyEnteredNumberString.startsWith("-")) "-" else ""
+        val sign = if (intPart == 0L && newlyEnteredNumberString.normalizeAmount().startsWith("-")) "-" else ""
         return sign + formatInt(intPart) + decimalPartFormatted
     }
 

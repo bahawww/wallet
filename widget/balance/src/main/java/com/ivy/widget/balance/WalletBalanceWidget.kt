@@ -28,11 +28,13 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.domain.AppStarter
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
+import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
+import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.widgets.WidgetBase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
@@ -61,16 +63,27 @@ class WalletBalanceWidget(
     override val sizeMode: SizeMode = SizeMode.Responsive(setOf(CompactWidget, TallWidget))
 
     @Composable
-    fun formatBalance(balance: Double): String {
-        val formattedBalance = remember(balance) {
-            if (abs(balance) < THOUSAND) {
+    fun formatBalance(balance: Double, currency: String): String {
+        val formattedBalance = remember(balance, currency) {
+            if (abs(balance) < THOUSAND && !isCrypto(currency)) {
                 DecimalFormat("###,###.##").format(balance)
             } else {
-                shortenAmount(balance)
+                formatAmount(balance, currency)
             }
         }
         return formattedBalance
     }
+
+    /** Two decimals would show 0 for a small crypto amount. */
+    private fun formatAmount(amount: Double, currency: String): String =
+        if (abs(amount) < THOUSAND && isCrypto(currency)) {
+            amount.format(currency)
+        } else {
+            shortenAmount(amount)
+        }
+
+    private fun isCrypto(currency: String): Boolean =
+        IvyCurrency.fromCode(currency)?.isCrypto == true
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -85,10 +98,10 @@ class WalletBalanceWidget(
 
             WalletBalanceWidgetContent(
                 appLocked = appLocked,
-                balance = if (hideBalance) HiddenAmount else formatBalance(balance),
+                balance = if (hideBalance) HiddenAmount else formatBalance(balance, currency),
                 currency = currency,
-                income = if (hideIncome) HiddenAmount else shortenAmount(income),
-                expense = shortenAmount(expense),
+                income = if (hideIncome) HiddenAmount else formatAmount(income, currency),
+                expense = formatAmount(expense, currency),
                 // Start the activity directly instead of from a callback, which
                 // Android 15+ may block as a background activity launch.
                 onIncomeClick = actionStartActivity(

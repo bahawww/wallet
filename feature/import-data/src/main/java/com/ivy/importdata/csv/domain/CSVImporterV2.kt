@@ -313,7 +313,7 @@ class CSVImporterV2 @Inject constructor(
     ): String {
         return try {
             if (currencyCode != null && currencyCode.isNotBlank()) {
-                IvyCurrency.fromCode(currencyCode)?.code ?: baseCurrency
+                IvyCurrency.fromCode(currencyCode.trim().uppercase())?.code ?: baseCurrency
             } else {
                 baseCurrency
             }

@@ -25,7 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.formatForInput
 import com.ivy.legacy.utils.formatInputAmount
 import com.ivy.legacy.utils.localDecimalSeparator
@@ -202,32 +201,13 @@ fun Char.isOperator(): Boolean = when (this) {
     else -> false
 }
 
-private fun formatExpression(expression: String, currency: String): String {
-    var formattedExpression = expression
+private val ExpressionNumber = Regex("[^()÷×−+]+")
 
-    expression
-        .split("(", ")", "÷", "×", "−", "+")
-        .ifEmpty {
-            // handle only number expression formatting
-            listOf(expression)
-        }
-        .forEach { part ->
-            val numberPart = part.amountToDoubleOrNull()
-            if (numberPart != null) {
-                val formattedPart = formatInputAmount(
-                    currency = currency,
-                    amount = part,
-                    newSymbol = ""
-                )
-
-                if (formattedPart != null) {
-                    formattedExpression = formattedExpression.replace(part, formattedPart)
-                }
-            }
-        }
-
-    return formattedExpression
-}
+internal fun formatExpression(expression: String, currency: String): String =
+    ExpressionNumber.replace(expression) { number ->
+        formatInputAmount(currency = currency, amount = number.value, newSymbol = "")
+            ?: number.value
+    }
 
 internal fun calculate(expression: String): Double? {
     return try {

@@ -57,7 +57,7 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
                     findAllOperation().also {
                         memoize(it)
                         findAllMemoized = true
-                    }
+                    }.sortMemo()
                 }
             }
         }

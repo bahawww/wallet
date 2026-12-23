@@ -36,7 +36,8 @@ class CurrencyRepository @Inject constructor(
     }
 
     private fun getDefaultFIATCurrency(): Currency? {
-        return Currency.getInstance(Locale.getDefault())
+        // Throws for a locale without a country, such as "es"
+        return runCatching { Currency.getInstance(Locale.getDefault()) }.getOrNull()
     }
 
     suspend fun setBaseBaseCurrency(newCurrency: AssetCode) {

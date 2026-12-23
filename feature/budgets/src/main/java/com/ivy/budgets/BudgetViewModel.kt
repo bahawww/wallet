@@ -19,7 +19,6 @@ import com.ivy.data.model.Transfer
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.temp.migration.getAccountId
 import com.ivy.data.temp.migration.getValue
-import com.ivy.frp.sumOfSuspend
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.datamodel.Account
@@ -40,6 +39,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import javax.inject.Inject
 
 @Stable
@@ -212,31 +212,33 @@ class BudgetViewModel @Inject constructor(
         return transactions
             .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.getAccountId()) }
             .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category?.value) }
-            .sumOfSuspend {
-                when (it) {
+            // Not in Double, where 1.1 + 1.1 + 1.1 is over a budget of 3.3
+            .fold(BigDecimal.ZERO) { spent, transaction ->
+                when (transaction) {
                     is Income -> {
-                        0.0 // ignore income
+                        spent // ignore income
                     }
 
                     is Expense -> {
                         // increment spent amount
-                        exchangeAct(
+                        val expense = exchangeAct(
                             ExchangeAct.Input(
                                 data = ExchangeData(
                                     baseCurrency = baseCurrencyCode,
-                                    fromCurrency = trnCurrency(it, accounts, baseCurrencyCode)
+                                    fromCurrency = trnCurrency(transaction, accounts, baseCurrencyCode)
                                 ),
-                                amount = it.getValue()
+                                amount = transaction.getValue()
                             )
-                        ).orNull()?.toDouble() ?: 0.0
+                        ).orNull() ?: BigDecimal.ZERO
+                        spent + expense
                     }
 
                     is Transfer -> {
                         // ignore transfers for simplicity
-                        0.0
+                        spent
                     }
                 }
-            }
+            }.toDouble()
     }
 
     private fun createBudget(data: CreateBudgetData) {

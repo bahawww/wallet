@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,8 +98,9 @@ fun BoxWithConstraintsScope.DeleteConfirmationModal(
     iconStart: Int = R.drawable.ic_delete,
     onDelete: () -> Unit,
 ) {
-    var deletionTextFieldValue by remember(this) {
-        mutableStateOf(TextFieldValue(""))
+    var deletionTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+    LaunchedEffect(visible) {
+        if (visible) deletionTextFieldValue = TextFieldValue("")
     }
     IvyModal(
         visible = visible,

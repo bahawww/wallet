@@ -79,6 +79,7 @@ class EditPlannedViewModelTest {
             plannedPaymentRuleWriter = ruleWriter,
             transactionRepository = transactionRepository,
             timeConverter = converter,
+            toaster = mockk(relaxed = true),
         )
         val screen = EditPlannedScreen(rule.id, TransactionType.EXPENSE)
         nav.navigateTo(MainScreen)
@@ -148,6 +149,15 @@ class EditPlannedViewModelTest {
             eventually(3.seconds) {
                 coVerify { ruleWriter.save(match { it.amount == 20.0 }) }
             }
+        }
+    }
+
+    @Test
+    fun `the same kind of entry can be opened again`() = viewModel.runAsyncTest {
+        repeat(2) {
+            val screen = EditPlannedScreen(null, TransactionType.EXPENSE)
+            viewModel.start(screen)
+            viewModel.isShowing(screen) shouldBe true
         }
     }
 }

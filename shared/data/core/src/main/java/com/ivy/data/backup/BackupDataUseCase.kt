@@ -108,7 +108,11 @@ class BackupDataUseCase @Inject constructor(
             val plannedPaymentRules =
                 async { plannedPaymentRuleDao.findAll() }
             val settings = async { settingsDao.findAll() }
-            val transactions = async { transactionDao.findAll() }
+            val transactions = async {
+                // Without the skipped planned payments a restore would generate them again
+                transactionDao.findAll() +
+                    transactionDao.findByIsSyncedAndIsDeleted(synced = false, deleted = true)
+            }
             val sharedPrefs = async { getSharedPrefsData() }
             val tags = async { tagsReader.findAll() }
             val tagAssociations = async { tagAssociationReader.findAll() }
@@ -222,9 +226,10 @@ class BackupDataUseCase @Inject constructor(
             clearCacheDir()
         }
 
+        val transactionsCount = ivyWalletCompleteData.transactions.count { !it.isDeleted }
         return ImportResult(
-            rowsFound = ivyWalletCompleteData.transactions.size,
-            transactionsImported = ivyWalletCompleteData.transactions.size,
+            rowsFound = transactionsCount,
+            transactionsImported = transactionsCount,
             accountsImported = ivyWalletCompleteData.accounts.size,
             categoriesImported = ivyWalletCompleteData.categories.size,
             failedRows = persistentListOf()
@@ -250,6 +255,12 @@ class BackupDataUseCase @Inject constructor(
         onProgress: suspend (progressPercent: Double) -> Unit = {}
     ) {
         withContext(dispatchersProvider.io) {
+            // An account without a currency takes the base currency, which must be the restored one
+            if (completeData.settings.isNotEmpty()) {
+                settingsWriter.deleteAll()
+                settingsWriter.saveMany(completeData.settings)
+            }
+
             transactionWriter.saveMany(completeData.transactions)
             onProgress(0.6)
 
@@ -284,12 +295,6 @@ class BackupDataUseCase @Inject constructor(
 
             val plannedPayments =
                 async { plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules) }
-            val settings = async {
-                if (completeData.settings.isNotEmpty()) {
-                    settingsWriter.deleteAll()
-                    settingsWriter.saveMany(completeData.settings)
-                }
-            }
 
             listOf(
                 SharedPrefs.SHOW_NOTIFICATIONS,
@@ -301,7 +306,6 @@ class BackupDataUseCase @Inject constructor(
             }
 
             plannedPayments.await()
-            settings.await()
             tags.await()
             tagAssociations.await()
 

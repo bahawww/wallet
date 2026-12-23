@@ -9,6 +9,7 @@ import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
+import com.ivy.ui.testing.runAsyncTest
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -83,6 +84,18 @@ class OnboardingRestoreTest {
 
         eventually(5.seconds) { viewModel.state.value shouldBe OnboardingState.CURRENCY }
         nav.currentScreen shouldBe OnboardingScreen
+    }
+
+    @Test
+    fun `the chosen currency stays when the screen starts again`() {
+        viewModel.runAsyncTest { state ->
+            startOnboarding()
+            settings = listOf(settings.single().copy(currency = "EUR"))
+
+            viewModel.start(OnboardingScreen, isSystemDarkMode = false)
+
+            eventually(5.seconds) { state().currency.code shouldBe "EUR" }
+        }
     }
 
     private suspend fun startOnboarding() {

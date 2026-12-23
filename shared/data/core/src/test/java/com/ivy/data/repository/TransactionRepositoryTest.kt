@@ -14,6 +14,7 @@ import com.ivy.data.model.AccountId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
+import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.testing.ModelFixtures
 import com.ivy.data.model.testing.accountId
@@ -38,6 +39,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class TransactionRepositoryTest {
 
@@ -196,7 +198,7 @@ class TransactionRepositoryTest {
 
     @Test
     fun `find all by ids`() {
-        val ids = Arb.list(Arb.transactionId()).next()
+        val ids = Arb.list(Arb.transactionId(), 1..100).next()
         transactionsTestCase(
             daoMethod = {
                 transactionDao.findByIds(ids.map { it.value })
@@ -205,6 +207,17 @@ class TransactionRepositoryTest {
                 repository.findByIds(ids)
             }
         )
+    }
+
+    @Test
+    fun `find by ids stays below the SQLite variable limit`() = runTest {
+        val ids = List(1_500) { TransactionId(UUID.randomUUID()) }
+        val chunks = mutableListOf<List<UUID>>()
+        coEvery { transactionDao.findByIds(capture(chunks)) } returns emptyList()
+
+        repository.findByIds(ids)
+
+        chunks.map { it.size } shouldBe listOf(999, 501)
     }
 
     @Test

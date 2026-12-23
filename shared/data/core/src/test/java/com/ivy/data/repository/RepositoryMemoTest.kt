@@ -58,4 +58,13 @@ class RepositoryMemoTest {
 
         read shouldBe listOf(old)
     }
+
+    @Test
+    fun `the first read has the same order as the next ones`() = runTest {
+        val first = old.copy(id = AccountId(UUID.randomUUID()), orderNum = -1.0)
+
+        val read = memo.findAll({ listOf(old, first) }) { sortedBy { it.orderNum } }
+
+        read shouldBe memo.findAll({ error("must be memoized") }) { sortedBy { it.orderNum } }
+    }
 }

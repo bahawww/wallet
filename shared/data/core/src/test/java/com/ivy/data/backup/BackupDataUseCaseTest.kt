@@ -1,5 +1,9 @@
 package com.ivy.data.backup
 
+import java.util.UUID
+import java.time.Instant
+import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.base.model.TransactionType
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.Theme
@@ -167,5 +171,44 @@ class BackupDataUseCaseTest {
         newBackupDataUseCase(settingsDao = settingsDao).importJson("{}")
 
         settingsDao.findAll().size shouldBe 1
+    }
+
+    @Test
+    fun `an account without a currency takes the restored base currency`() = runTest {
+        val settingsDao = FakeSettingsDao()
+        settingsDao.save(SettingsEntity(Theme.AUTO, "USD", 0.0, ""))
+        val accountDao = FakeAccountDao()
+        val backup = IvyWalletCompleteData(
+            accounts = listOf(AccountEntity(name = "Cash", currency = null, color = 0)),
+            settings = listOf(SettingsEntity(Theme.AUTO, "EUR", 0.0, "")),
+        )
+
+        newBackupDataUseCase(accountDao = accountDao, settingsDao = settingsDao)
+            .importJson(KotlinxSerializationModule.provideJson().encodeToString(backup))
+
+        accountDao.findAll().single().currency shouldBe "EUR"
+    }
+
+    @Test
+    fun `a skipped planned payment stays skipped after a restore`() = runTest {
+        val skipped = TransactionEntity(
+            accountId = UUID.randomUUID(),
+            type = TransactionType.EXPENSE,
+            amount = 10.0,
+            dateTime = Instant.ofEpochMilli(1_000),
+            paidForDateTime = Instant.ofEpochMilli(1_000),
+            recurringRuleId = UUID.randomUUID(),
+            isSynced = false,
+            isDeleted = true,
+        )
+        val original = FakeTransactionDao()
+        original.save(skipped)
+        val json = newBackupDataUseCase(transactionDao = original).generateJsonBackup()
+
+        val restored = FakeTransactionDao()
+        val result = newBackupDataUseCase(transactionDao = restored).importJson(json)
+
+        restored.findByIsSyncedAndIsDeleted(synced = false, deleted = true) shouldBe listOf(skipped)
+        result.transactionsImported shouldBe 0
     }
 }

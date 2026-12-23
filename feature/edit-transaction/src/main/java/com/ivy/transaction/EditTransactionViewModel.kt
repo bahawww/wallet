@@ -7,6 +7,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
@@ -151,7 +152,8 @@ class EditTransactionViewModel @Inject constructor(
     private val saveMutex = Mutex()
     private val tagSearchDebounceTimeInMills: Long = 500
 
-    private var screen by mutableStateOf<EditTransactionScreen?>(null)
+    // By reference: a new entry is equal to the previous one, and would not be stored
+    private var screen by mutableStateOf<EditTransactionScreen?>(null, referentialEqualityPolicy())
     private var loadJob: Job? = null
     private var isLoading by mutableStateOf(true)
 
@@ -163,7 +165,11 @@ class EditTransactionViewModel @Inject constructor(
 
     fun start(screen: EditTransactionScreen) {
         // The activity is recreated on rotation, and what was typed must stay
-        if (this.screen === screen) return
+        if (this.screen === screen) {
+            // The title field is new after an unlock, and must not go back to the loaded title
+            if (!isLoading) initialTitle = title
+            return
+        }
         this.screen = screen
         isLoading = true
         isClosing = false
@@ -181,6 +187,7 @@ class EditTransactionViewModel @Inject constructor(
             if (getAccounts.isEmpty()) {
                 isClosing = true
                 closeScreen()
+                toaster.show(R.string.no_accounts)
                 return@launch
             }
             accounts = getAccounts
@@ -343,7 +350,7 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.CreateAccount -> createAccount(event.data)
             is EditTransactionViewEvent.CreateCategory -> createCategory(event.data)
             EditTransactionViewEvent.Delete -> closeOnce(::delete)
-            EditTransactionViewEvent.Duplicate -> closeOnce(::duplicate)
+            EditTransactionViewEvent.Duplicate -> closeIfValid(::duplicate)
             is EditTransactionViewEvent.EditCategory -> editCategory(event.updatedCategory)
             is EditTransactionViewEvent.OnAccountChanged -> onAccountChanged(event.newAccount)
             is EditTransactionViewEvent.OnAmountChanged -> onAmountChanged(event.newAmount)
@@ -352,7 +359,7 @@ class EditTransactionViewModel @Inject constructor(
                 onDescriptionChanged(event.newDescription)
 
             is EditTransactionViewEvent.OnDueDateChanged -> onDueDateChanged(event.newDueDate)
-            EditTransactionViewEvent.OnPayPlannedPayment -> closeOnce(::onPayPlannedPayment)
+            EditTransactionViewEvent.OnPayPlannedPayment -> closeIfValid(::onPayPlannedPayment)
             is EditTransactionViewEvent.OnChangeDate -> handleChangeDate()
             is EditTransactionViewEvent.OnChangeTime -> handleChangeTime()
             is EditTransactionViewEvent.OnSetTransactionType ->
@@ -376,6 +383,10 @@ class EditTransactionViewModel @Inject constructor(
         if (isClosing) return
         isClosing = true
         action()
+    }
+
+    private fun closeIfValid(action: () -> Unit) {
+        if (validTransaction()) closeOnce(action)
     }
 
     private fun handleTagEvent(event: EditTransactionViewEvent.TagEvent) {
@@ -503,10 +514,12 @@ class EditTransactionViewModel @Inject constructor(
             )
             amount = newAmount
             // A save right after this event must not store the converted amount of the old number
-            if (customExchangeRateState.showCard) {
-                customExchangeRateState = customExchangeRateState.copy(
+            customExchangeRateState = if (customExchangeRateState.showCard) {
+                customExchangeRateState.copy(
                     convertedAmount = customExchangeRateState.exchangeRate * newAmount
                 )
+            } else {
+                CustomExchangeRateState()
             }
             updateCustomExchangeRateState(amt = newAmount)
 
@@ -667,10 +680,11 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun duplicate() {
+        val original = currentTransaction()
         viewModelScope.launch {
             ioThread {
                 val id = UUID.randomUUID()
-                loadedTransaction()
+                original
                     .copy(
                         id = id,
                         dateTime = timeProvider.utcNow(),
@@ -736,6 +750,7 @@ class EditTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             categoryCreator.editCategory(updatedCategory) {
                 categories = sortCategories()
+                if (category?.id == it.id) category = it
             }
         }
     }
@@ -759,32 +774,36 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
+    private fun currentTransaction(): Transaction {
+        val amount = amount.toBigDecimal()
+        return loadedTransaction().copy(
+            accountId = account?.id ?: error("no accountId"),
+            toAccountId = toAccount?.id,
+            toAmount = customExchangeRateState.convertedAmount?.toBigDecimal()
+                ?: amount,
+            title = title?.trim(),
+            description = description?.trim(),
+            amount = amount,
+            type = transactionType,
+            dueDate = dueDate,
+            paidFor = paidHistory,
+            dateTime = when {
+                loadedTransaction().dateTime == null &&
+                        dueDate == null -> {
+                    timeProvider.utcNow()
+                }
+
+                else -> loadedTransaction().dateTime
+            },
+            categoryId = category?.id?.value,
+            isSynced = false
+        )
+    }
+
     private suspend fun saveInternal(closeScreen: Boolean) {
         try {
             // Another transaction can open before this save ends, so read the state now
-            val amount = amount.toBigDecimal()
-            val transaction = loadedTransaction().copy(
-                accountId = account?.id ?: error("no accountId"),
-                toAccountId = toAccount?.id,
-                toAmount = customExchangeRateState.convertedAmount?.toBigDecimal()
-                    ?: amount,
-                title = title?.trim(),
-                description = description?.trim(),
-                amount = amount,
-                type = transactionType,
-                dueDate = dueDate,
-                paidFor = paidHistory,
-                dateTime = when {
-                    loadedTransaction().dateTime == null &&
-                            dueDate == null -> {
-                        timeProvider.utcNow()
-                    }
-
-                    else -> loadedTransaction().dateTime
-                },
-                categoryId = category?.id?.value,
-                isSynced = false
-            )
+            val transaction = currentTransaction()
             loadedTransaction = transaction
             val accountsChanged = accountsChanged
             this.accountsChanged = false

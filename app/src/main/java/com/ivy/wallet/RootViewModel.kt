@@ -85,6 +85,8 @@ class RootViewModel @Inject constructor(
     }
 
     private suspend fun openFirstScreen(intent: Intent) {
+        // A widget starts the activity anew, but the navigation of the old one is still in memory
+        nav.resetBackStack()
         if (isOnboardingCompleted()) {
             navigateOnboardedUser(intent)
         } else {

@@ -5,6 +5,7 @@ import com.ivy.base.legacy.stringRes
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.legacy.utils.atEndOfDay
+import com.ivy.legacy.utils.capitalizeLocal
 import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.endOfMonth
 import com.ivy.legacy.utils.startOfMonth
@@ -13,8 +14,8 @@ import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
 import java.time.Instant
 import java.time.LocalDate
-
-private const val MonthNameAbbreviationLength = 3
+import java.time.format.TextStyle
+import java.util.Locale
 
 @Suppress("DataClassFunctions")
 @Immutable
@@ -200,7 +201,10 @@ data class TimePeriod(
         val year = year
         return if (year != null && timeProvider.localNow().year != year) {
             // not this year
-            "${month.name.substring(0, MonthNameAbbreviationLength)}, $year"
+            val shortName = java.time.Month.of(month.monthValue)
+                .getDisplayName(TextStyle.SHORT, Locale.getDefault())
+                .capitalizeLocal()
+            "$shortName, $year"
         } else {
             // this year
             month.name

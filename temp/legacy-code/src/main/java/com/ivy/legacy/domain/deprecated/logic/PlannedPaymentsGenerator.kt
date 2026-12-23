@@ -51,7 +51,7 @@ class PlannedPaymentsGenerator @Inject constructor(
 
     private suspend fun generateRecurring(rule: PlannedPaymentRule) {
         val startDate = rule.startDate!!
-        val endDate = startDate.plusSeconds(GENERATED_PERIOD_SECONDS)
+        val endDate = maxOf(startDate, timeProvider.utcNow()).plusSeconds(GENERATED_PERIOD_SECONDS)
         val occurrence = rule.occurrences() ?: return
         val skippedDays = skippedDays(rule)
 

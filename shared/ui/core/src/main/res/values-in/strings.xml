@@ -529,7 +529,7 @@
     <string name="csv_import_failed">Jika tidak berhasil, coba impor CSV manual.</string>
     <string name="import_a_csv_file_to_continue">Impor file CSV untuk melanjutkan.</string>
     <string name="import_csv_continue">Lanjutkan</string>
-    <string name="bill_paid">Tagihan Anda sebesar %1$s %2$s sudah dibayar</string>
+    <string name="bill_paid">Tagihan Anda untuk %1$s %2$s sudah dibayar</string>
     <string name="advanced_features">Fitur lanjutan</string>
     <string name="ivy_export_backup_hint">Pengaturan > \"Cadangkan data\", bukan \"Ekspor ke CSV\"</string>
 </resources>

@@ -9,15 +9,18 @@ import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeLoanDao
 import com.ivy.data.db.dao.fake.FakeLoanRecordDao
 import com.ivy.data.db.dao.fake.FakeSettingsDao
+import com.ivy.data.db.dao.fake.FakeTransactionDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.SettingsEntity
+import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.LoanType
+import com.ivy.data.model.Expense
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
@@ -65,6 +68,7 @@ class LoanTransactionsTest {
     private val loanDao = FakeLoanDao()
     private val loanRecordDao = FakeLoanRecordDao()
     private val settingsDao = FakeSettingsDao()
+    private val transactionDao = FakeTransactionDao()
     private val transactionRepo = mockk<TransactionRepository>(relaxed = true)
     private val ratesDao = mockk<ExchangeRatesDao> {
         coEvery { findByBaseCurrencyAndCurrency(any(), any()) } returns null
@@ -75,7 +79,7 @@ class LoanTransactionsTest {
 
     private val core = LoanTransactionsCore(
         categoryRepository = mockk(relaxed = true),
-        transactionDao = mockk(),
+        transactionDao = transactionDao,
         ivyContext = mockk(relaxed = true),
         loanRecordDao = loanRecordDao,
         loanDao = loanDao,
@@ -161,6 +165,29 @@ class LoanTransactionsTest {
         )
 
         saved.captured.time shouldBe Instant.parse("2026-11-01T02:00:00Z")
+    }
+
+    @Test
+    fun `changing the loan type turns the transactions of its records around`() = runTest {
+        val payment = TransactionEntity(
+            accountId = usd.id,
+            type = TransactionType.INCOME,
+            amount = 10.0,
+            dateTime = Instant.EPOCH,
+            loanId = loan.id,
+            loanRecordId = record.id,
+        )
+        transactionDao.save(payment)
+        val saved = slot<Transaction>()
+        coEvery { transactionRepo.save(capture(saved)) } returns Unit
+
+        mapper.editAssociatedLoanTransaction(
+            loan = loan.toLegacyDomain().copy(type = LoanType.BORROW),
+            transaction = null
+        )
+
+        saved.captured.id.value shouldBe payment.id
+        (saved.captured is Expense) shouldBe true
     }
 
     private fun ExchangeRatesDao.rate(base: String, currency: String, rate: Double) {

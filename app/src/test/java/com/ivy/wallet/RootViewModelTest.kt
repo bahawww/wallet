@@ -6,6 +6,7 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
+import com.ivy.navigation.SettingsScreen
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
@@ -38,6 +39,7 @@ class RootViewModelTest {
     private fun createViewModel(
         ivyContext: IvyWalletCtx = mockk(relaxed = true),
         settingsDao: SettingsDao = mockk { coEvery { findAll() } returns emptyList() },
+        navigation: Navigation = this.navigation,
     ) = RootViewModel(
         ivyContext = ivyContext,
         nav = navigation,
@@ -58,6 +60,22 @@ class RootViewModelTest {
         viewModel.start(systemDarkMode = true, intent = mockk(relaxed = true))
         Thread.sleep(500)
         verify(exactly = 1) { navigation.navigateTo(MainScreen) }
+    }
+
+    @Test
+    fun `a new activity does not go back to the screens of the old one`() {
+        val navigation = Navigation()
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(SettingsScreen)
+        val viewModel = createViewModel(navigation = navigation)
+
+        viewModel.start(systemDarkMode = false, intent = mockk(relaxed = true))
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+
+        // The disclaimer is above the main screen
+        navigation.back() shouldBe true
+        navigation.currentScreen shouldBe MainScreen
+        navigation.back() shouldBe false
     }
 
     @Test

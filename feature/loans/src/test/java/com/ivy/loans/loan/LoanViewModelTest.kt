@@ -2,11 +2,13 @@ package com.ivy.loans.loan
 
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
+import com.ivy.base.model.LoanRecordType
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteLoanDao
 import com.ivy.data.db.entity.LoanEntity
+import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.model.LoanType
 import com.ivy.legacy.datamodel.Account
@@ -19,6 +21,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Instant
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
@@ -31,6 +34,7 @@ class LoanViewModelTest {
     private val sharedPrefs = mockk<SharedPrefs>()
 
     private val loansAct = mockk<LoansAct>()
+    private val loanRecordDao = mockk<LoanRecordDao>()
     private val loanWriter = mockk<WriteLoanDao>()
     private lateinit var viewModel: LoanViewModel
 
@@ -40,7 +44,6 @@ class LoanViewModelTest {
         coEvery { settingsDao.findFirst() } returns SettingsEntity(Theme.AUTO, "USD", 0.0, "")
         val accountsAct = mockk<AccountsAct>()
         coEvery { accountsAct(Unit) } returns persistentListOf(dollar, euro)
-        val loanRecordDao = mockk<LoanRecordDao>()
         coEvery { loanRecordDao.findAllByLoanId(any()) } returns emptyList()
         coEvery { loansAct(Unit) } returns persistentListOf(
             Loan(name = "A", amount = 10.0, type = LoanType.LEND, accountId = dollar.id),
@@ -82,6 +85,23 @@ class LoanViewModelTest {
             eventually(5.seconds) {
                 saved.map { it.name to it.orderNum } shouldBe listOf("B" to 0.0, "Paid" to 1.0, "A" to 2.0)
             }
+        }
+    }
+
+    @Test
+    fun `a loan is completed when its records add up to it`() {
+        val loan = Loan(name = "A", amount = 30.3, type = LoanType.LEND, accountId = dollar.id)
+        coEvery { loansAct(Unit) } returns persistentListOf(loan)
+        coEvery { loanRecordDao.findAllByLoanId(loan.id) } returns listOf(10.1, 20.2).map {
+            LoanRecordEntity(
+                loanId = loan.id,
+                amount = it,
+                dateTime = Instant.EPOCH,
+                loanRecordType = LoanRecordType.DECREASE,
+            )
+        }
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().completedLoans.map { it.loan } shouldBe listOf(loan) }
         }
     }
 

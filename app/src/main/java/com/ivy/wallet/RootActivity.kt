@@ -90,7 +90,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setupApp()
+        setupApp(isRecreated = savedInstanceState != null)
         setContent {
             val viewModel: RootViewModel = viewModel()
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -152,7 +152,16 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
-    private fun setupApp() {
+    /** The task keeps the intent of the widget, but only a tap on the widget opens a new entry. */
+    private fun dropUsedWidgetRequest(isRecreated: Boolean) {
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (isRecreated || fromHistory) {
+            intent.removeExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE)
+        }
+    }
+
+    private fun setupApp(isRecreated: Boolean) {
+        dropUsedWidgetRequest(isRecreated)
         setupActivityForResultLaunchers()
         setupBackNavigation()
         WindowCompat.setDecorFitsSystemWindows(window, false)

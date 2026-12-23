@@ -26,6 +26,7 @@ import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.monad.Res
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
+import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.utils.getISOFormattedDateTime
 import com.ivy.legacy.utils.ioThread
@@ -60,6 +61,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val toaster: Toaster,
+    private val transactionReminderLogic: TransactionReminderLogic,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
@@ -252,6 +254,7 @@ class SettingsViewModel @Inject constructor(
                     syncExchangeRatesUseCase.sync(it)
                 }
             }
+            refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
     }
 
@@ -342,6 +345,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.SHOW_NOTIFICATIONS, notificationsShow)
+            transactionReminderLogic.scheduleReminder()
         }
     }
 
@@ -350,6 +354,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hideBalance)
+            refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
     }
 
@@ -358,6 +363,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, isHideIncome)
+            refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
     }
 
@@ -378,6 +384,7 @@ class SettingsViewModel @Inject constructor(
                 is Res.Err -> {}
                 is Res.Ok -> {
                     startDateOfMonth.intValue = res.data
+                    refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 }
             }
         }

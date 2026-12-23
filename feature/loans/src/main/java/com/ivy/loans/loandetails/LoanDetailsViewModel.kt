@@ -43,6 +43,7 @@ import com.ivy.wallet.domain.deprecated.logic.model.EditLoanRecordData
 import com.ivy.wallet.ui.theme.modal.LoanModalData
 import com.ivy.wallet.ui.theme.modal.LoanRecordModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -324,14 +325,15 @@ class LoanDetailsViewModel @Inject constructor(
             computationThread {
                 // Using a local variable to calculate the amount and then reassigning to
                 // the State variable to reduce the amount of compose re-draws
-                var amtPaid = 0.0
-                var loanInterestAmtPaid = 0.0
+                var amtPaid = BigDecimal.ZERO
+                var loanInterestAmtPaid = BigDecimal.ZERO
                 displayLoanRecords.value.forEach {
                     // We do not want to calculate records that increase loan.
                     if (it.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
                         return@forEach
                     }
-                    val convertedAmount = it.loanRecord.convertedAmount ?: it.loanRecord.amount
+                    val convertedAmount =
+                        (it.loanRecord.convertedAmount ?: it.loanRecord.amount).toBigDecimal()
                     if (!it.loanRecord.interest) {
                         amtPaid += convertedAmount
                     } else {
@@ -339,24 +341,26 @@ class LoanDetailsViewModel @Inject constructor(
                     }
                 }
 
-                amountPaid.doubleValue = amtPaid
-                loanInterestAmountPaid.doubleValue = loanInterestAmtPaid
+                amountPaid.doubleValue = amtPaid.toDouble()
+                loanInterestAmountPaid.doubleValue = loanInterestAmtPaid.toDouble()
             }
 
             computationThread {
                 // Calculate total amount of loan borrowed or lent.
                 // That is initial amount + each record that increased the loan.
                 val totalAmount =
-                    displayLoanRecords.value.fold(loaded?.amount ?: 0.0) { value, record ->
+                    displayLoanRecords.value.fold(
+                        (loaded?.amount ?: 0.0).toBigDecimal()
+                    ) { value, record ->
                         if (record.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
                             val convertedAmount =
                                 record.loanRecord.convertedAmount ?: record.loanRecord.amount
-                            value + convertedAmount
+                            value + convertedAmount.toBigDecimal()
                         } else {
                             value
                         }
                     }
-                loanTotalAmount.doubleValue = totalAmount
+                loanTotalAmount.doubleValue = totalAmount.toDouble()
             }
             // Last, so the screen never shows the loan with no amounts
             loan.value = loaded
@@ -382,7 +386,8 @@ class LoanDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             TestIdlingResource.increment()
 
-            this@LoanDetailsViewModel.loan.value?.let {
+            val oldLoan = this@LoanDetailsViewModel.loan.value
+            oldLoan?.let {
                 loanTransactionsLogic.Loan.recalculateLoanRecords(
                     oldLoanAccountId = it.accountId,
                     newLoanAccountId = loan.accountId,
@@ -393,7 +398,13 @@ class LoanDetailsViewModel @Inject constructor(
             loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
                 loan = loan,
                 createLoanTransaction = createLoanTransaction,
-                transaction = associatedTransaction
+                transaction = if (oldLoan?.dateTime != null && oldLoan.dateTime != loan.dateTime) {
+                    associatedTransaction?.copy(
+                        dateTime = with(timeConverter) { loan.dateTime?.toUTC() }
+                    )
+                } else {
+                    associatedTransaction
+                }
             )
 
             loanCreator.edit(loan) {

@@ -24,6 +24,7 @@ import com.ivy.importdata.csv.domain.parseTitle
 import com.ivy.importdata.csv.domain.parseToAccount
 import com.ivy.importdata.csv.domain.parseToAccountCurrency
 import com.ivy.importdata.csv.domain.parseTransactionType
+import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.Navigation
 import com.ivy.data.file.FileSystem
 import com.ivy.ui.R
@@ -426,10 +427,29 @@ class CSVViewModel @Inject constructor(
                 importCSV(uri = event.uri, normalizeCSV = true)
             }
             if (columns == null) toaster.show(R.string.file_unreadable)
+            unmapMissingColumns()
             csv = csv?.map { row ->
                 row.copy(values = row.values.map { it.trim() })
             }?.toImmutableList()
         }
+
+    /** Another file can have other columns at the same positions. */
+    private fun unmapMissingColumns() {
+        amount = amount.orUnmapped()
+        type = type.orUnmapped()
+        date = date.orUnmapped()
+        account = account.orUnmapped()
+        accountCurrency = accountCurrency.orUnmapped()
+        toAccount = toAccount.orUnmapped()
+        toAccountCurrency = toAccountCurrency.orUnmapped()
+        toAmount = toAmount.orUnmapped()
+        category = category.orUnmapped()
+        title = title.orUnmapped()
+        description = description.orUnmapped()
+    }
+
+    private fun <M> ColumnMapping<M>.orUnmapped(): ColumnMapping<M> =
+        if (columns?.values?.getOrNull(index) == name) this else copy(index = -1, name = "")
 
     private fun importCSV(uri: Uri, normalizeCSV: Boolean): Unit = try {
         csv = processFile(uri, normalizeCSV = normalizeCSV)?.toImmutableList()
@@ -546,10 +566,14 @@ class CSVViewModel @Inject constructor(
     private var finished = false
 
     /** Starts over after a finished import. Not at its end, or the leaving screen would change. */
-    fun open() {
+    fun open(screen: CSVScreen) {
         if (finished) {
             finished = false
             resetState()
+        }
+        nav.onBackPressed[screen] = {
+            if (uiState is UIState.Result) finished = true
+            false
         }
     }
 
