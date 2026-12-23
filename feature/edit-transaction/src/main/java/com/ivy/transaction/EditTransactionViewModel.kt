@@ -24,14 +24,17 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
 import com.ivy.data.model.TransactionId
+import com.ivy.data.model.looksLikeFeeId
 import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.model.primitive.PositiveDouble
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TagMapper
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.domain.features.Features
+import com.ivy.domain.usecase.fee.TransactionFeeUseCase
 import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toDomain
@@ -78,6 +81,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.ivy.data.model.Transaction as DomainTransaction
 
 @Suppress("LargeClass")
 @Stable
@@ -103,6 +107,7 @@ class EditTransactionViewModel @Inject constructor(
     private val accountByIdAct: AccountByIdAct,
     private val transactionRepo: TransactionRepository,
     private val transactionMapper: TransactionMapper,
+    private val transactionFee: TransactionFeeUseCase,
     private val tagRepository: TagRepository,
     private val tagMapper: TagMapper,
     private val features: Features,
@@ -126,6 +131,10 @@ class EditTransactionViewModel @Inject constructor(
     private var toAccount by mutableStateOf<Account?>(null)
     private var category by mutableStateOf<Category?>(null)
     private var amount by mutableDoubleStateOf(0.0)
+    private var fee by mutableStateOf<PositiveDouble?>(null)
+
+    // Only a fee that was removed here is deleted, not one that is just not shown
+    private var isFeeRemoved = false
     private var hasChanges by mutableStateOf(false)
     private var displayLoanHelper by mutableStateOf(EditTransactionDisplayLoan())
 
@@ -150,6 +159,9 @@ class EditTransactionViewModel @Inject constructor(
 
     // Saves run one by one, in the order of the edits
     private val saveMutex = Mutex()
+
+    // A save that still waits must not bring the entry or its fee back
+    private var deletedId: UUID? = null
     private val tagSearchDebounceTimeInMills: Long = 500
 
     // By reference: a new entry is equal to the previous one, and would not be stored
@@ -173,6 +185,7 @@ class EditTransactionViewModel @Inject constructor(
         this.screen = screen
         isLoading = true
         isClosing = false
+        if (deletedId == screen.initialTransactionId) deletedId = null
 
         // A slower load of the previous entry must not end up on this one
         loadJob?.cancel()
@@ -213,6 +226,10 @@ class EditTransactionViewModel @Inject constructor(
                 toAmount = BigDecimal.ZERO
             )
 
+            fee = screen.initialTransactionId?.let {
+                transactionFee.find(TransactionId(it))
+            }
+
             tags = tagList.await()
             transactionAssociatedTags =
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
@@ -240,6 +257,8 @@ class EditTransactionViewModel @Inject constructor(
             toAccount = getToAccount(),
             category = getCategory(),
             amount = getAmount(),
+            fee = getFee(),
+            canHaveFee = canHaveFee(),
             hasChanges = getHasChanges(),
             displayLoanHelper = getDisplayLoanHelper(),
             backgroundProcessingStarted = getBackgroundProcessingStarted(),
@@ -319,6 +338,11 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     @Composable
+    private fun getFee(): Double? {
+        return fee?.value
+    }
+
+    @Composable
     private fun getHasChanges(): Boolean {
         return hasChanges
     }
@@ -350,6 +374,7 @@ class EditTransactionViewModel @Inject constructor(
 
     @Suppress("CyclomaticComplexMethod")
     override fun onEvent(event: EditTransactionViewEvent) {
+        if (isLoading && !event.isAllowedWhileLoading()) return
         when (event) {
             is EditTransactionViewEvent.CreateAccount -> createAccount(event.data)
             is EditTransactionViewEvent.CreateCategory -> createCategory(event.data)
@@ -358,6 +383,7 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.EditCategory -> editCategory(event.updatedCategory)
             is EditTransactionViewEvent.OnAccountChanged -> onAccountChanged(event.newAccount)
             is EditTransactionViewEvent.OnAmountChanged -> onAmountChanged(event.newAmount)
+            is EditTransactionViewEvent.OnFeeChanged -> onFeeChanged(event.newFee)
             is EditTransactionViewEvent.OnCategoryChanged -> onCategoryChanged(event.newCategory)
             is EditTransactionViewEvent.OnDescriptionChanged ->
                 onDescriptionChanged(event.newDescription)
@@ -382,6 +408,10 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.TagEvent -> handleTagEvent(event)
         }
     }
+
+    private fun EditTransactionViewEvent.isAllowedWhileLoading(): Boolean =
+        this is EditTransactionViewEvent.OnAmountChanged ||
+                this is EditTransactionViewEvent.OnSetTransactionType
 
     private fun closeOnce(action: () -> Unit) {
         if (isClosing) return
@@ -538,6 +568,20 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
+    private fun canHaveFee(): Boolean {
+        // A fee can be opened like any other expense, but does not have a fee of its own
+        val isFee = screen?.initialTransactionId?.let { TransactionId(it).looksLikeFeeId() } == true
+        return !isFee && transactionType != TransactionType.INCOME && dueDate == null
+    }
+
+    private fun onFeeChanged(newFee: Double) {
+        if (!canHaveFee()) return
+        fee = PositiveDouble.from(newFee).getOrNull()
+        isFeeRemoved = fee == null
+
+        saveIfEditMode()
+    }
+
     private fun onTitleChanged(newTitle: String?) {
         loadedTransaction = loadedTransaction().copy(
             title = newTitle
@@ -563,6 +607,10 @@ class EditTransactionViewModel @Inject constructor(
             loadedTransaction = loadedTransaction().copy(
                 accountId = newAccount.id
             )
+            if (fee != null && currencyOf(newAccount) != currencyOf(account)) {
+                fee = null
+                isFeeRemoved = true
+            }
             account = newAccount
 
             updateCustomExchangeRateState(fromAccount = newAccount)
@@ -581,6 +629,8 @@ class EditTransactionViewModel @Inject constructor(
             updateTitleSuggestions()
         }
     }
+
+    private fun currencyOf(account: Account?): String = account?.currency ?: baseUserCurrency
 
     private suspend fun updateCurrency(account: Account) {
         currency = account.currency ?: baseCurrency()
@@ -680,6 +730,7 @@ class EditTransactionViewModel @Inject constructor(
     private fun delete() {
         viewModelScope.launch {
             val transaction = loadedTransaction
+            deletedId = transaction?.id
             saveMutex.withLock {
                 ioThread {
                     transaction?.let {
@@ -693,6 +744,7 @@ class EditTransactionViewModel @Inject constructor(
 
     private fun duplicate() {
         val original = currentTransaction()
+        val fee = fee.takeIf { canHaveFee() }
         viewModelScope.launch {
             ioThread {
                 val id = UUID.randomUUID()
@@ -709,6 +761,7 @@ class EditTransactionViewModel @Inject constructor(
                     .toDomain(transactionMapper)
                     ?.let {
                         transactionRepo.save(it)
+                        if (fee != null) storeFee(it, fee)
                     }
 
                 tagRepository.findByIds(transactionAssociatedTags).forEach {
@@ -812,16 +865,29 @@ class EditTransactionViewModel @Inject constructor(
         )
     }
 
+    private suspend fun storeFee(parent: DomainTransaction, fee: PositiveDouble?) {
+        transactionFee.set(
+            parent = parent,
+            fee = fee,
+            label = NotBlankTrimmedString.unsafe(context.getString(R.string.admin_fee))
+        )
+    }
+
     private suspend fun saveInternal(closeScreen: Boolean) {
+        // A late save of the previous entry must not store the half of this one that is loaded
+        if (isLoading) return
         try {
             // Another transaction can open before this save ends, so read the state now
             val transaction = currentTransaction()
             loadedTransaction = transaction
+            val fee = fee
+            val storesFee = fee != null || isFeeRemoved
             val accountsChanged = accountsChanged
             this.accountsChanged = false
             val newEntryTags = if (editMode) emptyList() else transactionAssociatedTags
 
             saveMutex.withLock {
+                if (transaction.id == deletedId) return@withLock
                 ioThread {
                     if (transaction.loanId != null) {
                         loanTransactionsLogic.updateAssociatedLoanData(
@@ -842,6 +908,7 @@ class EditTransactionViewModel @Inject constructor(
                             tagRepository.associateTagToEntity(associatedId, tagId)
                         }
                         transactionRepo.save(it)
+                        if (storesFee) storeFee(it, fee)
                     }
 
                     refreshWidget(WalletBalanceWidgetReceiver::class.java)
@@ -930,6 +997,8 @@ class EditTransactionViewModel @Inject constructor(
         description = null
         dueDate = null
         category = null
+        fee = null
+        isFeeRemoved = false
         hasChanges = false
         accountsChanged = false
         suggestionsJob?.cancel()

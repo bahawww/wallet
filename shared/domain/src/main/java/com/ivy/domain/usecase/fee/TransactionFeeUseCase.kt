@@ -28,8 +28,12 @@ class TransactionFeeUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
 ) {
-    suspend fun find(parentId: TransactionId): PositiveDouble? =
-        transactionRepository.findById(parentId.feeId())?.getFromValue()?.amount
+    /** A fee in another currency than its transaction is not found: its number means nothing there. */
+    suspend fun find(parentId: TransactionId): PositiveDouble? {
+        val fee = transactionRepository.findById(parentId.feeId())?.getFromValue() ?: return null
+        val parent = transactionRepository.findById(parentId)?.getFromValue()
+        return fee.amount.takeIf { fee.asset == parent?.asset }
+    }
 
     /** Only a settled expense or transfer has a fee. For any other [parent] the fee is deleted. */
     suspend fun set(parent: Transaction, fee: PositiveDouble?, label: NotBlankTrimmedString) {

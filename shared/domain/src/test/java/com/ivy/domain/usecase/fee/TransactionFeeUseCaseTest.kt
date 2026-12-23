@@ -94,7 +94,18 @@ class TransactionFeeUseCaseTest {
                 account = bca.id,
             )
         )
+        transactions.save(transfer)
         useCase.find(transfer.id) shouldBe amount(2_500.0)
+    }
+
+    @Test
+    fun `a fee in another currency than its transaction is not found`() = runTest {
+        val transfer = transfer()
+        useCase.set(transfer, amount(2_500.0), label)
+
+        transactions.save(transfer.copy(fromAccount = wise.id))
+
+        useCase.find(transfer.id) shouldBe null
     }
 
     @Test
