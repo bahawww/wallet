@@ -9,6 +9,7 @@ import com.ivy.base.legacy.zip
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import com.ivy.data.db.DatabaseTransaction
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.read.CategoryDao
@@ -19,6 +20,7 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
 import com.ivy.data.db.dao.read.TagDao
 import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.dao.write.WriteAccountDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
 import com.ivy.data.db.dao.write.WriteLoanDao
@@ -35,6 +37,7 @@ import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.mapper.AccountMapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -61,6 +64,7 @@ class BackupDataUseCase @Inject constructor(
     private val accountMapper: AccountMapper,
     private val categoryRepository: CategoryRepository,
     private val tagRepository: TagRepository,
+    private val accountWriter: WriteAccountDao,
     private val categoryWriter: WriteCategoryDao,
     private val settingsWriter: WriteSettingsDao,
     private val budgetWriter: WriteBudgetDao,
@@ -76,7 +80,8 @@ class BackupDataUseCase @Inject constructor(
     private val tagsReader: TagDao,
     private val tagAssociationReader: TagAssociationDao,
     private val tagsWriter: WriteTagDao,
-    private val tagAssociationWriter: WriteTagAssociationDao
+    private val tagAssociationWriter: WriteTagAssociationDao,
+    private val databaseTransaction: DatabaseTransaction,
 ) {
     suspend fun exportToFile(
         zipFileUri: Uri
@@ -174,7 +179,7 @@ class BackupDataUseCase @Inject constructor(
                 failedRows = persistentListOf()
             )
         } finally {
-            dataObserver.post(DataWriteEvent.AllDataChange)
+            withContext(NonCancellable) { dataObserver.post(DataWriteEvent.AllDataChange) }
         }
     }
 
@@ -254,47 +259,13 @@ class BackupDataUseCase @Inject constructor(
         completeData: IvyWalletCompleteData,
         onProgress: suspend (progressPercent: Double) -> Unit = {}
     ) {
-        withContext(dispatchersProvider.io) {
-            // An account without a currency takes the base currency, which must be the restored one
-            if (completeData.settings.isNotEmpty()) {
-                settingsWriter.deleteAll()
-                settingsWriter.saveMany(completeData.settings)
-            }
+        // Leaving the screen must not separate a saved database from its memos and preferences
+        withContext(dispatchersProvider.io + NonCancellable) {
+            databaseTransaction.run { saveToDb(completeData, onProgress) }
 
-            transactionWriter.saveMany(completeData.transactions)
-            onProgress(0.6)
-
-            val accounts = async {
-                val domainAccounts = with(accountMapper) {
-                    completeData.accounts.mapNotNull { entity ->
-                        entity.toDomain().getOrNull()
-                    }
-                }
-                accountRepository.saveMany(domainAccounts)
-            }
-            val budgets = async { budgetWriter.saveMany(completeData.budgets) }
-            val categories =
-                async { categoryWriter.saveMany(completeData.categories) }
-            accounts.await()
-            budgets.await()
-            categories.await()
-
-            onProgress(0.7)
-
-            val loans = async { loanWriter.saveMany(completeData.loans) }
-            val loanRecords =
-                async { loanRecordWriter.saveMany(completeData.loanRecords) }
-
-            loans.await()
-            loanRecords.await()
-
-            onProgress(0.8)
-
-            val tags = async { tagsWriter.save(completeData.tags) }
-            val tagAssociations = async { tagAssociationWriter.save(completeData.tagAssociations) }
-
-            val plannedPayments =
-                async { plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules) }
+            accountRepository.invalidateMemo()
+            categoryRepository.invalidateMemo()
+            tagRepository.invalidateMemo()
 
             listOf(
                 SharedPrefs.SHOW_NOTIFICATIONS,
@@ -305,15 +276,44 @@ class BackupDataUseCase @Inject constructor(
                 completeData.sharedPrefs[key]?.let { sharedPrefs.putBoolean(key, it.toBoolean()) }
             }
 
-            plannedPayments.await()
-            tags.await()
-            tagAssociations.await()
-
-            categoryRepository.invalidateMemo()
-            tagRepository.invalidateMemo()
-
             onProgress(0.9)
         }
+    }
+
+    /**
+     * Writes with the DAOs only: a repository would memoize and announce rows that can still be
+     * rolled back, and waiting for its lock inside the transaction can deadlock.
+     */
+    private suspend fun saveToDb(
+        completeData: IvyWalletCompleteData,
+        onProgress: suspend (progressPercent: Double) -> Unit
+    ) {
+        // An account without a currency takes the base currency, which must be the restored one
+        if (completeData.settings.isNotEmpty()) {
+            settingsWriter.deleteAll()
+            settingsWriter.saveMany(completeData.settings)
+        }
+
+        transactionWriter.saveMany(completeData.transactions)
+        onProgress(0.6)
+
+        val accounts = with(accountMapper) {
+            completeData.accounts.mapNotNull { entity ->
+                entity.toDomain().getOrNull()?.toEntity()
+            }
+        }
+        accountWriter.saveMany(accounts)
+        budgetWriter.saveMany(completeData.budgets)
+        categoryWriter.saveMany(completeData.categories)
+        onProgress(0.7)
+
+        loanWriter.saveMany(completeData.loans)
+        loanRecordWriter.saveMany(completeData.loanRecords)
+        onProgress(0.8)
+
+        tagsWriter.save(completeData.tags)
+        tagAssociationWriter.save(completeData.tagAssociations)
+        plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules)
     }
 
     /** This is used to replace account & category Ids in backup data with existing Ids

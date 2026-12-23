@@ -1,6 +1,8 @@
 package com.ivy.data.di
 
 import android.content.Context
+import androidx.room.withTransaction
+import com.ivy.data.db.DatabaseTransaction
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.BudgetDao
@@ -45,6 +47,10 @@ object RoomDbModule {
             applicationContext = appContext,
         )
     }
+
+    @Provides
+    fun provideDatabaseTransaction(db: IvyRoomDatabase): DatabaseTransaction =
+        DatabaseTransaction { block -> db.withTransaction(block) }
 
     @Provides
     fun provideUserDao(db: IvyRoomDatabase): UserDao {
