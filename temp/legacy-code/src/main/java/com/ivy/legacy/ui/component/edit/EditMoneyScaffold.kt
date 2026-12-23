@@ -1,5 +1,6 @@
 package com.ivy.legacy.ui.component.edit
 
+import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -367,6 +368,7 @@ class EntryFrame(
  * closing screen keeps what it showed. The frame and the form of a new entry share the typed amount.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@SuppressLint("ComposeModifierMissing")
 @Suppress("ModifierMissing")
 @Composable
 fun <T : Any> BoxWithConstraintsScope.EntryForm(

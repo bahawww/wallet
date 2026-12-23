@@ -429,7 +429,7 @@
     <string name="budget_alert_exceeded">Anggaran %1$s terlampaui</string>
     <string name="budget_alert_amount">%1$s dari %2$s</string>
     <string name="budget_channel_name">Peringatan anggaran</string>
-    <string name="budget_channel_description">Saat anggaran mencapai 80% atau batasnya</string>
+    <string name="budget_channel_description">Saat anggaran terpakai 80 persen atau mencapai batasnya</string>
     <string name="feature_sort_categories">Urutkan kategori</string>
     <string name="feature_sort_categories_description">Tampilkan kategori dari A ke Z saat menambah transaksi</string>
     <string name="feature_compact_accounts">Kartu akun ringkas</string>
