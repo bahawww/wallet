@@ -32,7 +32,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -73,24 +72,16 @@ class AccountsViewModel @Inject constructor(
     )
     private var loadJob: Job? = null
 
-    init {
-        viewModelScope.launch {
-            dataObserver.writeEvents.collectLatest { event ->
-                when (event) {
-                    is DataWriteEvent.AccountChange -> {
-                        onStart()
-                    }
-
-                    else -> {
-                        // do nothing
-                    }
-                }
-            }
-        }
-    }
-
     @Composable
     override fun uiState(): AccountsState {
+        // Only while the tab is shown: this viewModel outlives it, and after all data is deleted
+        // there are no settings to load the base currency from
+        LaunchedEffect(Unit) {
+            dataObserver.writeEvents.collect { event ->
+                if (event is DataWriteEvent.AccountChange) onStart()
+            }
+        }
+
         LaunchedEffect(Unit) {
             onStart()
         }

@@ -137,6 +137,7 @@ dependencies {
     implementation(projects.feature.piechart)
     implementation(projects.feature.plannedPayments)
     implementation(projects.feature.reports)
+    implementation(projects.feature.savingsGoals)
     implementation(projects.feature.search)
     implementation(projects.feature.settings)
     implementation(projects.feature.transactions)

@@ -199,7 +199,6 @@
     <string name="export_to_csv">Ескпортиране в CSV</string>
     <string name="left_to_spend">Оставащи</string>
     <string name="budget_exceeded_by">Надвишен с</string>
-    <string name="buffer_exceeded_by">Под целта с</string>
     <string name="transfer">Трансфер</string>
     <string name="search_currency">Търсене (USD, EUR, GBP, BTC, и т.н.)</string>
     <string name="crypto">Crypto</string>

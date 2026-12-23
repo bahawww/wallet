@@ -53,7 +53,7 @@ fun BufferBattery(
             Text(
                 modifier = Modifier.weight(1f),
                 text = stringResource(
-                    if (exceeded) R.string.buffer_exceeded_by else R.string.left_to_spend
+                    if (exceeded) R.string.below_reserve_by else R.string.left_to_spend
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (exceeded) colors.error else colors.onSurfaceVariant

@@ -10,6 +10,7 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.CategoryEntity
+import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.data.db.entity.SettingsEntity
 import kotlinx.serialization.encodeToString
 import com.ivy.data.DataObserver
@@ -20,6 +21,7 @@ import com.ivy.data.db.dao.fake.FakeCategoryDao
 import com.ivy.data.db.dao.fake.FakeLoanDao
 import com.ivy.data.db.dao.fake.FakeLoanRecordDao
 import com.ivy.data.db.dao.fake.FakePlannedPaymentDao
+import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
 import com.ivy.data.db.dao.fake.FakeSettingsDao
 import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTagDao
@@ -36,6 +38,7 @@ import com.ivy.data.testResource
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
@@ -53,6 +56,7 @@ class BackupDataUseCaseTest {
         loanRecordDao: FakeLoanRecordDao = FakeLoanRecordDao(),
         tagDao: FakeTagDao = FakeTagDao(),
         tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao(),
+        savingsGoalDao: FakeSavingsGoalDao = FakeSavingsGoalDao(),
         accountRepository: AccountRepository = accountRepository(accountDao, settingsDao),
         sharedPrefs: SharedPrefs = mockk(relaxed = true),
         databaseTransaction: DatabaseTransaction = DatabaseTransaction { it() },
@@ -103,6 +107,8 @@ class BackupDataUseCaseTest {
             tagsWriter = tagDao,
             tagAssociationReader = tagAssociationDao,
             tagAssociationWriter = tagAssociationDao,
+            savingsGoalDao = savingsGoalDao,
+            savingsGoalWriter = savingsGoalDao,
             databaseTransaction = databaseTransaction,
         )
     }
@@ -229,8 +235,11 @@ class BackupDataUseCaseTest {
 
     @Test
     fun `a restore writes everything inside one transaction and the preferences after it`() = runTest {
-        val originalUseCase = newBackupDataUseCase()
+        val accountDao = FakeAccountDao()
+        val savingsGoalDao = FakeSavingsGoalDao()
+        val originalUseCase = newBackupDataUseCase(accountDao = accountDao, savingsGoalDao = savingsGoalDao)
         originalUseCase.importJson(testResource("backups/450-150.json").readText(Charsets.UTF_16))
+        savingsGoalDao.save(SavingsGoalEntity("Laptop", 1.0, accountId = accountDao.findAll().first().id))
         val backupJson = originalUseCase.generateJsonBackup()
         val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
         var transactions = 0
@@ -291,6 +300,87 @@ class BackupDataUseCaseTest {
 
         verify { sharedPrefs.remove(SharedPrefs.BUDGET_ALERTS_SEEN) }
     }
+
+    @Test
+    fun `savings goals survive a backup and a restore`() = runTest {
+        val accountDao = FakeAccountDao()
+        val savingsGoalDao = FakeSavingsGoalDao()
+        val emergency = AccountEntity(name = "Dana Darurat", currency = "IDR", color = 0)
+        val laptop = AccountEntity(name = "Laptop", currency = "IDR", color = 0)
+        accountDao.saveMany(listOf(emergency, laptop))
+        val goals = listOf(
+            SavingsGoalEntity("Emergency", 12_000_000.5, deadlineEpochDay = null, emergency.id),
+            SavingsGoalEntity("New laptop", 9_000_000.0, deadlineEpochDay = 20_818, laptop.id),
+        )
+        savingsGoalDao.saveMany(goals)
+        val json = newBackupDataUseCase(accountDao = accountDao, savingsGoalDao = savingsGoalDao)
+            .generateJsonBackup()
+
+        val restored = FakeSavingsGoalDao()
+        newBackupDataUseCase(savingsGoalDao = restored).importJson(json)
+
+        restored.findAll() shouldBe goals
+    }
+
+    @Test
+    fun `a backup without savings goals can still be restored`() = runTest {
+        val accountDao = FakeAccountDao()
+        val savingsGoalDao = FakeSavingsGoalDao()
+        val existing = AccountEntity(name = "Savings", currency = "IDR", color = 0)
+        val goal = SavingsGoalEntity("Laptop", 9_000_000.0, accountId = existing.id)
+        accountDao.save(existing)
+        savingsGoalDao.save(goal)
+        val oldBackup = backupWithOneAccount()
+        oldBackup shouldNotContain "savingsGoals"
+
+        newBackupDataUseCase(accountDao = accountDao, savingsGoalDao = savingsGoalDao)
+            .importJson(oldBackup)
+
+        accountDao.findAll().map { it.name } shouldBe listOf("Savings", "Cash")
+        savingsGoalDao.findAll() shouldBe listOf(goal)
+    }
+
+    @Test
+    fun `a goal follows its account when the restore matches it by name`() = runTest {
+        val accountDao = FakeAccountDao()
+        val savingsGoalDao = FakeSavingsGoalDao()
+        val existing = AccountEntity(name = "Dana Darurat", currency = "IDR", color = 0)
+        accountDao.save(existing)
+        savingsGoalDao.save(SavingsGoalEntity("Old", 1.0, accountId = existing.id))
+        val inBackup = existing.copy(id = UUID.randomUUID())
+        val goal = SavingsGoalEntity("Emergency", 12_000_000.0, accountId = inBackup.id)
+
+        newBackupDataUseCase(accountDao = accountDao, savingsGoalDao = savingsGoalDao)
+            .importJson(backupOf(listOf(inBackup), listOf(goal)))
+
+        accountDao.findAll().single().id shouldBe existing.id
+        savingsGoalDao.findAll() shouldBe listOf(goal.copy(accountId = existing.id))
+    }
+
+    @Test
+    fun `a goal is restored only when its account exists`() = runTest {
+        val accountDao = FakeAccountDao()
+        val savingsGoalDao = FakeSavingsGoalDao()
+        val existing = AccountEntity(name = "Savings", currency = "IDR", color = 0)
+        accountDao.save(existing)
+        // The restore drops an account without a name
+        val dropped = AccountEntity(name = " ", currency = "IDR", color = 0)
+        val goal = SavingsGoalEntity("Laptop", 9_000_000.0, accountId = existing.id)
+        val goals = listOf(
+            goal,
+            goal.copy(accountId = dropped.id),
+            goal.copy(accountId = UUID.randomUUID()),
+        )
+
+        newBackupDataUseCase(accountDao = accountDao, savingsGoalDao = savingsGoalDao)
+            .importJson(backupOf(listOf(dropped), goals))
+
+        savingsGoalDao.findAll() shouldBe listOf(goal)
+    }
+
+    private fun backupOf(accounts: List<AccountEntity>, goals: List<SavingsGoalEntity>): String =
+        KotlinxSerializationModule.provideJson()
+            .encodeToString(IvyWalletCompleteData(accounts = accounts, savingsGoals = goals))
 
     private fun backupWithOneAccount(): String = KotlinxSerializationModule.provideJson().encodeToString(
         IvyWalletCompleteData(

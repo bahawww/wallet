@@ -199,7 +199,6 @@
     <string name="export_to_csv">导出为 CSV</string>
     <string name="left_to_spend">剩余可用</string>
     <string name="budget_exceeded_by">超出预算</string>
-    <string name="buffer_exceeded_by">储蓄不足</string>
     <string name="transfer">转账</string>
     <string name="search_currency">搜索（USD、EUR、GBP、BTC 等）</string>
     <string name="crypto">加密货币</string>

@@ -205,7 +205,6 @@
     <string name="export_to_csv">Экспорт в CSV</string>
     <string name="left_to_spend">Осталось потратить</string>
     <string name="budget_exceeded_by">Бюджет превышен на</string>
-    <string name="buffer_exceeded_by">Ниже цели на</string>
     <string name="transfer">Перевод</string>
     <string name="search_currency">Поиск (USD, EUR, GBP, BTC и т.д.)</string>
     <string name="crypto">Криптовалюта</string>

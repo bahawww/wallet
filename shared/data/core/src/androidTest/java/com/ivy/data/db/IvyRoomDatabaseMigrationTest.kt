@@ -9,6 +9,7 @@ import com.ivy.data.db.migration.Migration123to124_LoanIncludeDateTime
 import com.ivy.data.db.migration.Migration124to125_LoanEditDateTime
 import com.ivy.data.db.migration.Migration126to127_LoanRecordType
 import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
+import com.ivy.data.db.migration.Migration130to131_SavingsGoals
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -26,6 +27,67 @@ class IvyRoomDatabaseMigrationTest {
         listOf(IvyRoomDatabase.DeleteSEMigration()),
         FrameworkSQLiteOpenHelperFactory()
     )
+
+    @Test
+    fun migrate130to131_SavingsGoals() {
+        // given
+        val accountId = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 130).apply {
+            val insertSql = """
+                INSERT INTO accounts (name, currency, color, icon, orderNum, includeInBalance, isSynced, isDeleted, id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """.trimIndent()
+            compileStatement(insertSql).apply {
+                bindString(1, "Dana Darurat")
+                bindString(2, "IDR")
+                bindLong(3, -12_345_678)
+                bindString(4, "ic_vue_money_wallet")
+                bindDouble(5, 2.0)
+                bindLong(6, 1)
+                bindLong(7, 1)
+                bindLong(8, 0)
+                bindString(9, accountId)
+            }.executeInsert()
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(
+            TestDb,
+            131,
+            true,
+            Migration130to131_SavingsGoals()
+        )
+
+        // then
+        newDb.query(
+            "SELECT name, currency, color, icon, orderNum, includeInBalance, isSynced, isDeleted, id FROM accounts"
+        ).use {
+            it.count shouldBe 1
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Dana Darurat"
+            it.getString(1) shouldBe "IDR"
+            it.getLong(2) shouldBe -12_345_678L
+            it.getString(3) shouldBe "ic_vue_money_wallet"
+            it.getDouble(4) shouldBe 2.0
+            it.getLong(5) shouldBe 1L
+            it.getLong(6) shouldBe 1L
+            it.getLong(7) shouldBe 0L
+            it.getString(8) shouldBe accountId
+        }
+        newDb.execSQL(
+            "INSERT INTO savings_goals (name, amount, deadlineEpochDay, accountId) VALUES (?, ?, ?, ?)",
+            arrayOf<Any?>("Emergency", 12_000_000.5, null, accountId)
+        )
+        newDb.query("SELECT name, amount, deadlineEpochDay, accountId FROM savings_goals").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Emergency"
+            it.getDouble(1) shouldBe 12_000_000.5
+            it.isNull(2) shouldBe true
+            it.getString(3) shouldBe accountId
+        }
+        newDb.close()
+    }
 
     @Test
     fun migrate129to130_LoanIncludeNote() {

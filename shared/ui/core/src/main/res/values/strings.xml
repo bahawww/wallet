@@ -81,7 +81,7 @@
     <string name="hi_name">Hi %1$s</string>
     <string name="cashflow">Cashflow: %1$s%2$s %3$s</string>
     <string name="search_transactions">Search transactions</string>
-    <string name="savings_goal">Savings goal</string>
+    <string name="savings_goal">Savings goals</string>
     <string name="settings">Settings</string>
     <string name="light_mode">Light mode</string>
     <string name="dark_mode">Dark mode</string>
@@ -203,7 +203,6 @@
     <string name="export_to_csv">Export to CSV</string>
     <string name="left_to_spend">Left to spend</string>
     <string name="budget_exceeded_by">Budget exceeded by</string>
-    <string name="buffer_exceeded_by">Below goal by</string>
     <string name="transfer">Transfer</string>
     <string name="search_currency">Search (USD, EUR, GBP, BTC, etc.)</string>
     <string name="crypto">Crypto</string>
@@ -552,4 +551,16 @@
     <string name="icon_section_transport">Transport</string>
     <string name="icon_section_type">Text</string>
     <string name="icon_section_weather">Weather</string>
+    <string name="reserve_balance">Reserve balance</string>
+    <string name="edit_reserve_balance">Edit reserve balance</string>
+    <string name="below_reserve_by">Below reserve by</string>
+    <string name="add_savings_goal">Add savings goal</string>
+    <string name="no_savings_goals">No savings goals</string>
+    <string name="no_savings_goals_text">Link a goal to an account. Its balance is your progress.</string>
+    <string name="goal_per_month">%1$s per month until %2$s</string>
+    <string name="goal_reached">Goal reached</string>
+    <string name="goal_deadline_passed">Deadline passed, %1$s to go</string>
+    <string name="goal_left">%1$s to go</string>
+    <string name="goal_deadline">Deadline (optional)</string>
+    <string name="goal_target">Target: %1$s</string>
 </resources>

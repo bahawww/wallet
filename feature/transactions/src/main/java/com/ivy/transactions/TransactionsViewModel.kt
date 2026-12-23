@@ -18,6 +18,7 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
+import com.ivy.data.db.dao.write.WriteSavingsGoalDao
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
@@ -101,6 +102,7 @@ class TransactionsViewModel @Inject constructor(
     private val exchangeAct: ExchangeAct,
     private val transactionRepository: TransactionRepository,
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
+    private val savingsGoalWriter: WriteSavingsGoalDao,
     private val transactionMapper: TransactionMapper,
     private val tagRepository: TagRepository,
     private val timeProvider: TimeProvider,
@@ -498,6 +500,7 @@ class TransactionsViewModel @Inject constructor(
             plannedPaymentsLogic.dismissRemindersOfAccount(accountId)
             transactionRepository.deleteAllByAccountId(accountId = AccountId(accountId))
             plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
+            savingsGoalWriter.deleteByAccountId(accountId)
             accountRepository.deleteById(AccountId(accountId))
         }
     }

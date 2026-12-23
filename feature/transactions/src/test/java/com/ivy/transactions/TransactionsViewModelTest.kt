@@ -7,8 +7,10 @@ import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.TestTimeConverter
+import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
@@ -47,7 +49,9 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
@@ -67,6 +71,7 @@ class TransactionsViewModelTest {
     private val accountDao = mockk<AccountDao>()
     private val transactionRepository = mockk<TransactionRepository>()
     private val tagRepository = mockk<TagRepository>()
+    private val savingsGoalDao = FakeSavingsGoalDao()
     private val transactionMapper = TransactionMapper(accountRepository)
     private val accountLogic = mockk<WalletAccountLogic>()
     private val accTrnsAct = mockk<AccTrnsAct>()
@@ -118,7 +123,7 @@ class TransactionsViewModelTest {
             categoryLogic = categoryLogic,
             categoryCreator = mockk(),
             accountCreator = mockk(),
-            plannedPaymentsLogic = mockk(),
+            plannedPaymentsLogic = mockk(relaxed = true),
             sharedPrefs = mockk<SharedPrefs>(relaxed = true),
             accountsAct = accountsAct,
             accTrnsAct = accTrnsAct,
@@ -129,7 +134,8 @@ class TransactionsViewModelTest {
             calcTrnsIncomeExpenseAct = incomeExpenseAct,
             exchangeAct = mockk(),
             transactionRepository = transactionRepository,
-            plannedPaymentRuleWriter = mockk(),
+            plannedPaymentRuleWriter = mockk(relaxed = true),
+            savingsGoalWriter = savingsGoalDao,
             transactionMapper = transactionMapper,
             tagRepository = tagRepository,
             timeProvider = DeviceTimeProvider(),
@@ -402,6 +408,25 @@ class TransactionsViewModelTest {
             delay(600)
 
             navigation.currentScreen shouldBe CategoriesScreen
+        }
+    }
+
+    @Test
+    fun `deleting an account deletes its savings goal`() {
+        coEvery { transactionRepository.deleteAllByAccountId(any()) } just runs
+        coEvery { accountRepository.deleteById(any()) } just runs
+        val goal = SavingsGoalEntity(name = "Laptop", amount = 12_000_000.0, accountId = accountId)
+        val otherGoal = goal.copy(name = "Holiday", accountId = UUID.randomUUID())
+        val screen = TransactionsScreen(accountId = accountId)
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(screen)
+
+        viewModel.runAsyncTest {
+            savingsGoalDao.saveMany(listOf(goal, otherGoal))
+            viewModel.onEvent(TransactionsEvent.Delete(screen))
+
+            eventually(5.seconds) { navigation.currentScreen shouldBe MainScreen }
+            savingsGoalDao.findAll() shouldBe listOf(otherGoal)
         }
     }
 

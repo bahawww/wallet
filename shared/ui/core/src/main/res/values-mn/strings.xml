@@ -199,7 +199,6 @@
     <string name="export_to_csv">CSV хэлбэрээр хадгалах</string>
     <string name="left_to_spend">Зарцуулах боломжтой дүн</string>
     <string name="budget_exceeded_by">Төсөв хэтэрсэн дүн</string>
-    <string name="buffer_exceeded_by">Зорилтоос дутуу</string>
     <string name="transfer">Шилжүүлэг</string>
     <string name="search_currency">Хайх (MNT, USD, KRW, BTC гэх мэт)</string>
     <string name="crypto">Крипто</string>

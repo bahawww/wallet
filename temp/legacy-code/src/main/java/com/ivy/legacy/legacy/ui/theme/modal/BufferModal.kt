@@ -61,7 +61,7 @@ fun BoxWithConstraintsScope.BufferModal(
             }
         }
     ) {
-        ModalTitle(text = stringResource(R.string.savings_goal))
+        ModalTitle(text = stringResource(R.string.reserve_balance))
         BufferForm(
             buffer = newBufferAmount,
             balance = shown?.balance ?: 0.0,
@@ -116,7 +116,7 @@ internal fun BufferForm(
                 )
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = stringResource(R.string.edit_savings_goal),
+                    contentDescription = stringResource(R.string.edit_reserve_balance),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

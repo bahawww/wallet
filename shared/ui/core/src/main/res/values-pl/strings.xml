@@ -208,7 +208,6 @@
     <string name="export_to_csv">Eksportuj do pliku CSV</string>
     <string name="left_to_spend">Zostało do wydania</string>
     <string name="budget_exceeded_by">Budżet przekroczony o</string>
-    <string name="buffer_exceeded_by">Poniżej celu o</string>
     <string name="transfer">Transfer</string>
     <string name="search_currency">Szukaj (USD, EUR, GBP, BTC, etc)</string>
     <string name="crypto">Krypto</string>
