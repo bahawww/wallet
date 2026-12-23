@@ -151,16 +151,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
-    /**
-     * A task that a widget or a notification started gets a second activity from the launcher,
-     * which would take over the navigation and the file pickers of the one below.
-     */
-    private fun finishIfLauncherStartAboveAnother(): Boolean {
-        val isAbove = !isTaskRoot && intent.action == Intent.ACTION_MAIN &&
-            intent.hasCategory(Intent.CATEGORY_LAUNCHER)
-        if (isAbove) finish()
-        return isAbove
-    }
+    private fun finishIfLauncherStartAboveAnother(): Boolean =
+        intent.isLauncherStartAboveAnother(isTaskRoot).also { if (it) finish() }
 
     /** The task keeps the intent, but only a new tap on a widget or notification opens its screen. */
     private fun dropUsedWidgetRequest(isRecreated: Boolean) {
@@ -412,3 +404,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
         appWidgetManager.requestPinAppWidget(addTransactionWidget, null, null)
     }
 }
+
+/**
+ * A task that a widget or a notification started gets a second activity from the launcher,
+ * which would take over the navigation and the file pickers of the one below.
+ */
+internal fun Intent.isLauncherStartAboveAnother(isTaskRoot: Boolean): Boolean =
+    !isTaskRoot && action == Intent.ACTION_MAIN && hasCategory(Intent.CATEGORY_LAUNCHER)

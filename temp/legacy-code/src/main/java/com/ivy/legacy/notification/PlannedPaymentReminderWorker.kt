@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.AccountDao
+import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.model.IntervalType
@@ -34,6 +35,7 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
     private val transactionDao: TransactionDao,
     private val plannedPaymentRuleDao: PlannedPaymentRuleDao,
     private val accountDao: AccountDao,
+    private val categoryDao: CategoryDao,
     private val currencyRepository: CurrencyRepository,
     private val notificationService: NotificationService,
     private val sharedPrefs: SharedPrefs,
@@ -98,6 +100,7 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
             ?.takeIf { it.isNotBlank() }
             ?: currencyRepository.getBaseCurrency().code
         val name = transaction.title?.takeIf { it.isNotBlank() }
+            ?: transaction.categoryId?.let { categoryDao.findById(it) }?.name
             ?: applicationContext.getString(R.string.expense)
 
         notificationService.notifyMoney(
