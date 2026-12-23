@@ -495,6 +495,7 @@ class TransactionsViewModel @Inject constructor(
 
     private suspend fun deleteAccount(accountId: UUID) {
         ioThread {
+            plannedPaymentsLogic.dismissRemindersOfAccount(accountId)
             transactionRepository.deleteAllByAccountId(accountId = AccountId(accountId))
             plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
             accountRepository.deleteById(AccountId(accountId))

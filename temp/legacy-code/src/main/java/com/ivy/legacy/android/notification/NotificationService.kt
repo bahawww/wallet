@@ -61,6 +61,7 @@ class NotificationService @Inject constructor(
         title: String,
         amountText: String,
         contentIntent: Intent,
+        timeoutMillis: Long = 0, // 0 = stays until it is dismissed
     ) {
         val hideAmount = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false) ||
             sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
@@ -80,6 +81,7 @@ class NotificationService @Inject constructor(
             .setContentIntent(pendingIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
+            .setTimeoutAfter(timeoutMillis)
 
         showNotification(notification, notificationId)
     }
@@ -88,5 +90,11 @@ class NotificationService @Inject constructor(
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(notificationId)
+    }
+
+    fun dismissAll() {
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancelAll()
     }
 }

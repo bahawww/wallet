@@ -683,7 +683,7 @@ class EditTransactionViewModel @Inject constructor(
             saveMutex.withLock {
                 ioThread {
                     transaction?.let {
-                        transactionRepo.skipById(TransactionId(it.id))
+                        plannedPaymentsLogic.skip(TransactionId(it.id))
                     }
                 }
             }

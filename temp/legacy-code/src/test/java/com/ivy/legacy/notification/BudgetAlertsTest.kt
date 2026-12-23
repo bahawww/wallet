@@ -125,7 +125,7 @@ class BudgetAlertsTest {
             },
         ).watch()
 
-        verify(exactly = 1) { notificationService.notifyMoney(any(), any(), any(), any(), any()) }
+        verify(exactly = 1) { notificationService.notifyMoney(any(), any(), any(), any(), any(), any()) }
     }
 
     private fun currentBudgets(budgets: List<BudgetSpent>) = CurrentBudgets(

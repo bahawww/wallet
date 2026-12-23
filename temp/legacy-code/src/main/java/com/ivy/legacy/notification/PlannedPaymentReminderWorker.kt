@@ -25,6 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.time.Duration
 
 @HiltWorker
 @Suppress("LongParameterList")
@@ -105,6 +106,15 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
             ),
             amountText = "${transaction.amount.format(currency)} $currency",
             contentIntent = appStarter.transactionStartIntent(transaction.id),
+            timeoutMillis = millisUntilEndOfDueDay(reminder),
         )
+    }
+
+    private fun millisUntilEndOfDueDay(reminder: DueReminder): Long {
+        val daysAhead = if (reminder.isToday) 1L else 2L
+        val end = timeProvider.localDateNow().plusDays(daysAhead)
+            .atStartOfDay(timeProvider.getZoneId())
+            .toInstant()
+        return Duration.between(timeProvider.utcNow(), end).toMillis()
     }
 }
