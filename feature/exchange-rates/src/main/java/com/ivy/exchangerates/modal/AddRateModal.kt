@@ -96,7 +96,7 @@ fun BoxWithConstraintsScope.AddRateModal(
     }
 
     AmountModal(
-        id = remember { UUID.randomUUID() },
+        id = remember(visible) { UUID.randomUUID() },
         visible = amountModalVisible,
         currency = "",
         initialAmount = rate,
