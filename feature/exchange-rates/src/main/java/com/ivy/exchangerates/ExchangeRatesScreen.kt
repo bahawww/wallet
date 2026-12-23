@@ -198,7 +198,7 @@ private fun BoxWithConstraintsScope.UI(
 @Composable
 private fun Hint(@StringRes text: Int) {
     Text(
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         text = stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

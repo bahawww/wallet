@@ -70,15 +70,21 @@ internal fun mergeRates(
     centralBanks: Either<String, List<FrankfurterRate>>,
     market: Either<String, ExchangeRatesResponse>,
 ): Either<String, ExchangeRatesResponse> {
-    val quotes = centralBanks.getOrNull().orEmpty().ifEmpty { return market }
+    val quotes = centralBanks.getOrNull().orEmpty()
     val bankRates = quotes.associate { it.quote.lowercase(Locale.ROOT) to it.rate }
     val marketResponse = market.getOrNull()
-        ?: return ExchangeRatesResponse(date = quotes.maxOf { it.date }, rates = bankRates).right()
+    return when {
+        quotes.isEmpty() -> market
+        marketResponse == null ->
+            ExchangeRatesResponse(date = quotes.maxOf { it.date }, rates = bankRates).right()
 
-    val money = Currency.getAvailableCurrencies()
-        .map { it.currencyCode.lowercase(Locale.ROOT) }
-        .toSet()
-    return marketResponse
-        .copy(rates = marketResponse.rates + bankRates.filterKeys { it in money })
-        .right()
+        else -> {
+            val money = Currency.getAvailableCurrencies()
+                .map { it.currencyCode.lowercase(Locale.ROOT) }
+                .toSet()
+            marketResponse
+                .copy(rates = marketResponse.rates + bankRates.filterKeys { it in money })
+                .right()
+        }
+    }
 }
