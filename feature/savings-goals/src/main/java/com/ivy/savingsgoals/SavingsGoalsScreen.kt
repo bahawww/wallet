@@ -176,11 +176,11 @@ private fun GoalRow(
                 val target = "${goal.target.format(goal.currency)} ${goal.currency}"
                 FitAmountText(
                     text = if (hideBalance) {
-                        target
+                        stringResource(R.string.goal_target, target)
                     } else {
                         "${goal.saved.format(goal.currency)} / $target"
                     },
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 // Everything below follows from the balance
