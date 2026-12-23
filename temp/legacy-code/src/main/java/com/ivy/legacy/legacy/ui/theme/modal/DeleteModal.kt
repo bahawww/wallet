@@ -97,7 +97,7 @@ fun BoxWithConstraintsScope.DeleteConfirmationModal(
     iconStart: Int = R.drawable.ic_delete,
     onDelete: () -> Unit,
 ) {
-    var deletionTextFieldValue by remember(this) {
+    var deletionTextFieldValue by remember(visible) {
         mutableStateOf(TextFieldValue(""))
     }
     IvyModal(

@@ -76,12 +76,18 @@ fun BoxWithConstraintsScope.ShowTagModal(
         mutableStateOf(selectEndTextFieldValue(""))
     }
 
+    val close = {
+        // The next opening starts with an empty search, so the list must not stay filtered
+        if (searchQueryTextFieldValue.text.isNotEmpty()) onTagSearch("")
+        onDismiss()
+    }
+
     IvyModal(
         visible = visible,
-        dismiss = onDismiss,
+        dismiss = close,
         PrimaryAction = {
             ModalPositiveButton(
-                onClick = onDismiss,
+                onClick = close,
                 text = stringResource(R.string.done),
                 iconStart = R.drawable.ic_check
             )
@@ -136,6 +142,7 @@ fun BoxWithConstraintsScope.ShowTagModal(
         onDismiss = {
             showTagAddModal = false
             selectedTag = null
+            selectedTagId = createNewTagId()
         },
         onTagAdd = {
             onTagAdd(it)
