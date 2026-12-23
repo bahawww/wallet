@@ -9,16 +9,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,6 +36,7 @@ import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.format
 import com.ivy.ui.R
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SectionDivider(
     expanded: Boolean,
@@ -44,19 +45,21 @@ fun SectionDivider(
     baseCurrency: String,
     income: Double,
     expenses: Double,
+    modifier: Modifier = Modifier,
 
     /** What the amounts are for, such as "per month" */
     amountNote: String? = null,
 
     setExpanded: (Boolean) -> Unit
 ) {
-    val arrowRotation by animateFloatAsState(
+    val arrowRotation = animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "Section arrow"
     )
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, top = 16.dp, end = 16.dp)
             .clip(MaterialTheme.shapes.large)
@@ -88,7 +91,7 @@ fun SectionDivider(
             )
         }
         Icon(
-            modifier = Modifier.rotate(arrowRotation),
+            modifier = Modifier.graphicsLayer { rotationZ = arrowRotation.value },
             painter = painterResource(R.drawable.ic_expandarrow),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant

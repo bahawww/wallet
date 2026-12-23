@@ -1,6 +1,12 @@
 package com.ivy.home
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -19,14 +26,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
+import com.ivy.design.system.AnimatedAmountText
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.clickableNoIndication
@@ -34,7 +46,8 @@ import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.BalanceRowMini
+import com.ivy.ui.motion.ContainerKeys
+import com.ivy.ui.motion.containerTransform
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,9 +72,16 @@ internal fun HomeHeader(
             .padding(start = 24.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Crossfade(
+        AnimatedContent(
             modifier = Modifier.weight(1f),
             targetState = expanded,
+            transitionSpec = {
+                // Swaps the text in place. A slide here looks like a layout shift at the end of a scroll.
+                fadeIn(tween(FadeInMillis, delayMillis = FadeOutMillis))
+                    .togetherWith(fadeOut(tween(FadeOutMillis)))
+                    .using(null)
+            },
+            contentAlignment = Alignment.CenterStart,
             label = "Greeting or balance"
         ) { showGreeting ->
             if (showGreeting) {
@@ -77,14 +97,15 @@ internal fun HomeHeader(
                     maxLines = 1,
                 )
             } else {
-                BalanceRowMini(
+                AnimatedAmountText(
                     modifier = Modifier.clickableNoIndication(rememberInteractionSource()) {
                         if (hideBalance) onHiddenBalanceClick() else onBalanceClick()
                     },
-                    currency = currency,
-                    balance = balance,
-                    shortenBigNumbers = true,
-                    hiddenMode = hideBalance,
+                    amount = balance,
+                    format = { amountText(it, currency) },
+                    hidden = "**** $currency".takeIf { hideBalance },
+                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 22.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -97,6 +118,7 @@ internal fun HomeHeader(
         )
 
         IconButton(
+            modifier = Modifier.containerTransform(ContainerKeys.Search, CircleShape),
             shapes = IconButtonDefaults.shapes(),
             onClick = onSearch
         ) {
@@ -116,6 +138,7 @@ private fun PeriodButton(
     onSelectNextMonth: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
 ) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     FilledTonalButton(
         modifier = Modifier.horizontalSwipeListener(
             sensitivity = 75,
@@ -133,13 +156,35 @@ private fun PeriodButton(
             contentDescription = null
         )
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(
-            text = period.toDisplayShort(
-                startDateOfMonth = ivyWalletCtx().startDayOfMonth,
-                timeConverter = LocalTimeConverter.current,
-                timeProvider = LocalTimeProvider.current,
-                timeFormatter = LocalTimeFormatter.current,
+        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        AnimatedContent(
+            targetState = period,
+            transitionSpec = {
+                // A later month comes in from the end, an earlier one from the start
+                val from = initialState.monthIndex()
+                val to = targetState.monthIndex()
+                val direction = if (from == null || to == null) 0 else to.compareTo(from)
+                val sign = if (rtl) -direction else direction
+                (slideInHorizontally(spatial) { sign * it / 2 } + fadeIn(effects))
+                    .togetherWith(slideOutHorizontally(spatial) { -sign * it / 2 } + fadeOut(effects))
+            },
+            label = "Period"
+        ) { shown ->
+            Text(
+                text = shown.toDisplayShort(
+                    startDateOfMonth = ivyWalletCtx().startDayOfMonth,
+                    timeConverter = LocalTimeConverter.current,
+                    timeProvider = LocalTimeProvider.current,
+                    timeFormatter = LocalTimeFormatter.current,
+                )
             )
-        )
+        }
     }
 }
+
+private const val FadeOutMillis = 80
+private const val FadeInMillis = 180
+private const val MonthsInYear = 12
+
+private fun TimePeriod.monthIndex(): Int? = month?.let { (year ?: 0) * MonthsInYear + it.monthValue }

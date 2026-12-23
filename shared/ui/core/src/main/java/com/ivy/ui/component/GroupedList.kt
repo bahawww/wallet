@@ -1,7 +1,11 @@
 package com.ivy.ui.component
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -10,14 +14,17 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Vertical arrangement of rows that belong to one group. */
@@ -109,4 +116,17 @@ fun GroupTitle(
         style = MaterialTheme.typography.titleSmall,
         color = color
     )
+}
+
+/** Rounded corners that tighten while the surface is pressed. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun pressMorphShape(interactionSource: InteractionSource, resting: Dp, pressed: Dp): Shape {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (isPressed) pressed else resting,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "Press corner"
+    )
+    return RoundedCornerShape(corner.coerceAtLeast(0.dp))
 }

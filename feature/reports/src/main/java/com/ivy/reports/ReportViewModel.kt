@@ -271,7 +271,8 @@ class ReportViewModel @Inject constructor(
             val tempAccounts = reportFilter.accounts
             val allAccounts = accountsAct(Unit)
             val baseCurrency = baseCurrencyAct(Unit)
-            loading = true
+            // A refresh of the report on screen is silent
+            if (reportFilter != filter) loading = true
 
             val transactionsList = filterTransactions(
                 baseCurrency = baseCurrency,

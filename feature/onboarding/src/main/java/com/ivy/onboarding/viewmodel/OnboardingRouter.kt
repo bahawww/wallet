@@ -43,6 +43,16 @@ class OnboardingRouter(
     /** The accounts and the categories came from a file, so there is nothing more to set up. */
     private var dataImported = false
 
+    private var completed = false
+
+    /** Starts over after a finished run. Not at its end, or the leaving screen would change. */
+    fun reopen() {
+        if (completed) {
+            completed = false
+            state.value = OnboardingState.SPLASH
+        }
+    }
+
     fun initBackHandling(
         screen: OnboardingScreen,
     ) {
@@ -217,11 +227,7 @@ class OnboardingRouter(
             }
         }
 
-        resetState()
-    }
-
-    private fun resetState() {
-        state.value = OnboardingState.SPLASH
+        completed = true
         dataImported = false
     }
 

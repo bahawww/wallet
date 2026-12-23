@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 
@@ -67,6 +68,28 @@ val ColorScheme.onWarningContainer: Color
 fun contentColorOn(background: Color): Color =
     if (background.luminance() > ReadableWithBlackLuminance) Color.Black else Color.White
 
+/** Every icon on a [userColor] has this color, so icons look the same next to each other. */
+val OnUserColor: Color = Color.White
+
+/**
+ * The tone in which a color picked by the user is shown. It keeps the hue and gets only as dark
+ * as [OnUserColor] needs to stand out.
+ */
+fun userColor(picked: Color): Color {
+    val luminance = picked.luminance()
+    if (luminance <= MaxUserColorLuminance) return picked
+    val linear = picked.convert(ColorSpaces.LinearSrgb)
+    // Half of the change removes white, so pastels do not turn gray. The rest dims the color.
+    val white = ((luminance - MaxUserColorLuminance) / 2)
+        .coerceAtMost(minOf(linear.red, linear.green, linear.blue))
+    val dim = MaxUserColorLuminance / (luminance - white)
+    return linear.copy(
+        red = (linear.red - white) * dim,
+        green = (linear.green - white) * dim,
+        blue = (linear.blue - white) * dim
+    ).convert(ColorSpaces.Srgb)
+}
+
 /** Digits of equal width, so amounts line up and do not jump when they change. */
 fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
@@ -74,6 +97,9 @@ private fun ColorScheme.isLight(): Boolean = surface.luminance() > 0.5f
 
 // WCAG: black and white text have equal contrast on a background with this luminance.
 private const val ReadableWithBlackLuminance = 0.179f
+
+// WCAG 1.4.11: an icon needs a contrast of 3:1, and white has it up to a luminance of 0.3.
+private const val MaxUserColorLuminance = 0.295f
 
 // HCT tonal palettes: lapis primary, terracotta tertiary, near-neutral surfaces.
 // Cards (surfaceContainerLow) are brighter than the page (surface) in light and dark.

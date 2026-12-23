@@ -25,4 +25,7 @@ data class PlannedPaymentsScreenState(
     val isRecurringPaymentsExpanded: Boolean,
     /** When the first unpaid payment of a rule is due, by the id of the rule */
     val nextDueDates: ImmutableMap<UUID, Instant>
-)
+) {
+    val hasPayments: Boolean
+        get() = oneTimePlannedPayment.isNotEmpty() || recurringPlannedPayment.isNotEmpty()
+}

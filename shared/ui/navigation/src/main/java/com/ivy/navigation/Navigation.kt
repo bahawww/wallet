@@ -12,8 +12,12 @@ import javax.inject.Singleton
 @Stable
 @Singleton
 class Navigation @Inject constructor() {
-  var currentScreen: Screen? by mutableStateOf(null)
+  /** One state, so that the transition never sees a new screen with the old direction. */
+  internal var change: ScreenChange by mutableStateOf(ScreenChange(from = null, to = null))
     private set
+
+  val currentScreen: Screen?
+    get() = change.to?.screen
 
   @Deprecated("Legacy code. Don't use it, please.")
   val modalBackHandling: Stack<ModalBackHandler> = Stack()
@@ -31,21 +35,12 @@ class Navigation @Inject constructor() {
     val onBackPressed: () -> Boolean
   )
 
-  @Deprecated("Legacy code. Don't use it, please.")
-  fun lastModalBackHandlerId(): UUID? {
-    return if (modalBackHandling.isEmpty()) {
-      null
-    } else {
-      modalBackHandling.peek().id
-    }
-  }
-
   fun navigateTo(screen: Screen) {
     if (screen == lastScreen) return
     if (lastScreen != null) {
       backStack.push(lastScreen)
     }
-    switchScreen(screen)
+    switchScreen(screen, step = 1)
   }
 
   fun backStackEmpty() = backStack.empty()
@@ -65,15 +60,18 @@ class Navigation @Inject constructor() {
 
   fun back(): Boolean {
     if (!backStack.empty()) {
-      switchScreen(backStack.pop())
+      switchScreen(backStack.pop(), step = -1)
       return true
     }
     return false
   }
 
-  private fun switchScreen(screen: Screen) {
-    this.currentScreen = screen
+  private fun switchScreen(screen: Screen, step: Int) {
     lastScreen = screen
+    // After a back stack reset the same screen can be opened again
+    if (screen == currentScreen) return
+    val from = change.to
+    change = ScreenChange(from = from, to = ScreenEntry(screen, (from?.depth ?: 0) + step))
   }
 
   fun resetBackStack() {
@@ -82,4 +80,22 @@ class Navigation @Inject constructor() {
     }
     lastScreen = null
   }
+}
+
+/** A screen and how deep it is. A deeper screen is always drawn above the others. */
+internal data class ScreenEntry(val screen: Screen, val depth: Int)
+
+internal data class ScreenChange(val from: ScreenEntry?, val to: ScreenEntry?) {
+  /** The screen that comes or goes, while the other one stays below it. */
+  val upper: ScreenEntry?
+    get() = if (from != null && to != null && from.depth > to.depth) from else to
+}
+
+/**
+ * Whether [entry] comes or goes now. The others keep still and opaque, so nothing shows through,
+ * also when one screen replaces another at the same depth.
+ */
+internal fun ScreenChange.isMoving(entry: ScreenEntry?): Boolean {
+  if (entry == null || from == null || to == null) return false
+  return if (entry == to) entry.depth > from.depth else entry.depth > to.depth
 }

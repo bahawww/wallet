@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import com.ivy.legacy.ui.component.transaction.label
 import com.ivy.legacy.utils.format
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.time.TimeFormatter
 import java.time.Instant
 
@@ -44,15 +46,18 @@ fun PlannedPaymentCard(
     account: Account?,
     plannedPayment: PlannedPaymentRule,
     nextDueDate: Instant?,
+    modifier: Modifier = Modifier,
+    containerKey: String? = null,
     onClick: () -> Unit,
 ) {
     val currency = account?.currency ?: baseCurrency
     val isIncome = plannedPayment.type == TransactionType.INCOME
 
     GroupedListItem(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
+            .containerTransform(containerKey, ListItemDefaults.segmentedShapes(index, count).shape)
             .testTag("planned_payment_card"),
         index = index,
         count = count,

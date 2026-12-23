@@ -17,11 +17,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.AnimatedAmountText
 import com.ivy.design.system.hero
 import com.ivy.design.system.heroAccent
 import com.ivy.design.system.onHero
-import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.legacy.utils.shouldShortAmount
@@ -66,25 +65,25 @@ internal fun HomeHero(
                 text = stringResource(R.string.total_balance),
                 style = MaterialTheme.typography.titleSmall
             )
-            FitAmountText(
+            AnimatedAmountText(
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .testTag("home_balance"),
-                text = "${if (hideBalance) HiddenAmount else balance.format(currency)} $currency",
+                amount = balance,
+                format = { "${it.format(currency)} $currency" },
+                hidden = "$HiddenAmount $currency".takeIf { hideBalance },
                 style = MaterialTheme.typography.displayMediumEmphasized
             )
             // The cash flow would give the hidden numbers away
             if (!hideBalance && !hideIncome) {
-                val cashflow = monthlyIncome - expenses
-                Text(
+                val template = stringResource(R.string.cashflow)
+                AnimatedAmountText(
                     modifier = Modifier.padding(horizontal = 8.dp),
-                    text = stringResource(
-                        R.string.cashflow,
-                        if (cashflow > 0) "+" else "",
-                        cashflow.format(currency),
-                        currency,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers()
+                    amount = monthlyIncome - expenses,
+                    format = {
+                        template.format(if (it > 0) "+" else "", it.format(currency), currency)
+                    },
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
 
@@ -98,7 +97,9 @@ internal fun HomeHero(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CashflowTile(
                     label = stringResource(R.string.income),
-                    amount = if (hideIncome) HiddenAmount else amountText(monthlyIncome, currency),
+                    amount = monthlyIncome,
+                    format = { amountText(it, currency) },
+                    hidden = HiddenAmount.takeIf { hideIncome },
                     barColor = MaterialTheme.colorScheme.onHero,
                     modifier = Modifier
                         .weight(1f)
@@ -112,7 +113,8 @@ internal fun HomeHero(
                 }
                 CashflowTile(
                     label = stringResource(R.string.expenses),
-                    amount = amountText(expenses, currency),
+                    amount = expenses,
+                    format = { amountText(it, currency) },
                     barColor = MaterialTheme.colorScheme.heroAccent,
                     modifier = Modifier
                         .weight(1f)
@@ -125,7 +127,7 @@ internal fun HomeHero(
     }
 }
 
-private fun amountText(amount: Double, currency: String): String {
+internal fun amountText(amount: Double, currency: String): String {
     val number = if (shouldShortAmount(amount)) shortenAmount(amount) else amount.format(currency)
     return "$number $currency"
 }

@@ -65,8 +65,9 @@ class CategoriesViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): CategoriesScreenState {
+        // Before the first frame, the search field starts empty
+        remember { searchQuery.apply { value = "" } }
         LaunchedEffect(Unit) {
-            searchQuery.value = ""
             start()
         }
 

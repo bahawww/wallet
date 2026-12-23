@@ -90,6 +90,27 @@ class LoanDetailsViewModel @Inject constructor(
     private var dateTime = mutableStateOf<Instant>(timeProvider.utcNow())
     lateinit var screen: LoanDetailsScreen
 
+    /** Drops the loan of an earlier visit, before the first frame of this one. */
+    fun open(screen: LoanDetailsScreen) {
+        if (!this::screen.isInitialized) {
+            this.screen = screen
+        } else if (this.screen.loanId != screen.loanId) {
+            this.screen = screen
+            loan.value = null
+            displayLoanRecords.value = persistentListOf()
+            loanTotalAmount.doubleValue = 0.0
+            amountPaid.doubleValue = 0.0
+            loanInterestAmountPaid.doubleValue = 0.0
+            selectedLoanAccount.value = null
+            associatedTransaction = null
+            createLoanTransaction.value = false
+            loanModalData.value = null
+            loanRecordModalData.value = null
+            waitModalVisible.value = false
+            isDeleteModalVisible.value = false
+        }
+    }
+
     @Composable
     override fun uiState(): LoanDetailsScreenState {
         LaunchedEffect(Unit) {
@@ -263,9 +284,9 @@ class LoanDetailsViewModel @Inject constructor(
 
             accounts.value = accountsAct(Unit)
 
-            loan.value = loanByIdAct(loanId)
+            val loaded = loanByIdAct(loanId)
 
-            loan.value?.let { loan ->
+            loaded?.let { loan ->
                 selectedLoanAccount.value = accounts.value.find {
                     loan.accountId == it.id
                 }
@@ -326,7 +347,7 @@ class LoanDetailsViewModel @Inject constructor(
                 // Calculate total amount of loan borrowed or lent.
                 // That is initial amount + each record that increased the loan.
                 val totalAmount =
-                    displayLoanRecords.value.fold(loan.value?.amount ?: 0.0) { value, record ->
+                    displayLoanRecords.value.fold(loaded?.amount ?: 0.0) { value, record ->
                         if (record.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
                             val convertedAmount =
                                 record.loanRecord.convertedAmount ?: record.loanRecord.amount
@@ -337,6 +358,8 @@ class LoanDetailsViewModel @Inject constructor(
                     }
                 loanTotalAmount.doubleValue = totalAmount
             }
+            // Last, so the screen never shows the loan with no amounts
+            loan.value = loaded
 
             associatedTransaction = ioThread {
                 transactionRepository.findLoanTransaction(loanId = loanId).let {

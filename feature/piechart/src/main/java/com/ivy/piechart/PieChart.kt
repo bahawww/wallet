@@ -2,8 +2,8 @@ package com.ivy.piechart
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
@@ -35,8 +37,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.ivy.data.model.Category
 import com.ivy.design.l0_system.toComposeColor
+import com.ivy.design.system.userColor
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.PI
 import kotlin.math.asin
@@ -49,7 +53,7 @@ private val SliceCorner = 6.dp
 private val MinSliceWidth = 4.dp
 private val TouchSlop = 12.dp
 private const val UnselectedAlpha = 0.24f
-private const val EnterMillis = 450
+private val SelectedGrow = 6.dp
 private const val TopDegrees = -90f
 private const val HalfCircle = 180.0
 private const val FullCircle = 360.0
@@ -62,16 +66,31 @@ fun PieChart(
     description: String,
     onSliceClick: (Category?) -> Unit,
     modifier: Modifier = Modifier,
+    entrance: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) },
     centerContent: @Composable () -> Unit = {}
 ) {
-    // The system "remove animations" setting makes Compose jump to the end of this
+    // The system "remove animations" setting makes Compose jump to the end of these
     val isPreview = LocalInspectionMode.current
-    val enter = remember { Animatable(if (isPreview) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        enter.animateTo(1f, tween(durationMillis = EnterMillis, easing = FastOutSlowInEasing))
+    val motion = MaterialTheme.motionScheme
+    val enterSpec = motion.slowSpatialSpec<Float>()
+    LaunchedEffect(entrance) {
+        entrance.animateTo(1f, enterSpec)
     }
-    val colors = slices.map { slice ->
-        key(slice.category?.id) { sliceColor(slice.category, selectedCategory) }
+    // Where each slice was drawn last, so new data morphs from there
+    val drawn = remember { LinkedHashMap<Any?, DrawnSlice>() }
+    val morph = remember(slices) {
+        drawn.toMap().let { from -> from to Animatable(if (from.isEmpty()) 1f else 0f) }
+    }
+    val (from, progress) = morph
+    val morphSpec = motion.defaultSpatialSpec<Float>()
+    LaunchedEffect(morph) {
+        progress.animateTo(1f, morphSpec)
+    }
+    val current = slices.map { it.category?.id }
+    val categories = slices.map { it.category } +
+        from.filterKeys { it !in current }.values.map { it.category }
+    val looks = categories.map { category ->
+        key(category?.id) { sliceLook(category, selectedCategory) }
     }
     val amounts = remember(slices) { slices.map { it.amount } }
     val latestOnClick by rememberUpdatedState(onSliceClick)
@@ -95,22 +114,40 @@ fun PieChart(
                 }
         ) {
             val ring = Ring(size.width / 2f, this)
-            if (amounts.size == 1) {
-                drawArc(
-                    color = colors.first(),
-                    startAngle = TopDegrees,
-                    sweepAngle = FullCircle.toFloat() * enter.value,
-                    useCenter = false,
-                    topLeft = Offset(ring.width / 2, ring.width / 2),
-                    size = size.copy(size.width - ring.width, size.height - ring.width),
-                    style = Stroke(ring.width)
-                )
-            } else {
-                var start = 0f
-                ring.sweeps(amounts).forEachIndexed { index, fullSweep ->
-                    val sweep = fullSweep.toFloat() * enter.value
-                    drawSlice(ring, start, sweep, colors[index])
-                    start += sweep
+            var end = 0f
+            val targets = ring.sweeps(amounts).map { sweep ->
+                val start = end
+                end += sweep.toFloat()
+                start to sweep.toFloat()
+            }
+            val enter = if (isPreview) 1f else entrance.value.coerceIn(0f, 1f)
+            val step = progress.value
+            drawn.clear()
+            categories.forEachIndexed { index, category ->
+                val old = from[category?.id]
+                // A new slice opens at its place and a removed one closes where it was
+                val target = targets.getOrNull(index) ?: ((old?.start ?: 0f) to 0f)
+                val start = lerp(old?.start ?: target.first, target.first, step)
+                val sweep = lerp(old?.sweep ?: 0f, target.second, step).coerceAtLeast(0f)
+                if (index < targets.size || step < 1f) {
+                    drawn[category?.id] = DrawnSlice(category, start, sweep)
+                }
+                val (color, grow) = looks[index]
+                val extra = SelectedGrow.toPx() * grow.value
+                if (sweep >= FullCircle - 1) {
+                    val width = ring.width + extra
+                    val inset = (ring.width - extra) / 2
+                    drawArc(
+                        color = color.value,
+                        startAngle = TopDegrees,
+                        sweepAngle = sweep * enter,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2, size.height - inset * 2),
+                        style = Stroke(width)
+                    )
+                } else {
+                    drawSlice(ring, start * enter, sweep * enter, color.value, extra)
                 }
             }
         }
@@ -119,9 +156,15 @@ fun PieChart(
     }
 }
 
+private class DrawnSlice(val category: Category?, val start: Float, val sweep: Float)
+
+/** The color of a slice and how far it stands out. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun sliceColor(category: Category?, selected: SelectedCategory?): Color {
+private fun sliceLook(
+    category: Category?,
+    selected: SelectedCategory?
+): Pair<State<Color>, State<Float>> {
     val color = categoryColor(category)
     // Opaque, because a slice is drawn as a fill and an outline that overlap
     val target = if (selected == null || selected.category == category) {
@@ -133,12 +176,16 @@ private fun sliceColor(category: Category?, selected: SelectedCategory?): Color 
         targetValue = target,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "Slice color"
-    ).value
+    ) to animateFloatAsState(
+        targetValue = if (selected != null && selected.category == category) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "Slice grow"
+    )
 }
 
 @Composable
 internal fun categoryColor(category: Category?): Color =
-    category?.color?.value?.toComposeColor() ?: MaterialTheme.colorScheme.outline
+    userColor(category?.color?.value?.toComposeColor() ?: MaterialTheme.colorScheme.outline)
 
 private class Ring(val outerRadius: Float, density: Density) {
     val width = with(density) { RingWidth.toPx() }
@@ -163,12 +210,18 @@ private class Ring(val outerRadius: Float, density: Density) {
  * A slice with parallel sides, so the gap is equally wide along the ring. The round corners come
  * from an outline with round joins around a smaller shape.
  */
-private fun DrawScope.drawSlice(ring: Ring, start: Float, sweep: Float, color: Color) {
+private fun DrawScope.drawSlice(
+    ring: Ring,
+    start: Float,
+    sweep: Float,
+    color: Color,
+    grow: Float
+) {
     val innerWidth = (sweep / HalfCircle * PI).toFloat() * ring.innerRadius - ring.gap
     if (innerWidth <= 0) return
     val corner = minOf(ring.maxCorner, innerWidth / 2 * MaxCornerPart)
     val side = ring.gap / 2 + corner
-    val outer = ring.outerRadius - corner
+    val outer = ring.outerRadius + grow - corner
     val inner = ring.innerRadius + corner
     val outerInset = asin(side / outer).toDegrees().toFloat()
     val innerInset = asin(side / inner).toDegrees().toFloat()

@@ -103,6 +103,10 @@ class OnboardingViewModel @Inject constructor(
     /** Restoring a backup replaces the settings that onboarding started with. */
     private var initialSettingsId: UUID? = null
 
+    fun reopen() {
+        router.reopen()
+    }
+
     fun start(screen: OnboardingScreen, isSystemDarkMode: Boolean) {
         viewModelScope.launch {
             initiateSettings(isSystemDarkMode)

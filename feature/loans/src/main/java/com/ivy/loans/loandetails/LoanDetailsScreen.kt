@@ -27,6 +27,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -41,10 +42,10 @@ import com.ivy.data.model.LoanType
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.OnUserColor
 import com.ivy.design.system.heroAccent
 import com.ivy.design.system.income
-import com.ivy.design.system.incomeContainer
-import com.ivy.design.system.onIncomeContainer
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -70,6 +71,7 @@ import com.ivy.ui.component.IconShapes
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.motion.animatedLevel
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import com.ivy.wallet.ui.theme.components.DeleteButton
@@ -85,8 +87,8 @@ import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun BoxWithConstraintsScope.LoanDetailsScreen(screen: LoanDetailsScreen) {
-    val viewModel: LoanDetailsViewModel = screenScopedViewModel()
-    viewModel.screen = screen
+    val model: LoanDetailsViewModel = screenScopedViewModel()
+    val viewModel = remember(screen) { model.apply { open(screen) } }
     val state = viewModel.uiState()
 
     UI(
@@ -174,6 +176,7 @@ private fun BoxWithConstraintsScope.UI(
                     key = { _, item -> item.loanRecord.id }
                 ) { index, item ->
                     LoanRecordRow(
+                        modifier = Modifier.animateItem(),
                         index = index,
                         count = count,
                         loan = loan,
@@ -272,6 +275,7 @@ private fun LoanHero(state: LoanDetailsScreenState, loan: Loan) {
     val currency = state.baseCurrency
     val percentPaid = percentOf(state.amountPaid, state.loanTotalAmount)
     val left = state.loanTotalAmount - state.amountPaid
+    val level = animatedLevel("loan-hero-${loan.id}", percentPaid.toFloat())
 
     AmountHero(
         modifier = Modifier
@@ -287,7 +291,7 @@ private fun LoanHero(state: LoanDetailsScreenState, loan: Loan) {
         )
         Spacer(Modifier.height(16.dp))
         LinearWavyProgressIndicator(
-            progress = { percentPaid.coerceIn(0.0, 1.0).toFloat() },
+            progress = level,
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.heroAccent,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -403,7 +407,8 @@ private fun LoanRecordRow(
     count: Int,
     loan: Loan,
     record: DisplayLoanRecord,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val timeFormatter = LocalTimeFormatter.current
     val nav = navigation()
@@ -417,6 +422,7 @@ private fun LoanRecordRow(
     val interest = if (loanRecord.interest) stringResource(R.string.interest) else null
 
     RecordRow(
+        modifier = modifier,
         index = index,
         count = count,
         // A lender gets money back when the loan shrinks, a borrower gets it when it grows.
@@ -501,12 +507,13 @@ private fun RecordRow(
     amount: Double,
     currency: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     details: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
 
     GroupedListItem(
-        modifier = Modifier.testTag("loan_record_item"),
+        modifier = modifier.testTag("loan_record_item"),
         index = index,
         count = count,
         onClick = onClick,
@@ -514,12 +521,8 @@ private fun RecordRow(
             ShapedIcon(
                 icon = if (isIncome) R.drawable.ic_income else R.drawable.ic_expense,
                 shape = IconShapes.category,
-                containerColor = if (isIncome) {
-                    colors.incomeContainer
-                } else {
-                    colors.surfaceContainerHighest
-                },
-                contentColor = if (isIncome) colors.onIncomeContainer else colors.onSurface
+                containerColor = userColor(if (isIncome) colors.income else colors.outline),
+                contentColor = OnUserColor
             )
         },
         supporting = { Column(content = details) }

@@ -67,7 +67,8 @@ import kotlin.math.abs
 fun CSVScreen(
     screen: CSVScreen,
 ) {
-    val viewModel: CSVViewModel = viewModel()
+    val model: CSVViewModel = viewModel()
+    val viewModel = remember { model.apply { open() } }
     val state = viewModel.uiState()
     val onboardingViewModel: OnboardingViewModel = viewModel()
 

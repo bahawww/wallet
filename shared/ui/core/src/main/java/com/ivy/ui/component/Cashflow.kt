@@ -1,13 +1,13 @@
 package com.ivy.ui.component
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,21 +18,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.AnimatedAmountText
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.heroAccent
 import com.ivy.design.system.onHero
+import kotlinx.coroutines.launch
 
 private const val TileAlpha = 0.12f
 private const val TrackAlpha = 0.24f
 private const val MinBarPart = 0.03f
+
+/** Amounts that a bar has shown, so that it does not grow in again when its screen comes back. */
+private val grownBars = mutableSetOf<Pair<Double, Double>>()
 
 /**
  * Income and expenses as parts of one bar on a `hero` block. The [CashflowTile]s below it are the
@@ -46,45 +59,60 @@ fun CashflowBar(
     modifier: Modifier = Modifier,
 ) {
     val total = income + expenses
-    val incomePart by animateFloatAsState(
-        targetValue = if (total > 0) (income / total).toFloat() else 0f,
-        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-        label = "Income part"
-    )
-    Row(
+    val incomeShare = when {
+        total <= 0 || income <= 0 -> 0f
+        expenses <= 0 -> 1f
+        else -> (income / total).toFloat().coerceIn(MinBarPart, 1f - MinBarPart)
+    }
+    val settled = LocalInspectionMode.current
+    val grown = remember {
+        Animatable(if (total > 0 && (settled || income to expenses in grownBars)) 1f else 0f)
+    }
+    val share = remember { Animatable(incomeShare) }
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(income, expenses) {
+        if (total > 0) {
+            grownBars.add(income to expenses)
+            // Nothing to move from: the parts grow in with their final proportions
+            if (grown.value == 0f) share.snapTo(incomeShare)
+            launch { share.animateTo(incomeShare, spec) }
+        }
+        grown.animateTo(if (total > 0) 1f else 0f, spec)
+    }
+    val incomeColor = MaterialTheme.colorScheme.onHero
+    val expensesColor = MaterialTheme.colorScheme.heroAccent
+    val trackColor = incomeColor.copy(alpha = TrackAlpha)
+    Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .height(12.dp)
     ) {
-        if (total <= 0) {
-            BarPart(1f, MaterialTheme.colorScheme.onHero.copy(alpha = TrackAlpha))
-        } else {
-            if (income > 0) {
-                BarPart(incomePart.coerceAtLeast(MinBarPart), MaterialTheme.colorScheme.onHero)
+        val growth = grown.value.coerceAtLeast(0f)
+        val part = share.value.coerceIn(0f, 1f)
+        // The gap closes together with a part that goes away
+        val gap = 4.dp.toPx() * (minOf(part, 1f - part) / MinBarPart).coerceIn(0f, 1f)
+        val incomeWidth = (size.width - gap) * part
+        fun bar(start: Float, width: Float, color: Color) {
+            if (width <= 0f) return
+            val left = if (layoutDirection == LayoutDirection.Rtl) {
+                size.width - start - width
+            } else {
+                start
             }
-            if (expenses > 0) {
-                BarPart(
-                    (1f - incomePart).coerceAtLeast(MinBarPart),
-                    MaterialTheme.colorScheme.heroAccent
-                )
-            }
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(left, 0f),
+                size = Size(width, size.height),
+                cornerRadius = CornerRadius(size.height / 2)
+            )
         }
+        if (growth < 1f) bar(0f, size.width, trackColor)
+        bar(0f, incomeWidth * growth, incomeColor)
+        bar((incomeWidth + gap) * growth, (size.width - gap - incomeWidth) * growth, expensesColor)
     }
 }
 
-@Composable
-private fun RowScope.BarPart(weight: Float, color: Color) {
-    Box(
-        modifier = Modifier
-            .weight(weight)
-            .height(12.dp)
-            .background(color = color, shape = CircleShape)
-    )
-}
-
 /** One side of the [CashflowBar]. [barColor] is the color of its part of the bar. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CashflowTile(
     label: String,
@@ -94,19 +122,54 @@ fun CashflowTile(
     supporting: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val shape = MaterialTheme.shapes.largeIncreased
-    Surface(
-        modifier = if (onClick != null) {
-            modifier
-                .clip(shape)
-                .clickable(role = Role.Button, onClick = onClick)
-        } else {
-            modifier
-        },
-        shape = shape,
-        color = MaterialTheme.colorScheme.onHero.copy(alpha = TileAlpha),
-        contentColor = MaterialTheme.colorScheme.onHero,
-    ) {
+    Tile(label, barColor, supporting, onClick, modifier) {
+        FitAmountText(
+            modifier = Modifier.testTag("amount_currency_b1"),
+            text = amount,
+            style = amountStyle()
+        )
+    }
+}
+
+/** A [CashflowTile] whose amount runs to its new value. A [hidden] text takes its place. */
+@Composable
+fun CashflowTile(
+    label: String,
+    amount: Double,
+    format: (Double) -> String,
+    barColor: Color,
+    modifier: Modifier = Modifier,
+    hidden: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Tile(label, barColor, supporting = null, onClick, modifier) {
+        AnimatedAmountText(
+            modifier = Modifier.testTag("amount_currency_b1"),
+            amount = amount,
+            format = format,
+            hidden = hidden,
+            style = amountStyle()
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun amountStyle(): TextStyle = MaterialTheme.typography.titleLargeEmphasized
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Tile(
+    label: String,
+    barColor: Color,
+    supporting: String?,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    amount: @Composable () -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.onHero.copy(alpha = TileAlpha)
+    val contentColor = MaterialTheme.colorScheme.onHero
+    val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -126,11 +189,7 @@ fun CashflowTile(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
-            FitAmountText(
-                modifier = Modifier.testTag("amount_currency_b1"),
-                text = amount,
-                style = MaterialTheme.typography.titleLargeEmphasized
-            )
+            amount()
             if (supporting != null) {
                 Text(
                     text = supporting,
@@ -138,5 +197,25 @@ fun CashflowTile(
                 )
             }
         }
+    }
+    if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
+        Surface(
+            onClick = onClick,
+            modifier = modifier.semantics { role = Role.Button },
+            shape = pressMorphShape(interactionSource, resting = 20.dp, pressed = 8.dp),
+            color = color,
+            contentColor = contentColor,
+            interactionSource = interactionSource,
+            content = content
+        )
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = MaterialTheme.shapes.largeIncreased,
+            color = color,
+            contentColor = contentColor,
+            content = content
+        )
     }
 }

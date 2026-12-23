@@ -54,28 +54,32 @@ private fun UI(
     onEvent: (PlannedPaymentsScreenEvent) -> Unit = {}
 ) {
     val nav = navigation()
+    val addPayment = {
+        nav.navigateTo(
+            EditPlannedScreen(
+                type = TransactionType.EXPENSE,
+                plannedPaymentRuleId = null
+            )
+        )
+    }
 
     WalletScaffold(
         title = stringResource(R.string.planned_payments_inline),
         onBack = { nav.back() },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    nav.navigateTo(
-                        EditPlannedScreen(
-                            type = TransactionType.EXPENSE,
-                            plannedPaymentRuleId = null
+            // The empty state has its own button
+            if (state.hasPayments) {
+                ExtendedFloatingActionButton(
+                    onClick = addPayment,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.add_payment)
                         )
-                    )
-                },
-                icon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.add_payment)
-                    )
-                },
-                text = { Text(text = stringResource(R.string.add_payment)) }
-            )
+                    },
+                    text = { Text(text = stringResource(R.string.add_payment)) }
+                )
+            }
         }
     ) { innerPadding ->
         if (state.isLoading) {
@@ -85,6 +89,7 @@ private fun UI(
                 innerPadding = innerPadding,
                 state = state,
                 onEvent = onEvent,
+                onAdd = addPayment,
                 listState = rememberScrollPositionListState(key = "plannedPayments")
             )
         }

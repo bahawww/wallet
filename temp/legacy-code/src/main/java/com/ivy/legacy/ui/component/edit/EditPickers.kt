@@ -1,5 +1,9 @@
 package com.ivy.legacy.ui.component.edit
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,6 +198,7 @@ private fun PickerTile(
 }
 
 /** Every account is one tap away. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountStrip(
     label: String,
@@ -205,12 +210,19 @@ fun AccountStrip(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        AnimatedContent(
+            targetState = label,
+            transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+            label = "account label"
+        ) { shown ->
+            Text(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                text = shown,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         AccountChips(
             accounts = accounts,
             selected = selected,

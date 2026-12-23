@@ -1,29 +1,37 @@
 package com.ivy.home
 
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
@@ -61,6 +69,9 @@ import java.math.BigDecimal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
+/** The scroll at which the balance of the hero is out of sight and the header shows it. */
+private val CollapseOffset = 80.dp
+
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
 @Composable
@@ -72,6 +83,7 @@ fun BoxWithConstraintsScope.HomeTab() {
 }
 
 @Suppress("LongMethod")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
 @Composable
@@ -91,10 +103,19 @@ fun BoxWithConstraintsScope.HomeUi(
 
     val baseCurrency = uiState.baseData.baseCurrency
 
+    // Fades in the first load only. A later visit has its data and starts visible.
+    val contentAlpha = remember { Animatable(if (uiState.isLoading) 0f else 1f) }
+    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    LaunchedEffect(uiState.isLoading) {
+        if (!uiState.isLoading) contentAlpha.animateTo(1f, fade)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .systemBarsPadding()
+            .windowInsetsPadding(
+                WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+            )
             .horizontalSwipeListener(
                 sensitivity = SWIPE_HORIZONTAL_THRESHOLD,
                 state = rememberSwipeListenerState(),
@@ -105,6 +126,7 @@ fun BoxWithConstraintsScope.HomeUi(
                     ivyContext.selectMainTab(MainTab.MORE)
                 }
             )
+            .graphicsLayer { alpha = contentAlpha.value }
     ) {
         val listState = rememberScrollPositionListState(
             key = "home_lazy_column",
@@ -114,37 +136,37 @@ fun BoxWithConstraintsScope.HomeUi(
                 ?.firstVisibleItemScrollOffset ?: 0
         )
 
-        HomeHeader(
-            expanded = uiState.expanded,
-            name = uiState.name,
-            period = uiState.period,
-            currency = baseCurrency,
-            balance = uiState.balance.toDouble(),
-            hideBalance = uiState.hideBalance,
-
-            onShowMonthModal = {
-                choosePeriodModal = ChoosePeriodModalData(
-                    period = uiState.period
-                )
-            },
-            onBalanceClick = {
-                onEvent(HomeEvent.BalanceClick)
-            },
-            onHiddenBalanceClick = {
-                onEvent(HomeEvent.HiddenBalanceClick)
-            },
-            onSelectNextMonth = {
-                onEvent(HomeEvent.SelectNextMonth)
-            },
-            onSelectPreviousMonth = {
-                onEvent(HomeEvent.SelectPreviousMonth)
-            },
-            onSearch = {
-                nav.navigateTo(SearchScreen)
-            }
-        )
-
         if (!uiState.isLoading) {
+            HomeHeader(
+                expanded = uiState.expanded,
+                name = uiState.name,
+                period = uiState.period,
+                currency = baseCurrency,
+                balance = uiState.balance.toDouble(),
+                hideBalance = uiState.hideBalance,
+
+                onShowMonthModal = {
+                    choosePeriodModal = ChoosePeriodModalData(
+                        period = uiState.period
+                    )
+                },
+                onBalanceClick = {
+                    onEvent(HomeEvent.BalanceClick)
+                },
+                onHiddenBalanceClick = {
+                    onEvent(HomeEvent.HiddenBalanceClick)
+                },
+                onSelectNextMonth = {
+                    onEvent(HomeEvent.SelectNextMonth)
+                },
+                onSelectPreviousMonth = {
+                    onEvent(HomeEvent.SelectPreviousMonth)
+                },
+                onSearch = {
+                    nav.navigateTo(SearchScreen)
+                }
+            )
+
             HomeLazyColumn(
                 hideBalance = uiState.hideBalance,
                 hideIncome = uiState.hideIncome,
@@ -257,7 +279,8 @@ fun HomeLazyColumn(
 ) {
     val ivyContext = ivyWalletCtx()
 
-    val nestedScrollConnection = remember {
+    val collapseOffset = with(LocalDensity.current) { CollapseOffset.roundToPx() }
+    val nestedScrollConnection = remember(collapseOffset) {
         object : NestedScrollConnection {
             override fun onPostScroll(
                 consumed: Offset,
@@ -266,26 +289,10 @@ fun HomeLazyColumn(
             ): Offset {
                 onSetExpand(
                     listState.firstVisibleItemIndex == 0 &&
-                        listState.firstVisibleItemScrollOffset == 0
+                        listState.firstVisibleItemScrollOffset < collapseOffset
                 )
                 return super.onPostScroll(consumed, available, source)
             }
-        }
-    }
-
-    // A shorter month or a closed section can end scrolling without a scroll event. Report a scroll
-    // that nothing used, so that the main screen brings its hidden add button back.
-    val scrollDispatcher = remember { NestedScrollDispatcher() }
-    val fitsScreen by remember(listState) {
-        derivedStateOf { !listState.canScrollForward && !listState.canScrollBackward }
-    }
-    LaunchedEffect(fitsScreen) {
-        if (fitsScreen) {
-            scrollDispatcher.dispatchPostScroll(
-                consumed = Offset.Zero,
-                available = Offset(x = 0f, y = 1f),
-                source = NestedScrollSource.SideEffect
-            )
         }
     }
 
@@ -295,7 +302,7 @@ fun HomeLazyColumn(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection, scrollDispatcher)
+            .nestedScroll(nestedScrollConnection)
             .testTag("home_lazy_column"),
         state = listState
     ) {

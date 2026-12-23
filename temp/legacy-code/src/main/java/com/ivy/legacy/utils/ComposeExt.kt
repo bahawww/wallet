@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
-import com.ivy.navigation.navigation
+import com.ivy.ui.motion.isScreenCurrent
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -73,9 +73,11 @@ fun onScreenStart(
 ) {
     val latestStart by rememberUpdatedState(start)
     val latestCleanup by rememberUpdatedState(cleanUp)
-    DisposableEffect(navigation().currentScreen) {
-        latestStart()
-        onDispose { latestCleanup() }
+    // The screen can come back before it is gone, when another one used the same view model
+    val current = isScreenCurrent()
+    DisposableEffect(current) {
+        if (current) latestStart()
+        onDispose { if (current) latestCleanup() }
     }
 }
 

@@ -28,7 +28,8 @@ fun HistoryDateDivider(
     date: LocalDate,
     baseCurrency: String,
     income: Double,
-    expenses: Double
+    expenses: Double,
+    modifier: Modifier = Modifier,
 ) {
     val today = dateNowLocal()
     val dateText = date.formatLocal(if (today.year == date.year) "MMMM d" else "MMM d, yyyy")
@@ -41,7 +42,7 @@ fun HistoryDateDivider(
     val cashflow = income - expenses
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(start = 32.dp, top = 24.dp, end = 32.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)

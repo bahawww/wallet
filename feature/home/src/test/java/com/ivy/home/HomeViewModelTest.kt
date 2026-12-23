@@ -5,8 +5,8 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.appContext
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.TestTimeConverter
-import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.model.ExchangeRate
+import com.ivy.data.repository.CategoryRepository
 import com.ivy.home.customerjourney.CustomerJourneyCardsProvider
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.datamodel.Settings
@@ -46,6 +46,7 @@ class HomeViewModelTest {
 
     private val balanceAct = mockk<CalcWalletBalanceAct>()
     private val rates = MutableStateFlow<List<ExchangeRate>>(emptyList())
+    private val historyAct = mockk<HistoryWithDateDivsAct>()
 
     private lateinit var viewModel: HomeViewModel
 
@@ -71,7 +72,6 @@ class HomeViewModelTest {
         coEvery { balanceAct(any()) } returns BigDecimal.ZERO
         val bufferAct = mockk<CalcBufferDiffAct>()
         coEvery { bufferAct(any()) } returns BigDecimal.ZERO
-        val historyAct = mockk<HistoryWithDateDivsAct>()
         coEvery { historyAct(any()) } returns persistentListOf()
         val upcomingAct = mockk<UpcomingAct>()
         coEvery { upcomingAct(any()) } returns UpcomingAct.Output(zero, emptyList())
@@ -138,6 +138,24 @@ class HomeViewModelTest {
 
             state().hideBalance shouldBe false
             state().hideIncome shouldBe false
+        }
+    }
+
+    @Test
+    fun `a new balance is not shown before the rest of the reload`() {
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().baseData.baseCurrency shouldBe "USD" }
+            coEvery { balanceAct(any()) } returns BigDecimal.TEN
+            coEvery { historyAct(any()) } coAnswers {
+                delay(500)
+                persistentListOf()
+            }
+
+            viewModel.onEvent(HomeEvent.SelectNextMonth)
+            delay(200)
+
+            state().balance shouldBe BigDecimal.ZERO
+            eventually(5.seconds) { state().balance shouldBe BigDecimal.TEN }
         }
     }
 

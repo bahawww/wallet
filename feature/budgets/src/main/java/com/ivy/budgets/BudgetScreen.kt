@@ -57,6 +57,7 @@ import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.motion.animatedLevel
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -162,6 +163,7 @@ private fun BoxWithConstraintsScope.UI(
 
                 itemsIndexed(state.budgets, key = { _, item -> item.budget.id }) { index, item ->
                     BudgetRow(
+                        modifier = Modifier.animateItem(),
                         index = index,
                         count = state.budgets.size,
                         displayBudget = item,
@@ -211,6 +213,7 @@ private fun Header(state: BudgetScreenState) {
     val currency = state.baseCurrency
     val period = periodBudget(state.budgets)
     val left = period.limit - period.spent
+    val level = animatedLevel("budget-total", progressOf(period.spent, period.limit))
 
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
         AmountHero(
@@ -221,7 +224,7 @@ private fun Header(state: BudgetScreenState) {
         ) {
             Spacer(Modifier.height(16.dp))
             LinearWavyProgressIndicator(
-                progress = { progressOf(period.spent, period.limit) },
+                progress = level,
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.heroAccent,
                 trackColor = MaterialTheme.colorScheme.onHero.copy(alpha = TrackAlpha),
@@ -269,7 +272,8 @@ private fun BudgetRow(
     displayBudget: DisplayBudget,
     categories: List<Category>,
     baseCurrency: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val budget = displayBudget.budget
     val categoryIds = budget.parseCategoryIds()
@@ -284,7 +288,10 @@ private fun BudgetRow(
         else -> colors.primary to stringResource(R.string.left_to_spend)
     }
 
+    val level = animatedLevel("budget-${budget.id}", ratio)
+
     GroupedListItem(
+        modifier = modifier,
         index = index,
         count = count,
         onClick = onClick,
@@ -316,7 +323,7 @@ private fun BudgetRow(
                     color = if (left < 0) colors.error else colors.onSurface
                 )
                 LinearWavyProgressIndicator(
-                    progress = { ratio },
+                    progress = level,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp),

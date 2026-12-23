@@ -1,5 +1,6 @@
 package com.ivy.piechart
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -55,6 +56,27 @@ class PieChartStatisticViewModel @Inject constructor(
     private var loading by mutableStateOf(true)
 
     private var loadJob: Job? = null
+    private var openScreen: PieChartStatisticScreen? = null
+
+    /** The first sweep of the ring, once for each time that the screen is opened. */
+    var entrance = Animatable(0f)
+        private set
+
+    /** Drops what an earlier visit left, before the first frame of this one. */
+    fun open(screen: PieChartStatisticScreen) {
+        if (screen === openScreen) return
+        openScreen = screen
+        entrance = Animatable(0f)
+        loadJob?.cancel()
+        transactionType = screen.type
+        period = ivyContext.selectedPeriod
+        showCloseButtonOnly = screen.transactions.isNotEmpty()
+        totalAmount = 0.0
+        categoryAmounts = persistentListOf()
+        selectedCategory = null
+        choosePeriodModal = null
+        loading = true
+    }
 
     @Composable
     override fun uiState(): PieChartStatisticState {

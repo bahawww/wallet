@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.ivy.design.IvyContext
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Category
+import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.datamodel.Account
 import java.time.LocalDate
 import java.time.LocalTime
@@ -34,6 +35,9 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
 
     @Deprecated("Legacy code. Don't use it, please.")
     val accountMap: MutableMap<UUID, Account> = mutableMapOf()
+
+    /** What the Accounts tab shows, so that an account opens with the balance of its row. */
+    var accountsData: List<AccountData> = emptyList()
     // ---------------------- Optimization  ----------------------------
 
     @Deprecated("Legacy code. Don't use it, please.")
@@ -79,9 +83,6 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
 
     @Deprecated("Legacy code. Don't use it, please.")
     var categoriesListState: LazyListState? = null
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    var accountsListState: LazyListState? = null
 
     @Deprecated("Legacy code. Don't use it, please.")
     var loanListState: LazyListState? = null
@@ -150,6 +151,5 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
         isPremium = true
         transactionsListState = null
         categoriesListState = null
-        accountsListState = null
     }
 }

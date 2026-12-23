@@ -45,6 +45,16 @@ class ImportViewModel @Inject constructor(
     private val _importResult = MutableLiveData<ImportResult>()
     val importResult = _importResult.asLiveData()
 
+    private var finished = false
+
+    /** Starts over after a finished import. Not at its end, or the leaving screen would change. */
+    fun open() {
+        if (finished) {
+            finished = false
+            _importStep.value = ImportStep.IMPORT_FROM
+        }
+    }
+
     fun start(screen: ImportScreen) {
         if (screen.restoreBackup) setImportType(ImportType.IVY)
         nav.onBackPressed[screen] = {
@@ -180,7 +190,7 @@ class ImportViewModel @Inject constructor(
         }
 
         nav.back()
-        resetState()
+        finished = true
     }
 
     fun finish(
@@ -195,11 +205,7 @@ class ImportViewModel @Inject constructor(
         }
 
         nav.back()
-        resetState()
-    }
-
-    private fun resetState() {
-        _importStep.value = ImportStep.IMPORT_FROM
+        finished = true
     }
 }
 

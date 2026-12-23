@@ -23,6 +23,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -99,45 +100,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
             }
 
             val appLocked by viewModel.appLocked.collectAsState()
-            when (appLocked) {
-                null -> Unit // display nothing
-                true -> {
-                    IvyUI(
-                        design = appDesign(ivyContext),
-                        timeConverter = timeConverter,
-                        timeProvider = timeProvider,
-                        timeFormatter = timeFormatter,
-                    ) {
-                        AppLockedScreen(
-                            onShowOSBiometricsModal = {
-                                authenticateWithOSBiometricsModal(
-                                    biometricPromptCallback = viewModel.handleBiometricAuthResult()
-                                )
-                            },
-                            onContinueWithoutAuthentication = {
-                                viewModel.unlockApp()
-                            }
-                        )
-                    }
-                }
-
-                false -> {
-                    LaunchedEffect(Unit) {
-                        requestNotificationPermission()
-                    }
-                    NavigationRoot(navigation = navigation) { screen ->
-                        IvyUI(
-                            design = appDesign(ivyContext),
-                            timeConverter = timeConverter,
-                            timeProvider = timeProvider,
-                            timeFormatter = timeFormatter,
-                        ) {
-                            IvyNavGraph(screen)
-                        }
-                    }
-                }
-            }
-
             IvyMaterial3Theme(
                 dark = isDarkThemeEnabled(
                     ivyDesign = appDesign(ivyContext),
@@ -145,6 +107,46 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 ),
                 isTrueBlack = appDesign(ivyContext).context().theme == Theme.AMOLED_DARK
             ) {
+                when (appLocked) {
+                    null -> Unit // display nothing
+                    true -> {
+                        IvyUI(
+                            design = appDesign(ivyContext),
+                            timeConverter = timeConverter,
+                            timeProvider = timeProvider,
+                            timeFormatter = timeFormatter,
+                        ) {
+                            AppLockedScreen(
+                                onShowOSBiometricsModal = {
+                                    authenticateWithOSBiometricsModal(
+                                        biometricPromptCallback = viewModel.handleBiometricAuthResult()
+                                    )
+                                },
+                                onContinueWithoutAuthentication = {
+                                    viewModel.unlockApp()
+                                }
+                            )
+                        }
+                    }
+
+                    false -> {
+                        LaunchedEffect(Unit) { requestNotificationPermission() }
+                        // The window follows the system theme and the app can have another one
+                        Surface {
+                            NavigationRoot(navigation = navigation) { screen ->
+                                IvyUI(
+                                    design = appDesign(ivyContext),
+                                    timeConverter = timeConverter,
+                                    timeProvider = timeProvider,
+                                    timeFormatter = timeFormatter,
+                                ) {
+                                    IvyNavGraph(screen)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 dateTimePicker.Content()
             }
         }

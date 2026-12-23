@@ -10,7 +10,7 @@ Reference screens: `HomeTab`, `HomeHero`, `MoreTab`, `AccountsTab`, `Transaction
 2. Rows of one topic form one connected group. Groups are separated by space and a title, not by lines or boxes in boxes.
 3. Color carries meaning. The brand block (`hero`) appears at most once on a screen.
 4. Shape carries meaning too: see `IconShapes`.
-5. Motion comes from the components (press shape morph, `MaterialTheme.motionScheme`). No looping decoration.
+5. Motion explains where something comes from. Specs come from `MaterialTheme.motionScheme`. No looping decoration. See [Motion](#motion).
 
 ## Color roles
 
@@ -19,17 +19,18 @@ Reference screens: `HomeTab`, `HomeHero`, `MoreTab`, `AccountsTab`, `Transaction
 | The number the screen is about | `colorScheme.hero` / `onHero`, second chart color on it `heroAccent` |
 | Primary action, selected | `primary` / `primaryContainer` |
 | Income | `colorScheme.income` / `incomeContainer` / `onIncomeContainer`, amount with a leading `+` |
-| Expense | `onSurface` (amount), `surfaceContainerHighest` (icon) |
-| Transfer | `secondaryContainer` (icon), `onSurface` (amount) |
+| Expense | `onSurface` (amount), `userColor(outline)` (icon) |
+| Transfer | `userColor(secondary)` (icon), `onSurface` (amount) |
 | Upcoming, near a limit | `colorScheme.warning` / `warningContainer` |
 | Overdue, delete, over a limit | `error` / `errorContainer` |
 | Secondary text and icons | `onSurfaceVariant` |
 | Screen / row or card / raised | `surface` / `surfaceContainerLow` / `surfaceContainerHigh` |
 
-- Always pair a container with its own `on…` color. For a color the user picked (account, category), use `contentColorOn(color)`.
+- Always pair a container with its own `on…` color. For a color the user picked (account, category, loan), fill with `userColor(color)` and draw the icon in `OnUserColor`: icons are always white, and `userColor` darkens a color that is too light for them. Bars and charts use `userColor` too, so they match the icon.
 - A user color fills an icon shape or a chart part. It never fills a whole card, bar or screen.
 - Never write a hex color, `White`, `Black`, `Gray`, `Ivy`, `Green` or `Red` in a screen.
-- No gradients, glow, colored shadows or blur.
+- No gradients, glow or colored shadows.
+- Blur is only for what floats over scrolling content: the dock, the top bar and the page behind the add menu. Use `Modifier.backdropBlur`. It is solid before Android 12.
 
 ## Components
 
@@ -40,6 +41,7 @@ Reference screens: `HomeTab`, `HomeHero`, `MoreTab`, `AccountsTab`, `Transaction
 | On/off row | `GroupedSwitchItem` |
 | Icon of an account / category / feature | `AccountIcon`, `CategoryIcon`, `ShapedIcon` |
 | Nothing to show / loading | `EmptyState`, `LoadingState` |
+| Main tabs and adding an entry | `BottomBar`: a floating dock with the add button beside it. The icon of the selected tab is filled: every tab has an outlined and a filled drawable |
 | Main action of a screen | `FloatingActionButton`, `ExtendedFloatingActionButton`, or one full-width `Button` (56dp) at the bottom |
 | Other actions | `FilledTonalButton`, `OutlinedButton`, `TextButton`, `IconButton`, always with `shapes = ButtonDefaults.shapes()` / `IconButtonDefaults.shapes()` |
 | Two to four exclusive options | connected button group: `ToggleButton` with `ButtonGroupDefaults.connected…ButtonShapes()` |
@@ -75,3 +77,11 @@ Expressive APIs need `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
 ## Navigation
 
 `NavigationRoot` gives each screen its own `ViewModelStore` and clears it when the screen leaves. Legacy screens share the activity store.
+
+## Motion
+- A row, card or button that opens a screen grows into it. Put `Modifier.containerTransform` on it and give the screen the same `containerKey`. Every other screen slides in from the edge, opaque, so texts never overlap.
+- A screen shows its frame and the data it already has from the first frame. A spinner appears only when loading takes long.
+- Screens share view models. A screen must never show the state of another one while it opens or closes.
+- List items use `listItemMotion()` with stable keys, custom buttons use `pressScale()`, and chart bars use `animatedLevel()`.
+- Read animated values while drawing (`graphicsLayer`, `drawBehind`), not in composition.
+- Entrance animations start settled when `LocalInspectionMode` is on, so screenshot tests show the final state.

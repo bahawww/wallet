@@ -1,5 +1,7 @@
 package com.ivy.legacy.ui.component.edit
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,18 +15,24 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.design.system.FitAmountText
@@ -34,6 +42,7 @@ import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatForInput
 import com.ivy.ui.R
+import com.ivy.ui.motion.startOrigin
 
 /**
  * The amount while it is typed on the keypad of the screen.
@@ -95,6 +104,8 @@ fun rememberAmountEntry(
 internal fun AmountEntry.inputText(amount: Double, currency: String): String =
     draft ?: amount.takeIf { it != 0.0 }?.formatForInput(currency).orEmpty()
 
+private const val KickScale = 1.04f
+
 /** The number that the screen is about. A tap opens the keypad. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -111,6 +122,27 @@ internal fun AmountHero(
 ) {
     val isZero = entry.value(amount) == 0.0
     val number = entry.draft?.ifEmpty { "0" } ?: if (isZero) "0" else amount.format(currency)
+    val color by animateColorAsState(
+        targetValue = when {
+            isZero -> MaterialTheme.colorScheme.onSurfaceVariant
+            type == TransactionType.INCOME -> MaterialTheme.colorScheme.income
+            else -> MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "amount color"
+    )
+    // A small kick for every new number. The first one is just shown
+    val kick = remember { Animatable(1f) }
+    var shownNumber by remember { mutableStateOf(number) }
+    val kickSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    LaunchedEffect(number) {
+        if (number != shownNumber) {
+            shownNumber = number
+            kick.snapTo(KickScale)
+            kick.animateTo(1f, kickSpec)
+        }
+    }
+    val layoutDirection = LocalLayoutDirection.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -125,13 +157,14 @@ internal fun AmountHero(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             FitAmountText(
+                modifier = Modifier.graphicsLayer {
+                    scaleX = kick.value
+                    scaleY = kick.value
+                    transformOrigin = startOrigin(rtl = layoutDirection == LayoutDirection.Rtl)
+                },
                 text = "${if (type == TransactionType.INCOME && !isZero) "+" else ""}$number $currency",
                 style = MaterialTheme.typography.displayMediumEmphasized,
-                color = when {
-                    isZero -> MaterialTheme.colorScheme.onSurfaceVariant
-                    type == TransactionType.INCOME -> MaterialTheme.colorScheme.income
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
+                color = color
             )
             if (convertedAmount != null) {
                 Text(

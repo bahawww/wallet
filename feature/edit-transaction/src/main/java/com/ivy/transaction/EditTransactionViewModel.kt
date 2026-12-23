@@ -145,16 +145,21 @@ class EditTransactionViewModel @Inject constructor(
     private var title: String? = null
     private lateinit var baseUserCurrency: String
     private var tagSearchJob: Job? = null
+    private var suggestionsJob: Job? = null
 
     // Saves run one by one, in the order of the edits
     private val saveMutex = Mutex()
     private val tagSearchDebounceTimeInMills: Long = 500
 
-    private var screen: EditTransactionScreen? = null
+    private var screen by mutableStateOf<EditTransactionScreen?>(null)
+    private var loadJob: Job? = null
     private var isLoading by mutableStateOf(true)
 
     // A second tap must not save, copy or go back twice
     private var isClosing = false
+
+    /** False while the state is still, or already, that of another entry. */
+    fun isShowing(screen: EditTransactionScreen): Boolean = this.screen === screen
 
     fun start(screen: EditTransactionScreen) {
         // The activity is recreated on rotation, and what was typed must stay
@@ -163,7 +168,9 @@ class EditTransactionViewModel @Inject constructor(
         isLoading = true
         isClosing = false
 
-        viewModelScope.launch {
+        // A slower load of the previous entry must not end up on this one
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             editMode = screen.initialTransactionId != null
 
             baseUserCurrency = baseCurrency()
@@ -172,6 +179,7 @@ class EditTransactionViewModel @Inject constructor(
 
             val getAccounts = accountsAct(Unit)
             if (getAccounts.isEmpty()) {
+                isClosing = true
                 closeScreen()
                 return@launch
             }
@@ -200,6 +208,7 @@ class EditTransactionViewModel @Inject constructor(
                     .toImmutableList()
             display(loadedTransaction!!)
             isLoading = false
+            updateTitleSuggestions()
         }
     }
 
@@ -710,7 +719,9 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun updateTitleSuggestions(title: String? = loadedTransaction().title) {
-        viewModelScope.launch {
+        // The suggestions of an older text must not replace the newer ones
+        suggestionsJob?.cancel()
+        suggestionsJob = viewModelScope.launch {
             titleSuggestions = ioThread {
                 smartTitleSuggestionsLogic.suggest(
                     title = title,
@@ -835,7 +846,8 @@ class EditTransactionViewModel @Inject constructor(
     private fun isOpen() = nav.currentScreen is EditTransactionScreen
 
     private fun closeScreen() {
-        if (!isOpen()) return
+        // A slow save of an entry that was already left must not close the next one
+        if (!isClosing || !isOpen()) return
         if (nav.backStackEmpty()) {
             nav.resetBackStack()
             nav.navigateTo(MainScreen)
@@ -884,6 +896,7 @@ class EditTransactionViewModel @Inject constructor(
         category = null
         hasChanges = false
         accountsChanged = false
+        suggestionsJob?.cancel()
         titleSuggestions = persistentSetOf()
     }
 

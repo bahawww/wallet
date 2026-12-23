@@ -1,5 +1,6 @@
 package com.ivy.categories
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -34,8 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Category
@@ -59,6 +64,7 @@ import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.income
 import com.ivy.design.system.tabularNumbers
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.utils.format
@@ -75,6 +81,10 @@ import com.ivy.ui.component.SearchField
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.motion.ContainerKeys
+import com.ivy.ui.motion.animatedLevel
+import com.ivy.ui.motion.containerTransform
+import com.ivy.ui.motion.startOrigin
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.data.SortOrder
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
@@ -211,6 +221,15 @@ private fun BoxWithConstraintsScope.UI(
                 key = { _, it -> it.category.id.value }
             ) { index, categoryData ->
                 CategoryRow(
+                    modifier = Modifier
+                        .animateItem()
+                        .containerTransform(
+                            key = ContainerKeys.category(categoryData.category.id.value),
+                            shape = ListItemDefaults.segmentedShapes(
+                                index,
+                                state.categories.size
+                            ).shape
+                        ),
                     index = index,
                     count = state.categories.size,
                     categoryData = categoryData,
@@ -298,8 +317,14 @@ private fun SpentThisMonth(
             style = MaterialTheme.typography.displaySmallEmphasized
         )
         if (shares.size > 1) {
+            val grown = animatedLevel("categories-spent", 1f)
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             Row(
                 modifier = Modifier
+                    .graphicsLayer {
+                        scaleX = grown()
+                        transformOrigin = startOrigin(rtl)
+                    }
                     .fillMaxWidth()
                     .padding(top = 16.dp)
                     .height(12.dp),
@@ -309,7 +334,7 @@ private fun SpentThisMonth(
                     Share(
                         amount = it.monthlyExpenses,
                         total = total,
-                        color = it.category.color.value.toComposeColor()
+                        color = userColor(it.category.color.value.toComposeColor())
                     )
                 }
                 val rest = shares.drop(MaxShares).sumOf { it.monthlyExpenses }
@@ -325,11 +350,17 @@ private fun SpentThisMonth(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RowScope.Share(amount: Double, total: Double, color: Color) {
+    val weight by animateFloatAsState(
+        targetValue = (amount / total).toFloat().coerceAtLeast(MinShare),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "Share"
+    )
     Box(
         modifier = Modifier
-            .weight((amount / total).toFloat().coerceAtLeast(MinShare))
+            .weight(weight)
             .fillMaxHeight()
             .background(color = color, shape = CircleShape)
     )
@@ -343,7 +374,8 @@ private fun CategoryRow(
     categoryData: CategoryData,
     currency: String,
     compact: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val category = categoryData.category
     val showBoth = !compact && categoryData.monthlyIncome > 0 && categoryData.monthlyExpenses > 0
@@ -354,6 +386,7 @@ private fun CategoryRow(
     }
 
     GroupedListItem(
+        modifier = modifier,
         index = index,
         count = count,
         onClick = onClick,

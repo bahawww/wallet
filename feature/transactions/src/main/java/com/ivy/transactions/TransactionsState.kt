@@ -6,11 +6,14 @@ import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.data.model.Category
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
+import com.ivy.navigation.TransactionsScreen
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class TransactionsState(
+    /** The screen that the rest of the state belongs to. */
+    val screen: TransactionsScreen,
     val isLoading: Boolean,
     val period: TimePeriod,
     val baseCurrency: String,
@@ -19,7 +22,8 @@ data class TransactionsState(
     val accounts: ImmutableList<Account>,
     val account: Account?,
     val category: Category?,
-    val balance: Double,
+    /** Null until it is known. */
+    val balance: Double?,
     val balanceBaseCurrency: Double?,
     val income: Double,
     val expenses: Double,

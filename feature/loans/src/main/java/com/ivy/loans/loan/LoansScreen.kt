@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,8 +47,9 @@ import com.ivy.base.legacy.Theme
 import com.ivy.data.model.LoanType
 import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.OnUserColor
 import com.ivy.design.system.tabularNumbers
-import com.ivy.design.system.contentColorOn
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.ivyWalletCtx
@@ -68,6 +70,9 @@ import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.motion.ContainerKeys
+import com.ivy.ui.motion.animatedLevel
+import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import com.ivy.wallet.ui.theme.components.getCustomIconIdS
@@ -179,6 +184,12 @@ private fun BoxWithConstraintsScope.UI(
 
             itemsIndexed(loans, key = { _, item -> item.loan.id }) { index, item ->
                 LoanRow(
+                    modifier = Modifier
+                        .animateItem()
+                        .containerTransform(
+                            key = ContainerKeys.loan(item.loan.id),
+                            shape = ListItemDefaults.segmentedShapes(index, loans.size).shape
+                        ),
                     index = index,
                     count = loans.size,
                     displayLoan = item,
@@ -313,23 +324,26 @@ private fun LoanRow(
     index: Int,
     count: Int,
     displayLoan: DisplayLoan,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val loan = displayLoan.loan
     val currency = displayLoan.currencyCode ?: getDefaultFIATCurrency().currencyCode
     val leftToPay = displayLoan.loanTotalAmount - displayLoan.amountPaid
     val color = loan.color.toComposeColor()
 
+    val level = animatedLevel("loan-${loan.id}", displayLoan.percentPaid.toFloat())
+
     GroupedListItem(
-        modifier = Modifier.testTag("loan_item"),
+        modifier = modifier.testTag("loan_item"),
         index = index,
         count = count,
         onClick = onClick,
         leading = {
             ShapedIcon(
                 icon = getCustomIconIdS(loan.icon, R.drawable.ic_custom_loan_s),
-                containerColor = color,
-                contentColor = contentColorOn(color)
+                containerColor = userColor(color),
+                contentColor = OnUserColor
             )
         },
         supporting = {
@@ -341,7 +355,7 @@ private fun LoanRow(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LinearWavyProgressIndicator(
-                        progress = { displayLoan.percentPaid.coerceIn(0.0, 1.0).toFloat() },
+                        progress = level,
                         modifier = Modifier
                             .weight(1f)
                             .padding(vertical = 8.dp),

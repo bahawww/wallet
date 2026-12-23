@@ -30,4 +30,62 @@ class NavigationTest {
         navigation.currentScreen shouldBe editTransaction
         navigation.backStackEmpty() shouldBe true
     }
+
+    @Test
+    fun `an opened screen moves above the one that opened it`() {
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(SettingsScreen)
+
+        val (main, settings) = navigation.change
+        navigation.change.upper shouldBe settings
+        navigation.change.isMoving(settings) shouldBe true
+        navigation.change.isMoving(main) shouldBe false
+    }
+
+    @Test
+    fun `going back at once returns to the same entry below the one that leaves`() {
+        navigation.navigateTo(MainScreen)
+        val main = navigation.change.to
+        navigation.navigateTo(SettingsScreen)
+        val settings = navigation.change.to
+
+        navigation.back()
+
+        navigation.change shouldBe ScreenChange(from = settings, to = main)
+        navigation.change.upper shouldBe settings
+        navigation.change.isMoving(settings) shouldBe true
+        navigation.change.isMoving(main) shouldBe false
+    }
+
+    @Test
+    fun `a replaced screen stays still under the new one`() {
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(EditTransactionScreen(null, TransactionType.EXPENSE))
+        val replaced = navigation.change.to
+
+        navigation.back()
+        navigation.navigateTo(EditPlannedScreen(null, TransactionType.EXPENSE))
+
+        navigation.change.isMoving(replaced) shouldBe false
+        navigation.change.isMoving(navigation.change.to) shouldBe true
+    }
+
+    @Test
+    fun `the first screen does not move`() {
+        navigation.navigateTo(MainScreen)
+
+        navigation.change.isMoving(navigation.change.to) shouldBe false
+    }
+
+    @Test
+    fun `a screen opened after a back stack reset goes above the old one`() {
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(SettingsScreen)
+        navigation.resetBackStack()
+
+        navigation.navigateTo(OnboardingScreen)
+
+        navigation.change.upper?.screen shouldBe OnboardingScreen
+        navigation.back() shouldBe false
+    }
 }
