@@ -116,7 +116,7 @@ class BackupDataUseCaseAndroidTest {
     }
 
     @Test
-    fun aFailedRestoreLeavesTheDatabaseUnchanged() = runBlocking {
+    fun aFailedRestoreLeavesTheDatabaseUnchanged(): Unit = runBlocking {
         val before = useCase.generateJsonBackup()
         db.openHelper.writableDatabase.execSQL(
             "CREATE TRIGGER fail_restore BEFORE INSERT ON planned_payment_rules " +

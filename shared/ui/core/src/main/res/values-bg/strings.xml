@@ -379,7 +379,7 @@
     <string name="feature_keypad_description">Цифрите са подредени като на телефон</string>
     <string name="feature_hide_idr_decimals">Скриване на ,00 при рупии</string>
     <string name="feature_hide_idr_decimals_description">Показва 10 000 IDR вместо 10 000,00 IDR</string>
-    <string name="exchange_rates_source">Курсовете са от централни банки чрез Frankfurter, а за крипто от currency-api. Обновяват се автоматично.</string>
+    <string name="exchange_rates_source">Курсовете са от централни банки чрез Frankfurter, а за крипто и други валути от currency-api. Обновяват се автоматично.</string>
     <string name="feature_account_colors">Цветни етикети на сметки</string>
     <string name="feature_account_colors_description">Цветовете на сметките при транзакциите</string>
     <string name="csv_col_type">Вид транзакция</string>

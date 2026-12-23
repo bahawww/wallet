@@ -379,7 +379,7 @@
     <string name="feature_keypad_description">अंक फ़ोन डायलर की तरह लगाएँ</string>
     <string name="feature_hide_idr_decimals">रुपिया में ,00 छिपाएँ</string>
     <string name="feature_hide_idr_decimals_description">10,000.00 IDR की जगह 10,000 IDR दिखाएँ</string>
-    <string name="exchange_rates_source">दरें Frankfurter के ज़रिए केंद्रीय बैंकों से और क्रिप्टो के लिए currency-api से आती हैं। ये अपने आप अपडेट होती हैं।</string>
+    <string name="exchange_rates_source">दरें Frankfurter के ज़रिए केंद्रीय बैंकों से और क्रिप्टो व अन्य मुद्राओं के लिए currency-api से आती हैं। ये अपने आप अपडेट होती हैं।</string>
     <string name="feature_account_colors">रंगीन खाता लेबल</string>
     <string name="feature_account_colors_description">लेन-देन पर खाते का रंग दिखाएँ</string>
     <string name="csv_col_type">लेन-देन का प्रकार</string>

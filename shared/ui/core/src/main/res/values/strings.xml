@@ -470,7 +470,7 @@
     <string name="feature_keypad_description">Order the number keys like a phone dialer</string>
     <string name="feature_hide_idr_decimals">Hide ,00 in rupiah</string>
     <string name="feature_hide_idr_decimals_description">Show 10,000 IDR instead of 10,000.00 IDR</string>
-    <string name="exchange_rates_source">Rates come from central banks through Frankfurter, and from currency-api for crypto. They update automatically.</string>
+    <string name="exchange_rates_source">Rates come from central banks through Frankfurter, and from currency-api for crypto and other currencies. They update automatically.</string>
     <string name="feature_account_colors">Colored account labels</string>
     <string name="feature_account_colors_description">Show account colors on transactions</string>
     <string name="csv_col_type">Transaction type</string>

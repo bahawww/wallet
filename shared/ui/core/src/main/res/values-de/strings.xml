@@ -405,7 +405,7 @@
     <string name="feature_keypad_description">Zifferntasten wie am Telefon anordnen</string>
     <string name="feature_hide_idr_decimals">,00 bei Rupiah ausblenden</string>
     <string name="feature_hide_idr_decimals_description">10.000 IDR statt 10.000,00 IDR anzeigen</string>
-    <string name="exchange_rates_source">Die Kurse stammen von Zentralbanken über Frankfurter und für Krypto von currency-api. Sie werden automatisch aktualisiert.</string>
+    <string name="exchange_rates_source">Die Kurse stammen von Zentralbanken über Frankfurter und für Krypto und andere Währungen von currency-api. Sie werden automatisch aktualisiert.</string>
     <string name="feature_account_colors">Farbige Kontonamen</string>
     <string name="feature_account_colors_description">Kontofarben bei Buchungen anzeigen</string>
     <string name="csv_col_type">Buchungsart</string>

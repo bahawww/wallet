@@ -385,7 +385,7 @@
     <string name="feature_keypad_description">Располагать цифры как на телефоне</string>
     <string name="feature_hide_idr_decimals">Скрывать ,00 в рупиях</string>
     <string name="feature_hide_idr_decimals_description">Показывать 10 000 IDR вместо 10 000,00 IDR</string>
-    <string name="exchange_rates_source">Курсы поступают от центральных банков через Frankfurter, а для криптовалют из currency-api. Они обновляются автоматически.</string>
+    <string name="exchange_rates_source">Курсы поступают от центральных банков через Frankfurter, а для криптовалют и других валют из currency-api. Они обновляются автоматически.</string>
     <string name="feature_account_colors">Цветные названия счетов</string>
     <string name="feature_account_colors_description">Показывать цвет счёта в операциях</string>
     <string name="csv_col_type">Тип операции</string>

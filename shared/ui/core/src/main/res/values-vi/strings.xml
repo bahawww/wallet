@@ -402,7 +402,7 @@
     <string name="feature_keypad_description">Xếp phím số như trên điện thoại</string>
     <string name="feature_hide_idr_decimals">Ẩn ,00 ở rupiah</string>
     <string name="feature_hide_idr_decimals_description">Hiện 10.000 IDR thay vì 10.000,00 IDR</string>
-    <string name="exchange_rates_source">Tỷ giá lấy từ các ngân hàng trung ương qua Frankfurter, và từ currency-api cho tiền mã hóa. Tự động cập nhật.</string>
+    <string name="exchange_rates_source">Tỷ giá lấy từ các ngân hàng trung ương qua Frankfurter, và từ currency-api cho tiền mã hóa và các loại tiền khác. Tự động cập nhật.</string>
     <string name="feature_account_colors">Nhãn tài khoản có màu</string>
     <string name="feature_account_colors_description">Hiện màu tài khoản trên giao dịch</string>
     <string name="csv_col_type">Loại giao dịch</string>

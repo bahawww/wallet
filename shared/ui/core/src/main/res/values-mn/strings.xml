@@ -379,7 +379,7 @@
     <string name="feature_keypad_description">Тоог утасны залгагч шиг байрлуулна</string>
     <string name="feature_hide_idr_decimals">Рупигийн ,00-г нуух</string>
     <string name="feature_hide_idr_decimals_description">10,000.00 IDR-ийн оронд 10,000 IDR харуулна</string>
-    <string name="exchange_rates_source">Ханшийг Frankfurter-ээр дамжуулан төв банкуудаас, криптог currency-api-аас авна. Автоматаар шинэчлэгдэнэ.</string>
+    <string name="exchange_rates_source">Ханшийг Frankfurter-ээр дамжуулан төв банкуудаас, крипто болон бусад валютыг currency-api-аас авна. Автоматаар шинэчлэгдэнэ.</string>
     <string name="feature_account_colors">Өнгөт дансны шошго</string>
     <string name="feature_account_colors_description">Гүйлгээнд дансны өнгийг харуулна</string>
     <string name="csv_col_type">Гүйлгээний төрөл</string>

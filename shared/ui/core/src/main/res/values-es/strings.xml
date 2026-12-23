@@ -387,7 +387,7 @@
     <string name="feature_keypad_description">Ordenar los números como en un teléfono</string>
     <string name="feature_hide_idr_decimals">Ocultar ,00 en rupias</string>
     <string name="feature_hide_idr_decimals_description">Mostrar 10.000 IDR en lugar de 10.000,00 IDR</string>
-    <string name="exchange_rates_source">Los tipos provienen de bancos centrales a través de Frankfurter, y de currency-api para cripto. Se actualizan automáticamente.</string>
+    <string name="exchange_rates_source">Los tipos provienen de bancos centrales a través de Frankfurter, y de currency-api para cripto y otras monedas. Se actualizan automáticamente.</string>
     <string name="feature_account_colors">Etiquetas de cuenta en color</string>
     <string name="feature_account_colors_description">Mostrar el color de la cuenta en las transacciones</string>
     <string name="csv_col_type">Tipo de transacción</string>
