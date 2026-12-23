@@ -32,6 +32,7 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
 import com.ivy.wallet.ui.theme.modal.LoanModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -364,17 +365,21 @@ class LoanViewModel @Inject constructor(
      */
     private suspend fun calculateAmountPaidAndTotalAmount(loan: Loan): Pair<Double, Double> {
         val loanRecords = ioThread { loanRecordDao.findAllByLoanId(loanId = loan.id) }
-        val (amountPaid, loanTotalAmount) = loanRecords.fold(0.0 to loan.amount) { value, loanRecord ->
+        val (amountPaid, loanTotalAmount) = loanRecords.fold(
+            // Not in Double, where 10.1 + 20.2 is less than 30.3 and the loan stays pending
+            BigDecimal.ZERO to loan.amount.toBigDecimal()
+        ) { value, loanRecord ->
             val (currentAmountPaid, currentLoanTotalAmount) = value
             if (loanRecord.interest) return@fold value
-            val convertedAmount = loanRecord.convertedAmount ?: loanRecord.amount
+            val convertedAmount =
+                (loanRecord.convertedAmount ?: loanRecord.amount).toBigDecimal()
 
             loanRecord.loanRecordType.processByType(
                 decreaseAction = { currentAmountPaid + convertedAmount to currentLoanTotalAmount },
                 increaseAction = { currentAmountPaid to currentLoanTotalAmount + convertedAmount }
             )
         }
-        return amountPaid to loanTotalAmount
+        return amountPaid.toDouble() to loanTotalAmount.toDouble()
     }
 
     private fun updatePaidOffLoanVisibility() {
