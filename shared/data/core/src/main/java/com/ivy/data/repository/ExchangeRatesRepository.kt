@@ -66,11 +66,11 @@ class ExchangeRatesRepository @Inject constructor(
         }
     }
 
-    suspend fun deleteByBaseCurrencyAndCurrency(
+    suspend fun deleteAutomaticRate(
         baseCurrency: AssetCode,
         currency: AssetCode
     ): Unit = withContext(dispatchers.io) {
-        writeExchangeRatesDao.deleteByBaseCurrencyAndCurrency(
+        writeExchangeRatesDao.deleteAutomaticRate(
             baseCurrency = baseCurrency.code,
             currency = currency.code
         )

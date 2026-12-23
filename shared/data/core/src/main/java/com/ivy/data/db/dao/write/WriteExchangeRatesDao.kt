@@ -13,8 +13,11 @@ interface WriteExchangeRatesDao {
     @Upsert
     suspend fun saveMany(value: List<ExchangeRateEntity>)
 
-    @Query("DELETE FROM exchange_rates WHERE baseCurrency = :baseCurrency AND currency = :currency")
-    suspend fun deleteByBaseCurrencyAndCurrency(
+    @Query(
+        "DELETE FROM exchange_rates WHERE baseCurrency = :baseCurrency " +
+            "AND currency = :currency AND manualOverride = 0"
+    )
+    suspend fun deleteAutomaticRate(
         baseCurrency: String,
         currency: String
     )

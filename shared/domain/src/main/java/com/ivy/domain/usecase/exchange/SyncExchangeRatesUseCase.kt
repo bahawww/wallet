@@ -1,6 +1,7 @@
 package com.ivy.domain.usecase.exchange
 
 import arrow.core.Either
+import arrow.core.getOrElse
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.ivy.data.model.ExchangeRate
@@ -14,7 +15,27 @@ class SyncExchangeRatesUseCase @Inject constructor(
     private val repository: ExchangeRatesRepository,
 ) {
     suspend fun sync(baseCurrency: AssetCode): Either<String, Unit> = either {
-        val eurRates = repository.fetchEurExchangeRates().bind()
+        saveRates(baseCurrency, repository.fetchEurExchangeRates().bind()).bind()
+    }
+
+    /**
+     * The removed rate stays as an automatic one until a sync replaces it, so that amounts in its
+     * currency still count while offline. Only a rate that the sync doesn't provide is deleted.
+     */
+    suspend fun removeManualRate(rate: ExchangeRate) {
+        repository.save(rate.copy(manualOverride = false))
+        val fetchedRates = repository.fetchEurExchangeRates().getOrElse { return }
+        val syncedRates = saveRates(rate.baseCurrency, fetchedRates).getOrElse { emptyList() }
+        if (syncedRates.none { it.currency == rate.currency }) {
+            repository.deleteAutomaticRate(rate.baseCurrency, rate.currency)
+        }
+    }
+
+    private suspend fun saveRates(
+        baseCurrency: AssetCode,
+        fetchedRates: List<ExchangeRate>,
+    ): Either<String, List<ExchangeRate>> = either {
+        val eurRates = fetchedRates
             .associateBy(ExchangeRate::currency)
             .mapValues { it.value.rate }
 
@@ -50,6 +71,7 @@ class SyncExchangeRatesUseCase @Inject constructor(
             newRate.takeIf { !hasManualOverride }
         }
         repository.saveManyRates(newRatesToSave)
+        baseCurrencyRates
     }
 
     private fun ExchangeRate.identifier(): AssetCodeId = AssetCodeId(
