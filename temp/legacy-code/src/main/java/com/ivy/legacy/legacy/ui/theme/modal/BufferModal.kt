@@ -39,6 +39,7 @@ data class BufferModalData(
 @Composable
 fun BoxWithConstraintsScope.BufferModal(
     modal: BufferModalData?,
+    hideBalance: Boolean,
     dismiss: () -> Unit,
     onBufferChanged: (Double) -> Unit
 ) {
@@ -65,6 +66,7 @@ fun BoxWithConstraintsScope.BufferModal(
             buffer = newBufferAmount,
             balance = shown?.balance ?: 0.0,
             currency = currency,
+            hideBalance = hideBalance,
             onAmountClick = { amountModalVisible = true }
         )
     }
@@ -89,6 +91,7 @@ internal fun BufferForm(
     buffer: Double,
     balance: Double,
     currency: String,
+    hideBalance: Boolean,
     onAmountClick: () -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
@@ -118,11 +121,14 @@ internal fun BufferForm(
                 )
             }
         }
-        BufferBattery(
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp),
-            buffer = buffer,
-            balance = balance,
-            currency = currency,
-        )
+        // The rest is computed from the balance
+        if (!hideBalance) {
+            BufferBattery(
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp),
+                buffer = buffer,
+                balance = balance,
+                currency = currency,
+            )
+        }
     }
 }

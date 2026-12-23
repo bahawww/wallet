@@ -171,6 +171,7 @@ private fun BoxWithConstraintsScope.MoreUi(
 
     BufferModal(
         modal = bufferModalData,
+        hideBalance = uiState.hideBalance,
         dismiss = { bufferModalData = null },
         onBufferChanged = { onEvent(HomeEvent.SetBuffer(it)) }
     )
