@@ -141,8 +141,22 @@ private fun BoxWithConstraintsScope.UI(
     // An existing payment is saved on every change, a new one would be lost
     val isUnsaved = isNew &&
         (state.amount > 0 || title.text.isNotBlank() || !state.description.isNullOrBlank())
+    val hasTypedAmount = !isNew && entry.draft != null
+    val leave = {
+        when {
+            isUnsaved -> discardModalVisible = true
+            hasTypedAmount -> save()
+            else -> {
+                nav.back()
+                Unit
+            }
+        }
+    }
     // A screen that closes must not take the back press of the one below
-    BackHandler(enabled = isUnsaved && nav.currentScreen == screen) { discardModalVisible = true }
+    BackHandler(
+        enabled = (isUnsaved || hasTypedAmount) && nav.currentScreen == screen,
+        onBack = leave
+    )
 
     EditMoneyScaffold(
         type = state.transactionType,
@@ -157,7 +171,7 @@ private fun BoxWithConstraintsScope.UI(
             testTag = "editPlannedScreen_set",
             onClick = save
         ),
-        onBack = { if (isUnsaved) discardModalVisible = true else nav.back() },
+        onBack = leave,
         actions = if (isNew) {
             null
         } else {

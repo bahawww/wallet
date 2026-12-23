@@ -291,4 +291,56 @@ class EditTransactionViewModelTest {
             viewModel.isShowing(screen) shouldBe true
         }
     }
+
+    @Test
+    fun `a duplicate made right after an edit has the new converted amount`() {
+        val transfer = expense("100000.0").copy(
+            type = TransactionType.TRANSFER,
+            accountId = rupiah.id,
+            toAccountId = dollar.id,
+            toAmount = BigDecimal("6.5"),
+        )
+        viewModel.runAsyncTest { state ->
+            open(transfer)
+            eventually(5.seconds) { state().customExchangeRateState.showCard shouldBe true }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(200_000.0))
+            viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+
+            eventually(5.seconds) {
+                val copy = saved.single { it.id != TransactionId(transfer.id) } as Transfer
+                copy.toValue.amount.value shouldBe (13.0 plusOrMinus 1e-9)
+            }
+        }
+    }
+
+    @Test
+    fun `a transfer without a destination is not closed as if it was duplicated`() {
+        nav.navigateTo(MainScreen)
+        viewModel.runAsyncTest { state ->
+            open(expense("10.0"))
+            eventually(5.seconds) { state().amount shouldBe 10.0 }
+
+            viewModel.onEvent(
+                EditTransactionViewEvent.OnSetTransactionType(TransactionType.TRANSFER)
+            )
+            viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+            delay(300)
+
+            (nav.currentScreen is EditTransactionScreen) shouldBe true
+        }
+    }
+
+    @Test
+    fun `a typed title is still there when the screen comes back after the app lock`() {
+        viewModel.runAsyncTest { state ->
+            open(expense("10.0"))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Lunch"))
+            viewModel.start(nav.currentScreen as EditTransactionScreen)
+
+            eventually(5.seconds) { state().initialTitle shouldBe "Lunch" }
+        }
+    }
 }

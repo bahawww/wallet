@@ -79,6 +79,7 @@ class EditPlannedViewModelTest {
             plannedPaymentRuleWriter = ruleWriter,
             transactionRepository = transactionRepository,
             timeConverter = converter,
+            toaster = mockk(relaxed = true),
         )
         val screen = EditPlannedScreen(rule.id, TransactionType.EXPENSE)
         nav.navigateTo(MainScreen)
