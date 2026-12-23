@@ -140,16 +140,12 @@ private fun BoxWithConstraintsScope.UI(
                 )
                 if (state.manual.isEmpty()) {
                     item(key = "manual_empty") {
-                        Text(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            text = stringResource(R.string.no_manual_rates_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Hint(R.string.no_manual_rates_hint)
                     }
                 }
                 rates(
                     title = R.string.automatic,
+                    hint = R.string.exchange_rates_source,
                     rates = state.automatic,
                     onDelete = null,
                     onRateClick = onRateClick,
@@ -199,14 +195,28 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
+@Composable
+private fun Hint(@StringRes text: Int) {
+    Text(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        text = stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 private fun LazyListScope.rates(
     @StringRes title: Int,
     rates: ImmutableList<RateUi>,
     onDelete: ((RateUi) -> Unit)?,
     onRateClick: (RateUi) -> Unit,
+    @StringRes hint: Int? = null,
 ) {
     item(key = "header_$title") {
         GroupTitle(stringResource(title))
+    }
+    if (hint != null) {
+        item(key = "hint_$title") { Hint(hint) }
     }
     itemsIndexed(
         items = rates,

@@ -11,7 +11,9 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.LegalRepository
+import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.utils.ioThread
@@ -38,6 +40,8 @@ class RootViewModel @Inject constructor(
     private val sharedPrefs: SharedPrefs,
     private val transactionReminderLogic: TransactionReminderLogic,
     private val legalRepo: LegalRepository,
+    private val currencyRepository: CurrencyRepository,
+    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
 ) : ViewModel() {
 
     companion object {
@@ -46,6 +50,7 @@ class RootViewModel @Inject constructor(
         const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
 
         private const val MILLIS_IN_SECOND = 1000L
+        private const val RATES_SYNC_INTERVAL = 60 * 60 * MILLIS_IN_SECOND
     }
 
     private var started = false
@@ -170,6 +175,23 @@ class RootViewModel @Inject constructor(
 
     fun unlockApp() {
         _appLocked.value = false
+    }
+
+    private var ratesSyncedAt: Long? = null
+
+    /** The main screen syncs them when it opens. This is for an app that stays in memory. */
+    fun syncExchangeRatesOnResume(now: Long = SystemClock.elapsedRealtime()) {
+        val syncedAt = ratesSyncedAt
+        if (syncedAt == null) {
+            ratesSyncedAt = now
+            return
+        }
+        if (now - syncedAt < RATES_SYNC_INTERVAL || !isOnboardingCompleted()) return
+        viewModelScope.launch {
+            ioThread {
+                syncExchangeRatesUseCase.sync(currencyRepository.getBaseCurrency())
+            }.onRight { ratesSyncedAt = now }
+        }
     }
 
     private var inactiveSince: Long? = null
