@@ -292,6 +292,7 @@
     <string name="total_budget">Total anggaran</string>
     <string name="category_budget">Anggaran kategori</string>
     <string name="multi_category_budget">Anggaran Multi-Kategori (%1$s)</string>
+    <string name="deleted_category">Kategori terhapus</string>
     <string name="borrowed">Dipinjam</string>
     <string name="lent">Dipinjamkan</string>
     <string name="january">Januari</string>

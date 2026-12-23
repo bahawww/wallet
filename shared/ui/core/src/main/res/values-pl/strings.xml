@@ -301,6 +301,7 @@
     <string name="total_budget">Cały budżet</string>
     <string name="category_budget">Kategorie budżetu</string>
     <string name="multi_category_budget">Wielo kategoryczny (%1$s) Budżet</string>
+    <string name="deleted_category">Usunięta kategoria</string>
     <string name="borrowed">Pożyczone</string>
     <string name="lent">Oddane</string>
     <string name="january">Styczeń</string>

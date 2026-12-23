@@ -271,7 +271,26 @@ private fun CategoriesRow(
                 },
             )
         }
+
+        DeletedCategoriesChip(
+            deletedIds = deletedCategoryIds(budgetCategoryIds, categories),
+            onRemove = { onSetBudgetCategoryIds(budgetCategoryIds - it.toSet()) }
+        )
     }
+}
+
+@Composable
+private fun DeletedCategoriesChip(
+    deletedIds: List<UUID>,
+    onRemove: (List<UUID>) -> Unit,
+) {
+    if (deletedIds.isEmpty()) return
+
+    FilterChip(
+        selected = true,
+        onClick = { onRemove(deletedIds) },
+        label = { Text(text = stringResource(R.string.deleted_category)) },
+    )
 }
 
 @Preview

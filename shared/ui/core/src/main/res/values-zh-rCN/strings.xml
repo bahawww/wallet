@@ -292,6 +292,7 @@
     <string name="total_budget">总预算</string>
     <string name="category_budget">类别预算</string>
     <string name="multi_category_budget">多类别（%1$s）预算</string>
+    <string name="deleted_category">已删除的类别</string>
     <string name="borrowed">借入</string>
     <string name="lent">借出</string>
     <string name="january">1 月</string>

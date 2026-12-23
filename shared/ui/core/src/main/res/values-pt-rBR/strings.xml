@@ -298,6 +298,7 @@
     <string name="total_budget">Orçamento total</string>
     <string name="category_budget">Orçamento da categoria</string>
     <string name="multi_category_budget">Orçamento multicategoria (%1$s)</string>
+    <string name="deleted_category">Categoria excluída</string>
     <string name="borrowed">Emprestado</string>
     <string name="lent">Lent</string>
     <string name="january">Janeiro</string>

@@ -300,6 +300,7 @@
     <string name="total_budget">Presupuesto total</string>
     <string name="category_budget">Presupuesto de la categoría</string>
     <string name="multi_category_budget">Presupuesto multicategoría (%1$s)</string>
+    <string name="deleted_category">Categoría eliminada</string>
     <string name="borrowed">Prestada</string>
     <string name="lent">Prestado</string>
     <string name="january">Enero</string>

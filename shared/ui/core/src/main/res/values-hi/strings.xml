@@ -160,6 +160,7 @@
     <string name="lent">रोज़ा</string>
     <string name="borrowed">उधार</string>
     <string name="multi_category_budget">बहु-श्रेणी (%1$s) बजट</string>
+    <string name="deleted_category">हटाई गई श्रेणी</string>
     <string name="category_budget">श्रेणी बजट</string>
     <string name="total_budget">कुल बजट</string>
     <string name="authentication_required_description">ऐप को अनलॉक करने के लिए अपनी पुष्टि करें</string>

@@ -298,6 +298,7 @@
     <string name="total_budget">Общий бюджет</string>
     <string name="category_budget">Бюджет категории</string>
     <string name="multi_category_budget">Многокатегорийный (%1$s) бюджет</string>
+    <string name="deleted_category">Удалённая категория</string>
     <string name="borrowed">Одолжили</string>
     <string name="lent">Дали взаймы</string>
     <string name="january">Январь</string>

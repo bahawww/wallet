@@ -292,6 +292,7 @@
     <string name="total_budget">Глобален бюджет</string>
     <string name="category_budget">За катеогрия</string>
     <string name="multi_category_budget">За %1$s катеория</string>
+    <string name="deleted_category">Изтрита категория</string>
     <string name="borrowed">Взети</string>
     <string name="lent">Дадени</string>
     <string name="january">Януари</string>

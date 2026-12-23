@@ -296,6 +296,7 @@
     <string name="total_budget">Orzamento total</string>
     <string name="category_budget">Orzamento por categoría</string>
     <string name="multi_category_budget">Orzamento para varias categorías (%1$s)</string>
+    <string name="deleted_category">Categoría eliminada</string>
     <string name="borrowed">Prestado</string>
     <string name="lent">Prestado</string>
     <string name="january">Xaneiro</string>

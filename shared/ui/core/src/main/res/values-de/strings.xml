@@ -295,6 +295,7 @@
     <string name="total_budget">Gesamtbudget</string>
     <string name="category_budget">Kategorie-Budget</string>
     <string name="multi_category_budget">Mehrkategorie (%1$s) Budget</string>
+    <string name="deleted_category">Gelöschte Kategorie</string>
     <string name="borrowed">Geborgt</string>
     <string name="lent">Geliehen</string>
     <string name="january">Januar</string>

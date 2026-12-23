@@ -292,6 +292,7 @@
     <string name="total_budget">Нийт төсөв</string>
     <string name="category_budget">Ангилилд зориулсан төсөв</string>
     <string name="multi_category_budget">Олон ангилалд (%1$s) зориулсан төсөв</string>
+    <string name="deleted_category">Устгасан ангилал</string>
     <string name="borrowed">Зээлж авсан</string>
     <string name="lent">Зээлдүүлсэн</string>
     <string name="january">1-р сар</string>

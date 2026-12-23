@@ -292,6 +292,7 @@
     <string name="total_budget">ಒಟ್ಟು ಬಜೆಟ್</string>
     <string name="category_budget">ವರ್ಗದ ಬಜೆಟ್</string>
     <string name="multi_category_budget">ಬಹು-ವರ್ಗ (%1$s) ಬಜೆಟ್</string>
+    <string name="deleted_category">ಅಳಿಸಲಾದ ವರ್ಗ</string>
     <string name="borrowed">ಎರವಲು ಪಡೆಯಲಾಗಿದೆ</string>
     <string name="lent">ಸಾಲ ನೀಡಲಾಗಿದೆ</string>
     <string name="january">ಜನವರಿ</string>
