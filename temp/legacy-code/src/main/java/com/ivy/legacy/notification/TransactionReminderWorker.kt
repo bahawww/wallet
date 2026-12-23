@@ -3,7 +3,6 @@ package com.ivy.wallet.domain.deprecated.logic.notification
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
@@ -17,11 +16,11 @@ import com.ivy.ui.R
 import com.ivy.wallet.android.notification.IvyNotificationChannel
 import com.ivy.wallet.android.notification.NotificationService
 import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@HiltWorker
 class TransactionReminderWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
@@ -32,6 +31,11 @@ class TransactionReminderWorker @AssistedInject constructor(
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : CoroutineWorker(appContext, params) {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(appContext: Context, params: WorkerParameters): TransactionReminderWorker
+    }
 
     companion object {
         const val MINIMUM_TRANSACTIONS_PER_DAY = 1

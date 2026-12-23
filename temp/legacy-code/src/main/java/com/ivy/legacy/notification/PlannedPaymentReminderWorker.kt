@@ -1,7 +1,6 @@
 package com.ivy.legacy.notification
 
 import android.content.Context
-import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
@@ -20,6 +19,7 @@ import com.ivy.wallet.android.notification.IvyNotificationChannel
 import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +27,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.Duration
 
-@HiltWorker
 @Suppress("LongParameterList")
 class PlannedPaymentReminderWorker @AssistedInject constructor(
     @Assisted appContext: Context,
@@ -43,6 +42,11 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
     private val features: Features,
     private val transactionReminderLogic: TransactionReminderLogic,
 ) : CoroutineWorker(appContext, params) {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(appContext: Context, params: WorkerParameters): PlannedPaymentReminderWorker
+    }
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {

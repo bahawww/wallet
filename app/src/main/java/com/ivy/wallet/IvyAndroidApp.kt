@@ -1,11 +1,11 @@
 package com.ivy.wallet
 
 import android.app.Application
-import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.ivy.base.legacy.appContext
 import com.ivy.domain.features.Features
 import com.ivy.legacy.notification.BudgetAlerts
+import com.ivy.legacy.notification.ReminderWorkerFactory
 import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +22,7 @@ import javax.inject.Provider
 @HiltAndroidApp
 class IvyAndroidApp : Application(), Configuration.Provider {
     @Inject
-    lateinit var workerFactory: HiltWorkerFactory
+    lateinit var workerFactory: ReminderWorkerFactory
 
     @Inject
     lateinit var features: Features
