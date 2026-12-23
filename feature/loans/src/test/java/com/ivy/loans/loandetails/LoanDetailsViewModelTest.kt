@@ -102,8 +102,11 @@ class LoanDetailsViewModelTest {
         viewModel.runAsyncTest { state ->
             eventually(5.seconds) { state().loan shouldBe loan }
 
-            viewModel.onEvent(LoanModalEvent.PerformCalculation)
-            eventually(3.seconds) { state().waitModalVisible shouldBe true }
+            // The end of the first load closes the dialog too
+            eventually(3.seconds) {
+                viewModel.onEvent(LoanModalEvent.PerformCalculation)
+                state().waitModalVisible shouldBe true
+            }
             viewModel.onEvent(LoanModalEvent.OnEditLoanModal(loan, false))
 
             eventually(3.seconds) { state().waitModalVisible shouldBe false }
