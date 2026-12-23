@@ -30,7 +30,7 @@ class GitHubServiceImpl(
     private val ktorClient: HttpClient,
 ) : GitHubService {
     companion object {
-        private const val BASE_URL = "https://api.github.com/repos/bahawww/ivy-wallet"
+        private const val BASE_URL = "https://api.github.com/repos/bahawww/wallet"
     }
 
     override suspend fun fetchIssue(

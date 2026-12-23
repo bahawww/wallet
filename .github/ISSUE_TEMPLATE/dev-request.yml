@@ -1,13 +1,13 @@
 name: Dev Request
 description: Make the Wallet dev experience better.
-labels: ["dev"]
+labels: ["enhancement"]
 body:
   - type: checkboxes
     id: terms
     attributes:
       label: Please confirm the following
       options:
-        - label: I checked [the current issues](https://github.com/bahawww/ivy-wallet/issues) for duplicate issues.
+        - label: I checked [the current issues](https://github.com/bahawww/wallet/issues) for duplicate issues.
           required: true
   - type: textarea
     id: description

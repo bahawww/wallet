@@ -1,5 +1,5 @@
 {
-  description = "Ivy Wallet dev shell: the minimum to build and test the app (no emulator)";
+  description = "Wallet dev shell: the minimum to build and test the app (no emulator)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

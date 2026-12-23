@@ -1,6 +1,6 @@
 # 🏗️ Developer Guidelines
 
-The biggest challenge in software engineering is the fight against **complexity**. If you're planning to contribute to Ivy Wallet, we mainly care about two things:
+The biggest challenge in software engineering is the fight against **complexity**. If you're planning to contribute to Wallet, we mainly care about two things:
 
 1. Your PR works and doesn't break anything.
 2. Your PR is simple and doesn't add complexity.
@@ -15,7 +15,7 @@ Be **pragmatic**. Engineering is all about being practical and finding optimal t
 
 > Follow [the 80/20 principle](https://en.wikipedia.org/wiki/Pareto_principle) - from 20% effort comes 80% of the results.
 
-In Ivy Wallet we care about:
+In Wallet we care about:
 
 - Software complexity
 - Stability
@@ -37,6 +37,5 @@ To get started read:
 
 ## References
 
-- **[Yoda Style Architecture guidelines](./archive/Yoda-Style-Architecture.md)**
 - **[Android Developers - Guide to app architecture](https://developer.android.com/topic/architecture)**
 - **[The Grug Brained Developer](https://grugbrain.dev/)**
