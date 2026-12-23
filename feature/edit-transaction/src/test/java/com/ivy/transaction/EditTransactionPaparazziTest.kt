@@ -33,6 +33,19 @@ class EditTransactionPaparazziTest(
     }
 
     @Test
+    fun `edit transfer with fee`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(
+                theme = appTheme,
+                type = TransactionType.TRANSFER,
+                isNew = false,
+                amount = 500_000.0,
+                fee = 2_500.0
+            )
+        }
+    }
+
+    @Test
     fun `edit income`() {
         snapshot(theme) {
             EditTransactionScreenUiTest(appTheme, TransactionType.INCOME, isNew = false)

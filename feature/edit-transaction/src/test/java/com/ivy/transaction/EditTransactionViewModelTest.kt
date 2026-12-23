@@ -634,6 +634,29 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `a transfer to someone else becomes an expense with the same details`() {
+        val transfer = transferToDollar().copy(title = "Rent")
+        coEvery { transactionFee.find(TransactionId(transfer.id)) } returns fee(2_500.0)
+        viewModel.runAsyncTest { state ->
+            open(transfer)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(
+                EditTransactionViewEvent.OnSetTransactionType(TransactionType.EXPENSE)
+            )
+
+            eventually(5.seconds) { storedFees.size shouldBe 1 }
+            storedFees.single() shouldBe StoredFee(saved.single(), 2_500.0)
+            with(saved.single() as Expense) {
+                id shouldBe TransactionId(transfer.id)
+                account shouldBe AccountId(rupiah.id)
+                value.amount.value shouldBe 100_000.0
+                title shouldBe NotBlankTrimmedString.unsafe("Rent")
+            }
+        }
+    }
+
+    @Test
     fun `only a fee that the user removed is deleted`() {
         val transaction = expense("10.0")
         viewModel.runAsyncTest { state ->
