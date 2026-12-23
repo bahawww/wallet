@@ -26,7 +26,10 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
 
     @Deprecated("Legacy code. Don't use it, please.")
     fun setStartDayOfMonth(day: Int) {
+        if (day == startDayOfMonth) return
         startDayOfMonth = day
+        // The month that was selected with the old start day can be another one now
+        selectedPeriod = com.ivy.legacy.data.model.TimePeriod.currentMonth(startDayOfMonth = day)
     }
 
     // ---------------------- Optimization  ----------------------------
@@ -45,7 +48,7 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
 
     @Deprecated("Legacy code. Don't use it, please.")
     fun initStartDayOfMonthInMemory(sharedPrefs: SharedPrefs): Int {
-        startDayOfMonth = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
+        setStartDayOfMonth(sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1))
         return startDayOfMonth
     }
 
@@ -151,5 +154,8 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
         isPremium = true
         transactionsListState = null
         categoriesListState = null
+        loanListState = null
+        accountsData = emptyList()
+        initSelectedPeriodInMemory(startDayOfMonth, forceReinitialize = true)
     }
 }

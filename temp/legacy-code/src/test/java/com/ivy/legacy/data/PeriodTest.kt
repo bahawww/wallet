@@ -7,7 +7,9 @@ import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
 import com.ivy.base.time.impl.StandardTimeConverter
+import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.FromToTimeRange
+import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.filterOverdueLegacy
 import com.ivy.legacy.data.model.filterUpcomingLegacy
@@ -27,6 +29,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 
 class PeriodTest {
@@ -71,6 +74,29 @@ class PeriodTest {
     @Test
     fun `current month with a custom start day has no gap in its last second`() {
         currentRange(startDay = 10).includes(local("2027-01-09T23:59:59.500")) shouldBe true
+    }
+
+    @Test
+    fun `a month of another year has a short name in every language`() {
+        val original = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.TAIWAN)
+            val period = TimePeriod(month = Month(1, "一月"), year = 2025)
+
+            period.toDisplayShort(1, timeConverter, timeProvider, mockk()) shouldBe "1月, 2025"
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
+    fun `a new start day selects the current month again`() {
+        val context = IvyWalletCtx()
+        context.initSelectedPeriodInMemory(startDayOfMonth = 1)
+
+        context.setStartDayOfMonth(25)
+
+        context.selectedPeriod.month?.monthValue shouldBe 11
     }
 
     @Test

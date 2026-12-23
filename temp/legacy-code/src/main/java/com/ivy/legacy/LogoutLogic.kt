@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.Theme
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.dao.read.UserDao
@@ -26,6 +27,7 @@ import javax.inject.Inject
 @Deprecated("Migrate to an UseCase in the domain layer.")
 class LogoutLogic @Inject constructor(
     private val sharedPrefs: SharedPrefs,
+    private val ivyContext: IvyWalletCtx,
     private val navigation: Navigation,
     private val dataObserver: DataObserver,
     private val dataStore: DataStore<Preferences>,
@@ -49,6 +51,10 @@ class LogoutLogic @Inject constructor(
             }
             sharedPrefs.removeAll()
         }
+
+        // The old choices stay in memory after the data is gone
+        ivyContext.reset()
+        ivyContext.switchTheme(Theme.AUTO)
 
         dataObserver.post(DataWriteEvent.AllDataChange)
         navigation.resetBackStack()

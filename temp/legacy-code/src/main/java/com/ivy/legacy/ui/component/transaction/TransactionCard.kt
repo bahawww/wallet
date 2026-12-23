@@ -48,9 +48,9 @@ import com.ivy.design.system.userColor
 import com.ivy.design.system.warning
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
+import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.component.CategoryIcon
-import com.ivy.legacy.utils.capitalizeLocal
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.timeNowUTC
@@ -297,7 +297,7 @@ private fun getTransactionDescription(transaction: Transaction): String? {
                 paidFor != null -> {
             stringResource(
                 R.string.bill_paid,
-                paidFor.month.name.lowercase().capitalizeLocal(),
+                Month.fromMonthValue(paidFor.monthValue).name,
                 paidFor.year.toString()
             )
         }
