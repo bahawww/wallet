@@ -725,6 +725,7 @@ private fun BoxWithConstraintsScope.UI(
         } else {
             null
         },
+        isEmptyZero = true,
         onAmountChanged = onFeeChange
     )
 

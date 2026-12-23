@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
 import com.ivy.domain.di.FeaturesEntryPoint
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.utils.amountToDouble
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatForInput
@@ -65,6 +64,7 @@ import kotlin.math.truncate
 
 private val DefaultKeyHeight = 56.dp
 
+/** @param isEmptyZero the user can confirm an empty field, and [onAmountChanged] gets 0. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("ComposeModifierMissing")
 @Suppress("ParameterNaming")
@@ -80,6 +80,7 @@ fun BoxWithConstraintsScope.AmountModal(
     decimalCountMax: Int = 2,
     Header: (@Composable () -> Unit)? = null,
     amountSpacerTop: Dp = 24.dp,
+    isEmptyZero: Boolean = false,
     onAmountChanged: (Double) -> Unit,
 ) {
     val initialInput = initialAmount?.takeIf { it != 0.0 }?.formatForInput(currency).orEmpty()
@@ -112,12 +113,13 @@ fun BoxWithConstraintsScope.AmountModal(
 
             Spacer(Modifier.width(8.dp))
 
+            val value = confirmedAmount(amount, isEmptyZero)
             Button(
-                enabled = amount.amountToDoubleOrNull() != null,
+                enabled = value != null,
                 shapes = ButtonDefaults.shapes(),
                 onClick = {
                     try {
-                        onAmountChanged(amount.amountToDouble())
+                        onAmountChanged(checkNotNull(value))
                         dismiss()
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -312,6 +314,10 @@ fun AmountInput(
         }
     )
 }
+
+/** Null for an [input] that can't be confirmed. */
+internal fun confirmedAmount(input: String, isEmptyZero: Boolean): Double? =
+    if (isEmptyZero && input.isEmpty()) 0.0 else input.amountToDoubleOrNull()
 
 internal fun formatNumber(number: String): String? {
     val decimalPartString = number
