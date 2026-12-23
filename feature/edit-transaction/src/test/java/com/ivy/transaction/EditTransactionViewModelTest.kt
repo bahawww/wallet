@@ -282,4 +282,13 @@ class EditTransactionViewModelTest {
         includeInBalance = true,
         orderNum = 0.0,
     )
+
+    @Test
+    fun `the same kind of entry can be opened again`() = viewModel.runAsyncTest {
+        repeat(2) {
+            val screen = EditTransactionScreen(null, TransactionType.EXPENSE)
+            viewModel.start(screen)
+            viewModel.isShowing(screen) shouldBe true
+        }
+    }
 }

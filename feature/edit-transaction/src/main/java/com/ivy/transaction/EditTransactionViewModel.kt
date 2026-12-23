@@ -7,6 +7,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
@@ -151,7 +152,8 @@ class EditTransactionViewModel @Inject constructor(
     private val saveMutex = Mutex()
     private val tagSearchDebounceTimeInMills: Long = 500
 
-    private var screen by mutableStateOf<EditTransactionScreen?>(null)
+    // By reference: a new entry is equal to the previous one, and would not be stored
+    private var screen by mutableStateOf<EditTransactionScreen?>(null, referentialEqualityPolicy())
     private var loadJob: Job? = null
     private var isLoading by mutableStateOf(true)
 

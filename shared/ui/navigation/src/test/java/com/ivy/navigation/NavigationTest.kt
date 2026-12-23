@@ -88,4 +88,18 @@ class NavigationTest {
         navigation.change.upper?.screen shouldBe OnboardingScreen
         navigation.back() shouldBe false
     }
+
+    @Test
+    fun `the same screen opened twice is a new entry each time`() {
+        val expense = { EditTransactionScreen(null, TransactionType.EXPENSE) }
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(expense())
+        val first = navigation.change.to
+
+        navigation.back()
+        navigation.navigateTo(expense())
+
+        (navigation.change.to == first) shouldBe false
+        navigation.change.isMoving(first) shouldBe false
+    }
 }

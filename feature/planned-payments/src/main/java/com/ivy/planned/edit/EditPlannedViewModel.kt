@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.model.TransactionType
@@ -86,7 +87,8 @@ class EditPlannedViewModel @Inject constructor(
     private var editMode = false
     private var title: String? = null
 
-    private var screen by mutableStateOf<EditPlannedScreen?>(null)
+    // By reference: a new entry is equal to the previous one, and would not be stored
+    private var screen by mutableStateOf<EditPlannedScreen?>(null, referentialEqualityPolicy())
     private var loadJob: Job? = null
     private var isLoading by mutableStateOf(true)
 
