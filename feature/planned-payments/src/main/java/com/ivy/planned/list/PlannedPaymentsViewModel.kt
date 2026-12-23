@@ -9,19 +9,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.ui.ComposeViewModel
 import com.ivy.data.model.Category
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.utils.ioThread
+import com.ivy.legacy.utils.ivyMaxTime
+import com.ivy.legacy.utils.ivyMinTime
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.util.UUID
 import javax.inject.Inject
 
 @Stable
@@ -30,9 +38,12 @@ class PlannedPaymentsViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val categoriesRepository: CategoryRepository,
-    private val accountsAct: AccountsAct
+    private val accountsAct: AccountsAct,
+    private val transactionDao: TransactionDao
 ) : ComposeViewModel<PlannedPaymentsScreenState, PlannedPaymentsScreenEvent>() {
 
+    private var isLoading by mutableStateOf(true)
+    private var nextDueDates by mutableStateOf<ImmutableMap<UUID, Instant>>(persistentMapOf())
     private var currency by mutableStateOf("")
     private var categories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
@@ -54,6 +65,7 @@ class PlannedPaymentsViewModel @Inject constructor(
         }
 
         return PlannedPaymentsScreenState(
+            isLoading = isLoading,
             currency = getCurrency(),
             categories = getCategories(),
             accounts = getAccounts(),
@@ -64,7 +76,8 @@ class PlannedPaymentsViewModel @Inject constructor(
             recurringPlannedPayment = getRecurringPlannedPayment(),
             oneTimePlannedPayment = getOneTimePlannedPayment(),
             isOneTimePaymentsExpanded = getOneTimePaymentsExpanded(),
-            isRecurringPaymentsExpanded = getRecurringPaymentsExpanded()
+            isRecurringPaymentsExpanded = getRecurringPaymentsExpanded(),
+            nextDueDates = nextDueDates
         )
     }
 
@@ -142,15 +155,32 @@ class PlannedPaymentsViewModel @Inject constructor(
             categories = categoriesRepository.findAll().toImmutableList()
             accounts = accountsAct(Unit)
 
+            nextDueDates = ioThread { findNextDueDates() }
+
             oneTimePlannedPayment =
-                ioThread { plannedPaymentsLogic.oneTime() }.toImmutableList()
+                ioThread { plannedPaymentsLogic.oneTime() }.byNextDueDate()
             oneTimeIncome = ioThread { plannedPaymentsLogic.oneTimeIncome() }
             oneTimeExpenses = ioThread { plannedPaymentsLogic.oneTimeExpenses() }
 
             recurringPlannedPayment =
-                ioThread { plannedPaymentsLogic.recurring() }.toImmutableList()
+                ioThread { plannedPaymentsLogic.recurring() }.byNextDueDate()
             recurringIncome = ioThread { plannedPaymentsLogic.recurringIncome() }
             recurringExpenses = ioThread { plannedPaymentsLogic.recurringExpenses() }
+            isLoading = false
         }
     }
+
+    // A paid transaction has no due date and the query sorts by it, so the first one is the next one
+    private suspend fun findNextDueDates(): ImmutableMap<UUID, Instant> =
+        transactionDao.findAllDueToBetween(startDate = ivyMinTime(), endDate = ivyMaxTime())
+            .distinctBy { it.recurringRuleId }
+            .mapNotNull { transaction ->
+                val ruleId = transaction.recurringRuleId ?: return@mapNotNull null
+                transaction.dueDate?.let { ruleId to it }
+            }
+            .toMap()
+            .toImmutableMap()
+
+    private fun List<PlannedPaymentRule>.byNextDueDate(): ImmutableList<PlannedPaymentRule> =
+        sortedWith(compareBy(nullsLast()) { nextDueDates[it.id] }).toImmutableList()
 }

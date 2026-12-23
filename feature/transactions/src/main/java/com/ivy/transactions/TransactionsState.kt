@@ -11,6 +11,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class TransactionsState(
+    val isLoading: Boolean,
     val period: TimePeriod,
     val baseCurrency: String,
     val currency: String,

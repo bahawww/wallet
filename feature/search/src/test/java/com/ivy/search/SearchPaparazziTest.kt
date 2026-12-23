@@ -9,13 +9,27 @@ import org.junit.runner.RunWith
 
 @RunWith(TestParameterInjector::class)
 class SearchPaparazziTest(
-    @TestParameter
+    @param:TestParameter
     private val theme: PaparazziTheme,
 ) : PaparazziScreenshotTest() {
     @Test
     fun `snapshot Search Screen`() {
         snapshot(theme) {
             SearchUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun `snapshot results`() {
+        snapshot(theme) {
+            SearchResultsUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun `snapshot no match`() {
+        snapshot(theme) {
+            SearchNoMatchUiTest(theme == PaparazziTheme.Dark)
         }
     }
 }

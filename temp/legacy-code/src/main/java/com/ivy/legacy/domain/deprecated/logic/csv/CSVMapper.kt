@@ -63,7 +63,7 @@ class CSVMapper @Inject constructor() {
         description = 12,
         dueDate = 13,
 
-        id = null, // 14 - Don't map because it fcks up the sync with Insufficient Permission error
+        id = 14,
 
         accountColor = 15,
         accountOrderNum = 16,

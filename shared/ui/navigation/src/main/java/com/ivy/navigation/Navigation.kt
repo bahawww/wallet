@@ -41,6 +41,7 @@ class Navigation @Inject constructor() {
   }
 
   fun navigateTo(screen: Screen) {
+    if (screen == lastScreen) return
     if (lastScreen != null) {
       backStack.push(lastScreen)
     }

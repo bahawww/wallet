@@ -1,35 +1,45 @@
 package com.ivy.accounts
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
@@ -37,31 +47,30 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.l0_system.toComposeColor
+import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.income
+import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountData
-import com.ivy.legacy.utils.clickableNoIndication
+import com.ivy.legacy.ui.component.AccountIcon
+import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.horizontalSwipeListener
-import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
+import com.ivy.legacy.utils.shortenAmount
+import com.ivy.legacy.utils.shouldShortAmount
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.EmptyState
+import com.ivy.ui.component.GroupedListArrangement
+import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.rememberScrollPositionListState
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.GreenLight
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.BalanceRowMini
-import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
-import com.ivy.wallet.ui.theme.components.ReorderButton
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
-import com.ivy.wallet.ui.theme.dynamicContrast
-import com.ivy.wallet.ui.theme.findContrastTextColor
-import com.ivy.wallet.ui.theme.toComposeColor
-import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
+import kotlin.math.absoluteValue
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun BoxWithConstraintsScope.AccountsTab() {
@@ -74,6 +83,7 @@ fun BoxWithConstraintsScope.AccountsTab() {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: AccountsState,
@@ -99,82 +109,74 @@ private fun BoxWithConstraintsScope.UI(
                 sensitivity = 200,
                 state = rememberSwipeListenerState(),
                 onSwipeLeft = {
-                    ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.HOME)
+                    ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.MORE)
                 },
                 onSwipeRight = {
                     ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.HOME)
                 }
             ),
-        state = listState
+        state = listState,
+        // The main screen draws its navigation bar and FAB over the bottom of this list.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 180.dp),
+        verticalArrangement = GroupedListArrangement
     ) {
         item {
-            Spacer(Modifier.height(32.dp))
-
             Row(
+                modifier = Modifier.heightIn(min = 64.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(Modifier.width(24.dp))
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.accounts),
-                        style = UI.typo.b1.style(
-                            color = UI.colors.pureInverse,
-                            fontWeight = FontWeight.ExtraBold
-                        )
+                Text(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp),
+                    text = stringResource(R.string.accounts),
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
+                IconButton(
+                    modifier = Modifier.testTag("reorder_button"),
+                    shapes = IconButtonDefaults.shapes(),
+                    onClick = {
+                        onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = true))
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_reorder),
+                        contentDescription = stringResource(R.string.reorder)
                     )
                 }
-
-                Spacer(Modifier.weight(1f))
-
-                ReorderButton {
-                    onEvent(
-                        AccountsEvent.OnReorderModalVisible(reorderVisible = true)
-                    )
-                }
-
-                Spacer(Modifier.width(24.dp))
-            }
-            if (!state.hideTotalBalance) {
-                Column {
-                    Spacer(Modifier.height(16.dp))
-                    IncomeExpensesRow(
-                        currency = state.baseCurrency,
-                        incomeLabel = stringResource(id = R.string.total_balance),
-                        income = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.00,
-                        expensesLabel = stringResource(id = R.string.total_balance_excluded),
-                        expenses = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.00
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
             }
         }
-        items(state.accountsData) {
-            Spacer(Modifier.height(16.dp))
-            AccountCard(
-                baseCurrency = state.baseCurrency,
-                accountData = it,
-                compactModeEnabled = state.compactAccountsModeEnabled,
-                onBalanceClick = {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            accountId = it.account.id.value,
-                            categoryId = null
-                        )
-                    )
-                }
-            ) {
-                nav.navigateTo(
-                    TransactionsScreen(
-                        accountId = it.account.id.value,
-                        categoryId = null
-                    )
+
+        if (!state.hideTotalBalance && state.accountsData.isNotEmpty()) {
+            item { TotalBalance(state) }
+        }
+
+        if (state.accountsData.isEmpty() && !state.isLoading) {
+            item {
+                EmptyState(
+                    icon = R.drawable.ic_accounts,
+                    title = stringResource(R.string.no_accounts),
+                    text = stringResource(R.string.no_accounts_description)
                 )
             }
         }
 
-        item {
-            Spacer(Modifier.height(150.dp)) // scroll hack
+        itemsIndexed(state.accountsData) { index, accountData ->
+            AccountRow(
+                index = index,
+                count = state.accountsData.size,
+                accountData = accountData,
+                baseCurrency = state.baseCurrency,
+                compact = state.compactAccountsModeEnabled,
+                onClick = {
+                    nav.navigateTo(
+                        TransactionsScreen(
+                            accountId = accountData.account.id.value,
+                            categoryId = null
+                        )
+                    )
+                }
+            )
         }
     }
 
@@ -191,234 +193,186 @@ private fun BoxWithConstraintsScope.UI(
         Text(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 24.dp)
                 .padding(vertical = 8.dp),
             text = item.account.name.value,
-            style = UI.typo.b1.style(
-                color = item.account.color.value.toComposeColor(),
-                fontWeight = FontWeight.Bold
-            )
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AccountCard(
-    baseCurrency: String,
-    accountData: AccountData,
-    compactModeEnabled: Boolean,
-    onBalanceClick: () -> Unit,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .border(2.dp, UI.colors.medium, UI.shapes.r4)
-            .clickable(
-                onClick = onClick
-            )
-    ) {
-        val account = accountData.account
-        val contrastColor = findContrastTextColor(account.color.value.toComposeColor())
-        val currency = account.asset.code
-
-        AccountHeader(
-            accountData = accountData,
-            currency = currency,
-            baseCurrency = baseCurrency,
-            contrastColor = contrastColor,
-            onBalanceClick = onBalanceClick
+private fun TotalBalance(state: AccountsState) {
+    val total = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.0
+    val withExcluded = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.0
+    Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
+        Text(
+            text = stringResource(R.string.total_balance),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-
-        if (!compactModeEnabled) {
-            Spacer(Modifier.height(12.dp))
-
-            IncomeExpensesRow(
-                currency = currency,
-                incomeLabel = stringResource(R.string.month_income),
-                income = accountData.monthlyIncome,
-                expensesLabel = stringResource(R.string.month_expenses),
-                expenses = accountData.monthlyExpenses
+        FitAmountText(
+            text = amountText(total, state.baseCurrency),
+            style = MaterialTheme.typography.displaySmallEmphasized
+        )
+        if (state.accountsData.any { !it.account.includeInBalance }) {
+            Text(
+                text = "${stringResource(R.string.total_balance_excluded)}: " +
+                    amountText(withExcluded, state.baseCurrency),
+                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+        SharesOfTotal(state.accountsData, state.baseCurrency)
+    }
+}
 
-            Spacer(Modifier.height(12.dp))
+/** How the money is spread over the accounts. The colors are the ones of the account icons. */
+@Composable
+private fun SharesOfTotal(accounts: List<AccountData>, baseCurrency: String) {
+    val shares = accounts
+        .filter { it.account.includeInBalance }
+        .mapNotNull { data ->
+            // Without an exchange rate the balance can't be compared with the others
+            val balance = data.balanceBaseCurrency
+                ?: data.balance.takeIf { data.account.asset.code == baseCurrency }
+            balance?.let { data.account.color.value.toComposeColor() to it }
+        }
+        .filter { (_, balance) -> balance > 0 }
+        .sortedByDescending { (_, balance) -> balance }
+    if (shares.size < 2) return
+
+    val total = shares.sumOf { (_, balance) -> balance }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .height(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        shares.forEach { (color, balance) ->
+            Box(
+                modifier = Modifier
+                    .weight((balance / total).toFloat().coerceAtLeast(MinShare))
+                    .fillMaxHeight()
+                    .background(color = color, shape = CircleShape)
+            )
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AccountHeader(
+private fun AccountRow(
+    index: Int,
+    count: Int,
     accountData: AccountData,
-    currency: String,
     baseCurrency: String,
-    contrastColor: Color,
-    onBalanceClick: () -> Unit
+    compact: Boolean,
+    onClick: () -> Unit
 ) {
     val account = accountData.account
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(account.color.value.toComposeColor(), UI.shapes.r4Top)
-    ) {
-        Spacer(Modifier.height(16.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Spacer(Modifier.width(20.dp))
-
-            ItemIconSDefaultIcon(
-                iconName = account.icon?.id,
-                defaultIcon = R.drawable.ic_custom_account_s,
-                tint = contrastColor
+    val currency = account.asset.code
+    val showMonth = !compact &&
+        (accountData.monthlyIncome != 0.0 || accountData.monthlyExpenses != 0.0)
+    val excluded = !account.includeInBalance
+    val balanceText = amountText(accountData.balance, currency)
+    val baseText = accountData.balanceBaseCurrency?.takeIf { currency != baseCurrency }
+        ?.let { amountText(it, baseCurrency) }
+    val longAmount = maxOf(balanceText.length, baseText?.length ?: 0) *
+        LocalDensity.current.fontScale > MaxTrailingChars
+    val balance: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (longAmount) Alignment.Start else Alignment.End) {
+            FitAmountText(
+                text = balanceText,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface
             )
-
-            Spacer(Modifier.width(8.dp))
-
-            Text(
-                text = account.name.value,
-                style = UI.typo.b1.style(
-                    color = contrastColor,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            if (!account.includeInBalance) {
-                Spacer(Modifier.width(8.dp))
-
+            if (baseText != null) {
                 Text(
-                    text = stringResource(R.string.excluded),
-                    style = UI.typo.c.style(
-                        color = account.color.value.toComposeColor().dynamicContrast()
-                    )
+                    modifier = Modifier.testTag("baseCurrencyEquivalent"),
+                    text = baseText,
+                    style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+    }
 
-        Spacer(Modifier.height(4.dp))
-
-        BalanceRow(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickableNoIndication(rememberInteractionSource()) {
-                    onBalanceClick()
-                },
-            textColor = contrastColor,
-            currency = currency,
-            balance = accountData.balance,
-
-            balanceFontSize = 30.sp,
-            currencyFontSize = 30.sp,
-
-            currencyUpfront = false
-        )
-
-        if (currency != baseCurrency && accountData.balanceBaseCurrency != null) {
-            BalanceRowMini(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .clickableNoIndication(rememberInteractionSource()) {
-                        onBalanceClick()
-                    }
-                    .testTag("baseCurrencyEquivalent"),
-                textColor = account.color.value.toComposeColor().dynamicContrast(),
-                currency = baseCurrency,
-                balance = accountData.balanceBaseCurrency!!,
-                currencyUpfront = false
+    GroupedListItem(
+        index = index,
+        count = count,
+        onClick = onClick,
+        leading = {
+            AccountIcon(
+                iconName = account.icon?.id,
+                color = account.color.value.toComposeColor(),
+                size = if (compact) 40.dp else 48.dp
             )
-        }
-
-        Spacer(Modifier.height(16.dp))
+        },
+        supporting = if (showMonth || excluded || longAmount) {
+            {
+                Column {
+                    if (longAmount) balance()
+                    if (excluded) {
+                        Text(stringResource(R.string.excluded))
+                    }
+                    if (showMonth) {
+                        MonthCashflow(accountData, currency)
+                    }
+                }
+            }
+        } else {
+            null
+        },
+        trailing = balance.takeUnless { longAmount }
+    ) {
+        Text(
+            text = account.name.value,
+            style = MaterialTheme.typography.bodyLargeEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
+
+@Composable
+private fun MonthCashflow(accountData: AccountData, currency: String) {
+    val incomeColor = MaterialTheme.colorScheme.income
+    Text(
+        text = buildAnnotatedString {
+            append(stringResource(R.string.this_month))
+            if (accountData.monthlyIncome != 0.0) {
+                append("  ")
+                withStyle(SpanStyle(color = incomeColor)) {
+                    append("+${shortAmount(accountData.monthlyIncome, currency)}")
+                }
+            }
+            if (accountData.monthlyExpenses != 0.0) {
+                append("  \u2212${shortAmount(accountData.monthlyExpenses.absoluteValue, currency)}")
+            }
+        },
+        style = MaterialTheme.typography.bodySmall.tabularNumbers()
+    )
+}
+
+private fun shortAmount(amount: Double, currency: String): String =
+    if (shouldShortAmount(amount)) shortenAmount(amount) else amount.format(currency)
+
+private fun amountText(amount: Double, currency: String): String =
+    "${amount.format(currency)} $currency"
+
+private const val MinShare = 0.02f
+
+/** A longer balance goes below the name, or it leaves no space for the name. */
+private const val MaxTrailingChars = 16
 
 @Preview
 @Composable
 private fun PreviewAccountsTabCompactModeDisabled(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme = theme) {
-        val acc1 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Phyre"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc2 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("DSK"),
-            color = ColorInt(GreenLight.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc3 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Revolut"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("revolut"),
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc4 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Cash"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("cash"),
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-        val state = AccountsState(
-            baseCurrency = "BGN",
-            accountsData = persistentListOf(
-                AccountData(
-                    account = acc1,
-                    balance = 2125.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 920.0,
-                    monthlyIncome = 3045.0
-                ),
-                AccountData(
-                    account = acc2,
-                    balance = 12125.21,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 1350.50,
-                    monthlyIncome = 8000.48
-                ),
-                AccountData(
-                    account = acc3,
-                    balance = 1200.0,
-                    balanceBaseCurrency = 1979.64,
-                    monthlyExpenses = 750.0,
-                    monthlyIncome = 1000.30
-                ),
-                AccountData(
-                    account = acc4,
-                    balance = 820.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 340.0,
-                    monthlyIncome = 400.0
-                ),
-            ),
-            totalBalanceWithExcluded = "25.54",
-            totalBalanceWithExcludedText = "BGN 25.54",
-            totalBalanceWithoutExcluded = "25.54",
-            totalBalanceWithoutExcludedText = "BGN 25.54",
-            reorderVisible = false,
-            compactAccountsModeEnabled = false,
-            hideTotalBalance = false
-        )
-        UI(state = state)
+        AccountsTabPreviewContent(compactAccountsModeEnabled = false)
     }
 }
 
@@ -426,87 +380,92 @@ private fun PreviewAccountsTabCompactModeDisabled(theme: Theme = Theme.LIGHT) {
 @Composable
 private fun PreviewAccountsTabCompactModeEnabled(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme = theme) {
-        val acc1 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Phyre"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc2 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("DSK"),
-            color = ColorInt(GreenLight.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc3 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Revolut"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("revolut"),
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-
-        val acc4 = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Cash"),
-            color = ColorInt(Green.toArgb()),
-            asset = AssetCode.unsafe("USD"),
-            icon = IconAsset.unsafe("cash"),
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-        val state = AccountsState(
-            baseCurrency = "BGN",
-            accountsData = persistentListOf(
-                AccountData(
-                    account = acc1,
-                    balance = 2125.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 920.0,
-                    monthlyIncome = 3045.0
-                ),
-                AccountData(
-                    account = acc2,
-                    balance = 12125.21,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 1350.50,
-                    monthlyIncome = 8000.48
-                ),
-                AccountData(
-                    account = acc3,
-                    balance = 1200.0,
-                    balanceBaseCurrency = 1979.64,
-                    monthlyExpenses = 750.0,
-                    monthlyIncome = 1000.30
-                ),
-                AccountData(
-                    account = acc4,
-                    balance = 820.0,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 340.0,
-                    monthlyIncome = 400.0
-                ),
-            ),
-            totalBalanceWithExcluded = "25.54",
-            totalBalanceWithExcludedText = "BGN 25.54",
-            totalBalanceWithoutExcluded = "25.54",
-            totalBalanceWithoutExcludedText = "BGN 25.54",
-            reorderVisible = false,
-            compactAccountsModeEnabled = true,
-            hideTotalBalance = false
-        )
-        UI(state = state)
+        AccountsTabPreviewContent(compactAccountsModeEnabled = true)
     }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.AccountsTabPreviewContent(compactAccountsModeEnabled: Boolean) {
+    val acc1 = Account(
+        id = AccountId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe("Phyre"),
+        color = ColorInt(MaterialTheme.colorScheme.primary.toArgb()),
+        asset = AssetCode.unsafe("USD"),
+        icon = null,
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
+
+    val acc2 = Account(
+        id = AccountId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe("DSK"),
+        color = ColorInt(MaterialTheme.colorScheme.tertiary.toArgb()),
+        asset = AssetCode.unsafe("USD"),
+        icon = null,
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
+
+    val acc3 = Account(
+        id = AccountId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe("Revolut"),
+        color = ColorInt(MaterialTheme.colorScheme.primary.toArgb()),
+        asset = AssetCode.unsafe("USD"),
+        icon = IconAsset.unsafe("revolut"),
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
+
+    val acc4 = Account(
+        id = AccountId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe("Cash"),
+        color = ColorInt(MaterialTheme.colorScheme.primary.toArgb()),
+        asset = AssetCode.unsafe("USD"),
+        icon = IconAsset.unsafe("cash"),
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
+    val state = AccountsState(
+        baseCurrency = "BGN",
+        accountsData = persistentListOf(
+            AccountData(
+                account = acc1,
+                balance = 2125.0,
+                balanceBaseCurrency = null,
+                monthlyExpenses = 920.0,
+                monthlyIncome = 3045.0
+            ),
+            AccountData(
+                account = acc2,
+                balance = 12125.21,
+                balanceBaseCurrency = null,
+                monthlyExpenses = 1350.50,
+                monthlyIncome = 8000.48
+            ),
+            AccountData(
+                account = acc3,
+                balance = 1200.0,
+                balanceBaseCurrency = 1979.64,
+                monthlyExpenses = 750.0,
+                monthlyIncome = 1000.30
+            ),
+            AccountData(
+                account = acc4,
+                balance = 820.0,
+                balanceBaseCurrency = null,
+                monthlyExpenses = 340.0,
+                monthlyIncome = 400.0
+            ),
+        ),
+        totalBalanceWithExcluded = "25.54",
+        totalBalanceWithExcludedText = "BGN 25.54",
+        totalBalanceWithoutExcluded = "25.54",
+        totalBalanceWithoutExcludedText = "BGN 25.54",
+        reorderVisible = false,
+        compactAccountsModeEnabled = compactAccountsModeEnabled,
+        hideTotalBalance = false
+    )
+    UI(state = state)
 }
 
 /** For screen shot testing **/

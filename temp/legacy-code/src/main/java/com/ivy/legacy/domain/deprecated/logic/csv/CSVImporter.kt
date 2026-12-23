@@ -1,14 +1,17 @@
 package com.ivy.legacy.domain.deprecated.logic.csv
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.toArgb
 import arrow.core.raise.either
 import com.ivy.base.legacy.Transaction
+import com.ivy.base.parseDecimal
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.data.backup.CSVRow
 import com.ivy.data.backup.ImportResult
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
@@ -22,19 +25,18 @@ import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
 import com.ivy.design.l0_system.Green
 import com.ivy.design.l0_system.IvyDark
+import com.ivy.legacy.datamodel.Account as LegacyAccount
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.datamodel.toEntity
-import com.ivy.legacy.utils.convertLocalToUTC
-import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.csv.model.RowMapping
 import com.ivy.wallet.domain.pure.util.nextOrderNum
+import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
+import com.opencsv.ICSVParser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
-import kotlinx.collections.immutable.persistentListOf
-import timber.log.Timber
 import java.io.StringReader
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -42,10 +44,12 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.absoluteValue
-import com.ivy.legacy.datamodel.Account as LegacyAccount
+import kotlinx.collections.immutable.toImmutableList
+import timber.log.Timber
 
 class CSVImporter @Inject constructor(
     private val settingsDao: SettingsDao,
+    private val transactionDao: TransactionDao,
     private val accountDao: AccountDao,
     private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
@@ -68,6 +72,8 @@ class CSVImporter @Inject constructor(
     ): ImportResult {
         val csvReader = CSVReaderBuilder(StringReader(csv))
             .withSkipLines(1)
+            // RFC 4180: a backslash is an ordinary character
+            .withCSVParser(CSVParserBuilder().withEscapeChar(ICSVParser.NULL_CHARACTER).build())
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
                     return true
@@ -103,7 +109,9 @@ class CSVImporter @Inject constructor(
 
         val baseCurrency = settingsDao.findFirst().currency
 
-        val failedRows = persistentListOf<CSVRow>()
+        val failedRows = mutableListOf<CSVRow>()
+        var duplicateRows = 0
+        val idsInFile = mutableSetOf<UUID>()
 
         // Some importers require postprocessing transactions
         // Example: Financisto separates in and out transfers
@@ -115,6 +123,15 @@ class CSVImporter @Inject constructor(
                     0.0
                 }
                 onProgress(progressPercent / 2)
+
+                // Checked before mapping, so a skipped row creates no account or category
+                val rowId = parseId(row.extract(rowMapping.id))
+                if (rowId != null &&
+                    (!idsInFile.add(rowId) || transactionDao.findById(rowId) != null)
+                ) {
+                    duplicateRows++
+                    return@mapIndexedNotNull null
+                }
 
                 val transaction = mapToTransaction(
                     baseCurrency = baseCurrency,
@@ -135,6 +152,7 @@ class CSVImporter @Inject constructor(
         )
 
         val transactions = joinResult.transactions
+        var savedCount = 0
 
         for ((index, transaction) in transactions.withIndex()) {
             val progressPercent = if (rowsCount > 0) {
@@ -146,16 +164,18 @@ class CSVImporter @Inject constructor(
             with(transactionMapper) {
                 transaction.toEntity().toDomain().getOrNull()?.let {
                     transactionRepository.save(it)
+                    savedCount++
                 }
             }
         }
 
         return ImportResult(
             rowsFound = rowsCount - joinResult.mergedCount,
-            transactionsImported = transactions.size,
+            transactionsImported = savedCount,
             accountsImported = accounts.size - initialAccountsCount,
             categoriesImported = categories.size - initialCategoriesCount,
-            failedRows = failedRows
+            failedRows = failedRows.toImmutableList(),
+            duplicateRows = duplicateRows
         )
     }
 
@@ -172,7 +192,7 @@ class CSVImporter @Inject constructor(
         val toAccount = if (type == TransactionType.TRANSFER) {
             mapAccount(
                 baseCurrency = baseCurrency,
-                accountNameString = row.extract(rowMapping.toAccount),
+                accountNameString = row.extract(rowMapping.toAccount)?.trim(),
                 currencyRawString = row.extract(rowMapping.toAccountCurrency),
                 color = row.extract(rowMapping.toAccountColor)?.toIntOrNull(),
                 icon = row.extract(rowMapping.toAccountIcon),
@@ -213,14 +233,16 @@ class CSVImporter @Inject constructor(
             rowMapping = rowMapping,
             dateString = row.extract(rowMapping.dueDate)
         )
-        if (dateTime == null && dueDate == null) {
-            // Cannot save transactions without any date
+        val unreadableDate = dateTime == null && !row.extract(rowMapping.date).isNullOrBlank() ||
+            dueDate == null && !row.extract(rowMapping.dueDate).isNullOrBlank()
+        if (unreadableDate || dateTime == null && dueDate == null) {
+            // Cannot save transactions without a readable date
             return null
         }
 
         val account = mapAccount(
             baseCurrency = baseCurrency,
-            accountNameString = row.extract(rowMapping.account),
+            accountNameString = row.extract(rowMapping.account)?.trim(),
             currencyRawString = row.extract(rowMapping.accountCurrency),
             color = row.extract(rowMapping.accountColor)?.toIntOrNull(),
             icon = row.extract(rowMapping.accountIcon),
@@ -228,14 +250,14 @@ class CSVImporter @Inject constructor(
         ) ?: return null
 
         val category = mapCategory(
-            categoryNameString = row.extract(rowMapping.category),
+            categoryNameString = row.extract(rowMapping.category)?.trim(),
             color = row.extract(rowMapping.categoryColor)?.toIntOrNull(),
             icon = row.extract(rowMapping.categoryIcon),
             orderNum = row.extract(rowMapping.categoryOrderNum)?.toDoubleOrNull()
         )
         val title = row.extract(rowMapping.title)
         val description = row.extract(rowMapping.description)
-        val id = mapId(row.extract(rowMapping.id))
+        val id = parseId(row.extract(rowMapping.id)) ?: UUID.randomUUID()
 
         return rowMapping.transformTransaction(
             Transaction(
@@ -285,9 +307,7 @@ class CSVImporter @Inject constructor(
     private fun mapAmount(amount: String?): Double? {
         if (amount == null || amount.isBlank()) return null
 
-        return amount
-            .replace(",", "")
-            .toDoubleOrNull()
+        return amount.parseDecimal()
     }
 
     private fun mapDate(
@@ -379,7 +399,10 @@ class CSVImporter @Inject constructor(
             "MM/dd/yyyy",
             "yyyy-MM-dd",
             "yyyy/MM/dd",
-            "dd/MM/yyyy"
+            "dd/MM/yyyy",
+            "d/M/yyyy",
+            "M/d/yyyy",
+            "d-M-yyyy",
         )
 
         for (pattern in supportedDateOnlyPatterns) {
@@ -409,9 +432,7 @@ class CSVImporter @Inject constructor(
         }
 
         Timber.e("Import: Cannot parse $dateString")
-        // As a fallback set all transactions 1 year before now
-        return timeNowUTC()
-            .minusYears(1)
+        return null
     }
 
     private fun String.parseDateOnly(
@@ -420,7 +441,7 @@ class CSVImporter @Inject constructor(
         return LocalDate.parse(
             this,
             DateTimeFormatter.ofPattern(dateFormat)
-        ).atTime(12, 0).convertLocalToUTC()
+        ).atTime(12, 0)
     }
 
     private fun String.parseDateTime(
@@ -429,7 +450,7 @@ class CSVImporter @Inject constructor(
         return LocalDateTime.parse(
             this,
             DateTimeFormatter.ofPattern(dateTimeFormat)
-        ).convertLocalToUTC()
+        )
     }
 
     @Suppress("ReturnCount")
@@ -538,14 +559,10 @@ class CSVImporter @Inject constructor(
         return newCategory
     }
 
-    private fun mapId(idString: String?): UUID {
-        return try {
-            if (idString.isNullOrBlank()) UUID.randomUUID()
-
-            UUID.fromString(idString)
-        } catch (e: Exception) {
-            UUID.randomUUID()
-        }
+    private fun parseId(idString: String?): UUID? = try {
+        idString?.trim()?.let(UUID::fromString)
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private fun List<String>.extract(index: Int?): String? =

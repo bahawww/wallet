@@ -1,97 +1,90 @@
 package com.ivy.reports
 
-import android.annotation.SuppressLint
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.IconAsset
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.api.LocalTimeFormatter
-import com.ivy.design.api.LocalTimeProvider
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.domain.legacy.ui.theme.components.ListItem
-import com.ivy.legacy.IvyWalletPreview
+import com.ivy.design.l0_system.toComposeColor
+import com.ivy.design.system.FitAmountText
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.ui.component.tags.AddTagButton
+import com.ivy.legacy.ui.component.AccountIcon
+import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.legacy.utils.capitalizeLocal
-import com.ivy.legacy.utils.springBounce
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientGreen
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.GreenDark
-import com.ivy.wallet.ui.theme.GreenLight
-import com.ivy.wallet.ui.theme.IvyDark
-import com.ivy.wallet.ui.theme.Purple1Dark
-import com.ivy.wallet.ui.theme.Red
-import com.ivy.wallet.ui.theme.Red3Light
-import com.ivy.wallet.ui.theme.components.CloseButton
-import com.ivy.wallet.ui.theme.components.GradientCutBottom
-import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyCheckboxWithText
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButtonFillMaxWidth
-import com.ivy.wallet.ui.theme.components.WrapContentRow
+import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.GroupedListArrangement
+import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.WalletScaffold
 import com.ivy.wallet.ui.theme.modal.AddKeywordModal
 import com.ivy.wallet.ui.theme.modal.AddModalBackHandling
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import com.ivy.wallet.ui.theme.toComposeColor
-import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB1Row
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
-import kotlin.math.roundToInt
 
-@SuppressLint("ComposeModifierMissing")
-@Suppress("LongMethod")
-@OptIn(ExperimentalFoundationApi::class)
+private enum class FilterModal {
+    MIN_AMOUNT, MAX_AMOUNT, INCLUDE_KEYWORD, EXCLUDE_KEYWORD, INCLUDE_TAGS, EXCLUDE_TAGS
+}
+
+/**
+ * Edits a draft of the report filter. Nothing changes in the report until "Apply". The draft of a
+ * new report starts with everything selected, so only the wanted limits have to be set.
+ */
 @Composable
 fun BoxWithConstraintsScope.FilterOverlay(
     visible: Boolean,
@@ -106,1016 +99,532 @@ fun BoxWithConstraintsScope.FilterOverlay(
     onSetFilter: (ReportFilter?) -> Unit,
     onTagSearch: (String) -> Unit
 ) {
-    val percentVisible by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = springBounce()
-    )
-
-    var localFilter by remember(filter) {
-        mutableStateOf(filter)
+    val selectedPeriod = ivyWalletCtx().selectedPeriod
+    var edited by remember(filter, visible) { mutableStateOf<ReportFilter?>(null) }
+    val initial = remember(filter, visible, baseCurrency, accounts, categories) {
+        filter ?: ReportFilter.everything(baseCurrency, selectedPeriod, accounts, categories)
     }
-    val setLocalFilter = { newFilter: ReportFilter ->
-        localFilter = newFilter
-    }
-    val baseFilter = remember(baseCurrency) {
-        ReportFilter.emptyFilter(baseCurrency = baseCurrency)
-    }
-    val nonNullFilter = { currentFilter: ReportFilter? ->
-        ReportFilter
-        currentFilter ?: baseFilter
-    }
+    val draft = edited ?: initial
+    val edit = { newDraft: ReportFilter -> edited = newDraft }
 
-    var choosePeriodModal: ChoosePeriodModalData? by remember {
-        mutableStateOf(null)
-    }
-    var minAmountModalShown by remember { mutableStateOf(false) }
-    var maxAmountModalShown by remember { mutableStateOf(false) }
-    var includeKeywordModalShown by remember { mutableStateOf(false) }
-    var excludeKeywordModalShown by remember { mutableStateOf(false) }
-    var includedTagModalVisible by remember { mutableStateOf(false) }
-    var excludedTagModalVisible by remember { mutableStateOf(false) }
-    val includedTags by remember(localFilter) {
-        derivedStateOf {
-            localFilter?.includedTags?.toImmutableList() ?: persistentListOf()
-        }
-    }
-    val excludedTags by remember(localFilter) {
-        derivedStateOf {
-            localFilter?.excludedTags?.toImmutableList() ?: persistentListOf()
-        }
-    }
+    var periodModal by remember { mutableStateOf<ChoosePeriodModalData?>(null) }
+    var modal by remember { mutableStateOf<FilterModal?>(null) }
 
-    if (percentVisible > 0.01f) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(100f)
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    layout(
-                        placeable.width,
-                        placeable.height
-                    ) {
-                        placeable.place(
-                            x = 0,
-                            y = -(placeable.height * (1f - percentVisible)).roundToInt()
-                        )
-                    }
-                }
-                .background(UI.colors.pure)
-                .systemBarsPadding()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            val modalId = remember {
-                UUID.randomUUID()
-            }
-
-            AddModalBackHandling(
-                modalId = modalId,
-                visible = visible
-            ) {
-                onClose()
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier.padding(
-                        start = 32.dp
-                    ),
-                    text = stringResource(R.string.filter),
-                    style = UI.typo.h2.style(
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                )
-
-                Spacer(Modifier.weight(1f))
-
-                Text(
-                    modifier = Modifier
-                        .clickable {
-                            localFilter = null
-                            onSetFilter(null)
-                        }
-                        .padding(all = 4.dp), // expand click area
-                    text = stringResource(R.string.clean_filter),
-                    style = UI.typo.b2.style(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Gray
-                    )
-                )
-
-                Spacer(Modifier.width(24.dp))
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            TypeFilter(
-                filter = localFilter,
-                nonNullFilter = nonNullFilter,
-                onSetFilter = setLocalFilter
-            )
-
-            FilterDivider()
-
-            val ivyContext = ivyWalletCtx()
-            PeriodFilter(
-                filter = localFilter,
-                onShowPeriodChooserModal = {
-                    choosePeriodModal = ChoosePeriodModalData(
-                        period = filter?.period ?: ivyContext.selectedPeriod
-                    )
-                }
-            )
-
-            FilterDivider()
-
-            AccountsFilter(
-                allAccounts = accounts,
-                filter = localFilter,
-                nonNullFilter = nonNullFilter,
-                onSetFilter = setLocalFilter
-            )
-
-            FilterDivider()
-
-            CategoriesFilter(
-                allCategories = categories,
-                filter = localFilter,
-                nonNullFilter = nonNullFilter,
-                onSetFilter = setLocalFilter
-            )
-
-            FilterDivider()
-
-            AmountFilter(
-                baseCurrency = baseCurrency,
-                filter = localFilter,
-                onShowMinAmountModal = {
-                    minAmountModalShown = true
-                },
-                onShowMaxAmountModal = {
-                    maxAmountModalShown = true
-                }
-            )
-
-            FilterDivider()
-
-            KeywordsFilter(
-                filter = localFilter,
-                onSetFilter = setLocalFilter,
-                nonNullFilter = nonNullFilter,
-                onShowIncludeKeywordModal = {
-                    includeKeywordModalShown = true
-                },
-                onShowExcludeKeywordModal = {
-                    excludeKeywordModalShown = true
-                }
-            )
-
-            FilterDivider()
-
-            TagsFilter(
-                filter = localFilter,
-                onIncludesTagButtonClick = {
-                    includedTagModalVisible = true
-                },
-                onExcludesTagButtonClick = {
-                    excludedTagModalVisible = true
-                }
-            )
-
-            Spacer(Modifier.height(196.dp))
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(percentVisible)
-            .align(Alignment.BottomCenter)
-            .zIndex(200f)
-            .padding(bottom = 32.dp)
+    AnimatedVisibility(
+        modifier = Modifier.fillMaxSize(),
+        visible = visible,
+        enter = slideInVertically { it / 4 } + fadeIn(),
+        exit = slideOutVertically { it / 4 } + fadeOut()
     ) {
-        Spacer(Modifier.width(24.dp))
+        val modalId = remember { UUID.randomUUID() }
+        AddModalBackHandling(modalId = modalId, visible = visible, action = onClose)
 
-        CloseButton {
-            onClose()
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        IvyButton(
-            text = stringResource(R.string.apply_filter),
-            iconStart = R.drawable.ic_filter_xs,
-            backgroundGradient = GradientGreen,
-            padding = 10.dp,
-        ) {
-            if (localFilter != null) {
-                onSetFilter(localFilter!!)
+        WalletScaffold(
+            title = stringResource(R.string.filter),
+            onBack = onClose,
+            bottomBar = {
+                FilterActions(
+                    canApply = draft.withOrderedAmounts().validate(),
+                    onClear = {
+                        onSetFilter(null)
+                        onClose()
+                    },
+                    onApply = {
+                        onSetFilter(draft.withOrderedAmounts())
+                        onClose()
+                    }
+                )
             }
-            onClose()
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(innerPadding)
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+            ) {
+                PeriodFilter(draft) { periodModal = ChoosePeriodModalData(period = draft.period ?: selectedPeriod) }
+                TypeFilter(draft, edit)
+                AccountsFilter(accounts, draft, edit)
+                CategoriesFilter(categories, draft, edit)
+                AmountFilter(draft, edit, onShowModal = { modal = it })
+                KeywordsFilter(draft, edit, onShowModal = { modal = it })
+                TagsFilter(draft, onShowModal = { modal = it })
+            }
         }
-
-        Spacer(Modifier.width(24.dp))
-    }
-
-    if (percentVisible > 0.01f) {
-        GradientCutBottom(
-            height = 196.dp,
-            alpha = percentVisible,
-            zIndex = 150f
-        )
     }
 
     ChoosePeriodModal(
-        modal = choosePeriodModal,
-        dismiss = { choosePeriodModal = null },
-    ) { selectedPeriod ->
-        localFilter = nonNullFilter(localFilter).copy(
-            period = selectedPeriod
-        )
+        modal = periodModal,
+        dismiss = { periodModal = null },
+        updateSharedPeriod = false
+    ) {
+        edit(draft.copy(period = it))
     }
 
-    val minAmountModalId = remember(
-        nonNullFilter(filter).id,
-        nonNullFilter(filter).minAmount
-    ) {
-        UUID.randomUUID()
-    }
-    AmountModal(
-        id = minAmountModalId,
-        visible = minAmountModalShown,
+    FilterAmountModal(
+        visible = modal == FilterModal.MIN_AMOUNT,
+        amount = draft.minAmount,
         currency = baseCurrency,
-        initialAmount = filter?.minAmount?.takeIf { it > 0 },
-        dismiss = {
-            minAmountModalShown = false
-        }
-    ) {
-        localFilter = nonNullFilter(localFilter).copy(
-            minAmount = it.takeIf { it > 0 }
-        )
-    }
+        dismiss = { modal = null }
+    ) { edit(draft.copy(minAmount = it)) }
 
-    val maxAmountModalId = remember(
-        nonNullFilter(localFilter).id,
-        nonNullFilter(localFilter).maxAmount
-    ) {
-        UUID.randomUUID()
-    }
-    AmountModal(
-        id = maxAmountModalId,
-        visible = maxAmountModalShown,
+    FilterAmountModal(
+        visible = modal == FilterModal.MAX_AMOUNT,
+        amount = draft.maxAmount,
         currency = baseCurrency,
-        initialAmount = filter?.maxAmount?.takeIf { it > 0 },
-        dismiss = {
-            maxAmountModalShown = false
-        }
-    ) {
-        localFilter = nonNullFilter(localFilter).copy(
-            maxAmount = it.takeIf { it > 0 }
-        )
-    }
+        dismiss = { modal = null }
+    ) { edit(draft.copy(maxAmount = it)) }
 
     AddKeywordModal(
         keyword = "",
-        visible = includeKeywordModalShown,
-        dismiss = { includeKeywordModalShown = false }
-    ) { keyword ->
-        localFilter = nonNullFilter(localFilter).copy(
-            includeKeywords = nonNullFilter(localFilter)
-                .includeKeywords.plus(keyword)
-                .toSet().toList() // filter duplicated
-        )
-    }
+        visible = modal == FilterModal.INCLUDE_KEYWORD,
+        dismiss = { modal = null }
+    ) { edit(draft.copy(includeKeywords = (draft.includeKeywords + it).distinct())) }
 
     AddKeywordModal(
         keyword = "",
-        visible = excludeKeywordModalShown,
-        dismiss = { excludeKeywordModalShown = false }
-    ) { keyword ->
-        localFilter = nonNullFilter(localFilter).copy(
-            excludeKeywords = nonNullFilter(localFilter)
-                .excludeKeywords.plus(keyword)
-                .toSet().toList() // filter duplicated
-        )
+        visible = modal == FilterModal.EXCLUDE_KEYWORD,
+        dismiss = { modal = null }
+    ) { edit(draft.copy(excludeKeywords = (draft.excludeKeywords + it).distinct())) }
+
+    val dismissTags = {
+        modal = null
+        // The search must not limit the tags that the next picker shows
+        onTagSearch("")
     }
+    FilterTagModal(
+        visible = modal == FilterModal.INCLUDE_TAGS,
+        allTags = allTags,
+        selected = draft.includedTags,
+        dismiss = dismissTags,
+        onTagSearch = onTagSearch
+    ) { edit(draft.copy(includedTags = it)) }
 
-    ShowTagModal(
-        visible = includedTagModalVisible,
-        selectOnlyMode = true,
-        onDismiss = {
-            includedTagModalVisible = false
-            // Reset TagList, avoids showing incorrect tag list if user had searched for a tag previously
-            onTagSearch("")
-        },
-        allTagList = allTags,
-        selectedTagList = includedTags,
-        onTagAdd = {
-            // Do Nothing
-        },
-        onTagEdit = { oldTag, newTag ->
-            // Do Nothing
-        },
-        onTagDelete = {
-            // Do Nothing
-        },
-        onTagSelected = {
-            localFilter = nonNullFilter(localFilter).copy(
-                includedTags = nonNullFilter(localFilter).includedTags.plus(it.id)
-            )
-        },
-        onTagDeSelected = {
-            localFilter = nonNullFilter(localFilter).copy(
-                includedTags = nonNullFilter(localFilter).includedTags.minus(it.id)
-            )
-        },
-        onTagSearch = {
-            onTagSearch(it)
-        }
-    )
-
-    ShowTagModal(
-        visible = excludedTagModalVisible,
-        selectOnlyMode = true,
-        onDismiss = {
-            excludedTagModalVisible = false
-            // Reset TagList, avoids showing incorrect tag list if user had searched for a tag previously
-            onTagSearch("")
-        },
-        allTagList = allTags,
-        selectedTagList = excludedTags,
-        onTagAdd = {
-            // Do Nothing
-        },
-        onTagEdit = { oldTag, newTag ->
-            // Do Nothing
-        },
-        onTagDelete = {
-            // Do Nothing
-        },
-        onTagSelected = {
-            localFilter = nonNullFilter(localFilter).copy(
-                excludedTags = nonNullFilter(localFilter).excludedTags.plus(it.id)
-            )
-        },
-        onTagDeSelected = {
-            localFilter = nonNullFilter(localFilter).copy(
-                excludedTags = nonNullFilter(localFilter).excludedTags.minus(it.id)
-            )
-        },
-        onTagSearch = {
-            onTagSearch(it)
-        }
-    )
+    FilterTagModal(
+        visible = modal == FilterModal.EXCLUDE_TAGS,
+        allTags = allTags,
+        selected = draft.excludedTags,
+        dismiss = dismissTags,
+        onTagSearch = onTagSearch
+    ) { edit(draft.copy(excludedTags = it)) }
 }
 
-@Composable
-fun ColumnScope.TagsFilter(
-    filter: ReportFilter?,
-    onIncludesTagButtonClick: () -> Unit,
-    onExcludesTagButtonClick: () -> Unit,
-    @Suppress("UnusedParameter") modifier: Modifier = Modifier
-) {
-    FilterTitleText(
-        text = stringResource(R.string.tags_optional),
-        active = false
-    )
-
-    Spacer(Modifier.height(12.dp))
-
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
-        text = stringResource(R.string.includes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    TagFilter(
-        selectedTags = filter?.includedTags?.toImmutableList() ?: persistentListOf(),
-        onTagButtonClick = onIncludesTagButtonClick,
-    )
-
-    Spacer(Modifier.height(20.dp))
-
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
-        text = stringResource(R.string.excludes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    TagFilter(
-        selectedTags = filter?.excludedTags?.toImmutableList() ?: persistentListOf(),
-        onTagButtonClick = onExcludesTagButtonClick,
-    )
-}
-
-@Composable
-fun ColumnScope.TagFilter(
-    selectedTags: ImmutableList<TagId>,
-    onTagButtonClick: () -> Unit,
-    @Suppress("UnusedParameter") modifier: Modifier = Modifier
-) {
-    Spacer(Modifier.height(12.dp))
-
-    if (selectedTags.isEmpty()) {
-        AddKeywordButton(
-            modifier = Modifier.padding(start = 24.dp),
-            text = stringResource(R.string.select_tags)
-        ) {
-            onTagButtonClick()
-        }
+/** "From 100 to 50" means the same amounts as "from 50 to 100". */
+private fun ReportFilter.withOrderedAmounts(): ReportFilter =
+    if (minAmount != null && maxAmount != null && minAmount > maxAmount) {
+        copy(minAmount = maxAmount, maxAmount = minAmount)
     } else {
-        AddTagButton(transactionAssociatedTags = selectedTags) {
-            onTagButtonClick()
+        this
+    }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FilterActions(
+    canApply: Boolean,
+    onClear: () -> Unit,
+    onApply: () -> Unit
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp),
+                onClick = onClear,
+                shapes = ButtonDefaults.shapes()
+            ) {
+                Text(stringResource(R.string.clean_filter))
+            }
+            Button(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp),
+                onClick = onApply,
+                enabled = canApply,
+                shapes = ButtonDefaults.shapes()
+            ) {
+                Text(stringResource(R.string.apply_filter))
+            }
         }
     }
 }
 
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
 @Composable
-private fun TypeFilter(
-    filter: ReportFilter?,
-    nonNullFilter: (ReportFilter?) -> ReportFilter,
-    onSetFilter: (ReportFilter) -> Unit
-) {
-    FilterTitleText(
+private fun PeriodFilter(draft: ReportFilter, onClick: () -> Unit) {
+    GroupTitle(stringResource(R.string.time_period))
+    GroupedListItem(
+        index = 0,
+        count = 1,
+        onClick = onClick,
+        leading = {
+            Icon(
+                painter = painterResource(R.drawable.ic_calendar),
+                contentDescription = null
+            )
+        }
+    ) {
+        Text(
+            draft.period?.let { periodText(it) }?.capitalizeLocal()
+                ?: stringResource(R.string.select_time_range)
+        )
+    }
+}
+
+@Composable
+private fun TypeFilter(draft: ReportFilter, onEdit: (ReportFilter) -> Unit) {
+    GroupTitle(
         text = stringResource(R.string.by_type),
-        active = filter != null && filter.trnTypes.isNotEmpty(),
-        inactiveColor = Red
+        color = titleColor(isMissing = draft.trnTypes.isEmpty())
     )
-
-    Spacer(Modifier.height(12.dp))
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(20.dp))
-
-        TypeFilterCheckbox(
-            trnType = TransactionType.INCOME,
-            filter = filter,
-            nonFilter = nonNullFilter,
-            onSetFilter = onSetFilter
-        )
-
-        Spacer(Modifier.width(20.dp))
-
-        TypeFilterCheckbox(
-            trnType = TransactionType.EXPENSE,
-            filter = filter,
-            nonFilter = nonNullFilter,
-            onSetFilter = onSetFilter
-        )
-    }
-
-    Spacer(Modifier.height(4.dp))
-
-    TypeFilterCheckbox(
-        modifier = Modifier.padding(start = 20.dp),
-        trnType = TransactionType.TRANSFER,
-        filter = filter,
-        nonFilter = nonNullFilter,
-        onSetFilter = onSetFilter
-    )
-}
-
-@SuppressLint("ComposeParameterOrder")
-@Composable
-private fun TypeFilterCheckbox(
-    modifier: Modifier = Modifier,
-    trnType: TransactionType,
-    filter: ReportFilter?,
-    nonFilter: (ReportFilter?) -> ReportFilter,
-    onSetFilter: (ReportFilter) -> Unit
-) {
-    IvyCheckboxWithText(
-        modifier = modifier,
-        text = when (trnType) {
-            TransactionType.INCOME -> stringResource(R.string.incomes)
-            TransactionType.EXPENSE -> stringResource(R.string.expenses)
-            TransactionType.TRANSFER -> stringResource(R.string.account_transfers)
-        },
-        checked = filter != null && filter.trnTypes.contains(trnType),
-    ) { checked ->
-        if (checked) {
-            // remove trn type
-            onSetFilter(
-                nonFilter(filter).copy(
-                    trnTypes = nonFilter(filter).trnTypes.plus(trnType)
-                )
-            )
-        } else {
-            // add trn type
-            onSetFilter(
-                nonFilter(filter).copy(
-                    trnTypes = nonFilter(filter).trnTypes.filter { it != trnType }
-                )
+    Chips {
+        TypeLabels.forEach { (type, label) ->
+            val selected = type in draft.trnTypes
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    onEdit(
+                        draft.copy(
+                            trnTypes = if (selected) draft.trnTypes - type else draft.trnTypes + type
+                        )
+                    )
+                },
+                label = { Text(stringResource(label)) }
             )
         }
     }
 }
 
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
-@Composable
-private fun PeriodFilter(
-    filter: ReportFilter?,
-    onShowPeriodChooserModal: () -> Unit
-) {
-    FilterTitleText(
-        text = stringResource(R.string.time_period),
-        active = filter?.period != null,
-        inactiveColor = Red
-    )
-
-    Spacer(Modifier.height(16.dp))
-
-    IvyOutlinedButtonFillMaxWidth(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
-        iconStart = R.drawable.ic_calendar,
-        text = filter?.period?.toDisplayLong(
-            startDateOfMonth = ivyWalletCtx().startDayOfMonth,
-            timeProvider = LocalTimeProvider.current,
-            timeConverter = LocalTimeConverter.current,
-            timeFormatter = LocalTimeFormatter.current,
-        )
-            ?.capitalizeLocal()
-            ?: stringResource(R.string.select_time_range),
-        padding = 12.dp,
-    ) {
-        onShowPeriodChooserModal()
-    }
-}
-
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
 @Composable
 private fun AccountsFilter(
-    allAccounts: List<Account>,
-    filter: ReportFilter?,
-    nonNullFilter: (ReportFilter?) -> ReportFilter,
-    onSetFilter: (ReportFilter) -> Unit
+    accounts: List<Account>,
+    draft: ReportFilter,
+    onEdit: (ReportFilter) -> Unit
 ) {
-    ListFilterTitle(
-        text = stringResource(R.string.accounts_number, filter?.accounts?.size ?: 0),
-        active = filter != null && filter.accounts.isNotEmpty(),
-        itemsSelected = filter?.accounts?.size ?: 0,
-        onClearAll = {
-            onSetFilter(
-                nonNullFilter(filter).copy(
-                    accounts = emptyList()
-                )
-            )
-        },
-        onSelectAll = {
-            onSetFilter(
-                nonNullFilter(filter).copy(
-                    accounts = allAccounts
-                )
-            )
-        }
+    val selectedIds = draft.accounts.map { it.id }.toSet()
+    ListTitle(
+        text = stringResource(R.string.accounts_number, selectedIds.size),
+        isMissing = selectedIds.isEmpty(),
+        allSelected = accounts.all { it.id in selectedIds },
+        onSelectAll = { onEdit(draft.copy(accounts = accounts)) },
+        onClearAll = { onEdit(draft.copy(accounts = emptyList())) }
     )
-
-    Spacer(Modifier.height(16.dp))
-
-    LazyRow {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        items(items = allAccounts) { account ->
-            ListItem(
-                icon = account.icon,
-                defaultIcon = R.drawable.ic_custom_account_s,
-                text = account.name,
-                selectedColor = account.color.toComposeColor().takeIf {
-                    filter?.accounts?.contains(account) == true
-                }
-            ) { selected ->
-                if (selected) {
-                    // remove account
-                    onSetFilter(
-                        nonNullFilter(filter).copy(
-                            accounts = nonNullFilter(filter).accounts.filter { it != account }
-                        )
-                    )
-                } else {
-                    // add account
-                    onSetFilter(
-                        nonNullFilter(filter).copy(
-                            accounts = nonNullFilter(filter).accounts
-                                .plus(account).sortedBy { it.orderNum }
-                        )
+    Chips {
+        accounts.forEach { account ->
+            val selected = account.id in selectedIds
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    val ids = if (selected) selectedIds - account.id else selectedIds + account.id
+                    onEdit(draft.copy(accounts = accounts.filter { it.id in ids }))
+                },
+                label = { ChipText(account.name) },
+                leadingIcon = {
+                    AccountIcon(
+                        iconName = account.icon,
+                        color = account.color.toComposeColor(),
+                        size = 24.dp
                     )
                 }
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
+            )
         }
     }
 }
 
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
 @Composable
 private fun CategoriesFilter(
-    allCategories: List<Category>,
-    filter: ReportFilter?,
-    nonNullFilter: (ReportFilter?) -> ReportFilter,
-    onSetFilter: (ReportFilter) -> Unit
+    categories: List<Category>,
+    draft: ReportFilter,
+    onEdit: (ReportFilter) -> Unit
 ) {
-    val myNonNullFilter = nonNullFilter(filter)
-    val selectedItemsCount = filter?.categories?.size ?: 0
-
-    ListFilterTitle(
-        text = stringResource(R.string.categories_number, selectedItemsCount),
-        active = filter != null && filter.categories.isNotEmpty(),
-        itemsSelected = selectedItemsCount,
-        onClearAll = {
-            onSetFilter(
-                myNonNullFilter.copy(
-                    categories = emptyList()
-                )
-            )
-        },
-        onSelectAll = {
-            onSetFilter(
-                myNonNullFilter.copy(
-                    categories = allCategories
-                )
-            )
-        }
+    val selectedIds = draft.categories.map { it.id }.toSet()
+    ListTitle(
+        text = stringResource(R.string.categories_number, selectedIds.size),
+        isMissing = selectedIds.isEmpty(),
+        allSelected = categories.all { it.id in selectedIds },
+        onSelectAll = { onEdit(draft.copy(categories = categories)) },
+        onClearAll = { onEdit(draft.copy(categories = emptyList())) }
     )
-
-    Spacer(Modifier.height(16.dp))
-
-    LazyRow {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        items(items = allCategories) { category ->
-            ListItem(
-                icon = category.icon?.id,
-                defaultIcon = R.drawable.ic_custom_category_s,
-                text = category.name.value,
-                selectedColor = category.color.value.toComposeColor().takeIf {
-                    filter?.categories?.contains(category) == true
-                }
-            ) { selected ->
-                if (selected) {
-                    // remove category
-                    onSetFilter(
-                        myNonNullFilter.copy(
-                            categories = myNonNullFilter.categories.filter { it != category }
-                        )
-                    )
-                } else {
-                    // add category
-                    onSetFilter(
-                        myNonNullFilter.copy(
-                            categories = myNonNullFilter.categories
-                                .plus(category).sortedBy { it.orderNum }
-                        )
+    Chips {
+        categories.forEach { category ->
+            val selected = category.id in selectedIds
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    val ids = if (selected) selectedIds - category.id else selectedIds + category.id
+                    onEdit(draft.copy(categories = categories.filter { it.id in ids }))
+                },
+                label = { ChipText(category.name.value) },
+                leadingIcon = {
+                    CategoryIcon(
+                        iconName = category.icon?.id,
+                        color = category.color.value.toComposeColor(),
+                        size = 24.dp
                     )
                 }
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun ListFilterTitle(
-    text: String,
-    active: Boolean,
-    itemsSelected: Int,
-    onClearAll: () -> Unit,
-    onSelectAll: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FilterTitleText(
-            text = text,
-            active = active,
-            inactiveColor = Red
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            modifier = Modifier
-                .clickable {
-                    if (itemsSelected > 0) {
-                        onClearAll()
-                    } else {
-                        onSelectAll()
-                    }
-                }
-                .padding(all = 4.dp), // expand click area
-            text = if (itemsSelected > 0) stringResource(R.string.clear_all) else stringResource(R.string.select_all),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold,
-                color = Color.Gray
             )
-        )
-
-        Spacer(modifier = Modifier.width(32.dp))
+        }
     }
 }
 
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ListTitle(
+    text: String,
+    isMissing: Boolean,
+    allSelected: Boolean,
+    onSelectAll: () -> Unit,
+    onClearAll: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        GroupTitle(
+            modifier = Modifier.weight(1f),
+            text = text,
+            color = titleColor(isMissing)
+        )
+        TextButton(
+            onClick = if (allSelected) onClearAll else onSelectAll,
+            shapes = ButtonDefaults.shapes()
+        ) {
+            Text(stringResource(if (allSelected) R.string.clear_all else R.string.select_all))
+        }
+    }
+}
+
+/** A part of the filter with nothing selected would match nothing, so "Apply" is off. */
+@Composable
+private fun titleColor(isMissing: Boolean) =
+    if (isMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+
 @Composable
 private fun AmountFilter(
-    baseCurrency: String,
-    filter: ReportFilter?,
-
-    onShowMinAmountModal: () -> Unit,
-    onShowMaxAmountModal: () -> Unit,
+    draft: ReportFilter,
+    onEdit: (ReportFilter) -> Unit,
+    onShowModal: (FilterModal) -> Unit
 ) {
-    FilterTitleText(
-        text = stringResource(R.string.amount_optional),
-        active = filter?.minAmount != null || filter?.maxAmount != null
-    )
-
-    Spacer(Modifier.height(16.dp))
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(modifier = Modifier.width(32.dp))
-
-        Column(
-            modifier = Modifier.clickable {
-                onShowMinAmountModal()
-            },
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(
-                text = stringResource(R.string.from),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            AmountCurrencyB1Row(
-                amount = filter?.minAmount ?: 0.0,
-                currency = baseCurrency
-            )
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Column(
-            modifier = Modifier.clickable {
-                onShowMaxAmountModal()
-            },
-            horizontalAlignment = Alignment.End
-        ) {
-            Text(
-                text = stringResource(R.string.to),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            AmountCurrencyB1Row(
-                amount = filter?.maxAmount ?: 0.0,
-                currency = baseCurrency
-            )
-        }
-        Spacer(modifier = Modifier.width(32.dp))
+    GroupTitle(stringResource(R.string.amount_optional))
+    Column(verticalArrangement = GroupedListArrangement) {
+        AmountRow(
+            index = 0,
+            label = stringResource(R.string.from),
+            amount = draft.minAmount,
+            currency = draft.currency,
+            onClick = { onShowModal(FilterModal.MIN_AMOUNT) },
+            onClear = { onEdit(draft.copy(minAmount = null)) }
+        )
+        AmountRow(
+            index = 1,
+            label = stringResource(R.string.to),
+            amount = draft.maxAmount,
+            currency = draft.currency,
+            onClick = { onShowModal(FilterModal.MAX_AMOUNT) },
+            onClear = { onEdit(draft.copy(maxAmount = null)) }
+        )
     }
 }
 
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AmountRow(
+    index: Int,
+    label: String,
+    amount: Double?,
+    currency: String,
+    onClick: () -> Unit,
+    onClear: () -> Unit
+) {
+    GroupedListItem(
+        index = index,
+        count = 2,
+        onClick = onClick,
+        supporting = amount?.let {
+            {
+                FitAmountText(
+                    text = amountText(it, currency),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        },
+        trailing = {
+            if (amount == null) {
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+            } else {
+                IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.remove)
+                    )
+                }
+            }
+        }
+    ) {
+        Text(label)
+    }
+}
+
 @Composable
 private fun KeywordsFilter(
-    filter: ReportFilter?,
-    nonNullFilter: (ReportFilter?) -> ReportFilter,
-    onSetFilter: (ReportFilter) -> Unit,
-
-    onShowIncludeKeywordModal: () -> Unit,
-    onShowExcludeKeywordModal: () -> Unit,
+    draft: ReportFilter,
+    onEdit: (ReportFilter) -> Unit,
+    onShowModal: (FilterModal) -> Unit
 ) {
-    FilterTitleText(
-        text = stringResource(R.string.keywords_optional),
-        active = filter != null &&
-                (filter.includeKeywords.isNotEmpty() || filter.excludeKeywords.isNotEmpty())
+    GroupTitle(stringResource(R.string.keywords_optional))
+    Keywords(
+        title = stringResource(R.string.includes),
+        keywords = draft.includeKeywords,
+        onAdd = { onShowModal(FilterModal.INCLUDE_KEYWORD) },
+        onRemove = { onEdit(draft.copy(includeKeywords = draft.includeKeywords - it)) }
     )
+    Spacer(Modifier.height(8.dp))
+    Keywords(
+        title = stringResource(R.string.excludes),
+        keywords = draft.excludeKeywords,
+        onAdd = { onShowModal(FilterModal.EXCLUDE_KEYWORD) },
+        onRemove = { onEdit(draft.copy(excludeKeywords = draft.excludeKeywords - it)) }
+    )
+}
 
-    Spacer(Modifier.height(12.dp))
-
+@Composable
+private fun Keywords(
+    title: String,
+    keywords: List<String>,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit
+) {
     Text(
-        modifier = Modifier.padding(start = 32.dp),
-        text = stringResource(R.string.includes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
+        modifier = Modifier.padding(start = 16.dp),
+        text = title,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-
-    Spacer(Modifier.height(12.dp))
-
-    val includes = nonNullFilter(filter).includeKeywords + listOf(AddKeywordButton())
-    WrapContentRow(
-        modifier = Modifier.padding(horizontal = 24.dp),
-        items = includes
-    ) { item ->
-        when (item) {
-            is String -> {
-                Keyword(
-                    keyword = item,
-                    borderColor = UI.colors.pureInverse
-                ) {
-                    // Remove keyword
-                    onSetFilter(
-                        nonNullFilter(filter).copy(
-                            includeKeywords = nonNullFilter(filter)
-                                .includeKeywords.filter { it != item }
-                        )
+    Chips {
+        keywords.forEach { keyword ->
+            InputChip(
+                selected = true,
+                onClick = { onRemove(keyword) },
+                label = { ChipText(keyword) },
+                trailingIcon = {
+                    Icon(
+                        modifier = Modifier.size(InputChipDefaults.IconSize),
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.remove)
                     )
                 }
+            )
+        }
+        AssistChip(
+            onClick = onAdd,
+            label = { Text(stringResource(R.string.add_keyword)) },
+            leadingIcon = {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null
+                )
             }
+        )
+    }
+}
 
-            is AddKeywordButton -> {
-                AddKeywordButton(text = stringResource(R.string.add_keyword)) {
-                    onShowIncludeKeywordModal()
-                }
+@Composable
+private fun TagsFilter(draft: ReportFilter, onShowModal: (FilterModal) -> Unit) {
+    GroupTitle(stringResource(R.string.tags_optional))
+    Column(verticalArrangement = GroupedListArrangement) {
+        TagsRow(
+            index = 0,
+            label = stringResource(R.string.includes),
+            count = draft.includedTags.size
+        ) { onShowModal(FilterModal.INCLUDE_TAGS) }
+        TagsRow(
+            index = 1,
+            label = stringResource(R.string.excludes),
+            count = draft.excludedTags.size
+        ) { onShowModal(FilterModal.EXCLUDE_TAGS) }
+    }
+}
+
+@Composable
+private fun TagsRow(index: Int, label: String, count: Int, onClick: () -> Unit) {
+    GroupedListItem(
+        index = index,
+        count = 2,
+        onClick = onClick,
+        trailing = {
+            if (count == 0) {
+                Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+            } else {
+                Text(
+                    text = pluralStringResource(R.plurals.tags_count, count, count),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
-    }
-
-    Spacer(Modifier.height(20.dp))
-
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
-        text = stringResource(R.string.excludes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(12.dp))
-
-    val excludes = nonNullFilter(filter).excludeKeywords + listOf(AddKeywordButton())
-    WrapContentRow(
-        modifier = Modifier.padding(horizontal = 24.dp),
-        items = excludes
-    ) { item ->
-        when (item) {
-            is String -> {
-                Keyword(
-                    keyword = item,
-                    borderColor = UI.colors.pureInverse
-                ) {
-                    // Remove keyword
-                    onSetFilter(
-                        nonNullFilter(filter).copy(
-                            excludeKeywords = nonNullFilter(filter)
-                                .excludeKeywords.filter { it != item }
-                        )
-                    )
-                }
-            }
-
-            is AddKeywordButton -> {
-                AddKeywordButton(text = stringResource(R.string.add_keyword)) {
-                    onShowExcludeKeywordModal()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Keyword(
-    keyword: String,
-    borderColor: Color,
-    onClick: () -> Unit,
-) {
-    IvyOutlinedButton(
-        text = keyword,
-        iconStart = R.drawable.ic_remove,
-        iconTint = Red,
-        borderColor = borderColor,
-        padding = 10.dp,
     ) {
-        onClick()
+        Text(label)
     }
 }
 
 @Composable
-private fun AddKeywordButton(text: String, modifier: Modifier = Modifier, onCLick: () -> Unit) {
-    IvyOutlinedButton(
-        modifier = modifier,
-        text = text,
-        iconStart = R.drawable.ic_plus,
-        padding = 10.dp,
-    ) {
-        onCLick()
-    }
-}
-
-private class AddKeywordButton
-
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
-@Composable
-private fun FilterDivider() {
-    Spacer(modifier = Modifier.height(24.dp))
-
-    IvyDividerLine(
-        modifier = Modifier.fillMaxWidth()
-    )
-
-    Spacer(modifier = Modifier.height(24.dp))
+private fun Chips(content: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 @Composable
-private fun FilterTitleText(
-    text: String,
-    active: Boolean,
-    inactiveColor: Color = Color.Gray
-) {
+private fun ChipText(text: String) {
     Text(
-        modifier = Modifier.padding(start = 32.dp),
+        modifier = Modifier.widthIn(max = 220.dp),
         text = text,
-        style = UI.typo.b1.style(
-            fontWeight = FontWeight.Medium,
-            color = if (active) UI.colors.pureInverse else inactiveColor
-        )
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
 }
 
-@Preview
 @Composable
-private fun Preview() {
-    IvyWalletPreview {
-        val acc1 = Account("Cash", color = Green.toArgb())
-        val acc2 = Account("DSK", color = GreenDark.toArgb())
-        val cat1 = Category(
-            name = NotBlankTrimmedString.unsafe("Science"),
-            color = ColorInt(Purple1Dark.toArgb()),
-            icon = IconAsset.unsafe("atom"),
-            id = CategoryId(UUID.randomUUID()),
-            orderNum = 0.0,
-        )
+private fun BoxWithConstraintsScope.FilterAmountModal(
+    visible: Boolean,
+    amount: Double?,
+    currency: String,
+    dismiss: () -> Unit,
+    onChange: (Double?) -> Unit
+) {
+    AmountModal(
+        id = remember(visible, amount) { UUID.randomUUID() },
+        visible = visible,
+        currency = currency,
+        initialAmount = amount,
+        dismiss = dismiss
+    ) { onChange(it.takeIf { amount -> amount > 0 }) }
+}
 
-        FilterOverlay(
-            visible = true,
-
-            baseCurrency = "BGN",
-            accounts = listOf(
-                acc1,
-                acc2,
-                Account("phyre", color = GreenLight.toArgb(), icon = "cash"),
-                Account("Revolut", color = IvyDark.toArgb()),
-            ),
-            categories = listOf(
-                cat1,
-                Category(
-                    name = NotBlankTrimmedString.unsafe("Pet"),
-                    color = ColorInt(Red3Light.toArgb()),
-                    icon = IconAsset.unsafe("pet"),
-                    id = CategoryId(UUID.randomUUID()),
-                    orderNum = 0.0,
-                ),
-                Category(
-                    name = NotBlankTrimmedString.unsafe("Home"),
-                    color = ColorInt(Green.toArgb()),
-                    icon = null,
-                    id = CategoryId(UUID.randomUUID()),
-                    orderNum = 0.0,
-                ),
-            ),
-
-            filter = ReportFilter.emptyFilter("BGN").copy(
-                accounts = listOf(
-                    acc1,
-                    acc2
-                ),
-                categories = listOf(
-                    cat1
-                ),
-                minAmount = null,
-                maxAmount = 13256.27,
-            ),
-            onClose = { },
-            allTags = persistentListOf(),
-            onSetFilter = {
-            },
-            onTagSearch = { }
-        )
-    }
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BoxWithConstraintsScope.FilterTagModal(
+    visible: Boolean,
+    allTags: ImmutableList<Tag>,
+    selected: List<TagId>,
+    dismiss: () -> Unit,
+    onTagSearch: (String) -> Unit,
+    onChange: (List<TagId>) -> Unit
+) {
+    ShowTagModal(
+        visible = visible,
+        selectOnlyMode = true,
+        onDismiss = dismiss,
+        allTagList = allTags,
+        selectedTagList = remember(selected) { selected.toImmutableList() },
+        onTagAdd = {},
+        onTagEdit = { _, _ -> },
+        onTagDelete = {},
+        onTagSelected = { onChange(selected + it.id) },
+        onTagDeSelected = { onChange(selected - it.id) },
+        onTagSearch = onTagSearch
+    )
 }

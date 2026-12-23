@@ -1,40 +1,23 @@
 package com.ivy.importdata.csvimport.flow.instructions
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 
 @Composable
 fun IvyWalletSteps(
     onUploadClick: () -> Unit
 ) {
-    Spacer(Modifier.height(12.dp))
-
-    StepTitle(
+    InstructionStep(
         number = 1,
         title = stringResource(R.string.export_data),
-        description = """
-            Settings > "Backup Data" (do NOT use "Export to CSV"!)
-        """.trimIndent()
+        description = stringResource(R.string.ivy_export_backup_hint)
     )
-
-    Spacer(Modifier.height(12.dp))
-
-    VideoArticleRow(
-        videoUrl = null,
-        articleUrl = null
-    )
-
-    Spacer(Modifier.height(24.dp))
 
     UploadFileStep(
         stepNumber = 2,
-        text = "Upload Backup (ZIP/CSV/JSON) file",
-        btnTitle = "Upload Backup file",
+        text = stringResource(R.string.upload_ivy_backup_title),
+        btnTitle = stringResource(R.string.upload_ivy_backup_button),
         onUploadClick = onUploadClick
     )
 }

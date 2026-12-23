@@ -71,4 +71,6 @@ class CategoryRepository @Inject constructor(
     }
 
     suspend fun deleteAll(): Unit = memo.deleteAll(writeCategoryDao::deleteAll)
+
+    suspend fun invalidateMemo(): Unit = memo.invalidate()
 }

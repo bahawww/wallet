@@ -1,16 +1,16 @@
 package com.ivy.importdata.csv.domain
 
 import com.ivy.base.model.TransactionType
+import com.ivy.base.parseDecimal
 import com.ivy.importdata.csv.CSVRow
 import com.ivy.importdata.csv.ColumnMapping
 import com.ivy.importdata.csv.DateMetadata
 import com.ivy.importdata.csv.TrnTypeMetadata
-import java.text.DecimalFormat
-import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import java.util.Locale
 import kotlin.math.abs
 
@@ -34,27 +34,10 @@ fun parseAmount(
     abs(double * multiplier)
 }
 
-private fun parsePositiveDouble(string: String): Double? {
-    val cleanedString = string
-        .replace("-", "")
-        .replace(" ", ".")
-        .filter { it.isDigit() || it == '.' }
-
-    val numberFormat = NumberFormat.getInstance(Locale.US)
-    if (numberFormat is DecimalFormat) {
-        try {
-            numberFormat.applyPattern("#,###.##")
-            val parsedNumber = numberFormat.parse(cleanedString)?.toDouble()
-            if (parsedNumber != null) {
-                return parsedNumber
-            }
-        } catch (e: Exception) {
-            // ignored
-        }
-    }
-
-    return cleanedString.toDoubleOrNull() ?: string.toDoubleOrNull()
-}
+private fun parsePositiveDouble(string: String): Double? = string
+    .replace(Regex("\\p{L}+\\.?"), "") // currency codes and symbols like "Rs."
+    .filter { it.isDigit() || it == '.' || it == ',' }
+    .parseDecimal()
 // endregion
 
 fun parseTransactionType(
@@ -85,104 +68,53 @@ fun parseTransactionType(
 }
 
 // region Parse Date
-var lastSuccessfulFormat: String? = null
-
 fun parseDate(
     value: String,
     metadata: DateMetadata
-): LocalDateTime? = tryParse {
+): LocalDateTime? = parseIsoDate(value.trim()) ?: tryParse {
     val cleanedValue = value.filter {
         it.isLetterOrDigit() || it == '-' || it == '/' || it == ':' || it == ' '
-    }
+    }.trim()
 
-    val possibleFormats = possibleDateFormats(metadata)
-    if (lastSuccessfulFormat != null) {
-        try {
-            return@tryParse LocalDateTime.parse(
-                cleanedValue,
-                DateTimeFormatter.ofPattern(lastSuccessfulFormat)
-            )
-        } catch (e: DateTimeParseException) {
-            // Ignore and continue trying other formats
-            lastSuccessfulFormat = null
-        }
+    possibleDateFormats(metadata).firstNotNullOfOrNull { format ->
+        val formatter = DateTimeFormatter.ofPattern(format, Locale.ENGLISH)
+        tryParse { LocalDateTime.parse(cleanedValue, formatter) }
+            ?: tryParse { LocalDate.parse(cleanedValue, formatter).atStartOfDay() }
     }
-    for (format in possibleFormats) {
-        try {
-            return@tryParse LocalDateTime.parse(cleanedValue, DateTimeFormatter.ofPattern(format))
-        } catch (e: DateTimeParseException) {
-            // Ignore and continue trying other formats
-            try {
-                return@tryParse LocalDate.parse(cleanedValue, DateTimeFormatter.ofPattern(format))
-                    .atStartOfDay()
-            } catch (e: DateTimeParseException) {
-                // Ignore and continue trying other formats
-            }
-        }
-    }
-    null
 }
 
+/** ISO-8601, which includes what Wallet itself exports. */
+private fun parseIsoDate(value: String): LocalDateTime? =
+    tryParse { LocalDateTime.parse(value) }
+        ?: tryParse {
+            OffsetDateTime.parse(value)
+                .atZoneSameInstant(ZoneId.systemDefault())
+                .toLocalDateTime()
+        }
+        ?: tryParse { LocalDate.parse(value).atStartOfDay() }
+
+// A single pattern letter reads one or two digits: 1/2/2020 and 01/02/2020
 private fun possibleDateFormats(metadata: DateMetadata): List<String> {
-    return when (metadata) {
+    val dates = when (metadata) {
         DateMetadata.DateFirst -> listOf(
-            "dd/MM/yyyy HH:mm:ss",
-            "dd-MM-yyyy HH:mm:ss",
-            "dd/MM/yyyy H:mm",
-            "dd-MM-yyyy H:mm",
-            "dd/MM/yyyy HH:mm",
-            "dd-MM-yyyy HH:mm",
-            "dd/MM/yyyy",
-            "dd-MM-yyyy",
-            "d MMM yyyy HH:mm:ss",
-            "d MMM yyyy H:mm",
-            "d MMM yyyy HH:mm",
+            "d/M/yyyy",
+            "d-M-yyyy",
             "d MMM yyyy",
-            "dd MMM yyyy",
-            "yyyy/dd/MM HH:mm:ss",
-            "yyyy-dd-MM HH:mm:ss",
-            "yyyy/dd/MM H:mm",
-            "yyyy-dd-MM H:mm",
-            "yyyy/dd/MM HH:mm",
-            "yyyy-dd-MM HH:mm",
-            "yyyy/dd/MM",
-            "yyyy-dd-MM",
-            "yyyy d MMM HH:mm:ss",
-            "yyyy d MMM H:mm",
-            "yyyy d MMM HH:mm",
+            "yyyy/d/M",
+            "yyyy-d-M",
             "yyyy d MMM",
-            "yyyy dd MMM"
         )
 
         DateMetadata.MonthFirst -> listOf(
-            "MM/dd/yyyy HH:mm:ss",
-            "MM-dd-yyyy HH:mm:ss",
-            "MM/dd/yyyy H:mm",
-            "MM-dd-yyyy H:mm",
-            "MM/dd/yyyy HH:mm",
-            "MM-dd-yyyy HH:mm",
-            "MM/dd/yyyy",
-            "MM-dd-yyyy",
-            "MMM d yyyy HH:mm:ss",
-            "MMM d yyyy H:mm",
-            "MMM d yyyy HH:mm",
+            "M/d/yyyy",
+            "M-d-yyyy",
             "MMM d yyyy",
-            "MMM dd yyyy",
-            "yyyy/MM/dd HH:mm:ss",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy/MM/dd H:mm",
-            "yyyy-MM-dd H:mm",
-            "yyyy/MM/dd HH:mm",
-            "yyyy-MM-dd HH:mm",
-            "yyyy/MM/dd",
-            "yyyy-MM-dd",
-            "yyyy MMM d HH:mm:ss",
-            "yyyy MMM d H:mm",
-            "yyyy MMM d HH:mm",
+            "yyyy/M/d",
+            "yyyy-M-d",
             "yyyy MMM d",
-            "yyyy MMM dd"
         )
     }
+    return dates.flatMap { listOf("$it H:mm:ss", "$it H:mm", it) }
 }
 // endregion
 

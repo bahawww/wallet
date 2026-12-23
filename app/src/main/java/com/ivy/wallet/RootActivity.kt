@@ -1,10 +1,12 @@
 package com.ivy.wallet
 
+import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -27,11 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.material.datepicker.MaterialDatePicker
-import com.google.android.material.timepicker.MaterialTimePicker
-import com.google.android.material.timepicker.TimeFormat
-import com.google.android.play.core.review.ReviewManagerFactory
 import com.ivy.IvyNavGraph
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -39,12 +38,9 @@ import com.ivy.design.api.IvyDesign
 import com.ivy.design.api.IvyUI
 import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.domain.RootScreen
-import com.ivy.home.customerjourney.CustomerJourneyCardsProvider
-import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.appDesign
 import com.ivy.legacy.utils.activityForResultLauncher
-import com.ivy.legacy.utils.sendToCrashlytics
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
@@ -56,8 +52,7 @@ import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.LocalDate
-import java.time.LocalTime
+import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -68,9 +63,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     @Inject
     lateinit var navigation: Navigation
-
-    @Inject
-    lateinit var customerJourneyLogic: CustomerJourneyCardsProvider
 
     @Inject
     lateinit var timeConverter: TimeConverter
@@ -84,11 +76,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Inject
     lateinit var dateTimePicker: DateTimePicker
 
+    @Inject
+    lateinit var sharedPrefs: SharedPrefs
+
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
-    private lateinit var onFileCreated: (fileUri: Uri) -> Unit
 
     private lateinit var openFileLauncher: ActivityResultLauncher<Unit>
-    private lateinit var onFileOpened: (fileUri: Uri) -> Unit
 
     private val viewModel: RootViewModel by viewModels()
 
@@ -107,8 +100,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
             val appLocked by viewModel.appLocked.collectAsState()
             when (appLocked) {
-                null -> { // display nothing
-                }
+                null -> Unit // display nothing
                 true -> {
                     IvyUI(
                         design = appDesign(ivyContext),
@@ -130,10 +122,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
 
                 false -> {
+                    LaunchedEffect(Unit) {
+                        requestNotificationPermission()
+                    }
                     NavigationRoot(navigation = navigation) { screen ->
                         IvyUI(
                             design = appDesign(ivyContext),
-                            includeSurface = screen?.isLegacy ?: true,
                             timeConverter = timeConverter,
                             timeProvider = timeProvider,
                             timeFormatter = timeFormatter,
@@ -160,11 +154,24 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupActivityForResultLaunchers()
         setupBackNavigation()
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setupDatePicker()
-        setupTimePicker()
+        ivyContext.onShowDatePicker = { minDate, maxDate, initialDate, onDatePicked ->
+            dateTimePicker.pickLocalDate(initialDate, minDate, maxDate, onDatePicked)
+        }
+        ivyContext.onShowTimePicker = dateTimePicker::pickTime
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+    }
+
+    // Android 13+ drops the daily reminder unless the permission was granted at runtime.
+    // The system stops showing the dialog after the user declines it twice.
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false) &&
+            sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
     }
 
     // Since targetSdk 36 the system no longer calls Activity.onBackPressed(),
@@ -187,72 +194,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
             }
         )
-    }
-
-    private companion object {
-        private const val MILLISECONDS_IN_DAY = 24 * 60 * 60 * 1000
-    }
-
-    private fun setupDatePicker() {
-        ivyContext.onShowDatePicker = { minDate,
-                                        maxDate,
-                                        initialDate,
-                                        onDatePicked ->
-            val datePicker =
-                MaterialDatePicker.Builder.datePicker()
-                    .setSelection(
-                        if (initialDate != null) {
-                            initialDate.toEpochDay() * MILLISECONDS_IN_DAY
-                        } else {
-                            MaterialDatePicker.todayInUtcMilliseconds()
-                        }
-                    )
-                    .build()
-            datePicker.show(supportFragmentManager, "datePicker")
-            datePicker.addOnPositiveButtonClickListener {
-                onDatePicked(LocalDate.ofEpochDay(it / MILLISECONDS_IN_DAY))
-            }
-
-            if (minDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(minDate)
-                }
-            }
-
-            if (maxDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(maxDate)
-                }
-            }
-
-            if (initialDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(initialDate)
-                }
-            }
-        }
-    }
-
-    private fun setupTimePicker() {
-        ivyContext.onShowTimePicker = { initialTime,
-                                        onTimePicked ->
-            val nowLocal = initialTime ?: timeProvider.localTimeNow()
-            val is24Hour = android.text.format.DateFormat.is24HourFormat(this)
-            val timeFormat = if (is24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
-
-            val picker =
-                MaterialTimePicker.Builder()
-                    .setTimeFormat(timeFormat)
-                    .setHour(nowLocal.hour)
-                    .setMinute(nowLocal.minute)
-                    .build()
-            picker.show(supportFragmentManager, "timePicker")
-            picker.addOnPositiveButtonClickListener {
-                onTimePicked(
-                    LocalTime.of(picker.hour, picker.minute).withSecond(0)
-                )
-            }
-        }
     }
 
     private fun isDarkThemeEnabled(ivyDesign: IvyDesign, systemDarkTheme: Boolean): Boolean {
@@ -289,12 +230,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
             }
         ) { _, intent ->
             intent?.data?.also {
-                onFileCreated(it)
+                viewModel.onFileCreated?.invoke(it)
             }
         }
 
         ivyContext.createNewFile = { fileName, onFileCreatedCallback ->
-            onFileCreated = onFileCreatedCallback
+            viewModel.onFileCreated = onFileCreatedCallback
 
             createFileLauncher.launch(fileName)
         }
@@ -308,12 +249,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
             }
         ) { _, intent ->
             intent?.data?.also {
-                onFileOpened(it)
+                viewModel.onFileOpened?.invoke(it)
             }
         }
 
         ivyContext.openFile = { onFileOpenedCallback ->
-            onFileOpened = onFileOpenedCallback
+            viewModel.onFileOpened = onFileOpenedCallback
 
             openFileLauncher.launch(Unit)
         }
@@ -345,6 +286,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // The balance widget only recalculates when asked to
+        WalletBalanceWidgetReceiver.updateBroadcast(this)
+    }
+
     private fun authenticateWithOSBiometricsModal(
         biometricPromptCallback: BiometricPrompt.AuthenticationCallback
     ) {
@@ -372,33 +319,20 @@ class RootActivity : AppCompatActivity(), RootScreen {
         biometricPrompt.authenticate(promptInfo)
     }
 
-    @Suppress("TooGenericExceptionCaught", "PrintStackTrace")
+    @Suppress("TooGenericExceptionCaught")
     override fun openUrlInBrowser(url: String) {
         try {
             val browserIntent = Intent(Intent.ACTION_VIEW)
             browserIntent.data = Uri.parse(url)
             startActivity(browserIntent)
         } catch (e: Exception) {
-            e.printStackTrace()
-            e.sendToCrashlytics("Cannot open URL in browser, intent not supported.")
+            Timber.e(e, "Cannot open URL in browser, intent not supported.")
             Toast.makeText(
                 this,
                 "No browser app found. Visit manually: $url",
                 Toast.LENGTH_LONG
             ).show()
         }
-    }
-
-    override fun shareIvyWallet() {
-        val share = Intent.createChooser(
-            Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_TEXT, Constants.URL_IVY_WALLET_GOOGLE_PLAY)
-                type = "text/plain"
-            },
-            null
-        )
-        startActivity(share)
     }
 
     @Suppress("SwallowedException")
@@ -420,6 +354,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             Intent().apply {
                 action = Intent.ACTION_SEND
                 putExtra(Intent.EXTRA_STREAM, fileUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 type = "text/csv"
             },
             null
@@ -432,6 +367,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             Intent().apply {
                 action = Intent.ACTION_SEND
                 putExtra(Intent.EXTRA_STREAM, fileUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 type = "application/zip"
             },
             null
@@ -445,32 +381,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         get() = BuildConfig.VERSION_NAME
     override val buildVersionCode: Int
         get() = BuildConfig.VERSION_CODE
-
-    override fun reviewIvyWallet(dismissReviewCard: Boolean) {
-        val manager = ReviewManagerFactory.create(this)
-        val request = manager.requestReviewFlow()
-        request.addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                // We got the ReviewInfo object
-                val reviewInfo = task.result
-                reviewInfo.let { review ->
-                    val flow = manager.launchReviewFlow(this, review!!)
-                    flow.addOnCompleteListener {
-                        // The flow has finished. The API does not indicate whether the user
-                        // reviewed or not, or even whether the review dialog was shown. Thus, no
-                        // matter the result, we continue our app flow.
-                        if (dismissReviewCard) {
-                            customerJourneyLogic.dismissCard(CustomerJourneyCardsProvider.rateUsCard())
-                        }
-
-                        openGooglePlayAppPage(packageName)
-                    }
-                }
-            } else {
-                openGooglePlayAppPage(packageName)
-            }
-        }
-    }
 
     override fun <T> pinWidget(widget: Class<T>) {
         val appWidgetManager: AppWidgetManager = this.getSystemService(AppWidgetManager::class.java)

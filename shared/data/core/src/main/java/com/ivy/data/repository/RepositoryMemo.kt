@@ -6,6 +6,8 @@ import com.ivy.data.DataWriteEvent
 import com.ivy.data.DeleteOperation
 import com.ivy.data.model.sync.Identifiable
 import com.ivy.data.model.sync.UniqueId
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -31,8 +33,15 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
     private val getDataWriteDeleteEvent: (DeleteOperation<TID>) -> DataWriteEvent,
 ) {
 
-    private val _memo = mutableMapOf<TID, T>()
-    val items: Map<TID, T> = _memo
+    // Reads are lock-free, so writes replace the map instead of mutating it
+    @Volatile
+    var items: Map<TID, T> = emptyMap()
+        private set
+
+    // A DB read must not overwrite the memo with rows older than a concurrent write
+    private val mutex = Mutex()
+
+    @Volatile
     var findAllMemoized = false
         private set
 
@@ -41,12 +50,14 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         sortMemo: Collection<T>.() -> List<T>,
     ): List<T> {
         return if (findAllMemoized) {
-            sortMemo(_memo.values)
+            sortMemo(items.values)
         } else {
             withContext(dispatchers.io) {
-                findAllOperation().also {
-                    memoize(it)
-                    findAllMemoized = true
+                mutex.withLock {
+                    findAllOperation().also {
+                        memoize(it)
+                        findAllMemoized = true
+                    }
                 }
             }
         }
@@ -57,7 +68,9 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         findByIdOperation: suspend (TID) -> T?
     ): T? {
         return items[id] ?: withContext(dispatchers.io) {
-            findByIdOperation(id)?.also(::memoize)
+            mutex.withLock {
+                items[id] ?: findByIdOperation(id)?.also { memoize(listOf(it)) }
+            }
         }
     }
 
@@ -71,8 +84,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (T) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writeOperation(value)
-            memoize(value)
+            mutex.withLock {
+                writeOperation(value)
+                memoize(listOf(value))
+            }
             dataObserver.post(getDataWriteSaveEvent(listOf(value)))
         }
     }
@@ -82,8 +97,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (List<T>) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writeOperation(values)
-            memoize(values)
+            mutex.withLock {
+                writeOperation(values)
+                memoize(values)
+            }
             dataObserver.post(getDataWriteSaveEvent(values))
         }
     }
@@ -93,8 +110,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteByIdOperation: suspend (TID) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            _memo.remove(id)
-            deleteByIdOperation(id)
+            mutex.withLock {
+                deleteByIdOperation(id)
+                items = items - id
+            }
             dataObserver.post(
                 getDataWriteDeleteEvent(DeleteOperation.Just(listOf(id)))
             )
@@ -105,17 +124,23 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteAllOperation: suspend () -> Unit,
     ) {
         withContext(dispatchers.io) {
-            _memo.clear()
-            deleteAllOperation()
+            mutex.withLock {
+                deleteAllOperation()
+                items = emptyMap()
+            }
             dataObserver.post(getDataWriteDeleteEvent(DeleteOperation.All))
         }
     }
 
-    private fun memoize(items: List<T>) {
-        items.forEach(::memoize)
+    /** Call after rows were written without this memo. */
+    suspend fun invalidate() {
+        mutex.withLock {
+            items = emptyMap()
+            findAllMemoized = false
+        }
     }
 
-    private fun memoize(item: T) {
-        _memo[item.id] = item
+    private fun memoize(newItems: List<T>) {
+        items = items + newItems.associateBy { it.id }
     }
 }

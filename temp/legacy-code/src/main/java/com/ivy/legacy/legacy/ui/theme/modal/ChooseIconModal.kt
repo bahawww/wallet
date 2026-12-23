@@ -1,19 +1,29 @@
 package com.ivy.wallet.ui.theme.modal
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,55 +33,47 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.l1_buildingBlocks.DividerW
-import com.ivy.design.l1_buildingBlocks.IvyText
-import com.ivy.design.l1_buildingBlocks.SpacerHor
-import com.ivy.design.l1_buildingBlocks.SpacerVer
+import com.ivy.design.system.contentColorOn
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
-import com.ivy.design.utils.thenIf
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.ui.component.IconShapes
 import com.ivy.wallet.ui.theme.components.ItemIconS
-import com.ivy.wallet.ui.theme.dynamicContrast
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-private const val ICON_PICKER_ICONS_PER_ROW = 5
+private const val InlineRows = 3
+private val AllIcons = ivyIcons().filterIsInstance<String>().distinct()
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+/** All icons by topic. [shape] says what the icon is for, see [IconShapes]. */
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.ChooseIconModal(
     visible: Boolean,
     initialIcon: String?,
     color: Color,
-
-    id: UUID = UUID.randomUUID(),
+    shape: Shape = IconShapes.category,
 
     dismiss: () -> Unit,
     onIconChosen: (String?) -> Unit
 ) {
-    var selectedIcon by remember(id) {
+    var selectedIcon by remember(visible) {
         mutableStateOf(initialIcon)
     }
 
     IvyModal(
-        id = id,
         visible = visible,
         dismiss = dismiss,
         scrollState = null,
-        includeActionsRowPadding = false,
         PrimaryAction = {
             ModalSave(
                 modifier = Modifier.testTag("choose_icon_save")
@@ -86,246 +88,131 @@ fun BoxWithConstraintsScope.ChooseIconModal(
             hideKeyboard(view)
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize()
+        ModalTitle(text = stringResource(R.string.choose_icon))
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 48.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
-                Spacer(Modifier.height(32.dp))
-
-                ModalTitle(text = stringResource(R.string.choose_icon))
-
-                Spacer(Modifier.height(4.dp))
-            }
-
-            icons(selectedIcon = selectedIcon, color = color) {
-                selectedIcon = it
-            }
-
-            item {
-                Spacer(Modifier.height(160.dp))
-            }
-        }
-    }
-}
-
-private fun LazyListScope.icons(
-    selectedIcon: String?,
-    color: Color,
-
-    onIconSelected: (String) -> Unit
-) {
-    val icons = ivyIcons()
-
-    iconsR(
-        icons = icons,
-        iconsPerRow = ICON_PICKER_ICONS_PER_ROW,
-        selectedIcon = selectedIcon,
-        color = color,
-        onIconSelected = onIconSelected
-    )
-}
-
-private tailrec fun LazyListScope.iconsR(
-    icons: List<Any>,
-    rowAcc: List<String> = emptyList(),
-
-    iconsPerRow: Int,
-    selectedIcon: String?,
-    color: Color,
-
-    onIconSelected: (String) -> Unit
-) {
-    if (icons.isNotEmpty()) {
-        // recurse
-
-        when (val currentItem = icons.first()) {
-            is IconPickerSection -> {
-                addIconsRowIfNotEmpty(
-                    rowAcc = rowAcc,
-                    selectedIcon = selectedIcon,
-                    color = color,
-                    onIconSelected = onIconSelected
-                )
-
-                item {
-                    Section(title = currentItem.title)
-                }
-
-                // RECURSE
-                iconsR(
-                    icons = icons.drop(1),
-                    rowAcc = emptyList(),
-
-                    iconsPerRow = iconsPerRow,
-                    selectedIcon = selectedIcon,
-                    color = color,
-                    onIconSelected = onIconSelected
-
-                )
-            }
-            is String -> {
-                // icon
-
-                if (rowAcc.size == iconsPerRow) {
-                    // recurse and reset acc
-
-                    addIconsRowIfNotEmpty(
-                        rowAcc = rowAcc,
-                        selectedIcon = selectedIcon,
-                        color = color,
-                        onIconSelected = onIconSelected
-                    )
-
-                    // RECURSE
-                    iconsR(
-                        icons = icons.drop(1),
-                        rowAcc = emptyList(),
-
-                        iconsPerRow = iconsPerRow,
-                        selectedIcon = selectedIcon,
-                        color = color,
-                        onIconSelected = onIconSelected
-
-                    )
-                } else {
-                    // recurse by filling acc
-
-                    // RECURSE
-                    iconsR(
-                        icons = icons.drop(1),
-                        rowAcc = rowAcc + currentItem,
-
-                        iconsPerRow = iconsPerRow,
-                        selectedIcon = selectedIcon,
-                        color = color,
-                        onIconSelected = onIconSelected
-
-                    )
+            for (entry in ivyIcons()) {
+                when (entry) {
+                    is IconPickerSection -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            modifier = Modifier
+                                .padding(top = 16.dp, bottom = 4.dp)
+                                .semantics { heading() },
+                            text = stringResource(entry.title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    is String -> item {
+                        IconCell(
+                            modifier = Modifier.testTag(entry),
+                            icon = entry,
+                            selected = selectedIcon == entry,
+                            color = color,
+                            shape = shape
+                        ) {
+                            selectedIcon = entry
+                        }
+                    }
                 }
             }
         }
-    } else {
-        // end recursion
-        addIconsRowIfNotEmpty(
-            rowAcc = rowAcc,
-            selectedIcon = selectedIcon,
-            color = color,
-            onIconSelected = onIconSelected
-        )
     }
 }
 
-private fun LazyListScope.addIconsRowIfNotEmpty(
-    rowAcc: List<String>,
-
-    selectedIcon: String?,
-    color: Color,
-
-    onIconSelected: (String) -> Unit
-) {
-    val rowAcc = rowAcc.toImmutableList()
-
-    if (rowAcc.isNotEmpty()) {
-        item {
-            IconsRow(
-                icons = rowAcc,
-                selectedIcon = selectedIcon,
-                color = color
-            ) {
-                onIconSelected(it)
-            }
-
-            Spacer(Modifier.height(16.dp))
-        }
-    }
-}
-
+/** The icons in a few rows that scroll sideways, inside the sheet of the item. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-@Suppress("ParameterNaming")
-private fun IconsRow(
-    icons: ImmutableList<String>,
+internal fun InlineIconPicker(
     selectedIcon: String?,
     color: Color,
-
-    onIconSelected: (String) -> Unit
+    shape: Shape,
+    onIconSelected: (String) -> Unit,
+    onShowAll: () -> Unit
 ) {
     Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(24.dp))
-
-        for ((index, icon) in icons.withIndex()) {
-            Icon(
-                icon = icon,
-                selected = selectedIcon == icon,
-                color = color
-            ) {
-                onIconSelected(icon)
-            }
-
-            if (index < icons.lastIndex && icons.size >= 5) {
-                Spacer(Modifier.weight(1f))
-            } else {
-                Spacer(Modifier.width(20.dp))
-            }
+        Text(
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+            text = stringResource(R.string.choose_icon),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        TextButton(
+            onClick = onShowAll,
+            shapes = ButtonDefaults.shapes()
+        ) {
+            Text(text = stringResource(R.string.all_icons))
         }
-
-        Spacer(Modifier.width(24.dp))
+    }
+    LazyHorizontalGrid(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp),
+        rows = GridCells.Fixed(InlineRows),
+        state = rememberLazyGridState(
+            initialFirstVisibleItemIndex = AllIcons.indexOf(selectedIcon).coerceAtLeast(0)
+        ),
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(AllIcons) { icon ->
+            IconCell(
+                icon = icon,
+                selected = icon == selectedIcon,
+                color = color,
+                shape = shape,
+                onClick = { onIconSelected(icon) }
+            )
+        }
     }
 }
 
 @Composable
-private fun Icon(
+private fun IconCell(
     icon: String,
     selected: Boolean,
     color: Color,
-
+    shape: Shape,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    ItemIconS(
-        modifier = Modifier
-            .clip(CircleShape)
-            .border(2.dp, if (selected) color else UI.colors.medium, CircleShape)
-            .thenIf(selected) {
-                background(color, CircleShape)
-            }
-            .clickable {
-                onClick()
-            }
-            .padding(all = 8.dp)
-            .testTag(icon),
-        iconName = icon,
-        tint = if (selected) color.dynamicContrast() else UI.colors.mediumInverse
-    )
-}
-
-@Composable
-private fun Section(
-    title: String
-) {
-    SpacerVer(height = 20.dp)
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        DividerW()
-
-        SpacerHor(width = 16.dp)
-
-        IvyText(
-            text = title,
-            typo = UI.typo.b1.style(
-                color = UI.colors.pureInverse,
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .background(
+                if (selected) color else MaterialTheme.colorScheme.surfaceContainerHigh
             )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .semantics { contentDescription = icon },
+        contentAlignment = Alignment.Center
+    ) {
+        ItemIconS(
+            iconName = icon,
+            tint = if (selected) {
+                contentColorOn(color)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
         )
-
-        SpacerHor(width = 16.dp)
-
-        DividerW()
     }
-
-    SpacerVer(height = 20.dp)
 }
 
 @Preview
@@ -335,17 +222,17 @@ private fun ChooseIconModal() {
         ChooseIconModal(
             visible = true,
             initialIcon = "gift",
-            color = Ivy,
+            color = MaterialTheme.colorScheme.primary,
             dismiss = {}
         ) {
         }
     }
 }
 
-data class IconPickerSection(val title: String)
+data class IconPickerSection(@StringRes val title: Int)
 
 fun ivyIcons(): List<Any> = listOf(
-    IconPickerSection("Ivy"),
+    IconPickerSection(R.string.icon_section_wallet),
     "account",
     "category",
     "cash",
@@ -420,7 +307,7 @@ fun ivyIcons(): List<Any> = listOf(
     "crown",
     "diamond",
     "palette",
-    IconPickerSection("Brands"),
+    IconPickerSection(R.string.icon_section_brands),
     "ic_vue_brands_triangle",
     "ic_vue_brands_trello",
     "ic_vue_brands_html5",
@@ -457,7 +344,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_brands_windows",
     "ic_vue_brands_snapchat",
     "ic_vue_brands_ui8",
-    IconPickerSection("Building"),
+    IconPickerSection(R.string.icon_section_building),
     "ic_vue_building_building1",
     "ic_vue_building_buildings",
     "ic_vue_building_hospital",
@@ -465,13 +352,13 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_building_bank",
     "ic_vue_building_house",
     "ic_vue_building_courthouse",
-    IconPickerSection("Chart"),
+    IconPickerSection(R.string.icon_section_chart),
     "ic_vue_chart_diagram",
     "ic_vue_chart_graph",
     "ic_vue_chart_status_up",
     "ic_vue_chart_chart",
     "ic_vue_chart_trend_up",
-    IconPickerSection("Crypto"),
+    IconPickerSection(R.string.icon_section_crypto),
     "ic_vue_crypto_dent",
     "ic_vue_crypto_icon",
     "ic_vue_crypto_decred",
@@ -533,13 +420,13 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_crypto_tenx",
     "ic_vue_crypto_celo",
     "ic_vue_crypto_bitcoin",
-    IconPickerSection("Delivery"),
+    IconPickerSection(R.string.icon_section_delivery),
     "ic_vue_delivery_package",
     "ic_vue_delivery_receive",
     "ic_vue_delivery_box1",
     "ic_vue_delivery_box",
     "ic_vue_delivery_truck",
-    IconPickerSection("Design"),
+    IconPickerSection(R.string.icon_section_design),
     "ic_vue_design_bezier",
     "ic_vue_design_brush",
     "ic_vue_design_color_swatch",
@@ -547,14 +434,14 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_design_magicpen",
     "ic_vue_design_roller",
     "ic_vue_design_tool_pen",
-    IconPickerSection("Dev"),
+    IconPickerSection(R.string.icon_section_dev),
     "ic_vue_dev_code",
     "ic_vue_dev_hierarchy",
     "ic_vue_dev_relation",
     "ic_vue_dev_arrow",
     "ic_vue_dev_data",
     "ic_vue_dev_hashtag",
-    IconPickerSection("Education"),
+    IconPickerSection(R.string.icon_section_education),
     "ic_vue_edu_planer",
     "ic_vue_edu_briefcase",
     "ic_vue_edu_award",
@@ -570,11 +457,11 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_edu_todo",
     "ic_vue_edu_omega",
     "ic_vue_edu_bookmark",
-    IconPickerSection("Files"),
+    IconPickerSection(R.string.icon_section_files),
     "ic_vue_files_folder_favorite",
     "ic_vue_files_folder",
     "ic_vue_files_folder_cloud",
-    IconPickerSection("Location"),
+    IconPickerSection(R.string.icon_section_location),
     "ic_vue_location_map1",
     "ic_vue_location_map",
     "ic_vue_location_location",
@@ -584,7 +471,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_location_discover",
     "ic_vue_location_radar",
     "ic_vue_location_global_edit",
-    IconPickerSection("Main"),
+    IconPickerSection(R.string.icon_section_main),
     "ic_vue_main_cake",
     "ic_vue_main_reserve",
     "ic_vue_main_archive",
@@ -619,7 +506,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_main_emoji_sad",
     "ic_vue_main_pet",
     "ic_vue_main_flash",
-    IconPickerSection("Media"),
+    IconPickerSection(R.string.icon_section_media),
     "ic_vue_media_microphone",
     "ic_vue_media_music",
     "ic_vue_media_voice",
@@ -635,7 +522,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_media_play",
     "ic_vue_media_subtitle",
     "ic_vue_media_setting",
-    IconPickerSection("Messages"),
+    IconPickerSection(R.string.icon_section_messages),
     "ic_vue_messages_msg_favorite",
     "ic_vue_messages_direct",
     "ic_vue_messages_msg_notification",
@@ -646,7 +533,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_messages_letter",
     "ic_vue_messages_msg",
     "ic_vue_messages_msg_search",
-    IconPickerSection("Money"),
+    IconPickerSection(R.string.icon_section_money),
     "ic_vue_money_bitcoin_refresh",
     "ic_vue_money_dollar",
     "ic_vue_money_archive",
@@ -676,7 +563,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_money_tag",
     "ic_vue_money_receipt_discount",
     "ic_vue_money_card",
-    IconPickerSection("PC"),
+    IconPickerSection(R.string.icon_section_pc),
     "ic_vue_pc_charging",
     "ic_vue_pc_watch",
     "ic_vue_pc_headphone",
@@ -691,13 +578,13 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_pc_game",
     "ic_vue_pc_speaker",
     "ic_vue_pc_phone",
-    IconPickerSection("People"),
+    IconPickerSection(R.string.icon_section_people),
     "ic_vue_people_2persons",
     "ic_vue_people_person_tag",
     "ic_vue_people_person_search",
     "ic_vue_people_people",
     "ic_vue_people_person",
-    IconPickerSection("Security"),
+    IconPickerSection(R.string.icon_section_security),
     "ic_vue_security_eye",
     "ic_vue_security_shield_security",
     "ic_vue_security_key",
@@ -707,13 +594,13 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_security_radar",
     "ic_vue_security_shield_person",
     "ic_vue_security_shield",
-    IconPickerSection("Shop"),
+    IconPickerSection(R.string.icon_section_shop),
     "ic_vue_shop_cart",
     "ic_vue_shop_bag",
     "ic_vue_shop_barcode",
     "ic_vue_shop_bag1",
     "ic_vue_shop_shop",
-    IconPickerSection("Support"),
+    IconPickerSection(R.string.icon_section_support),
     "ic_vue_support_star",
     "ic_vue_support_medal",
     "ic_vue_support_dislike",
@@ -721,7 +608,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_support_smileys",
     "ic_vue_support_heart",
     "ic_vue_support_like",
-    IconPickerSection("Transport"),
+    IconPickerSection(R.string.icon_section_transport),
     "ic_vue_transport_bus",
     "ic_vue_transport_airplane",
     "ic_vue_transport_train",
@@ -729,7 +616,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_transport_gas",
     "ic_vue_transport_car",
     "ic_vue_transport_car_wash",
-    IconPickerSection("Type"),
+    IconPickerSection(R.string.icon_section_type),
     "ic_vue_type_link2",
     "ic_vue_type_text",
     "ic_vue_type_paperclip",
@@ -739,7 +626,7 @@ fun ivyIcons(): List<Any> = listOf(
     "ic_vue_type_link",
     "ic_vue_type_textalign_center",
     "ic_vue_type_textalign_justifycenter",
-    IconPickerSection("Weather"),
+    IconPickerSection(R.string.icon_section_weather),
     "ic_vue_weather_wind",
     "ic_vue_weather_cloud",
     "ic_vue_weather_flash",

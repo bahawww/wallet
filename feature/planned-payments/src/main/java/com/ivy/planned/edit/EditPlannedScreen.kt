@@ -1,47 +1,44 @@
 package com.ivy.planned.edit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
-import com.ivy.data.model.Category
 import com.ivy.data.model.IntervalType
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.utils.onScreenStart
+import com.ivy.legacy.ui.component.edit.AccountStrip
+import com.ivy.legacy.ui.component.edit.CategoryStrip
+import com.ivy.legacy.ui.component.edit.DescriptionRow
+import com.ivy.legacy.ui.component.edit.EditAction
+import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
+import com.ivy.legacy.ui.component.edit.EditRows
+import com.ivy.legacy.ui.component.edit.TitleRow
+import com.ivy.legacy.ui.component.edit.rememberAmountEntry
+import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.EditPlannedScreen
+import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.wallet.ui.edit.core.Category
-import com.ivy.legacy.ui.component.edit.core.Description
-import com.ivy.wallet.ui.edit.core.EditBottomSheet
-import com.ivy.wallet.ui.edit.core.Title
-import com.ivy.wallet.ui.edit.core.Toolbar
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.components.ChangeTransactionTypeModal
+import com.ivy.wallet.ui.theme.components.DeleteButton
 import com.ivy.wallet.ui.theme.modal.DeleteModal
-import com.ivy.wallet.ui.theme.modal.ModalSet
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModal
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
@@ -50,17 +47,23 @@ import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import com.ivy.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.DescriptionModal
-import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalDateTime
+import java.util.UUID
+import kotlinx.collections.immutable.persistentListOf
 
 @ExperimentalFoundationApi
 @Composable
 fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
     val viewModel: EditPlannedViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
-    LaunchedEffect(Unit) {
+
+    // The view model outlives the screen, so its first state can be that of the previous entry
+    var started by remember(screen) { mutableStateOf(false) }
+    LaunchedEffect(screen) {
         viewModel.start(screen)
+        started = true
     }
+    if (!started || uiState.isLoading) return
 
     UI(
         screen = screen,
@@ -69,10 +72,6 @@ fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
     )
 }
 
-/**
- * Flow Empty: Type -> Amount -> Category -> Recurring Rule -> Title
- * Flow Amount + Category: Recurring Rule -> Title
- */
 @Suppress("LongMethod")
 @ExperimentalFoundationApi
 @Composable
@@ -81,208 +80,152 @@ private fun BoxWithConstraintsScope.UI(
     state: EditPlannedScreenState,
     onEvent: (EditPlannedScreenEvent) -> Unit,
 ) {
-    var titleTextFieldValue by remember(state.initialTitle) {
-        mutableStateOf(
-            TextFieldValue(
-                state.initialTitle.orEmpty()
+    var title by rememberSaveable(state.initialTitle, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(selectEndTextFieldValue(state.initialTitle))
+    }
+    var discardModalVisible by remember { mutableStateOf(false) }
+
+    val nav = navigation()
+    val isNew = screen.plannedPaymentRuleId == null
+    val hasRule = hasRecurringRule(
+        startDate = state.startDate,
+        intervalN = state.intervalN,
+        intervalType = state.intervalType,
+        oneTime = state.oneTime
+    )
+    val entry = rememberAmountEntry(
+        isNew = isNew,
+        openAtStart = isNew && state.amount == 0.0,
+        onAmountChange = { onEvent(EditPlannedScreenEvent.OnAmountChanged(it)) }
+    )
+    val showRule = {
+        onEvent(
+            EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
+                RecurringRuleModalData(
+                    initialStartDate = state.startDate,
+                    initialIntervalN = state.intervalN,
+                    initialIntervalType = state.intervalType,
+                    initialOneTime = state.oneTime
+                )
             )
         )
     }
-    val titleFocus = FocusRequester()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-    ) {
-        Spacer(Modifier.height(16.dp))
-
-        Toolbar(
-            type = state.transactionType,
-            initialTransactionId = screen.plannedPaymentRuleId,
-            onDeleteTrnModal = {
-                onEvent(EditPlannedScreenEvent.OnDeleteTransactionModalVisible(true))
-            },
-            onChangeTransactionTypeModal = {
-                onEvent(EditPlannedScreenEvent.OnTransactionTypeModalVisible(true))
-            },
-            showDuplicateButton = false,
-            onDuplicate = {}
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        Title(
-            type = state.transactionType,
-            titleFocus = titleFocus,
-            initialTransactionId = screen.plannedPaymentRuleId,
-
-            titleTextFieldValue = titleTextFieldValue,
-            setTitleTextFieldValue = {
-                titleTextFieldValue = it
-            },
-            suggestions = emptySet(), // DO NOT display title suggestions for "Planned Payments"
-            onTitleChanged = { onEvent(EditPlannedScreenEvent.OnTitleChanged(it)) },
-            onNext = {
-                when {
-                    shouldFocusRecurring(
-                        state.startDate,
-                        state.intervalN,
-                        state.intervalType,
-                        state.oneTime
-                    ) -> {
-                        onEvent(
-                            EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
-                                RecurringRuleModalData(
-                                    initialStartDate = state.startDate,
-                                    initialIntervalN = state.intervalN,
-                                    initialIntervalType = state.intervalType,
-                                    initialOneTime = state.oneTime
-                                )
-                            )
-                        )
-                    }
-
-                    else -> {
-                        onEvent(EditPlannedScreenEvent.OnSave())
-                    }
-                }
-            }
-        )
-
-        if (state.transactionType != TransactionType.TRANSFER) {
-            Spacer(Modifier.height(32.dp))
-
-            Category(
-                category = state.category,
-                onChooseCategory = {
-                    onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(true))
-                }
-            )
-        }
-
-        Spacer(Modifier.height(32.dp))
-
-        RecurringRule(
-            startDate = state.startDate,
-            intervalN = state.intervalN,
-            intervalType = state.intervalType,
-            oneTime = state.oneTime,
-            onShowRecurringRuleModal = {
-                onEvent(
-                    EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
-                        RecurringRuleModalData(
-                            initialStartDate = state.startDate,
-                            initialIntervalN = state.intervalN,
-                            initialIntervalType = state.intervalType,
-                            initialOneTime = state.oneTime
-                        )
-                    )
-                )
-            }
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Description(
-            description = state.description,
-            onAddDescription = { onEvent(EditPlannedScreenEvent.OnDescriptionModalVisible(true)) },
-            onEditDescription = { onEvent(EditPlannedScreenEvent.OnDescriptionModalVisible(true)) }
-        )
-
-        Spacer(Modifier.height(600.dp)) // scroll hack
+    val save = {
+        entry.close()
+        if (hasRule) onEvent(EditPlannedScreenEvent.OnSave()) else showRule()
     }
 
-    onScreenStart {
-        if (screen.plannedPaymentRuleId == null) {
-            // Create mode
-            if (screen.mandatoryFilled()) {
-                // Flow Convert (Amount, Account, Category)
-                onEvent(
-                    EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
-                        RecurringRuleModalData(
-                            initialStartDate = state.startDate,
-                            initialIntervalN = state.intervalN,
-                            initialIntervalType = state.intervalType,
-                            initialOneTime = state.oneTime
-                        )
-                    )
-                )
-            } else {
-                // Flow Empty
-                onEvent(EditPlannedScreenEvent.OnTransactionTypeModalVisible(true))
-            }
-        }
-    }
+    // An existing payment is saved on every change, a new one would be lost
+    val isUnsaved = isNew &&
+        (state.amount > 0 || title.text.isNotBlank() || !state.description.isNullOrBlank())
+    BackHandler(enabled = isUnsaved) { discardModalVisible = true }
 
-    EditBottomSheet(
-        initialTransactionId = screen.plannedPaymentRuleId,
+    EditMoneyScaffold(
         type = state.transactionType,
-        accounts = state.accounts,
-        selectedAccount = state.account,
-        toAccount = null,
+        types = listOf(TransactionType.EXPENSE, TransactionType.INCOME),
+        onTypeChange = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
         amount = state.amount,
         currency = state.currency,
-
-        ActionButton = {
-            ModalSet(
-                modifier = Modifier.testTag("editPlannedScreen_set")
-            ) {
-                onEvent(EditPlannedScreenEvent.OnSave())
-            }
-        },
-
-        amountModalShown = state.amountModalVisible,
-        setAmountModalShown = {
-            onEvent(EditPlannedScreenEvent.OnAmountModalVisible(it))
-        },
-
-        onAmountChanged = {
-            onEvent(EditPlannedScreenEvent.OnAmountChanged(it))
-            when {
-                shouldFocusCategory(state.category, state.transactionType) -> {
-                    onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(true))
+        entry = entry,
+        action = EditAction(
+            label = stringResource(R.string.save),
+            icon = R.drawable.ic_check,
+            testTag = "editPlannedScreen_set",
+            onClick = save
+        ),
+        onBack = { if (isUnsaved) discardModalVisible = true else nav.back() },
+        actions = if (isNew) {
+            null
+        } else {
+            {
+                DeleteButton {
+                    onEvent(EditPlannedScreenEvent.OnDeleteTransactionModalVisible(true))
                 }
-
-                shouldFocusRecurring(
-                    state.startDate,
-                    state.intervalN,
-                    state.intervalType,
-                    state.oneTime
-                ) -> {
-                    onEvent(
-                        EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
-                            RecurringRuleModalData(
-                                initialStartDate = state.startDate,
-                                initialIntervalN = state.intervalN,
-                                initialIntervalType = state.intervalType,
-                                initialOneTime = state.oneTime
-                            )
+            }
+        }
+    ) {
+        CategoryStrip(
+            categories = state.categories,
+            selected = state.category,
+            onSelect = { onEvent(EditPlannedScreenEvent.OnCategoryChanged(it)) },
+            onEdit = {
+                onEvent(EditPlannedScreenEvent.OnCategoryModalDataChanged(CategoryModalData(it)))
+            },
+            onAdd = {
+                onEvent(EditPlannedScreenEvent.OnCategoryModalDataChanged(CategoryModalData(null)))
+            },
+            onShowAll = { onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(true)) }
+        )
+        Spacer(Modifier.height(8.dp))
+        AccountStrip(
+            label = stringResource(
+                if (state.transactionType == TransactionType.INCOME) {
+                    R.string.add_money_to
+                } else {
+                    R.string.pay_with
+                }
+            ),
+            accounts = state.accounts,
+            selected = state.account,
+            testTag = "account",
+            onSelect = { onEvent(EditPlannedScreenEvent.OnAccountChanged(it)) },
+            onAdd = {
+                onEvent(
+                    EditPlannedScreenEvent.OnAccountModalDataChanged(
+                        AccountModalData(
+                            account = null,
+                            baseCurrency = state.currency,
+                            balance = 0.0
                         )
                     )
-                }
-
-                shouldFocusTitle(titleTextFieldValue, state.transactionType) -> {
-                    titleFocus.requestFocus()
-                }
-            }
-        },
-        onSelectedAccountChanged = { onEvent(EditPlannedScreenEvent.OnAccountChanged(it)) },
-        onToAccountChanged = { },
-        onAddNewAccount = {
-            onEvent(
-                EditPlannedScreenEvent.OnAccountModalDataChanged(
-                    AccountModalData(
-                        account = null,
-                        baseCurrency = state.currency,
-                        balance = 0.0
-                    )
                 )
+            }
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        EditRows(
+            rows = listOf(
+                { index, count ->
+                    RecurringRuleRow(
+                        index = index,
+                        count = count,
+                        startDate = state.startDate.takeIf { hasRule },
+                        intervalN = state.intervalN,
+                        intervalType = state.intervalType,
+                        oneTime = state.oneTime,
+                        onClick = showRule
+                    )
+                },
+                { index, count ->
+                    TitleRow(
+                        index = index,
+                        count = count,
+                        type = state.transactionType,
+                        title = title,
+                        suggestions = emptySet(),
+                        onTitleChange = {
+                            val isEdited = it.text != title.text
+                            title = it
+                            if (isEdited) onEvent(EditPlannedScreenEvent.OnTitleChanged(it.text))
+                        },
+                        onFocus = entry::close,
+                        onDone = { if (state.amount > 0) save() else entry.open() }
+                    )
+                },
+                { index, count ->
+                    DescriptionRow(index, count, state.description) {
+                        onEvent(EditPlannedScreenEvent.OnDescriptionModalVisible(true))
+                    }
+                }
             )
-        }
-    )
+        )
+    }
+
+    // A transaction that is turned into a planned payment only misses its date
+    LaunchedEffect(Unit) {
+        if (isNew && screen.mandatoryFilled() && !hasRule) showRule()
+    }
 
     // Modals
     ChooseCategoryModal(
@@ -296,19 +239,7 @@ private fun BoxWithConstraintsScope.UI(
                 )
             )
         },
-        onCategoryChanged = {
-            onEvent(EditPlannedScreenEvent.OnCategoryChanged(it))
-            onEvent(
-                EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
-                    RecurringRuleModalData(
-                        initialStartDate = state.startDate,
-                        initialIntervalN = state.intervalN,
-                        initialIntervalType = state.intervalType,
-                        initialOneTime = state.oneTime
-                    )
-                )
-            )
-        },
+        onCategoryChanged = { onEvent(EditPlannedScreenEvent.OnCategoryChanged(it)) },
         dismiss = {
             onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(false))
         }
@@ -352,19 +283,15 @@ private fun BoxWithConstraintsScope.UI(
         onEvent(EditPlannedScreenEvent.OnDelete)
     }
 
-    ChangeTransactionTypeModal(
-        title = stringResource(R.string.set_payment_type),
-        visible = state.transactionTypeModalVisible,
-        includeTransferType = false,
-        initialType = state.transactionType,
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnTransactionTypeModalVisible(false))
-        }
+    DeleteModal(
+        visible = discardModalVisible,
+        title = stringResource(R.string.discard_entry_title),
+        description = stringResource(R.string.discard_entry_description),
+        buttonText = stringResource(R.string.discard),
+        dismiss = { discardModalVisible = false }
     ) {
-        onEvent(EditPlannedScreenEvent.OnSetTransactionType(it))
-        if (shouldFocusAmount(state.amount)) {
-            onEvent(EditPlannedScreenEvent.OnAmountModalVisible(true))
-        }
+        discardModalVisible = false
+        nav.back()
     }
 
     RecurringRuleModal(
@@ -378,16 +305,6 @@ private fun BoxWithConstraintsScope.UI(
                     newIntervalType
                 )
             )
-
-            when {
-                shouldFocusCategory(state.category, state.transactionType) -> {
-                    onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(true))
-                }
-
-                shouldFocusTitle(titleTextFieldValue, state.transactionType) -> {
-                    titleFocus.requestFocus()
-                }
-            }
         },
         dismiss = {
             onEvent(EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(null))
@@ -395,62 +312,48 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-private fun shouldFocusCategory(
-    category: Category?,
-    type: TransactionType,
-): Boolean = category == null && type != TransactionType.TRANSFER
-
-private fun shouldFocusTitle(
-    titleTextFieldValue: TextFieldValue,
-    type: TransactionType,
-): Boolean = titleTextFieldValue.text.isBlank() && type != TransactionType.TRANSFER
-
-private fun shouldFocusRecurring(
-    startDate: LocalDateTime?,
-    intervalN: Int?,
-    intervalType: IntervalType?,
-    oneTime: Boolean,
-): Boolean {
-    return !hasRecurringRule(
-        startDate = startDate,
-        intervalN = intervalN,
-        intervalType = intervalType,
-        oneTime = oneTime
-    )
-}
-
-private fun shouldFocusAmount(amount: Double) = amount == 0.0
-
-@ExperimentalFoundationApi
-@Preview
+@OptIn(ExperimentalFoundationApi::class)
+@Suppress("MagicNumber")
 @Composable
-private fun Preview() {
-    IvyWalletPreview {
+private fun PreviewUi(theme: Theme, isNew: Boolean) {
+    IvyWalletPreview(theme) {
+        val account = Account(name = "Cash", color = 0xFF14CC9E.toInt(), icon = "cash")
         UI(
-            screen = EditPlannedScreen(null, TransactionType.EXPENSE),
-            EditPlannedScreenState(
+            screen = EditPlannedScreen(
+                plannedPaymentRuleId = if (isNew) null else UUID.randomUUID(),
+                type = TransactionType.EXPENSE
+            ),
+            state = EditPlannedScreenState(
+                isLoading = false,
                 oneTime = false,
-                startDate = null,
-                intervalN = null,
-                intervalType = null,
-                initialTitle = "",
-                currency = "BGN",
+                startDate = LocalDateTime.of(2027, 1, 5, 12, 0).takeUnless { isNew },
+                intervalN = 1,
+                intervalType = IntervalType.MONTH,
+                initialTitle = "Rent".takeUnless { isNew },
+                currency = "EUR",
                 description = null,
                 category = null,
-                account = Account(name = "phyre", Orange.toArgb()),
-                amount = 0.0,
-                transactionType = TransactionType.INCOME,
+                account = account,
+                amount = if (isNew) 0.0 else 850.0,
+                transactionType = TransactionType.EXPENSE,
                 categories = persistentListOf(),
-                accounts = persistentListOf(),
+                accounts = persistentListOf(account),
                 categoryModalVisible = false,
                 categoryModalData = null,
                 accountModalData = null,
                 descriptionModalVisible = false,
                 deleteTransactionModalVisible = false,
-                recurringRuleModalData = null,
-                transactionTypeModalVisible = false,
-                amountModalVisible = false
-            )
-        ) {}
+                recurringRuleModalData = null
+            ),
+            onEvent = {}
+        )
+    }
+}
+
+/** For screenshot testing */
+@Composable
+fun EditPlannedScreenUiTest(theme: Theme, isNew: Boolean) {
+    CompositionLocalProvider(LocalInspectionMode provides true) {
+        PreviewUi(theme, isNew)
     }
 }

@@ -35,12 +35,14 @@ import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDateTime
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
-import javax.inject.Inject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Stable
 @HiltViewModel
@@ -75,8 +77,6 @@ class EditPlannedViewModel @Inject constructor(
     private var categoryModalVisible by mutableStateOf(false)
     private var descriptionModalVisible by mutableStateOf(false)
     private var deleteTransactionModalVisible by mutableStateOf(false)
-    private var transactionTypeModalVisible by mutableStateOf(false)
-    private var amountModalVisible by mutableStateOf(false)
     private var recurringRuleModalData by mutableStateOf<RecurringRuleModalData?>(null)
     private var categoryModalData by mutableStateOf<CategoryModalData?>(null)
     private var accountModalData by mutableStateOf<AccountModalData?>(null)
@@ -85,9 +85,19 @@ class EditPlannedViewModel @Inject constructor(
     private var editMode = false
     private var title: String? = null
 
+    private var screen: EditPlannedScreen? = null
+    private var isLoading by mutableStateOf(true)
+
+    // A second tap must not go back twice
+    private var isClosing = false
+
+    // Two saves at once would generate every payment twice
+    private val saveMutex = Mutex()
+
     @Composable
     override fun uiState(): EditPlannedScreenState {
         return EditPlannedScreenState(
+            isLoading = isLoading,
             currency = getCurrency(),
             categories = getCategories(),
             accounts = getAccounts(),
@@ -106,8 +116,6 @@ class EditPlannedViewModel @Inject constructor(
             accountModalData = getAccountModalData(),
             deleteTransactionModalVisible = getDeleteTransactionModalVisibility(),
             descriptionModalVisible = getDescriptionModalVisibility(),
-            amountModalVisible = getAmountModalVisibility(),
-            transactionTypeModalVisible = getTransactionTypeModalVisibility(),
             recurringRuleModalData = getRecurringRuleModalData()
         )
     }
@@ -193,16 +201,6 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getTransactionTypeModalVisibility(): Boolean {
-        return transactionTypeModalVisible
-    }
-
-    @Composable
-    private fun getAmountModalVisibility(): Boolean {
-        return amountModalVisible
-    }
-
-    @Composable
     private fun getCategoryModalData(): CategoryModalData? {
         return categoryModalData
     }
@@ -219,8 +217,8 @@ class EditPlannedViewModel @Inject constructor(
 
     override fun onEvent(event: EditPlannedScreenEvent) {
         when (event) {
-            is EditPlannedScreenEvent.OnSave -> save()
-            is EditPlannedScreenEvent.OnDelete -> delete()
+            is EditPlannedScreenEvent.OnSave -> closeOnce { save() }
+            is EditPlannedScreenEvent.OnDelete -> closeOnce(::delete)
             is EditPlannedScreenEvent.OnSetTransactionType ->
                 updateTransactionType(event.newTransactionType)
 
@@ -249,12 +247,6 @@ class EditPlannedViewModel @Inject constructor(
             is EditPlannedScreenEvent.OnDescriptionModalVisible ->
                 descriptionModalVisible = event.visible
 
-            is EditPlannedScreenEvent.OnTransactionTypeModalVisible ->
-                transactionTypeModalVisible = event.visible
-
-            is EditPlannedScreenEvent.OnAmountModalVisible ->
-                amountModalVisible = event.visible
-
             is EditPlannedScreenEvent.OnDeleteTransactionModalVisible ->
                 deleteTransactionModalVisible = event.visible
 
@@ -263,7 +255,19 @@ class EditPlannedViewModel @Inject constructor(
         }
     }
 
+    private fun closeOnce(action: () -> Unit) {
+        if (isClosing) return
+        isClosing = true
+        action()
+    }
+
     fun start(screen: EditPlannedScreen) {
+        // The activity is recreated on rotation, and what was typed must stay
+        if (this.screen === screen) return
+        this.screen = screen
+        isLoading = true
+        isClosing = false
+
         viewModelScope.launch {
             transactionType = screen.type
             editMode = screen.plannedPaymentRuleId != null
@@ -279,7 +283,7 @@ class EditPlannedViewModel @Inject constructor(
             reset()
 
             loadedRule = screen.plannedPaymentRuleId?.let {
-                ioThread { plannedPaymentRuleDao.findById(it)!!.toLegacyDomain() }
+                ioThread { plannedPaymentRuleDao.findById(it)?.toLegacyDomain() }
             } ?: PlannedPaymentRule(
                 startDate = null,
                 intervalN = null,
@@ -294,6 +298,7 @@ class EditPlannedViewModel @Inject constructor(
             )
 
             display(loadedRule!!)
+            isLoading = false
         }
     }
 
@@ -307,7 +312,8 @@ class EditPlannedViewModel @Inject constructor(
         intervalType = rule.intervalType
         initialTitle = rule.title
         description = rule.description
-        val selectedAccount = ioThread { accountDao.findById(rule.accountId)!!.toLegacyDomain() }
+        val selectedAccount = ioThread { accountDao.findById(rule.accountId)?.toLegacyDomain() }
+            ?: accounts.first()
         account = selectedAccount
         category = rule.categoryId?.let {
             ioThread { categoryRepository.findById(CategoryId(it)) }
@@ -409,37 +415,48 @@ class EditPlannedViewModel @Inject constructor(
 
     private fun save(closeScreen: Boolean = true) {
         if (!validate()) {
+            isClosing = false
             return
         }
 
         viewModelScope.launch {
             try {
-                ioThread {
-                    loadedRule = loadedRule().copy(
-                        type = transactionType ?: error("no transaction type"),
-                        startDate = with(timeConverter) { startDate?.toUTC() }
-                            ?: error("no startDate"),
-                        intervalN = intervalN ?: error("no intervalN"),
-                        intervalType = intervalType ?: error("no intervalType"),
-                        categoryId = category?.id?.value,
-                        accountId = account?.id ?: error("no accountId"),
-                        title = title?.trim(),
-                        description = description?.trim(),
-                        amount = amount ?: error("no amount"),
+                val rule = loadedRule().copy(
+                    type = transactionType,
+                    startDate = with(timeConverter) { startDate?.toUTC() }
+                        ?: error("no startDate"),
+                    intervalN = intervalN,
+                    intervalType = intervalType,
+                    categoryId = category?.id?.value,
+                    accountId = account?.id ?: error("no accountId"),
+                    title = title?.trim(),
+                    description = description?.trim(),
+                    amount = amount,
 
-                        isSynced = false
-                    )
+                    isSynced = false
+                )
+                loadedRule = rule
 
-                    plannedPaymentRuleWriter.save(loadedRule().toEntity())
-                    plannedPaymentsGenerator.generate(loadedRule())
+                saveMutex.withLock {
+                    ioThread {
+                        plannedPaymentRuleWriter.save(rule.toEntity())
+                        plannedPaymentsGenerator.generate(rule)
+                    }
                 }
 
                 if (closeScreen) {
-                    nav.back()
+                    closeScreen()
                 }
             } catch (e: Exception) {
+                isClosing = false
                 e.printStackTrace()
             }
+        }
+    }
+
+    private fun closeScreen() {
+        if (nav.currentScreen is EditPlannedScreen) {
+            nav.back()
         }
     }
 
@@ -469,15 +486,18 @@ class EditPlannedViewModel @Inject constructor(
     private fun delete() {
         viewModelScope.launch {
             deleteTransactionModalVisible = false
-            ioThread {
-                loadedRule?.let {
-                    plannedPaymentRuleWriter.deleteById(it.id)
-                    transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
-                        recurringRuleId = it.id
-                    )
+            val rule = loadedRule
+            saveMutex.withLock {
+                ioThread {
+                    rule?.let {
+                        plannedPaymentRuleWriter.deleteById(it.id)
+                        transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
+                            recurringRuleId = it.id
+                        )
+                    }
                 }
-                nav.back()
             }
+            closeScreen()
         }
     }
 

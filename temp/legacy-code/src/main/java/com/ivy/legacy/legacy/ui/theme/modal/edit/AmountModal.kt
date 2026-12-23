@@ -1,12 +1,11 @@
 package com.ivy.wallet.ui.theme.modal.edit
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,51 +14,57 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.system.FitAmountText
 import com.ivy.domain.di.FeaturesEntryPoint
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.amountToDouble
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.format
+import com.ivy.legacy.utils.formatForInput
 import com.ivy.legacy.utils.formatInputAmount
 import com.ivy.legacy.utils.formatInt
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.localDecimalSeparator
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Red
-import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.modal.IvyModal
-import com.ivy.wallet.ui.theme.modal.ModalPositiveButton
-import com.ivy.wallet.ui.theme.modal.modalPreviewActionRowHeight
 import dagger.hilt.android.EntryPointAccessors
 import java.util.UUID
 import kotlin.math.truncate
 
+private val DefaultKeyHeight = 56.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("ComposeModifierMissing")
 @Suppress("ParameterNaming")
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -73,18 +78,12 @@ fun BoxWithConstraintsScope.AmountModal(
     showPlusMinus: Boolean = false,
     decimalCountMax: Int = 2,
     Header: (@Composable () -> Unit)? = null,
-    amountSpacerTop: Dp = 64.dp,
+    amountSpacerTop: Dp = 24.dp,
     onAmountChanged: (Double) -> Unit,
 ) {
     var amount by remember(id) {
         mutableStateOf(
-            if (currency.isNotEmpty()) {
-                initialAmount?.takeIf { it != 0.0 }?.format(currency)
-                    ?: ""
-            } else {
-                initialAmount?.takeIf { it != 0.0 }?.format(decimalCountMax)
-                    ?: ""
-            }
+            initialAmount?.takeIf { it != 0.0 }?.formatForInput(currency).orEmpty()
         )
     }
 
@@ -93,58 +92,64 @@ fun BoxWithConstraintsScope.AmountModal(
     }
 
     IvyModal(
-        id = id,
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            IvyIcon(
-                modifier = circleButtonModifier(
-                    size = 52.dp,
-                    onClick = {
-                        calculatorModalVisible = true
-                    }
-                )
-                    .testTag("btn_calculator")
-                    .padding(all = 4.dp),
-                icon = R.drawable.ic_custom_calculator_m,
-                tint = UI.colors.pureInverse
-            )
-
-            Spacer(Modifier.width(16.dp))
-
-            ModalPositiveButton(
-                text = stringResource(R.string.enter),
-                iconStart = R.drawable.ic_check
-            ) {
-                try {
-                    onAmountChanged(amount.amountToDouble())
-                    dismiss()
-                } catch (e: Exception) {
-                    e.printStackTrace()
+            FilledTonalIconButton(
+                modifier = Modifier.testTag("btn_calculator"),
+                shapes = IconButtonDefaults.shapes(),
+                onClick = {
+                    calculatorModalVisible = true
                 }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_custom_calculator_s),
+                    contentDescription = stringResource(R.string.calculator)
+                )
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            Button(
+                enabled = amount.amountToDoubleOrNull() != null,
+                shapes = ButtonDefaults.shapes(),
+                onClick = {
+                    try {
+                        onAmountChanged(amount.amountToDouble())
+                        dismiss()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(text = stringResource(R.string.enter))
             }
         },
         SecondaryActions = {
             if (showPlusMinus) {
-                Row {
-                    Spacer(modifier = Modifier.width(24.dp))
-                    KeypadCircleButton(
-                        text = "+/-",
-                        testTag = "plus_minus",
-                        fontSize = 22.sp,
-                        btnSize = 52.dp,
-                        onClick = {
-                            when {
-                                amount.firstOrNull() == '-' -> {
-                                    amount = amount.drop(1)
-                                }
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
+                    modifier = Modifier.testTag("plus_minus"),
+                    shapes = ButtonDefaults.shapes(),
+                    onClick = {
+                        when {
+                            amount.firstOrNull() == '-' -> {
+                                amount = amount.drop(1)
+                            }
 
-                                amount.isNotEmpty() -> {
-                                    amount = "-$amount"
-                                }
+                            amount.isNotEmpty() -> {
+                                amount = "-$amount"
                             }
                         }
-                    )
+                    }
+                ) {
+                    Text(text = "+/-")
                 }
             }
         }
@@ -163,7 +168,7 @@ fun BoxWithConstraintsScope.AmountModal(
             currency = currency
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(24.dp))
 
         AmountInput(
             currency = currency,
@@ -184,40 +189,66 @@ fun BoxWithConstraintsScope.AmountModal(
             calculatorModalVisible = false
         },
         onCalculation = {
-            amount = if (currency.isNotEmpty()) it.format(currency) else it.format(decimalCountMax)
+            amount = it.formatForInput(currency)
         }
     )
 }
 
-@SuppressLint("ComposeModifierMissing")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AmountCurrency(
+private fun AmountCurrency(
     amount: String,
     currency: String,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+    FitAmountText(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        text = "${amount.ifBlank { "0" }} $currency".trim(),
+        style = MaterialTheme.typography.displayMediumEmphasized,
+        color = if (amount.isBlank()) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        textAlign = TextAlign.Center
+    )
+}
+
+/** Read-only amount card that opens the amount sheet. */
+@Composable
+internal fun AmountSection(
+    label: String,
+    currency: String,
+    amount: Double,
+    onClick: () -> Unit,
+) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .testTag("amount_balance"),
+        colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+        onClick = onClick
     ) {
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            text = amount.ifBlank { "0" },
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Bold,
-                color = UI.colors.pureInverse
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = currency,
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Normal,
-                color = UI.colors.pureInverse
+            Spacer(Modifier.height(4.dp))
+            FitAmountText(
+                text = "${amount.format(currency)} $currency",
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center
             )
-        )
-
-        Spacer(Modifier.weight(1f))
+        }
     }
 }
 
@@ -225,14 +256,16 @@ fun AmountCurrency(
 fun AmountInput(
     currency: String,
     amount: String,
+    modifier: Modifier = Modifier,
     decimalCountMax: Int = 2,
+    keyHeight: Dp = DefaultKeyHeight,
     setAmount: (String) -> Unit,
 ) {
-    var firstInput by remember { mutableStateOf(true) }
+    var firstInput by rememberSaveable { mutableStateOf(true) }
 
     AmountKeyboard(
-        horizontalPadding = 40.dp,
-        forCalculator = false,
+        modifier = modifier,
+        keyHeight = keyHeight,
         onNumberPressed = {
             if (firstInput) {
                 setAmount(it)
@@ -278,55 +311,92 @@ fun AmountInput(
     )
 }
 
-private fun formatNumber(number: String): String? {
+internal fun formatNumber(number: String): String? {
     val decimalPartString = number
         .split(localDecimalSeparator())
         .getOrNull(1)
-    val newDecimalCount = decimalPartString?.length ?: 0
 
     val amountDouble = number.amountToDoubleOrNull()
 
-    if (newDecimalCount <= 2 && amountDouble != null) {
-        val intPart = truncate(amountDouble).toInt()
+    if (amountDouble != null) {
+        val intPart = truncate(amountDouble).toLong()
         val decimalFormatted = if (decimalPartString != null) {
             "${localDecimalSeparator()}$decimalPartString"
         } else {
             ""
         }
 
-        return formatInt(intPart) + decimalFormatted
+        val sign = if (intPart == 0L && number.startsWith("-")) "-" else ""
+        return sign + formatInt(intPart) + decimalFormatted
     }
 
     return null
 }
 
-@SuppressLint(
-    "ComposeContentEmitterReturningValues",
-    "ComposeMultipleContentEmitters",
-    "ComposeModifierMissing",
-)
-@Suppress("ParameterNaming")
 @Composable
-fun AmountKeyboard(
-    forCalculator: Boolean,
+private fun AmountKeyboard(
+    keyHeight: Dp,
     onNumberPressed: (String) -> Unit,
     onDecimalPoint: () -> Unit,
-    horizontalPadding: Dp = 0.dp,
-    ZeroRow: (@Composable RowScope.() -> Unit)? = null,
-    FirstRowExtra: (@Composable RowScope.() -> Unit)? = null,
-    SecondRowExtra: (@Composable RowScope.() -> Unit)? = null,
-    ThirdRowExtra: (@Composable RowScope.() -> Unit)? = null,
-    FourthRowExtra: (@Composable RowScope.() -> Unit)? = null,
     onBackspace: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    /**
-     * Retrieve `features` via EntryPointAccessors. `isStandardLayout` is stable and
-     * only changes via settings, so there isn't unnecessary recompositions.
-     * `isStandardLayout` doesn't change while the keyboard is shown.
-     * `AmountKeyboard` is self-contained, making it easy to reuse without passing parameters.
-     * Layout changes are rare, so recomposition has minimal impact on performance.
-     **/
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        keypadNumberRows().forEach { rowNumbers ->
+            KeypadRow {
+                rowNumbers.forEach { num ->
+                    KeypadKey(
+                        text = num,
+                        testTag = "key_$num",
+                        height = keyHeight,
+                        onClick = { onNumberPressed(num) }
+                    )
+                }
+            }
+        }
 
+        KeypadRow {
+            KeypadKey(
+                text = localDecimalSeparator(),
+                testTag = "key_decimal_separator",
+                height = keyHeight,
+                onClick = onDecimalPoint
+            )
+            KeypadKey(
+                text = "0",
+                testTag = "key_0",
+                height = keyHeight,
+                onClick = { onNumberPressed("0") }
+            )
+            KeypadIconKey(
+                icon = R.drawable.ic_backspace,
+                contentDescription = stringResource(R.string.backspace),
+                testTag = "key_del",
+                height = keyHeight,
+                onClick = onBackspace
+            )
+        }
+    }
+}
+
+/** Keypad digit rows, top to bottom. Follows the user's keypad layout setting. */
+@Composable
+internal fun keypadNumberRows(): List<List<String>> = numberRows(isStandardKeypad())
+
+/** Standard is 1-2-3 on top; the calculator-like layout is 7-8-9 on top. */
+private fun numberRows(isStandardLayout: Boolean): List<List<String>> {
+    val rows = listOf(
+        listOf("1", "2", "3"),
+        listOf("4", "5", "6"),
+        listOf("7", "8", "9"),
+    )
+    return if (isStandardLayout) rows else rows.reversed()
+}
+
+@Composable
+private fun isStandardKeypad(): Boolean {
+    // Previews have no Hilt application
+    if (LocalInspectionMode.current) return true
     val context = LocalContext.current
     val features = remember {
         EntryPointAccessors.fromApplication(
@@ -334,159 +404,86 @@ fun AmountKeyboard(
             FeaturesEntryPoint::class.java
         ).getFeatures()
     }
-    val isStandardLayout = features.standardKeypadLayout.asEnabledState()
+    return features.standardKeypadLayout.asEnabledState()
+}
 
-    // Decide the order of the numbers based on the keypad layout
-    val countButtonValues = if (isStandardLayout) {
-        listOf(
-            listOf("1", "2", "3"),
-            listOf("4", "5", "6"),
-            listOf("7", "8", "9"),
-        )
-    } else { // Calculator like numeric keypad layout
-        listOf(
-            listOf("7", "8", "9"),
-            listOf("4", "5", "6"),
-            listOf("1", "2", "3"),
-        )
-    }
-
-    if (ZeroRow != null) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            ZeroRow.invoke(this)
-        }
-
-        Spacer(Modifier.height(8.dp))
-    }
-
-    // Loop through the rows to create CircleNumberButtons
-    countButtonValues.forEachIndexed { rowIndex, rowNumbers ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            rowNumbers.forEach { num ->
-                CircleNumberButton(
-                    forCalculator = forCalculator,
-                    value = num,
-                    onNumberPressed = onNumberPressed
-                )
-            }
-
-            when (rowIndex) {
-                0 -> FirstRowExtra?.invoke(this)
-                1 -> SecondRowExtra?.invoke(this)
-                2 -> ThirdRowExtra?.invoke(this)
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-    }
-
+@Composable
+internal fun KeypadRow(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding),
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        KeypadCircleButton(
-            text = localDecimalSeparator(),
-            testTag = if (forCalculator) {
-                "calc_key_decimal_separator"
-            } else {
-                "key_decimal_separator"
-            }
-        ) {
-            onDecimalPoint()
-        }
+        content = content
+    )
+}
 
-        CircleNumberButton(
-            forCalculator = forCalculator,
-            value = "0",
-            onNumberPressed = onNumberPressed
+@Composable
+internal fun RowScope.KeypadKey(
+    text: String,
+    testTag: String,
+    height: Dp = DefaultKeyHeight,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    Key(testTag, height, containerColor, contentColor, onClick) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1
         )
-
-        IvyIcon(
-            modifier = circleButtonModifier(onClick = onBackspace)
-                .padding(all = 24.dp)
-                .testTag("key_del"),
-            icon = R.drawable.ic_backspace,
-            tint = Red
-        )
-
-        FourthRowExtra?.invoke(this)
     }
 }
 
 @Composable
-@Suppress("ParameterNaming")
-fun CircleNumberButton(
-    forCalculator: Boolean,
-    value: String,
-    onNumberPressed: (String) -> Unit,
-) {
-    KeypadCircleButton(
-        text = value,
-        testTag = if (forCalculator) {
-            "calc_key_$value"
-        } else {
-            "key_$value"
-        },
-        onClick = {
-            onNumberPressed(value)
-        }
-    )
-}
-
-@SuppressLint("ComposeModifierMissing")
-@Composable
-fun KeypadCircleButton(
-    text: String,
+internal fun RowScope.KeypadIconKey(
+    icon: Int,
+    contentDescription: String,
     testTag: String,
-    textColor: Color = UI.colors.pureInverse,
-    fontSize: TextUnit = 32.sp,
-    btnSize: Dp = 80.dp,
+    height: Dp = DefaultKeyHeight,
     onClick: () -> Unit,
 ) {
-    Text(
-        modifier = circleButtonModifier(size = btnSize, onClick = onClick)
-            .testTag(testTag),
-        text = text,
-        fontSize = fontSize,
-        style = UI.typo.nH2.style(
-            color = textColor,
-            fontWeight = FontWeight.Bold
-        ).copy(
-            textAlign = TextAlign.Center
+    Key(
+        testTag = testTag,
+        height = height,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        onClick = onClick
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(24.dp)
         )
-    )
+    }
 }
 
-@SuppressLint("ComposableModifierFactory", "ModifierFactoryExtensionFunction")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun circleButtonModifier(
-    size: Dp = 80.dp,
+private fun RowScope.Key(
+    testTag: String,
+    height: Dp,
+    containerColor: Color,
+    contentColor: Color,
     onClick: () -> Unit,
-): Modifier {
-    return Modifier
-        .size(size)
-        .clip(CircleShape)
-        .clickable(
-            onClick = onClick
-        )
-        .background(UI.colors.pure, UI.shapes.rFull)
-        .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-        .wrapContentHeight()
+    content: @Composable RowScope.() -> Unit,
+) {
+    FilledTonalButton(
+        modifier = Modifier
+            .weight(1f)
+            .height(height)
+            .testTag(testTag),
+        shapes = ButtonDefaults.shapes(),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        ),
+        contentPadding = PaddingValues(0.dp),
+        onClick = onClick,
+        content = content
+    )
 }
 
 @Preview
@@ -494,7 +491,7 @@ private fun circleButtonModifier(
 private fun Preview() {
     IvyWalletPreview {
         BoxWithConstraints(
-            modifier = Modifier.padding(bottom = modalPreviewActionRowHeight())
+            modifier = Modifier.padding(bottom = 16.dp)
         ) {
             AmountModal(
                 id = UUID.randomUUID(),

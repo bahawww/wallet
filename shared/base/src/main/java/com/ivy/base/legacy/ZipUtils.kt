@@ -11,11 +11,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-private const val MODE_WRITE = "w"
+private const val ModeWrite = "wt"
 private const val MODE_READ = "r"
 
 fun zip(context: Context, zipFile: Uri, files: List<File>) {
-    context.contentResolver.openFileDescriptor(zipFile, MODE_WRITE).use { descriptor ->
+    context.contentResolver.openFileDescriptor(zipFile, ModeWrite).use { descriptor ->
         descriptor?.fileDescriptor?.let {
             ZipOutputStream(BufferedOutputStream(FileOutputStream(it))).use { outStream ->
                 zip(outStream, files)
@@ -81,6 +81,10 @@ fun unzip(fileInputStream: FileInputStream, location: File) {
 
         while (zipInputStream.nextEntry.also { zipEntry = it } != null) {
             unzipFile = File(locationPath + zipEntry!!.name)
+            // Zip Slip: an entry like "../x" must not write outside of [location]
+            require(unzipFile.canonicalPath.startsWith(location.canonicalPath + File.separator)) {
+                "Unsafe zip entry: ${zipEntry!!.name}"
+            }
             if (zipEntry!!.isDirectory) {
                 if (!unzipFile.isDirectory) unzipFile.mkdirs()
             } else {

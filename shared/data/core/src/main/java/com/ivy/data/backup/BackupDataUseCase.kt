@@ -30,6 +30,8 @@ import com.ivy.data.db.dao.write.WriteTagDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.file.FileSystem
 import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.mapper.AccountMapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
@@ -57,6 +59,8 @@ class BackupDataUseCase @Inject constructor(
     private val sharedPrefs: SharedPrefs,
     private val accountRepository: AccountRepository,
     private val accountMapper: AccountMapper,
+    private val categoryRepository: CategoryRepository,
+    private val tagRepository: TagRepository,
     private val categoryWriter: WriteCategoryDao,
     private val settingsWriter: WriteSettingsDao,
     private val budgetWriter: WriteBudgetDao,
@@ -281,37 +285,28 @@ class BackupDataUseCase @Inject constructor(
             val plannedPayments =
                 async { plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules) }
             val settings = async {
-                settingsWriter.deleteAll()
-                settingsWriter.saveMany(completeData.settings)
+                if (completeData.settings.isNotEmpty()) {
+                    settingsWriter.deleteAll()
+                    settingsWriter.saveMany(completeData.settings)
+                }
             }
 
-            sharedPrefs.putBoolean(
+            listOf(
                 SharedPrefs.SHOW_NOTIFICATIONS,
-                (completeData.sharedPrefs[SharedPrefs.SHOW_NOTIFICATIONS] ?: "true").toBoolean()
-            )
-
-            sharedPrefs.putBoolean(
                 SharedPrefs.APP_LOCK_ENABLED,
-                (completeData.sharedPrefs[SharedPrefs.APP_LOCK_ENABLED] ?: "false").toBoolean()
-            )
-
-            sharedPrefs.putBoolean(
                 SharedPrefs.HIDE_CURRENT_BALANCE,
-                (completeData.sharedPrefs[SharedPrefs.HIDE_CURRENT_BALANCE] ?: "false").toBoolean()
-            )
-
-            sharedPrefs.putBoolean(
                 SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-                (
-                        completeData.sharedPrefs[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE]
-                            ?: "false"
-                        ).toBoolean()
-            )
+            ).forEach { key ->
+                completeData.sharedPrefs[key]?.let { sharedPrefs.putBoolean(key, it.toBoolean()) }
+            }
 
             plannedPayments.await()
             settings.await()
             tags.await()
             tagAssociations.await()
+
+            categoryRepository.invalidateMemo()
+            tagRepository.invalidateMemo()
 
             onProgress(0.9)
         }
@@ -329,43 +324,37 @@ class BackupDataUseCase @Inject constructor(
             val existingAccountsList = accountDao.findAll()
             val existingCategoryList = categoryDao.findAll()
 
-            val backupAccountsList = completeData.accounts
-            val backupCategoryList = completeData.categories
+            val accountsReplace = replacementsByName(
+                existing = existingAccountsList.map { it.name to it.id },
+                backup = completeData.accounts.map { it.name to it.id }
+            )
+            val categoriesReplace = replacementsByName(
+                existing = existingCategoryList.map { it.name to it.id },
+                backup = completeData.categories.map { it.name to it.id }
+            )
 
-            if (existingAccountsList.isEmpty() && existingCategoryList.isEmpty()) {
-                return@withContext emptyList()
+            accountsReplace + categoriesReplace
+        }
+    }
+
+    /**
+     * Matches a backup item to an existing one only when the name is unique on both sides
+     * and neither id is already known to the other side.
+     */
+    private fun replacementsByName(
+        existing: List<Pair<String, UUID>>,
+        backup: List<Pair<String, UUID>>
+    ): List<Pair<UUID, UUID>> {
+        val existingIds = existing.map { it.second }.toSet()
+        val backupIds = backup.map { it.second }.toSet()
+        val existingByName = existing.groupBy({ it.first }, { it.second })
+
+        return backup.groupBy({ it.first }, { it.second }).mapNotNull { (name, ids) ->
+            val backupId = ids.singleOrNull() ?: return@mapNotNull null
+            val existingId = existingByName[name]?.singleOrNull() ?: return@mapNotNull null
+            (backupId to existingId).takeIf {
+                backupId !in existingIds && existingId !in backupIds
             }
-
-            val sumAccountList = existingAccountsList + backupAccountsList
-            val sumCategoriesList = existingCategoryList + backupCategoryList
-
-            val accountsReplace = async {
-                sumAccountList.groupBy { it.name }.filter { it.value.size == 2 }.map {
-                    val accountsZero = it.value[0]
-                    val accountsFirst = it.value[1]
-
-                    if (backupAccountsList.contains(accountsZero)) {
-                        Pair(accountsZero.id, accountsFirst.id)
-                    } else {
-                        Pair(accountsFirst.id, accountsZero.id)
-                    }
-                }
-            }
-
-            val categoriesReplace = async {
-                sumCategoriesList.groupBy { it.name }.filter { it.value.size == 2 }.map {
-                    val categoryZero = it.value[0]
-                    val categoryFirst = it.value[1]
-
-                    if (completeData.categories.contains(categoryZero)) {
-                        Pair(categoryZero.id, categoryFirst.id)
-                    } else {
-                        Pair(categoryFirst.id, categoryZero.id)
-                    }
-                }
-            }
-
-            accountsReplace.await() + categoriesReplace.await()
         }
     }
 

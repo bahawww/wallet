@@ -4,8 +4,7 @@ import com.ivy.base.legacy.stringRes
 import com.ivy.data.model.IntervalType
 import com.ivy.ui.R
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
+import java.time.ZoneId
 
 fun IntervalType.forDisplay(intervalN: Int): String {
     val plural = intervalN > 1 || intervalN == 0
@@ -18,11 +17,12 @@ fun IntervalType.forDisplay(intervalN: Int): String {
 }
 
 @Suppress("MagicNumber")
-fun IntervalType.incrementDate(date: Instant, intervalN: Long): Instant {
+fun IntervalType.incrementDate(date: Instant, intervalN: Long, zone: ZoneId): Instant {
+    val local = date.atZone(zone)
     return when (this) {
-        IntervalType.DAY -> date.plus(intervalN, ChronoUnit.DAYS)
-        IntervalType.WEEK -> date.plus(intervalN * 7, ChronoUnit.DAYS)
-        IntervalType.MONTH -> date.atZone(ZoneOffset.UTC).plusMonths(intervalN).toInstant()
-        IntervalType.YEAR -> date.atZone(ZoneOffset.UTC).plusYears(intervalN).toInstant()
-    }
+        IntervalType.DAY -> local.plusDays(intervalN)
+        IntervalType.WEEK -> local.plusWeeks(intervalN)
+        IntervalType.MONTH -> local.plusMonths(intervalN)
+        IntervalType.YEAR -> local.plusYears(intervalN)
+    }.toInstant()
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.importdata.csvimport.flow.ImportFrom
@@ -33,7 +32,6 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
     com.ivy.legacy.utils.onScreenStart {
         viewModel.start(screen)
     }
-    val context = LocalContext.current
 
     UI(
         screen = screen,
@@ -43,7 +41,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
         importResult = importResult,
 
         onChooseImportType = viewModel::setImportType,
-        onUploadCSVFile = { viewModel.uploadFile(context) },
+        onUploadCSVFile = viewModel::uploadFile,
         onSkip = {
             viewModel.skip(
                 screen = screen,
@@ -61,7 +59,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
 
 @ExperimentalFoundationApi
 @Composable
-private fun BoxWithConstraintsScope.UI(
+private fun UI(
     screen: ImportScreen,
 
     importStep: ImportStep,

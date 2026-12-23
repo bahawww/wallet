@@ -2,6 +2,11 @@ package com.ivy.data.backup
 
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.di.KotlinxSerializationModule
+import com.ivy.base.legacy.Theme
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.CategoryEntity
+import com.ivy.data.db.entity.SettingsEntity
+import kotlinx.serialization.encodeToString
 import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeBudgetDao
@@ -14,6 +19,10 @@ import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTagDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
 import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.repository.mapper.CategoryMapper
+import com.ivy.data.repository.mapper.TagMapper
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
 import com.ivy.data.repository.mapper.AccountMapper
@@ -51,6 +60,22 @@ class BackupDataUseCaseTest {
                 accountDao = accountDao,
                 writeAccountDao = accountDao,
                 mapper = accountMapper,
+                dispatchersProvider = TestDispatchersProvider,
+                memoFactory = fakeRepositoryMemoFactory(),
+            ),
+            categoryRepository = CategoryRepository(
+                mapper = CategoryMapper(),
+                categoryDao = categoryDao,
+                writeCategoryDao = categoryDao,
+                dispatchersProvider = TestDispatchersProvider,
+                memoFactory = fakeRepositoryMemoFactory(),
+            ),
+            tagRepository = TagRepository(
+                mapper = TagMapper(),
+                tagDao = tagDao,
+                tagAssociationDao = tagAssociationDao,
+                writeTagDao = tagDao,
+                writeTagAssociationDao = tagAssociationDao,
                 dispatchersProvider = TestDispatchersProvider,
                 memoFactory = fakeRepositoryMemoFactory(),
             ),
@@ -114,5 +139,33 @@ class BackupDataUseCaseTest {
     @Test
     fun `backup compatibility with 450 (150)`() = runTest {
         backupTestCase("450-150")
+    }
+
+    @Test
+    fun `accounts sharing a name inside a backup stay separate`() = runTest {
+        val categoryDao = FakeCategoryDao()
+        categoryDao.save(CategoryEntity(name = "Food", color = 0))
+        val accountDao = FakeAccountDao()
+        val backup = IvyWalletCompleteData(
+            accounts = listOf(
+                AccountEntity(name = "Cash", currency = "USD", color = 0),
+                AccountEntity(name = "Cash", currency = "EUR", color = 0),
+            )
+        )
+
+        newBackupDataUseCase(accountDao = accountDao, categoryDao = categoryDao)
+            .importJson(KotlinxSerializationModule.provideJson().encodeToString(backup))
+
+        accountDao.findAll().size shouldBe 2
+    }
+
+    @Test
+    fun `a JSON without settings keeps the current settings`() = runTest {
+        val settingsDao = FakeSettingsDao()
+        settingsDao.save(SettingsEntity(Theme.DARK, "EUR", 0.0, "me"))
+
+        newBackupDataUseCase(settingsDao = settingsDao).importJson("{}")
+
+        settingsDao.findAll().size shouldBe 1
     }
 }

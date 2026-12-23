@@ -11,7 +11,7 @@ fun <T, M> List<CSVRow>.parseStatus(
     parse: (String, M) -> T?
 ): MappingStatus = tryStatus {
     val parsed = this.mapNotNull {
-        parse(it.values[mapping.index], mapping.metadata)
+        it.values.getOrNull(mapping.index)?.let { value -> parse(value, mapping.metadata) }
     }
 
     MappingStatus(

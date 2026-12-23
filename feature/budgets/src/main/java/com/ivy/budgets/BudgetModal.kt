@@ -1,26 +1,35 @@
 package com.ivy.budgets
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
@@ -28,28 +37,23 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.domain.legacy.ui.theme.components.ListItem
+import com.ivy.design.system.FitAmountText
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
-import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
+import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.groupedListItemColors
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Purple1Dark
-import com.ivy.wallet.ui.theme.Red3Light
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
-import com.ivy.wallet.ui.theme.modal.ModalAmountSection
 import com.ivy.wallet.ui.theme.modal.ModalDelete
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import com.ivy.wallet.ui.theme.toComposeColor
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -75,13 +79,14 @@ fun BoxWithConstraintsScope.BudgetModal(
     dismiss: () -> Unit
 ) {
     val initialBudget = modal?.budget
-    var nameTextFieldValue by remember(modal) {
+    val currency = modal?.baseCurrency ?: ""
+    var nameTextFieldValue by rememberSaveable(modal?.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(selectEndTextFieldValue(initialBudget?.name))
     }
-    var amount by remember(modal) {
+    var amount by rememberSaveable(modal?.id) {
         mutableDoubleStateOf(initialBudget?.amount ?: 0.0)
     }
-    var categoryIds by remember(modal) {
+    var categoryIds by rememberSaveable(modal?.id) {
         mutableStateOf(modal?.budget?.parseCategoryIds() ?: emptyList())
     }
     var accountIds by remember(modal) {
@@ -92,7 +97,6 @@ fun BoxWithConstraintsScope.BudgetModal(
     var deleteModalVisible by remember(modal) { mutableStateOf(false) }
 
     IvyModal(
-        id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
         PrimaryAction = {
@@ -124,16 +128,22 @@ fun BoxWithConstraintsScope.BudgetModal(
             }
         }
     ) {
-        Spacer(Modifier.height(32.dp))
+        val nameFocus = remember { FocusRequester() }
+        LaunchedEffect(modal) {
+            if (modal?.autoFocusKeyboard == true) {
+                nameFocus.requestFocus()
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         Row(
+            modifier = Modifier.padding(end = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ModalTitle(
                 text = if (modal?.budget != null) {
-                    stringResource(
-                        R.string.edit_budget
-                    )
+                    stringResource(R.string.edit_budget)
                 } else {
                     stringResource(R.string.create_budget)
                 }
@@ -145,23 +155,39 @@ fun BoxWithConstraintsScope.BudgetModal(
                 ModalDelete {
                     deleteModalVisible = true
                 }
-
-                Spacer(Modifier.width(24.dp))
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
-        ModalNameInput(
-            hint = stringResource(R.string.budget_name),
-            autoFocusKeyboard = modal?.autoFocusKeyboard ?: true,
-            textFieldValue = nameTextFieldValue,
-            setTextFieldValue = {
-                nameTextFieldValue = it
-            }
+        OutlinedTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .focusRequester(nameFocus),
+            value = nameTextFieldValue,
+            onValueChange = { nameTextFieldValue = it },
+            label = { Text(text = stringResource(R.string.budget_name)) },
+            singleLine = true,
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+
+        GroupedListItem(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            index = 0,
+            count = 1,
+            onClick = { amountModalVisible = true },
+            colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+            overline = { Text(text = stringResource(R.string.budget_amount)) }
+        ) {
+            FitAmountText(
+                text = "${amount.format(currency)} $currency",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
 
         CategoriesRow(
             categories = modal?.categories ?: emptyList(),
@@ -171,17 +197,7 @@ fun BoxWithConstraintsScope.BudgetModal(
             }
         )
 
-        Spacer(Modifier.height(24.dp))
-
-        ModalAmountSection(
-            label = stringResource(R.string.budget_amount_uppercase),
-            currency = modal?.baseCurrency ?: "",
-            amount = amount,
-            amountPaddingTop = 24.dp,
-            amountPaddingBottom = 0.dp
-        ) {
-            amountModalVisible = true
-        }
+        Spacer(Modifier.height(16.dp))
     }
 
     val amountModalId = remember(modal, amount) {
@@ -190,7 +206,7 @@ fun BoxWithConstraintsScope.BudgetModal(
     AmountModal(
         id = amountModalId,
         visible = amountModalVisible,
-        currency = modal?.baseCurrency ?: "",
+        currency = currency,
         initialAmount = amount,
         dismiss = { amountModalVisible = false }
     ) {
@@ -218,48 +234,42 @@ fun BoxWithConstraintsScope.BudgetModal(
 private fun CategoriesRow(
     categories: List<Category>,
     budgetCategoryIds: List<UUID>,
-
     onSetBudgetCategoryIds: (List<UUID>) -> Unit,
 ) {
     Text(
-        modifier = Modifier.padding(start = 32.dp),
+        modifier = Modifier.padding(horizontal = 24.dp),
         text = determineBudgetType(budgetCategoryIds.size),
-        style = UI.typo.b1.style(
-            fontWeight = FontWeight.Medium,
-            color = UI.colors.pureInverse
-        )
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface
     )
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(8.dp))
 
-    LazyRow(
-        modifier = Modifier.testTag("budget_categories_row")
+    FlowRow(
+        modifier = Modifier
+            .testTag("budget_categories_row")
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        items(items = categories) { category ->
-            ListItem(
-                icon = category.icon?.id,
-                defaultIcon = R.drawable.ic_custom_category_s,
-                text = category.name.value,
-                selectedColor = category.color.value.toComposeColor().takeIf {
-                    budgetCategoryIds.contains(category.id.value)
-                }
-            ) { selected ->
-                if (selected) {
-                    // remove category
-                    onSetBudgetCategoryIds(budgetCategoryIds.filter { it != category.id.value })
-                } else {
-                    // add category
-                    onSetBudgetCategoryIds(budgetCategoryIds.plus(category.id.value))
-                }
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
+        categories.forEach { category ->
+            val selected = budgetCategoryIds.contains(category.id.value)
+            FilterChip(
+                selected = selected,
+                onClick = {
+                    if (selected) {
+                        onSetBudgetCategoryIds(budgetCategoryIds.filter { it != category.id.value })
+                    } else {
+                        onSetBudgetCategoryIds(budgetCategoryIds.plus(category.id.value))
+                    }
+                },
+                label = {
+                    Text(
+                        text = category.name.value,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+            )
         }
     }
 }
@@ -270,7 +280,7 @@ private fun Preview_create() {
     IvyWalletPreview {
         val cat1 = Category(
             name = NotBlankTrimmedString.unsafe("Science"),
-            color = ColorInt(Purple1Dark.toArgb()),
+            color = ColorInt(MaterialTheme.colorScheme.tertiary.toArgb()),
             icon = IconAsset.unsafe("atom"),
             id = CategoryId(UUID.randomUUID()),
             orderNum = 0.0,
@@ -284,14 +294,14 @@ private fun Preview_create() {
                     cat1,
                     Category(
                         name = NotBlankTrimmedString.unsafe("Pet"),
-                        color = ColorInt(Red3Light.toArgb()),
+                        color = ColorInt(MaterialTheme.colorScheme.error.toArgb()),
                         icon = IconAsset.unsafe("pet"),
                         id = CategoryId(UUID.randomUUID()),
                         orderNum = 0.0,
                     ),
                     Category(
                         name = NotBlankTrimmedString.unsafe("Home"),
-                        color = ColorInt(Green.toArgb()),
+                        color = ColorInt(MaterialTheme.colorScheme.primary.toArgb()),
                         icon = null,
                         id = CategoryId(UUID.randomUUID()),
                         orderNum = 0.0,
@@ -313,7 +323,7 @@ private fun Preview_edit() {
     IvyWalletPreview {
         val cat1 = Category(
             name = NotBlankTrimmedString.unsafe("Science"),
-            color = ColorInt(Purple1Dark.toArgb()),
+            color = ColorInt(MaterialTheme.colorScheme.tertiary.toArgb()),
             icon = IconAsset.unsafe("atom"),
             id = CategoryId(UUID.randomUUID()),
             orderNum = 0.0,
@@ -333,14 +343,14 @@ private fun Preview_edit() {
                     cat1,
                     Category(
                         name = NotBlankTrimmedString.unsafe("Pet"),
-                        color = ColorInt(Red3Light.toArgb()),
+                        color = ColorInt(MaterialTheme.colorScheme.error.toArgb()),
                         icon = IconAsset.unsafe("pet"),
                         id = CategoryId(UUID.randomUUID()),
                         orderNum = 0.0,
                     ),
                     Category(
                         name = NotBlankTrimmedString.unsafe("Home"),
-                        color = ColorInt(Green.toArgb()),
+                        color = ColorInt(MaterialTheme.colorScheme.primary.toArgb()),
                         icon = null,
                         id = CategoryId(UUID.randomUUID()),
                         orderNum = 0.0,

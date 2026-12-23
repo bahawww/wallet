@@ -5,5 +5,5 @@ import com.ivy.data.model.Category
 
 @Immutable
 data class SelectedCategory(
-    val category: Category // null - Unspecified
+    val category: Category? // null - Unspecified
 )

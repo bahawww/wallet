@@ -94,15 +94,6 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
     fun selectMainTab(tab: com.ivy.legacy.data.model.MainTab) {
         mainTab = tab
     }
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    var moreMenuExpanded = false
-        private set
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun setMoreMenuExpanded(expanded: Boolean) {
-        moreMenuExpanded = expanded
-    }
     // ------------------------------------------ State ---------------------------------------------
 
     // Activity help -------------------------------------------------------------------------------

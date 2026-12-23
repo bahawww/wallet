@@ -63,18 +63,6 @@
 <path fill="none" stroke="black" d="M3122.13,-592.61C3237.36,-590.71 3686.45,-580.78 3821,-540 3868.08,-525.73 3916.47,-495.49 3946.85,-474.23"/>
 <polygon fill="black" stroke="black" points="3948.7,-477.21 3954.82,-468.55 3944.64,-471.5 3948.7,-477.21"/>
 </g>
-<!-- :feature:contributors -->
-<g id="node6" class="node">
-<title>:feature:contributors</title>
-<ellipse fill="none" stroke="black" cx="1056" cy="-378" rx="84.11" ry="18"/>
-<text text-anchor="middle" x="1056" y="-372.95" font-family="Times,serif" font-size="14.00">:feature:contributors</text>
-</g>
-<!-- :app&#45;&gt;:feature:contributors -->
-<g id="edge5" class="edge">
-<title>:app&#45;&gt;:feature:contributors</title>
-<path fill="none" stroke="black" d="M3067.61,-592.7C2845.61,-590.25 1346.76,-572.49 1258,-540 1181.39,-511.96 1111.66,-442.47 1077.71,-404.6"/>
-<polygon fill="black" stroke="black" points="1080.49,-402.46 1071.25,-397.28 1075.24,-407.09 1080.49,-402.46"/>
-</g>
 <!-- :feature:disclaimer -->
 <g id="node7" class="node">
 <title>:feature:disclaimer</title>
@@ -206,18 +194,6 @@
 <title>:app&#45;&gt;:feature:planned&#45;payments</title>
 <path fill="none" stroke="black" d="M3069.18,-588.11C2967.52,-568.86 2592.26,-497.82 2425.63,-466.27"/>
 <polygon fill="black" stroke="black" points="2426.44,-462.86 2415.97,-464.44 2425.14,-469.74 2426.44,-462.86"/>
-</g>
-<!-- :feature:releases -->
-<g id="node18" class="node">
-<title>:feature:releases</title>
-<ellipse fill="none" stroke="black" cx="477" cy="-378" rx="68.75" ry="18"/>
-<text text-anchor="middle" x="477" y="-372.95" font-family="Times,serif" font-size="14.00">:feature:releases</text>
-</g>
-<!-- :app&#45;&gt;:feature:releases -->
-<g id="edge17" class="edge">
-<title>:app&#45;&gt;:feature:releases</title>
-<path fill="none" stroke="black" d="M3067.78,-592.8C2835.13,-591.05 1184.47,-577.36 968,-540 797.98,-510.66 606.31,-434.54 521.47,-398.48"/>
-<polygon fill="black" stroke="black" points="522.9,-395.29 512.33,-394.58 520.15,-401.73 522.9,-395.29"/>
 </g>
 <!-- :feature:reports -->
 <g id="node19" class="node">
@@ -512,30 +488,6 @@
 <title>:feature:categories&#45;&gt;:shared:ui:core</title>
 <path fill="none" stroke="black" d="M3964.65,-432.02C3935.25,-396.28 3860.77,-314.42 3776,-288 3660.13,-251.89 2819.22,-238.99 2558.72,-235.84"/>
 <polygon fill="black" stroke="black" points="2559.05,-232.34 2549,-235.72 2558.96,-239.34 2559.05,-232.34"/>
-</g>
-<!-- :feature:contributors&#45;&gt;:shared:base -->
-<g id="edge54" class="edge">
-<title>:feature:contributors&#45;&gt;:shared:base</title>
-<path fill="none" stroke="black" d="M1052.4,-359.53C1042.56,-306.24 1021.47,-144.94 1109,-72 1151.21,-36.83 2885.31,-22.19 3252.96,-19.48"/>
-<polygon fill="black" stroke="black" points="3252.96,-22.98 3262.93,-19.4 3252.91,-15.98 3252.96,-22.98"/>
-</g>
-<!-- :feature:contributors&#45;&gt;:shared:domain -->
-<g id="edge55" class="edge">
-<title>:feature:contributors&#45;&gt;:shared:domain</title>
-<path fill="none" stroke="black" d="M1100.88,-362.46C1197.12,-331.24 1415.86,-259.93 1431,-252 1454.62,-239.62 1453.88,-224.95 1479,-216 1592.25,-175.64 2423.45,-165.69 2686.45,-163.54"/>
-<polygon fill="black" stroke="black" points="2686.31,-167.04 2696.28,-163.46 2686.25,-160.04 2686.31,-167.04"/>
-</g>
-<!-- :feature:contributors&#45;&gt;:shared:ui:navigation -->
-<g id="edge57" class="edge">
-<title>:feature:contributors&#45;&gt;:shared:ui:navigation</title>
-<path fill="none" stroke="black" d="M1129.13,-368.76C1158.84,-365.64 1193.53,-362.29 1225,-360 1578.2,-334.27 1667.55,-346.16 2021,-324 2060.57,-321.52 2104.25,-318.13 2141.63,-315.03"/>
-<polygon fill="black" stroke="black" points="2141.83,-318.52 2151.51,-314.2 2141.25,-311.55 2141.83,-318.52"/>
-</g>
-<!-- :feature:contributors&#45;&gt;:shared:ui:core -->
-<g id="edge56" class="edge">
-<title>:feature:contributors&#45;&gt;:shared:ui:core</title>
-<path fill="none" stroke="black" d="M1130.11,-369.24C1223.1,-359.03 1377.06,-340.47 1432,-324 1467.8,-313.27 1471.77,-297.19 1508,-288 1677.18,-245.1 2205.36,-236.92 2404.76,-235.37"/>
-<polygon fill="black" stroke="black" points="2404.5,-238.87 2414.48,-235.29 2404.45,-231.87 2404.5,-238.87"/>
 </g>
 <!-- :feature:disclaimer&#45;&gt;:shared:data:core -->
 <g id="edge58" class="edge">
@@ -992,30 +944,6 @@
 <title>:feature:planned&#45;payments&#45;&gt;:shared:ui:core</title>
 <path fill="none" stroke="black" d="M2355.98,-431.85C2379.78,-394.68 2436.27,-306.44 2464.83,-261.82"/>
 <polygon fill="black" stroke="black" points="2467.71,-263.82 2470.15,-253.51 2461.81,-260.04 2467.71,-263.82"/>
-</g>
-<!-- :feature:releases&#45;&gt;:shared:base -->
-<g id="edge133" class="edge">
-<title>:feature:releases&#45;&gt;:shared:base</title>
-<path fill="none" stroke="black" d="M468.13,-359.68C442.43,-306.82 374.88,-146.63 459,-72 512.96,-24.13 2824.77,-19.5 3253.11,-19.05"/>
-<polygon fill="black" stroke="black" points="3252.84,-22.55 3262.84,-19.04 3252.83,-15.55 3252.84,-22.55"/>
-</g>
-<!-- :feature:releases&#45;&gt;:shared:domain -->
-<g id="edge134" class="edge">
-<title>:feature:releases&#45;&gt;:shared:domain</title>
-<path fill="none" stroke="black" d="M517.3,-363.04C614.51,-330.13 870.15,-248.03 1091,-216 1404.61,-170.51 2397.35,-164.06 2686.35,-163.15"/>
-<polygon fill="black" stroke="black" points="2686.05,-166.65 2696.04,-163.12 2686.02,-159.65 2686.05,-166.65"/>
-</g>
-<!-- :feature:releases&#45;&gt;:shared:ui:navigation -->
-<g id="edge136" class="edge">
-<title>:feature:releases&#45;&gt;:shared:ui:navigation</title>
-<path fill="none" stroke="black" d="M533.48,-367.33C552.35,-364.47 573.53,-361.67 593,-360 1225.56,-305.87 1387.01,-357.39 2021,-324 2060.76,-321.91 2104.65,-318.56 2142.12,-315.39"/>
-<polygon fill="black" stroke="black" points="2142.37,-318.88 2152.03,-314.54 2141.77,-311.9 2142.37,-318.88"/>
-</g>
-<!-- :feature:releases&#45;&gt;:shared:ui:core -->
-<g id="edge135" class="edge">
-<title>:feature:releases&#45;&gt;:shared:ui:core</title>
-<path fill="none" stroke="black" d="M534.09,-367.77C651.37,-349.2 928.06,-307.46 1162,-288 1633.12,-248.81 2201.33,-238.37 2404.86,-235.79"/>
-<polygon fill="black" stroke="black" points="2404.83,-239.29 2414.78,-235.67 2404.74,-232.29 2404.83,-239.29"/>
 </g>
 <!-- :feature:reports&#45;&gt;:shared:base -->
 <g id="edge137" class="edge">

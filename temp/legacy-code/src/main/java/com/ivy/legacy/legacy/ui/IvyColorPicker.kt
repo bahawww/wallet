@@ -2,167 +2,117 @@ package com.ivy.domain.legacy.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_PREMIUM
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.dynamicContrast
-import com.ivy.design.l0_system.style
-import com.ivy.design.l1_buildingBlocks.IvyIcon
-import com.ivy.design.utils.densityScope
-import com.ivy.design.utils.thenIf
-import com.ivy.frp.test.TestingContext
-import com.ivy.legacy.frp.onScreenStart
-import com.ivy.legacy.ivyWalletCtx
-import com.ivy.navigation.navigation
+import com.ivy.design.system.contentColorOn
 import com.ivy.ui.R
-import kotlinx.coroutines.launch
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-private data class IvyColor(
-    val color: Color,
-    val premium: Boolean
-)
+private const val ROWS = 2
+private val Colors = IVY_COLOR_PICKER_COLORS_FREE + IVY_COLOR_PICKER_COLORS_PREMIUM
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Suppress("ParameterNaming")
+@Suppress("ParameterNaming", "UnusedReceiverParameter")
 @Composable
 fun ColumnScope.IvyColorPicker(
     selectedColor: Color,
     onColorSelected: (Color) -> Unit
 ) {
     Text(
-        modifier = Modifier.padding(horizontal = 32.dp),
+        modifier = Modifier
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+            .semantics { heading() },
         text = stringResource(R.string.choose_color),
-        style = UI.typo.b2.style(
-            color = UI.colors.pureInverse,
-            fontWeight = FontWeight.ExtraBold
-        )
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary
     )
 
-    Spacer(Modifier.height(16.dp))
-
-    val freeIvyColors = IVY_COLOR_PICKER_COLORS_FREE
-        .map {
-            IvyColor(
-                color = it,
-                premium = false
-            )
-        }
-
-    val premiumIvyColors = IVY_COLOR_PICKER_COLORS_PREMIUM
-        .map {
-            IvyColor(
-                color = it,
-                premium = true
-            )
-        }
-
-    val ivyColors = freeIvyColors + premiumIvyColors
-
-    val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
-
-    densityScope {
-        onScreenStart {
-            if (TestingContext.inTest) return@onScreenStart // listState.scrollToItem breaks the tests
-            // java.lang.IllegalStateException: pending composition has not been applied
-
-            val selectedColorIndex = ivyColors.indexOfFirst { it.color == selectedColor }
-            if (selectedColorIndex != -1) {
-                coroutineScope.launch {
-                    listState.scrollToItem(
-                        index = selectedColorIndex,
-                        scrollOffset = 0
-                    )
-                }
-            }
-        }
-    }
-
-    val ivyContext = ivyWalletCtx()
-    val navigation = navigation()
-
-    LazyRow(
+    LazyHorizontalGrid(
         modifier = Modifier
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        state = listState
+            .fillMaxWidth()
+            .height(104.dp),
+        rows = GridCells.Fixed(ROWS),
+        state = rememberLazyGridState(
+            initialFirstVisibleItemIndex = Colors.indexOf(selectedColor).coerceAtLeast(0)
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(
-            count = ivyColors.size
-        ) { index ->
+        itemsIndexed(Colors) { index, color ->
             ColorItem(
-                index = index,
-                ivyColor = ivyColors[index],
-                selectedColor = selectedColor,
-                onSelected = {
-                    onColorSelected(it.color)
-                }
+                color = color,
+                selected = color == selectedColor,
+                label = "${stringResource(R.string.choose_color)} ${index + 1}",
+                onClick = { onColorSelected(color) }
             )
         }
     }
 }
 
 @Composable
-@Suppress("ParameterNaming")
 private fun ColorItem(
-    index: Int,
-    ivyColor: IvyColor,
-    selectedColor: Color,
-    onSelected: (IvyColor) -> Unit
+    color: Color,
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit
 ) {
-    val color = ivyColor.color
-    val selected = color == selectedColor
-
-    if (index == 0) {
-        Spacer(Modifier.width(24.dp))
-    }
-
-    val ivyContext = ivyWalletCtx()
     Box(
         modifier = Modifier
-            .clip(CircleShape)
             .size(48.dp)
-            .background(color, CircleShape)
-            .thenIf(selected) {
-                border(width = 4.dp, color = color.dynamicContrast(), CircleShape)
-            }
-            .clickable(onClick = {
-                onSelected(ivyColor)
-            })
-            .testTag("color_item_${ivyColor.color.value}"),
+            .clip(CircleShape)
+            .then(
+                if (selected) {
+                    Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                } else {
+                    Modifier
+                }
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .semantics { contentDescription = label }
+            .testTag("color_item_${color.value}")
+            .padding(if (selected) 6.dp else 4.dp)
+            .background(color, CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        if (ivyColor.premium && !ivyContext.isPremium) {
-            IvyIcon(
-                icon = R.drawable.ic_custom_safe_s,
-                tint = color.dynamicContrast()
+        if (selected) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = contentColorOn(color)
             )
         }
     }
-
-    Spacer(Modifier.width(if (selected) 16.dp else 24.dp))
 }

@@ -5,21 +5,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
-import com.ivy.ui.ComposeViewModel
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.utils.ioThread
+import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @Stable
 @HiltViewModel
@@ -37,7 +37,8 @@ class BalanceViewModel @Inject constructor(
     private var currentBalance by mutableDoubleStateOf(0.0)
     private var plannedPaymentsAmount by mutableDoubleStateOf(0.0)
     private var balanceAfterPlannedPayments by mutableDoubleStateOf(0.0)
-    private var numberOfMonthsAhead by mutableIntStateOf(1)
+
+    private var loadJob: Job? = null
 
     @Composable
     override fun uiState(): BalanceState {
@@ -65,26 +66,27 @@ class BalanceViewModel @Inject constructor(
     private fun start(
         timePeriod: TimePeriod = ivyContext.selectedPeriod
     ) {
-        viewModelScope.launch {
-            baseCurrencyCode = baseCurrencyAct(Unit)
-            period = timePeriod
+        period = timePeriod
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            val baseCurrency = baseCurrencyAct(Unit)
 
             currentBalance = calcWalletBalanceAct(
-                CalcWalletBalanceAct.Input(baseCurrencyCode)
+                CalcWalletBalanceAct.Input(baseCurrency)
             ).toDouble()
 
             plannedPaymentsAmount = ioThread {
+                // Everything unpaid until the end of the period: overdue, this month and the
+                // months in between. Positive if income > expenses
                 plannedPaymentsLogic.plannedPaymentsAmountFor(
-                    timePeriod.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-                    // + positive if Income > Expenses else - negative
-                ) * if (numberOfMonthsAhead >= 0) {
-                    numberOfMonthsAhead.toDouble()
-                } else {
-                    1.0
-                }
+                    timePeriod
+                        .toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+                        .copy(from = null)
+                )
             }
             balanceAfterPlannedPayments =
                 currentBalance + plannedPaymentsAmount
+            baseCurrencyCode = baseCurrency
         }
     }
 
@@ -94,8 +96,7 @@ class BalanceViewModel @Inject constructor(
 
     private fun nextMonth() {
         val month = period.month
-        val year = period.year ?: com.ivy.legacy.utils.dateNowUTC().year
-        numberOfMonthsAhead += 1
+        val year = period.year ?: com.ivy.legacy.utils.dateNowLocal().year
         if (month != null) {
             start(
                 timePeriod = month.incrementMonthPeriod(ivyContext, 1L, year = year)
@@ -105,8 +106,7 @@ class BalanceViewModel @Inject constructor(
 
     private fun previousMonth() {
         val month = period.month
-        val year = period.year ?: com.ivy.legacy.utils.dateNowUTC().year
-        numberOfMonthsAhead -= 1
+        val year = period.year ?: com.ivy.legacy.utils.dateNowLocal().year
         if (month != null) {
             start(
                 timePeriod = month.incrementMonthPeriod(ivyContext, -1L, year = year)

@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
@@ -22,13 +21,14 @@ import com.ivy.piechart.action.PieChartAct
 import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 
 @Stable
 @HiltViewModel
@@ -36,7 +36,6 @@ class PieChartStatisticViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
     private val ivyContext: IvyWalletCtx,
     private val pieChartAct: PieChartAct,
-    private val sharedPrefs: SharedPrefs,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<PieChartStatisticState, PieChartStatisticEvent>() {
@@ -53,6 +52,9 @@ class PieChartStatisticViewModel @Inject constructor(
     private var filterExcluded by mutableStateOf(false)
     private var transactions by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var choosePeriodModal by mutableStateOf<ChoosePeriodModalData?>(null)
+    private var loading by mutableStateOf(true)
+
+    private var loadJob: Job? = null
 
     @Composable
     override fun uiState(): PieChartStatisticState {
@@ -67,7 +69,8 @@ class PieChartStatisticViewModel @Inject constructor(
             showCloseButtonOnly = getShowCloseButtonOnly(),
             filterExcluded = getFilterExcluded(),
             transactions = getTransactions(),
-            choosePeriodModal = getChoosePeriodModal()
+            choosePeriodModal = getChoosePeriodModal(),
+            loading = loading
         )
     }
 
@@ -189,6 +192,10 @@ class PieChartStatisticViewModel @Inject constructor(
     private suspend fun load(
         periodValue: TimePeriod
     ) {
+        loadJob?.cancel()
+        loadJob = currentCoroutineContext()[Job]
+        period = periodValue
+
         val type = transactionType
         val accountIdFilterList = accountIdFilterList
         val transactions = transactions
@@ -196,10 +203,7 @@ class PieChartStatisticViewModel @Inject constructor(
         val range = periodValue.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
         val treatTransferAsIncExp =
-            sharedPrefs.getBoolean(
-                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-                false
-            ) && accountIdFilterList.isNotEmpty() && treatTransfersAsIncomeExpense
+            accountIdFilterList.isNotEmpty() && treatTransfersAsIncomeExpense
 
         val pieChartActOutput = ioThread {
             pieChartAct(
@@ -209,8 +213,7 @@ class PieChartStatisticViewModel @Inject constructor(
                     type = type,
                     accountIdFilterList = accountIdFilterList,
                     treatTransferAsIncExp = treatTransferAsIncExp,
-                    existingTransactions = transactions,
-                    showAccountTransfersCategory = accountIdFilterList.isNotEmpty()
+                    existingTransactions = transactions
                 )
             )
         }
@@ -218,10 +221,12 @@ class PieChartStatisticViewModel @Inject constructor(
         val totalAmountValue = pieChartActOutput.totalAmount
         val categoryAmountsValue = pieChartActOutput.categoryAmounts
 
-        period = periodValue
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
-        selectedCategory = null
+        selectedCategory = selectedCategory?.takeIf { selected ->
+            categoryAmountsValue.any { it.category == selected.category }
+        }
+        loading = false
     }
 
     private suspend fun onSetPeriod(periodValue: TimePeriod) {
@@ -233,7 +238,7 @@ class PieChartStatisticViewModel @Inject constructor(
 
     private suspend fun nextMonth() {
         val month = period.month
-        val year = period.year ?: com.ivy.legacy.utils.dateNowUTC().year
+        val year = period.year ?: com.ivy.legacy.utils.dateNowLocal().year
         if (month != null) {
             load(
                 periodValue = month.incrementMonthPeriod(ivyContext, 1L, year)
@@ -243,7 +248,7 @@ class PieChartStatisticViewModel @Inject constructor(
 
     private suspend fun previousMonth() {
         val month = period.month
-        val year = period.year ?: com.ivy.legacy.utils.dateNowUTC().year
+        val year = period.year ?: com.ivy.legacy.utils.dateNowLocal().year
         if (month != null) {
             load(
                 periodValue = month.incrementMonthPeriod(ivyContext, -1L, year)
@@ -261,27 +266,8 @@ class PieChartStatisticViewModel @Inject constructor(
         choosePeriodModal = choosePeriodModalData
     }
 
-    private suspend fun onCategoryClicked(clickedCategory: Category?) {
-        val selectedCategoryValue = if (clickedCategory == selectedCategory?.category) {
-            null
-        } else {
-            clickedCategory?.let { SelectedCategory(category = it) }
-        }
-
-        val existingCategoryAmounts = categoryAmounts
-        val newCategoryAmounts = if (selectedCategoryValue != null) {
-            existingCategoryAmounts
-                .sortedByDescending { it.amount }
-                .sortedByDescending {
-                    selectedCategoryValue.category == it.category
-                }
-        } else {
-            existingCategoryAmounts.sortedByDescending {
-                it.amount
-            }
-        }.toImmutableList()
-
-        selectedCategory = selectedCategoryValue
-        categoryAmounts = newCategoryAmounts
+    private fun onCategoryClicked(clickedCategory: Category?) {
+        val clicked = SelectedCategory(category = clickedCategory)
+        selectedCategory = clicked.takeIf { it != selectedCategory }
     }
 }

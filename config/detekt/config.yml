@@ -989,6 +989,7 @@ formatting:
     autoCorrect: true
   SpacingAroundColon:
     active: true
+    excludes: ['**/ci-actions/**']
     autoCorrect: true
   SpacingAroundComma:
     active: true
@@ -1058,6 +1059,8 @@ formatting:
     autoCorrect: true
   Wrapping:
     active: true
+    # The ktlint of detekt 1.23 crashes on named context parameters
+    excludes: ['**/ci-actions/**']
     autoCorrect: true
     indentSize: 4
     maxLineLength: 120

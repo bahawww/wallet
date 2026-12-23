@@ -1,67 +1,53 @@
 package com.ivy.onboarding.steps
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.l0_system.toComposeColor
+import com.ivy.design.system.FitAmountText
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.ui.component.AccountIcon
+import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.navigation.navigation
-import com.ivy.onboarding.components.OnboardingProgressSlider
-import com.ivy.onboarding.components.OnboardingToolbar
-import com.ivy.onboarding.components.Suggestions
+import com.ivy.onboarding.components.NextOrSkipButton
+import com.ivy.onboarding.components.OnboardingFrame
 import com.ivy.ui.R
+import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.GroupedListArrangement
+import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.IconShapes
+import com.ivy.ui.component.ShapedIcon
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
-import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Ivy
-import com.ivy.wallet.ui.theme.IvyDark
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.GradientCutBottom
-import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
-import com.ivy.wallet.ui.theme.components.OnboardingButton
-import com.ivy.wallet.ui.theme.dynamicContrast
-import com.ivy.wallet.ui.theme.findContrastTextColor
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
-import com.ivy.wallet.ui.theme.toComposeColor
-import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB1Row
 
-@ExperimentalFoundationApi
 @Composable
 fun BoxWithConstraintsScope.OnboardingAccounts(
     baseCurrency: String,
@@ -76,130 +62,94 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
     onDoneClick: () -> Unit = {}
 ) {
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
+    var selectedNames by rememberSaveable { mutableStateOf(listOf<String>()) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        stickyHeader {
-            val nav = navigation()
-            OnboardingToolbar(
-                hasSkip = accounts.isEmpty(),
-                onBack = { nav.onBackPressed() },
+    val existingNames = accounts.map { it.account.name.toLowerCaseLocal() }
+    val available = suggestions.filter { it.name.toLowerCaseLocal() !in existingNames }
+    val selected = available.filter { it.name in selectedNames }
+
+    val nav = navigation()
+    OnboardingFrame(
+        title = stringResource(R.string.add_accounts),
+        text = stringResource(R.string.add_accounts_description),
+        step = 3,
+        onBack = { nav.onBackPressed() },
+        bottomAction = {
+            NextOrSkipButton(
+                nextText = stringResource(R.string.next),
+                count = accounts.size + selected.size,
+                onNext = {
+                    selected.forEach(onCreateAccount)
+                    onDoneClick()
+                },
                 onSkip = onSkip
             )
         }
-
-        item {
-            Column {
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    modifier = Modifier.padding(horizontal = 32.dp),
-                    text = stringResource(R.string.add_accounts),
-                    style = UI.typo.h2.style(
-                        fontWeight = FontWeight.Black
-                    )
-                )
-
-//                PremiumInfo(
-//                    itemLabelPlural = "accounts",
-//                    itemsCount = accounts.size,
-//                    freeItemsCount = Constants.FREE_ACCOUNTS
-//                )
-
-                if (accounts.isEmpty()) {
-                    Spacer(Modifier.height(16.dp))
-
-                    Image(
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        painter = painterResource(id = R.drawable.onboarding_illustration_accounts),
-                        contentDescription = "account illustration"
-                    )
-
-                    OnboardingProgressSlider(
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        selectedStep = 2,
-                        stepsCount = 4,
-                        selectedColor = Orange
-                    )
-
-                    Spacer(Modifier.height(48.dp))
-                } else {
-                    Spacer(Modifier.height(24.dp))
-                }
-
-                Accounts(
+    ) {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = GroupedListArrangement
+        ) {
+            itemsIndexed(accounts) { index, accountBalance ->
+                AccountItem(
+                    index = index,
+                    count = accounts.size,
                     baseCurrency = baseCurrency,
-                    accounts = accounts,
-                    onClick = {
-                        accountModalData = AccountModalData(
-                            account = it.account,
-                            baseCurrency = baseCurrency,
-                            balance = it.balance,
-                            autoFocusKeyboard = false
-                        )
-                    }
-                )
-
-                if (accounts.isNotEmpty()) {
-                    Spacer(Modifier.height(20.dp))
-                }
-
-                Text(
-                    modifier = Modifier.padding(horizontal = 32.dp),
-                    text = stringResource(R.string.suggestions),
-                    style = UI.typo.b1.style(
-                        fontWeight = FontWeight.ExtraBold
+                    accountBalance = accountBalance
+                ) {
+                    accountModalData = AccountModalData(
+                        account = accountBalance.account,
+                        baseCurrency = baseCurrency,
+                        balance = accountBalance.balance,
+                        autoFocusKeyboard = false
                     )
-                )
+                }
+            }
 
-                Spacer(Modifier.height(16.dp))
+            if (accounts.isNotEmpty()) {
+                item {
+                    GroupTitle(text = stringResource(R.string.suggestions))
+                }
+            }
 
-                Suggestions(
-                    suggestions = suggestions.filter { suggestion ->
-                        accounts.map { it.account.name.toLowerCaseLocal() }
-                            .contains(suggestion.name.toLowerCaseLocal()).not()
-                    },
-                    onAddSuggestion = {
-                        onCreateAccount(it as CreateAccountData)
-                    },
-                    onAddNew = {
+            itemsIndexed(available, key = { _, it -> it.name }) { index, suggestion ->
+                SuggestionItem(
+                    index = index,
+                    count = available.size + 1,
+                    suggestion = suggestion,
+                    selected = suggestion in selected
+                ) {
+                    selectedNames = if (suggestion in selected) {
+                        selectedNames - suggestion.name
+                    } else {
+                        selectedNames + suggestion.name
+                    }
+                }
+            }
+
+            item {
+                GroupedListItem(
+                    index = available.size,
+                    count = available.size + 1,
+                    onClick = {
                         accountModalData = AccountModalData(
                             account = null,
                             baseCurrency = baseCurrency,
                             balance = 0.0
                         )
+                    },
+                    leading = {
+                        ShapedIcon(
+                            icon = R.drawable.ic_plus,
+                            shape = IconShapes.account,
+                            size = 48.dp
+                        )
                     }
-                )
-
-                Spacer(Modifier.height(96.dp))
+                ) {
+                    RowTitle(stringResource(R.string.add_new))
+                }
             }
-        }
-    }
-
-    GradientCutBottom(
-        height = 96.dp
-    )
-
-    if (accounts.isNotEmpty()) {
-        OnboardingButton(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 20.dp),
-
-            text = stringResource(R.string.next),
-            textColor = White,
-            backgroundGradient = GradientIvy,
-            hasNext = true,
-            enabled = true
-        ) {
-            onDoneClick()
         }
     }
 
@@ -214,142 +164,103 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
 }
 
 @Composable
-private fun Accounts(
-    baseCurrency: String,
-    accounts: List<AccountBalance>,
-    onClick: (AccountBalance) -> Unit
+private fun SuggestionItem(
+    index: Int,
+    count: Int,
+    suggestion: CreateAccountData,
+    selected: Boolean,
+    onClick: () -> Unit
 ) {
-    for (account in accounts) {
-        AccountCard(
-            baseCurrency = baseCurrency,
-            accountBalance = account
-        ) {
-            onClick(account)
-        }
-
-        Spacer(Modifier.height(12.dp))
+    GroupedListItem(
+        modifier = Modifier.semantics {
+            role = Role.Checkbox
+            toggleableState = ToggleableState(selected)
+        },
+        index = index,
+        count = count,
+        onClick = onClick,
+        leading = {
+            AccountIcon(
+                iconName = suggestion.icon,
+                color = suggestion.color,
+                size = 48.dp
+            )
+        },
+        trailing = { Checkbox(checked = selected, onCheckedChange = null) }
+    ) {
+        RowTitle(suggestion.name)
     }
 }
 
 @Composable
-private fun AccountCard(
+private fun AccountItem(
+    index: Int,
+    count: Int,
     baseCurrency: String,
     accountBalance: AccountBalance,
     onClick: () -> Unit
 ) {
     val account = accountBalance.account
-    val accountColor = account.color.toComposeColor()
-    val dynamicContrast = accountColor.dynamicContrast()
+    val currency = account.currency ?: baseCurrency
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r3)
-            .background(accountColor, UI.shapes.r3)
-            .clickable {
-                onClick()
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(24.dp))
-
-        ItemIconMDefaultIcon(
-            modifier = Modifier
-                .padding(vertical = 16.dp)
-                .background(dynamicContrast, CircleShape),
-            iconName = account.icon,
-            defaultIcon = R.drawable.ic_custom_account_m,
-            tint = accountColor
-        )
-
-        Spacer(Modifier.width(20.dp))
-
-        Column {
-            Text(
-                text = account.name,
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = dynamicContrast
-                )
+    GroupedListItem(
+        index = index,
+        count = count,
+        onClick = onClick,
+        leading = {
+            AccountIcon(
+                iconName = account.icon,
+                color = account.color.toComposeColor(),
+                size = 48.dp
             )
-
-            AmountCurrencyB1Row(
-                amount = accountBalance.balance,
-                currency = account.currency ?: baseCurrency,
-                amountFontWeight = FontWeight.ExtraBold,
-                textColor = findContrastTextColor(accountColor)
+        },
+        supporting = {
+            FitAmountText(
+                text = "${accountBalance.balance.format(currency)} $currency",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        trailing = {
+            Icon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = stringResource(R.string.edit)
             )
         }
-
-        Spacer(Modifier.width(24.dp))
+    ) {
+        RowTitle(account.name)
     }
 }
 
-@ExperimentalFoundationApi
-@Preview
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Preview_Empty() {
-    IvyWalletPreview {
-        val baseCurrency = "BGN"
-        OnboardingAccounts(
-            baseCurrency = baseCurrency,
-            suggestions = listOf(
-                CreateAccountData(
-                    name = "Cash",
-                    currency = baseCurrency,
-                    color = Green,
-                    icon = "cash",
-                    balance = 0.0
-                ),
-                CreateAccountData(
-                    name = "Bank",
-                    currency = baseCurrency,
-                    color = Ivy,
-                    icon = "bank",
-                    balance = 0.0
-                ),
-                CreateAccountData(
-                    name = "Revolut",
-                    currency = baseCurrency,
-                    color = Color(0xFF4DCAFF),
-                    icon = "revolut",
-                    balance = 0.0
-                ),
-            ),
-            accounts = listOf()
-        )
-    }
+private fun RowTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLargeEmphasized,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
-@ExperimentalFoundationApi
 @Preview
 @Composable
 private fun Preview_Accounts() {
     IvyWalletPreview {
-        val baseCurrency = "BGN"
         OnboardingAccounts(
-            baseCurrency = baseCurrency,
+            baseCurrency = "BGN",
             suggestions = listOf(
                 CreateAccountData(
                     name = "Cash",
-                    currency = baseCurrency,
-                    color = Green,
+                    currency = "BGN",
+                    color = MaterialTheme.colorScheme.primary,
                     icon = "cash",
                     balance = 0.0
                 ),
                 CreateAccountData(
                     name = "Bank",
-                    currency = baseCurrency,
-                    color = Ivy,
+                    currency = "BGN",
+                    color = MaterialTheme.colorScheme.tertiary,
                     icon = "bank",
-                    balance = 0.0
-                ),
-                CreateAccountData(
-                    name = "Revolut",
-                    currency = baseCurrency,
-                    color = Color(0xFF4DCAFF),
-                    icon = "revolut",
                     balance = 0.0
                 ),
             ),
@@ -357,72 +268,11 @@ private fun Preview_Accounts() {
                 AccountBalance(
                     account = Account(
                         name = "Cash",
-                        color = Green.toArgb(),
+                        color = MaterialTheme.colorScheme.primary.toArgb(),
                         icon = "cash"
                     ),
                     balance = 0.0
                 )
-            )
-        )
-    }
-}
-
-@ExperimentalFoundationApi
-@Preview
-@Composable
-private fun Preview_Premium() {
-    IvyWalletPreview {
-        val baseCurrency = "BGN"
-        OnboardingAccounts(
-            baseCurrency = baseCurrency,
-            suggestions = listOf(
-                CreateAccountData(
-                    name = "Cash",
-                    currency = baseCurrency,
-                    color = Green,
-                    icon = "cash",
-                    balance = 0.0
-                ),
-                CreateAccountData(
-                    name = "Bank",
-                    currency = baseCurrency,
-                    color = Ivy,
-                    icon = "bank",
-                    balance = 0.0
-                ),
-                CreateAccountData(
-                    name = "Revolut",
-                    currency = baseCurrency,
-                    color = Color(0xFF4DCAFF),
-                    icon = "revolut",
-                    balance = 0.0
-                ),
-            ),
-            accounts = listOf(
-                AccountBalance(
-                    account = Account(
-                        name = "Cash",
-                        color = Green.toArgb(),
-                        icon = "cash"
-                    ),
-                    balance = 0.0
-                ),
-                AccountBalance(
-                    account = Account(
-                        name = "Revolut",
-                        color = IvyDark.toArgb(),
-                        icon = "cash"
-                    ),
-                    balance = 0.0
-                ),
-                AccountBalance(
-                    account = Account(
-                        name = "Revolut",
-                        color = Color(0xFF4DCAFF).toArgb(),
-                        icon = "revolut"
-                    ),
-                    balance = 0.0
-                ),
             )
         )
     }

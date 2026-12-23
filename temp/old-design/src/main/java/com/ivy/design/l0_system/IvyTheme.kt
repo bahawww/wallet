@@ -7,8 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.ivy.base.legacy.Theme
@@ -63,9 +61,10 @@ fun IvyTheme(
         if (!view.isInEditMode && view.context is Activity) {
             SideEffect {
                 val window = (view.context as Activity).window
-                window.statusBarColor = Color.Transparent.toArgb()
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
-                    colors.isLight
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = colors.isLight
+                    isAppearanceLightNavigationBars = colors.isLight
+                }
             }
         }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.LegacyTransaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
@@ -32,6 +33,7 @@ import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.temp.migration.getTransactionType
 import com.ivy.data.temp.migration.getValue
+import com.ivy.design.l0_system.Gray
 import com.ivy.domain.RootScreen
 import com.ivy.domain.features.Features
 import com.ivy.domain.usecase.csv.ExportCsvUseCase
@@ -56,22 +58,23 @@ import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.wallet.domain.pure.transaction.trnCurrency
 import com.ivy.wallet.domain.pure.util.orZero
-import com.ivy.wallet.ui.theme.Gray
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.math.BigDecimal
-import java.time.ZoneId
-import java.util.UUID
-import javax.inject.Inject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 
 @Stable
 @HiltViewModel
@@ -90,7 +93,8 @@ class ReportViewModel @Inject constructor(
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val toaster: Toaster
 ) : ComposeViewModel<ReportScreenState, ReportScreenEvent>() {
     private val unSpecifiedCategory =
         Category(
@@ -119,13 +123,16 @@ class ReportViewModel @Inject constructor(
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var upcomingExpanded by mutableStateOf(false)
     private var overdueExpanded by mutableStateOf(false)
-    private var loading by mutableStateOf(false)
+    private var loading by mutableStateOf(true)
     private var accountIdFilters by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
     private var transactions by mutableStateOf<ImmutableList<LegacyTransaction>>(persistentListOf())
     private var filterOverlayVisible by mutableStateOf(false)
     private var showTransfersAsIncExpCheckbox by mutableStateOf(false)
     private var treatTransfersAsIncExp by mutableStateOf(false)
     private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+
+    /** One report at a time, so an older one never overwrites a newer one. */
+    private val filterMutex = Mutex()
 
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
@@ -139,6 +146,8 @@ class ReportViewModel @Inject constructor(
     override fun uiState(): ReportScreenState {
         LaunchedEffect(Unit) {
             start()
+            // A transaction could have changed while the report was in the back stack
+            filter?.let { onEvent(ReportScreenEvent.OnFilter(it)) }
         }
 
         return ReportScreenState(
@@ -192,22 +201,20 @@ class ReportViewModel @Inject constructor(
         }
     }
 
-    private suspend fun onTagSearch(query: String) {
-        withContext(Dispatchers.IO) {
-            tagSearchJob?.cancelAndJoin()
+    private fun onTagSearch(query: String) {
+        tagSearchJob?.cancel()
+        tagSearchJob = viewModelScope.launch(Dispatchers.IO) {
             delay(tagSearchDebounceTimeInMills) // Debounce effect
-            tagSearchJob = launch(Dispatchers.IO) {
-                NotBlankTrimmedString.from(query.toLowerCaseLocal())
-                    .fold(
-                        ifRight = {
-                            allTags =
-                                tagRepository.findByText(text = it.value).toImmutableList()
-                        },
-                        ifLeft = {
-                            allTags = tagRepository.findAll().toImmutableList()
-                        }
-                    )
-            }
+            NotBlankTrimmedString.from(query.toLowerCaseLocal())
+                .fold(
+                    ifRight = {
+                        allTags =
+                            tagRepository.findByText(text = it.value).toImmutableList()
+                    },
+                    ifLeft = {
+                        allTags = tagRepository.findAll().toImmutableList()
+                    }
+                )
         }
     }
 
@@ -218,10 +225,29 @@ class ReportViewModel @Inject constructor(
             categories =
                 (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             allTags = tagRepository.findAll().toImmutableList()
+            filterMutex.withLock {
+                if (filter == null) {
+                    // Open with a report of the current period instead of an empty screen
+                    applyFilter(
+                        ReportFilter.everything(
+                            baseCurrency = baseCurrency,
+                            period = ivyContext.selectedPeriod,
+                            accounts = accounts,
+                            categories = categories
+                        )
+                    )
+                }
+            }
+            // An invalid filter (no accounts yet) shows the empty state
+            loading = false
         }
     }
 
-    private suspend fun setFilter(reportFilter: ReportFilter?) {
+    private suspend fun setFilter(reportFilter: ReportFilter?) = filterMutex.withLock {
+        applyFilter(reportFilter)
+    }
+
+    private suspend fun applyFilter(reportFilter: ReportFilter?) {
         scopedIOThread { scope ->
             if (reportFilter == null) {
                 setReportValues(
@@ -233,7 +259,7 @@ class ReportViewModel @Inject constructor(
                     upcomingTransactions = persistentListOf(),
                     overdueTransactions = persistentListOf(),
                     accounts = accountsAct(Unit),
-                    reportFilter = filter,
+                    reportFilter = null,
                     accountIdFilters = persistentListOf(),
                     transactions = persistentListOf(),
                     balanceValue = 0.00
@@ -243,16 +269,19 @@ class ReportViewModel @Inject constructor(
 
             if (!reportFilter.validate()) return@scopedIOThread
             val tempAccounts = reportFilter.accounts
-            val baseCurrency = baseCurrency
+            val allAccounts = accountsAct(Unit)
+            val baseCurrency = baseCurrencyAct(Unit)
             loading = true
 
             val transactionsList = filterTransactions(
                 baseCurrency = baseCurrency,
-                accounts = tempAccounts,
+                accounts = allAccounts,
                 filter = reportFilter
             )
 
+            // Planned payments that are not paid yet have their own sections
             val tempHistory = transactionsList
+                .filter { it.settled }
                 .sortedByDescending { it.time }
 
             val historyWithDateDividers = scope.async {
@@ -282,13 +311,12 @@ class ReportViewModel @Inject constructor(
 
             val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
 
-            val timeNowUTC = timeNowUTC()
+            val now = Instant.now()
 
             // Upcoming
             val upcomingTransactionsList = transactionsList
                 .filter {
-                    !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                        .isAfter(timeNowUTC)
+                    !it.settled && it.time.isAfter(now)
                 }
                 .sortedBy { it.time }
                 .toImmutableList()
@@ -302,8 +330,7 @@ class ReportViewModel @Inject constructor(
             )
             // Overdue
             val overdue = transactionsList.filter {
-                !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                    .isBefore(timeNowUTC)
+                !it.settled && it.time.isBefore(now)
             }.sortedByDescending {
                 it.time
             }.toImmutableList()
@@ -327,10 +354,10 @@ class ReportViewModel @Inject constructor(
                 overdueTransactions = overdue.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
-                accounts = tempAccounts.toImmutableList(),
+                accounts = allAccounts,
                 reportFilter = reportFilter,
                 accountIdFilters = accountFilterIdList.await().toImmutableList(),
-                transactions = transactionsList.map {
+                transactions = tempHistory.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
                 balanceValue = tempBalance
@@ -529,29 +556,38 @@ class ReportViewModel @Inject constructor(
         if (!filter.validate()) return
 
         ivyContext.createNewFile(
-            "IvyWalletReport-${
+            "WalletReport-${
                 timeNowUTC().getISOFormattedDateTime()
             }.csv"
         ) { fileUri ->
             viewModelScope.launch {
                 loading = true
 
-                exportCsvUseCase.exportToFile(
-                    outputFile = fileUri,
-                    exportScope = {
-                        filterTransactions(
-                            baseCurrency = baseCurrency,
-                            accounts = accounts,
-                            filter = filter
-                        )
-                    }
-                )
+                val written = try {
+                    exportCsvUseCase.exportToFile(
+                        outputFile = fileUri,
+                        exportScope = {
+                            filterTransactions(
+                                baseCurrency = baseCurrency,
+                                accounts = filter.accounts,
+                                filter = filter
+                            )
+                        }
+                    ).isRight()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Report export failed")
+                    false
+                } finally {
+                    loading = false
+                }
 
-                (context as RootScreen).shareCSVFile(
-                    fileUri = fileUri
-                )
-
-                loading = false
+                if (written) {
+                    (context as RootScreen).shareCSVFile(fileUri = fileUri)
+                } else {
+                    toaster.show(R.string.export_failed)
+                }
             }
         }
     }

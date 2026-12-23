@@ -111,20 +111,12 @@ class ExportCsvUseCase @Inject constructor(
         val columns = mutableListOf<String>()
         val rowScope = object : CsvRowScope {
             override fun csvAppend(value: String?) {
-                columns.add(value?.escapeCsvString() ?: "")
+                columns.add(value?.let(StringEscapeUtils::escapeCsv) ?: "")
             }
         }
         rowScope.build()
         return columns.joinToString(separator = CSV_SEPARATOR)
     }
-
-    private fun String.escapeCsvString(): String = try {
-        StringEscapeUtils.escapeCsv(this).escapeSpecialChars()
-    } catch (e: Exception) {
-        escapeSpecialChars()
-    }
-
-    private fun String.escapeSpecialChars(): String = replace("\\", "")
 
     private fun Transaction.toIvyCsvRow(): IvyCsvRow = when (this) {
         is Expense -> expenseCsvRow()
@@ -205,6 +197,6 @@ class ExportCsvUseCase @Inject constructor(
     companion object {
         private const val CSV_SEPARATOR = ","
         private const val NEWLINE = "\n"
-        private const val NUMBER_FORMAT = "#,##0.00"
+        private const val NUMBER_FORMAT = "#,##0.00######"
     }
 }

@@ -1,8 +1,8 @@
 package com.ivy.attributions
 
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import javax.inject.Inject
 
 class AttributionsProvider @Inject constructor() {
     private val attributionItems = persistentListOf(
@@ -14,21 +14,7 @@ class AttributionsProvider @Inject constructor() {
         ),
         AttributionItem.Attribution(
             name = "coolicons",
-            link = "https://github.com/krystonschwarze/coolicons"
-        ),
-
-        AttributionItem.Divider(sectionName = "Fonts"),
-        AttributionItem.Attribution(
-            name = "Open Sans",
-            link = "https://fonts.google.com/specimen/Open+Sans"
-        ),
-        AttributionItem.Attribution(
-            name = "Raleway",
-            link = "https://fonts.google.com/specimen/Raleway?query=raleway"
-        ),
-        AttributionItem.Attribution(
-            name = "Nunito Sans",
-            link = "https://fonts.google.com/specimen/Nunito+Sans?query=nunito"
+            link = "https://coolicons.cool"
         ),
 
         AttributionItem.Divider(sectionName = "Tech Stack"),
@@ -57,10 +43,6 @@ class AttributionsProvider @Inject constructor() {
             link = "https://arrow-kt.io"
         ),
         AttributionItem.Attribution(
-            name = "Kotest",
-            link = "https://kotest.io"
-        ),
-        AttributionItem.Attribution(
             name = "DataStore",
             link = "https://developer.android.com/topic/libraries/architecture/datastore"
         ),
@@ -74,36 +56,9 @@ class AttributionsProvider @Inject constructor() {
         ),
         AttributionItem.Attribution(
             name = "KotlinX Serialization",
-            link = "https://github.com/Kotlin/kotlinx.serialization"
+            link = "https://kotlinlang.org/docs/serialization.html"
         ),
-        AttributionItem.Attribution(
-            name = "Gradle KTS (Kotlin DSL)",
-            link = "https://docs.gradle.org/current/userguide/kotlin_dsl.html"
-        ),
-        AttributionItem.Attribution(
-            name = "Fastlane",
-            link = "https://fastlane.tools"
-        ),
-        AttributionItem.Attribution(
-            name = "Github Actions",
-            link = "https://github.com/Ivy-Apps/ivy-wallet/actions"
-        ),
-        AttributionItem.Attribution(
-            name = "Timber",
-            link = "https://github.com/JakeWharton/timber"
-        ),
-        AttributionItem.Attribution(
-            name = "Detekt",
-            link = "https://github.com/detekt/detekt"
-        ),
-        AttributionItem.Attribution(
-            name = "Ktlint",
-            link = "https://github.com/pinterest/ktlint"
-        ),
-        AttributionItem.Attribution(
-            name = "Slack's compose-lints",
-            link = "https://slackhq.github.io/compose-lints"
-        )
+        AttributionItem.Attribution(name = "Timber")
     )
 
     fun provideAttributions(): ImmutableList<AttributionItem> {

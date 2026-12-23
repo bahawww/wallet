@@ -1,6 +1,8 @@
 package com.ivy.domain.usecase.csv
 
+import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
+import com.opencsv.ICSVParser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import java.io.StringReader
@@ -10,6 +12,8 @@ class ReadCsvUseCase @Inject constructor() {
 
     fun readCsv(csv: String): List<List<String>> {
         val csvReader = CSVReaderBuilder(StringReader(csv))
+            // RFC 4180: a backslash is an ordinary character
+            .withCSVParser(CSVParserBuilder().withEscapeChar(ICSVParser.NULL_CHARACTER).build())
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
                     return true

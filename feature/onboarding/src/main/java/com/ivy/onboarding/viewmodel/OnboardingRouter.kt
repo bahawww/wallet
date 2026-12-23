@@ -1,15 +1,12 @@
 package com.ivy.onboarding.viewmodel
 
 import androidx.compose.runtime.MutableState
-import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
-import com.ivy.legacy.LogoutLogic
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Category
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.legacy.data.model.AccountBalance
-import com.ivy.legacy.utils.OpResult
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.MainScreen
@@ -28,7 +25,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class OnboardingRouter(
-    private val opGoogleSignIn: MutableState<OpResult<Unit>?>,
     private val state: MutableState<OnboardingState>,
     private val accounts: MutableState<ImmutableList<AccountBalance>>,
     private val accountSuggestions: MutableState<ImmutableList<CreateAccountData>>,
@@ -36,21 +32,19 @@ class OnboardingRouter(
     private val categorySuggestions: MutableState<ImmutableList<CreateCategoryData>>,
 
     private val nav: Navigation,
-    private val accountDao: AccountDao,
     private val sharedPrefs: SharedPrefs,
     private val transactionReminderLogic: TransactionReminderLogic,
     private val preloadDataLogic: PreloadDataLogic,
     private val categoryRepository: CategoryRepository,
-    private val logoutLogic: LogoutLogic,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
+    private val scope: CoroutineScope,
 ) {
 
-    var isLoginCache = false
+    /** The accounts and the categories came from a file, so there is nothing more to set up. */
+    private var dataImported = false
 
     fun initBackHandling(
         screen: OnboardingScreen,
-        viewModelScope: CoroutineScope,
-        restartOnboarding: () -> Unit
     ) {
         nav.onBackPressed[screen] = {
             when (state.value) {
@@ -70,18 +64,7 @@ class OnboardingRouter(
                 }
 
                 OnboardingState.CURRENCY -> {
-                    if (isLoginCache) {
-                        // user with Ivy account
-                        viewModelScope.launch {
-                            logoutLogic.logout()
-                            isLoginCache = false
-                            restartOnboarding()
-                            state.value = OnboardingState.LOGIN
-                        }
-                    } else {
-                        // fresh user
-                        state.value = OnboardingState.CHOOSE_PATH
-                    }
+                    state.value = OnboardingState.CHOOSE_PATH
                     true
                 }
 
@@ -92,11 +75,6 @@ class OnboardingRouter(
 
                 OnboardingState.CATEGORIES -> {
                     state.value = OnboardingState.ACCOUNTS
-                    true
-                }
-
-                null -> {
-                    // do nothing, consume back
                     true
                 }
             }
@@ -114,22 +92,7 @@ class OnboardingRouter(
     // ------------------------------------- Step 0 -------------------------------------------------
 
     // ------------------------------------- Step 1 - Login -----------------------------------------
-    suspend fun googleLoginNext() {
-        if (isLogin()) {
-            // Route logged user
-            state.value = OnboardingState.CURRENCY
-        } else {
-            // Route new user
-            state.value = OnboardingState.CHOOSE_PATH
-        }
-    }
-
-    private suspend fun isLogin(): Boolean {
-        isLoginCache = ioThread { accountDao.findAll().isNotEmpty() }
-        return isLoginCache
-    }
-
-    suspend fun offlineAccountNext() {
+    fun offlineAccountNext() {
         state.value = OnboardingState.CHOOSE_PATH
     }
     // ------------------------------------- Step 1 -------------------------------------------------
@@ -149,11 +112,17 @@ class OnboardingRouter(
 
     fun importFinished(success: Boolean) {
         if (success) {
+            dataImported = true
             state.value = OnboardingState.CURRENCY
         }
     }
 
+    fun backupRestored(baseCurrency: IvyCurrency) {
+        completeOnboarding(baseCurrency = baseCurrency)
+    }
+
     fun startFresh() {
+        dataImported = false
         state.value = OnboardingState.CURRENCY
     }
     // ------------------------------------- Step 2 -------------------------------------------------
@@ -163,42 +132,49 @@ class OnboardingRouter(
         baseCurrency: IvyCurrency,
         accountsWithBalance: suspend () -> ImmutableList<AccountBalance>,
     ) {
-        routeToAccounts(
-            baseCurrency = baseCurrency,
-            accountsWithBalance = accountsWithBalance
-        )
-
-        if (isLogin()) {
+        if (dataImported) {
             completeOnboarding(baseCurrency = baseCurrency)
+        } else {
+            routeToAccounts(
+                baseCurrency = baseCurrency,
+                accountsWithBalance = accountsWithBalance
+            )
         }
     }
     // ------------------------------------- Step 3 -------------------------------------------------
 
     // ------------------------------------- Step 4 - Accounts --------------------------------------
     suspend fun accountsNext() {
+        if (state.value != OnboardingState.ACCOUNTS) return
         routeToCategories()
     }
 
-    suspend fun accountsSkip() {
-        routeToCategories()
-
+    suspend fun accountsSkip(accountsWithBalance: suspend () -> ImmutableList<AccountBalance>) {
+        if (state.value != OnboardingState.ACCOUNTS) return
         ioThread {
-            preloadDataLogic.preloadAccounts()
+            if (accountsWithBalance().isEmpty()) {
+                preloadDataLogic.preloadAccounts()
+            }
         }
+        accounts.value = accountsWithBalance()
+        routeToCategories()
     }
     // ------------------------------------- Step 4 -------------------------------------------------
 
     // ------------------------------------- Step 5 - Categories ------------------------------------
-    suspend fun categoriesNext(baseCurrency: IvyCurrency?) {
+    fun categoriesNext(baseCurrency: IvyCurrency?) {
+        if (state.value != OnboardingState.CATEGORIES) return
         completeOnboarding(baseCurrency = baseCurrency)
     }
 
     suspend fun categoriesSkip(baseCurrency: IvyCurrency?) {
-        completeOnboarding(baseCurrency = baseCurrency)
-
+        if (state.value != OnboardingState.CATEGORIES) return
         ioThread {
-            preloadDataLogic.preloadCategories()
+            if (categoryRepository.findAll().isEmpty()) {
+                preloadDataLogic.preloadCategories()
+            }
         }
+        completeOnboarding(baseCurrency = baseCurrency)
     }
     // ------------------------------------- Step 5 -------------------------------------------------
 
@@ -223,21 +199,22 @@ class OnboardingRouter(
         state.value = OnboardingState.CATEGORIES
     }
 
-    private suspend fun completeOnboarding(
+    private fun completeOnboarding(
         baseCurrency: IvyCurrency?
     ) {
         sharedPrefs.putBoolean(SharedPrefs.ONBOARDING_COMPLETED, true)
 
         navigateOutOfOnboarding()
 
-        // the rest below is not UI stuff so I don't care
-        ioThread {
-            transactionReminderLogic.scheduleReminder()
+        scope.launch {
+            ioThread {
+                transactionReminderLogic.scheduleReminder()
 
-            AssetCode.from(baseCurrency?.code ?: IvyCurrency.getDefault().code)
-                .onRight {
-                    syncExchangeRatesUseCase.sync(baseCurrency = it)
-                }
+                AssetCode.from(baseCurrency?.code ?: IvyCurrency.getDefault().code)
+                    .onRight {
+                        syncExchangeRatesUseCase.sync(baseCurrency = it)
+                    }
+            }
         }
 
         resetState()
@@ -245,7 +222,7 @@ class OnboardingRouter(
 
     private fun resetState() {
         state.value = OnboardingState.SPLASH
-        opGoogleSignIn.value = null
+        dataImported = false
     }
 
     private fun navigateOutOfOnboarding() {

@@ -26,7 +26,7 @@ class IvyAppStarter @Inject constructor(
         return getRootIntent().apply {
             // A distinct action per type keeps the widgets' PendingIntents apart,
             // because Intent.filterEquals() ignores extras.
-            action = "$ACTION_ADD_TRANSACTION_PREFIX${type.name}"
+            action = "${context.packageName}.ACTION_ADD_TRANSACTION_${type.name}"
             putExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE, type)
             applyWidgetStartFlags()
         }
@@ -34,9 +34,5 @@ class IvyAppStarter @Inject constructor(
 
     private fun Intent.applyWidgetStartFlags() {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-    }
-
-    private companion object {
-        const val ACTION_ADD_TRANSACTION_PREFIX = "com.ivy.wallet.ACTION_ADD_TRANSACTION_"
     }
 }

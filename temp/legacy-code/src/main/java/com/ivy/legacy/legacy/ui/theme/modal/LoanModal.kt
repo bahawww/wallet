@@ -1,74 +1,74 @@
 package com.ivy.wallet.ui.theme.modal
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.LoanType
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.l0_system.Green
+import com.ivy.design.system.contentColorOn
 import com.ivy.domain.legacy.ui.IvyColorPicker
-import com.ivy.frp.test.TestingContext
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.legacy.ui.theme.components.DateTimeRow
+import com.ivy.legacy.ui.component.edit.AccountChips
+import com.ivy.legacy.utils.FocusOnStart
 import com.ivy.legacy.utils.getDefaultFIATCurrency
-import com.ivy.legacy.utils.isNotNullOrBlank
+import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
-import com.ivy.design.utils.thenIf
-import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
 import com.ivy.ui.R
+import com.ivy.ui.component.ConnectedChoice
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
-import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Ivy
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
-import com.ivy.wallet.ui.theme.components.IvyCheckboxWithText
-import com.ivy.wallet.ui.theme.components.IvyIcon
-import com.ivy.wallet.ui.theme.findContrastTextColor
+import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import com.ivy.wallet.ui.theme.modal.edit.IconNameRow
-import com.ivy.wallet.ui.theme.toComposeColor
-import kotlinx.coroutines.launch
+import com.ivy.wallet.ui.theme.modal.edit.AmountSection
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -77,6 +77,7 @@ import java.util.UUID
 data class LoanModalData(
     val loan: Loan?,
     val baseCurrency: String,
+    val newLoanType: LoanType?,
     val selectedAccount: Account? = null,
     val autoFocusKeyboard: Boolean = true,
     val autoOpenAmountModal: Boolean = false,
@@ -102,58 +103,60 @@ fun BoxWithConstraintsScope.LoanModal(
     val loan = modal?.loan
     val timeConverter = LocalTimeConverter.current
 
-    var nameTextFieldValue by remember(modal) {
+    var nameTextFieldValue by rememberSaveable(modal?.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(selectEndTextFieldValue(loan?.name))
     }
     var dateTime = modal?.loan?.dateTime ?: with(timeConverter) {
         dateTime.toLocalDateTime()
     }
-    var type by remember(modal) {
-        mutableStateOf(modal?.loan?.type ?: LoanType.BORROW)
+    var type by rememberSaveable(modal?.id) {
+        mutableStateOf(modal?.loan?.type ?: modal?.newLoanType ?: LoanType.LEND)
     }
-    var amount by remember(modal) {
+    var amount by rememberSaveable(modal?.id) {
         mutableStateOf(modal?.loan?.amount ?: 0.0)
     }
-    var color by remember(modal) {
-        mutableStateOf(loan?.color?.let { Color(it) } ?: Ivy)
+    val defaultColor = Green
+    var colorArgb by rememberSaveable(modal?.id) {
+        mutableStateOf(loan?.color ?: defaultColor.toArgb())
     }
-    var icon by remember(modal) {
+    val color = Color(colorArgb)
+    var icon by rememberSaveable(modal?.id) {
         mutableStateOf(loan?.icon)
     }
-    var noteTextFieldValue by remember(modal) {
+    var noteTextFieldValue by rememberSaveable(modal?.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(selectEndTextFieldValue(loan?.note))
     }
-    var currencyCode by remember(modal) {
+    var currencyCode by rememberSaveable(modal?.id) {
         mutableStateOf(modal?.baseCurrency ?: "")
     }
 
-    var selectedAcc by remember(modal) {
-        mutableStateOf(modal?.selectedAccount)
+    var selectedAccId by rememberSaveable(modal?.id) {
+        mutableStateOf(modal?.selectedAccount?.id)
     }
+    val selectedAcc = accounts.find { it.id == selectedAccId }
+        ?: modal?.selectedAccount?.takeIf { it.id == selectedAccId }
 
-    var createLoanTrans by remember(modal) {
+    var createLoanTrans by rememberSaveable(modal?.id) {
         mutableStateOf(modal?.createLoanTransaction ?: false)
     }
 
     var accountChangeModal by remember { mutableStateOf(false) }
     var amountModalVisible by remember { mutableStateOf(false) }
     var currencyModalVisible by remember { mutableStateOf(false) }
-    var chooseIconModalVisible by remember(modal) {
+    var chooseIconModalVisible by remember(modal?.id) {
         mutableStateOf(false)
     }
 
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
 
     IvyModal(
-        id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
-        shiftIfKeyboardShown = false,
         PrimaryAction = {
             ModalAddSave(
                 item = modal?.loan,
                 // enabled = nameTextFieldValue.text.isNotNullOrBlank() && amount > 0 && ((createLoanTrans && selectedAcc != null) || !createLoanTrans)
-                enabled = nameTextFieldValue.text.isNotNullOrBlank() && amount > 0 && selectedAcc != null
+                enabled = nameTextFieldValue.text.isNotBlank() && amount > 0 && selectedAcc != null
             ) {
                 accountChangeModal =
                     loan != null && modal.selectedAccount != null && currencyCode != (
@@ -183,20 +186,29 @@ fun BoxWithConstraintsScope.LoanModal(
         }
     ) {
         onScreenStart {
-            if (modal?.autoOpenAmountModal == true) {
+            if (modal?.autoOpenAmountModal == true && amount == modal.loan?.amount) {
                 amountModalVisible = true
             }
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
 
-        ModalTitle(
+        Text(
+            modifier = Modifier.padding(horizontal = 24.dp),
             text = if (modal?.loan != null) stringResource(R.string.edit_loan) else stringResource(R.string.new_loan),
+            style = MaterialTheme.typography.headlineSmall
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
-        IconNameRow(
+        LoanTypePicker(
+            type = type,
+            onTypeSelected = { type = it }
+        )
+
+        Spacer(Modifier.height(16.dp))
+
+        LoanNameRow(
             hint = stringResource(R.string.loan_name),
             defaultIcon = R.drawable.ic_custom_loan_m,
             color = color,
@@ -211,7 +223,50 @@ fun BoxWithConstraintsScope.LoanModal(
             }
         )
 
+        Spacer(Modifier.height(16.dp))
+
+        AmountSection(
+            label = stringResource(R.string.loan_amount),
+            currency = currencyCode,
+            amount = amount,
+        ) {
+            amountModalVisible = true
+        }
+
         Spacer(Modifier.height(24.dp))
+
+        ModalSectionTitle(text = stringResource(R.string.associated_account))
+
+        Spacer(Modifier.height(8.dp))
+
+        AccountChips(
+            accounts = accounts,
+            selected = selectedAcc,
+            horizontalPadding = 24.dp,
+            onSelect = {
+                selectedAccId = it.id
+                currencyCode = it.currency ?: getDefaultFIATCurrency().currencyCode
+            },
+            onAdd = {
+                accountModalData = AccountModalData(
+                    account = null,
+                    baseCurrency = selectedAcc?.currency ?: "USD",
+                    balance = 0.0
+                )
+            },
+            testTag = "amount_modal_account"
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        LoanCheckRow(
+            text = stringResource(R.string.create_main_transaction),
+            checked = createLoanTrans
+        ) {
+            createLoanTrans = it
+        }
+
+        Spacer(Modifier.height(16.dp))
 
         DateTimeRow(
             dateTime = dateTime,
@@ -219,95 +274,29 @@ fun BoxWithConstraintsScope.LoanModal(
             onEditTime = onSetTime
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
-        LoanTypePicker(
-            type = type,
-            onTypeSelected = { type = it }
+        OutlinedTextField(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            value = noteTextFieldValue,
+            onValueChange = { noteTextFieldValue = it },
+            label = { Text(text = stringResource(R.string.note)) },
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
         )
 
         Spacer(Modifier.height(24.dp))
 
         IvyColorPicker(
             selectedColor = color,
-            onColorSelected = { color = it }
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.note),
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        ModalNameInput(
-            hint = stringResource(R.string.description_text_field_hint),
-            autoFocusKeyboard = false,
-            textFieldValue = noteTextFieldValue,
-            setTextFieldValue = {
-                noteTextFieldValue = it
-            }
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.associated_account),
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
+            onColorSelected = { colorArgb = it.toArgb() }
         )
 
         Spacer(Modifier.height(16.dp))
-
-        AccountsRow(
-            accounts = accounts,
-            selectedAccount = selectedAcc,
-            onSelectedAccountChanged = {
-                selectedAcc = it
-                currencyCode = it.currency ?: getDefaultFIATCurrency().currencyCode
-            },
-            onAddNewAccount = {
-                accountModalData = AccountModalData(
-                    account = null,
-                    baseCurrency = selectedAcc?.currency ?: "USD",
-                    balance = 0.0
-                )
-            },
-            childrenTestTag = "amount_modal_account"
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        IvyCheckboxWithText(
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .align(Alignment.Start),
-            text = stringResource(R.string.create_main_transaction),
-            checked = createLoanTrans
-        ) {
-            createLoanTrans = it
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        ModalAmountSection(
-            label = stringResource(R.string.enter_loan_amount_uppercase),
-            currency = currencyCode,
-            amount = amount,
-            amountPaddingTop = 40.dp,
-            amountPaddingBottom = 40.dp,
-        ) {
-            amountModalVisible = true
-        }
     }
 
     val amountModalId = remember(modal, amount) {
@@ -357,7 +346,7 @@ fun BoxWithConstraintsScope.LoanModal(
         buttonText = stringResource(R.string.confirm),
         iconStart = R.drawable.ic_agreed,
         dismiss = {
-            selectedAcc = modal?.selectedAccount ?: selectedAcc
+            selectedAccId = modal?.selectedAccount?.id ?: selectedAccId
             accountChangeModal = false
         }
     ) {
@@ -382,222 +371,130 @@ fun BoxWithConstraintsScope.LoanModal(
     }
 }
 
+/** Section heading inside the loan and loan record sheets. */
 @Composable
-@Suppress("ParameterNaming")
-private fun AccountsRow(
-    modifier: Modifier = Modifier,
-    accounts: List<Account>,
-    selectedAccount: Account?,
-    childrenTestTag: String? = null,
-    onSelectedAccountChanged: (Account) -> Unit,
-    onAddNewAccount: () -> Unit
+internal fun ModalSectionTitle(text: String) {
+    Text(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
+private fun LoanNameRow(
+    hint: String,
+    defaultIcon: Int,
+    color: Color,
+    icon: String?,
+
+    autoFocusKeyboard: Boolean,
+
+    nameTextFieldValue: TextFieldValue,
+    setNameTextFieldValue: (TextFieldValue) -> Unit,
+
+    showChooseIconModal: () -> Unit
 ) {
-    val lazyState = rememberLazyListState()
+    val chooseIconLabel = stringResource(R.string.choose_icon)
+    val nameFocus = remember { FocusRequester() }
+    FocusOnStart(nameFocus, enabled = autoFocusKeyboard)
 
-    LaunchedEffect(accounts, selectedAccount) {
-        if (selectedAccount != null) {
-            val selectedIndex = accounts.indexOf(selectedAccount)
-            if (selectedIndex != -1) {
-                launch {
-                    if (TestingContext.inTest) return@launch // breaks UI tests
-
-                    lazyState.scrollToItem(
-                        index = selectedIndex, // +1 because Spacer width 24.dp
-                    )
-                }
-            }
-        }
-    }
-
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
+    val view = LocalView.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
-        state = lazyState
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        itemsIndexed(accounts) { _, account ->
-            Account(
-                account = account,
-                selected = selectedAccount == account,
-                testTag = childrenTestTag ?: "account"
-            ) {
-                onSelectedAccountChanged(account)
-            }
-        }
-
-        item {
-            AddAccount {
-                onAddNewAccount()
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun Account(
-    account: Account,
-    selected: Boolean,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    val accountColor = account.color.toComposeColor()
-    val textColor =
-        if (selected) findContrastTextColor(accountColor) else UI.colors.pureInverse
-
-    val medium = UI.colors.medium
-    val rFull = UI.shapes.rFull
-
-    Row(
-        modifier = Modifier
-            .clip(UI.shapes.rFull)
-            .thenIf(!selected) {
-                border(2.dp, medium, rFull)
-            }
-            .thenIf(selected) {
-                background(accountColor, rFull)
-            }
-            .clickable(onClick = onClick)
-            .testTag(testTag),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(12.dp))
-
-        ItemIconSDefaultIcon(
-            iconName = account.icon,
-            defaultIcon = R.drawable.ic_custom_account_s,
-            tint = textColor
-        )
-
-        Spacer(Modifier.width(4.dp))
-
-        Text(
-            modifier = Modifier.padding(vertical = 10.dp),
-            text = account.name,
-            style = UI.typo.b2.style(
-                color = textColor,
-                fontWeight = FontWeight.ExtraBold
+        FilledIconButton(
+            modifier = Modifier
+                .padding(top = 8.dp) // the text field reserves this space for its label
+                .size(56.dp)
+                .semantics { contentDescription = chooseIconLabel }
+                .testTag("modal_item_icon"),
+            onClick = showChooseIconModal,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = color,
+                contentColor = contentColorOn(color)
             )
-        )
-
-        Spacer(Modifier.width(24.dp))
-    }
-
-    Spacer(Modifier.width(8.dp))
-}
-
-@Composable
-private fun AddAccount(
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(UI.shapes.rFull)
-            .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-            .clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(12.dp))
-
-        IvyIcon(
-            icon = R.drawable.ic_plus,
-            tint = UI.colors.pureInverse
-        )
-
-        Spacer(Modifier.width(4.dp))
-
-        Text(
-            modifier = Modifier.padding(vertical = 10.dp),
-            text = stringResource(R.string.add_account),
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
+        ) {
+            ItemIconMDefaultIcon(
+                iconName = icon,
+                tint = contentColorOn(color),
+                defaultIcon = defaultIcon
             )
+        }
+
+        OutlinedTextField(
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(nameFocus),
+            value = nameTextFieldValue,
+            onValueChange = setNameTextFieldValue,
+            label = { Text(text = hint) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done,
+                keyboardType = KeyboardType.Text,
+                autoCorrect = true
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    hideKeyboard(view)
+                }
+            ),
         )
-
-        Spacer(Modifier.width(24.dp))
     }
-
-    Spacer(Modifier.width(8.dp))
 }
 
-@Suppress("ParameterNaming")
+/** Full-width row with a checkbox. The whole row toggles. */
 @Composable
-private fun ColumnScope.LoanTypePicker(
+internal fun LoanCheckRow(
+    text: String,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    ListItem(
+        modifier = modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange
+            )
+            .padding(horizontal = 8.dp),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(text = text)
+        },
+        trailingContent = {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null
+            )
+        }
+    )
+}
+
+@Composable
+private fun LoanTypePicker(
     type: LoanType,
     onTypeSelected: (LoanType) -> Unit
 ) {
-    Text(
-        modifier = Modifier.padding(horizontal = 32.dp),
-        text = stringResource(R.string.loan_type),
-        style = UI.typo.b2.style(
-            color = UI.colors.pureInverse,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(16.dp))
-
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 24.dp)
-            .fillMaxWidth()
-            .background(UI.colors.medium, UI.shapes.r2),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(8.dp))
-
-        SelectorButton(
-            selected = type == LoanType.BORROW,
-            label = stringResource(R.string.borrow_money)
-        ) {
-            onTypeSelected(LoanType.BORROW)
-        }
-
-        Spacer(Modifier.width(8.dp))
-
-        SelectorButton(
-            selected = type == LoanType.LEND,
-            label = stringResource(R.string.lend_money)
-        ) {
-            onTypeSelected(LoanType.LEND)
-        }
-
-        Spacer(Modifier.width(8.dp))
-    }
-}
-
-@Composable
-private fun RowScope.SelectorButton(
-    selected: Boolean,
-    label: String,
-    onClick: () -> Unit
-) {
-    val rFull = UI.shapes.rFull
-    Text(
-        modifier = Modifier
-            .weight(1f)
-            .clip(UI.shapes.rFull)
-            .clickable {
-                onClick()
-            }
-            .padding(vertical = 8.dp)
-            .thenIf(selected) {
-                background(GradientIvy.asHorizontalBrush(), rFull)
-            }
-            .padding(vertical = 8.dp),
-        text = label,
-        style = UI.typo.b2.style(
-            color = if (selected) White else Gray,
-            fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center
-        )
+    ConnectedChoice(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        options = listOf(LoanType.LEND, LoanType.BORROW),
+        selected = type,
+        label = {
+            stringResource(
+                if (it == LoanType.BORROW) R.string.borrow_money else R.string.lend_money
+            )
+        },
+        onSelect = onTypeSelected
     )
 }
 
@@ -658,6 +555,7 @@ private fun Preview() {
             modal = LoanModalData(
                 loan = null,
                 baseCurrency = "BGN",
+                newLoanType = null,
             ),
             onCreateLoan = { },
             onEditLoan = { _, _ -> },

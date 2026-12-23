@@ -9,11 +9,13 @@ import com.ivy.legacy.data.BufferInfo
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
-import kotlinx.collections.immutable.ImmutableList
 import java.math.BigDecimal
+import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class HomeState(
+    /** Nothing is known yet: an amount of 0 would look like lost money. */
+    val isLoading: Boolean = false,
     val theme: Theme,
     val name: String,
 

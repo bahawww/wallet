@@ -235,6 +235,13 @@ class TransactionRepository @Inject constructor(
         }
     )
 
+    suspend fun findSkippedDueDates(recurringRuleId: UUID): List<Instant> =
+        withContext(dispatchersProvider.io) {
+            transactionDao.findByIsSyncedAndIsDeleted(synced = false, deleted = true)
+                .filter { it.recurringRuleId == recurringRuleId && it.dateTime != null }
+                .mapNotNull { it.paidForDateTime }
+        }
+
     suspend fun findById(
         id: TransactionId
     ): Transaction? = withContext(dispatchersProvider.io) {
@@ -276,6 +283,29 @@ class TransactionRepository @Inject constructor(
     suspend fun deleteById(id: TransactionId) {
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deleteById(id.value)
+        }
+    }
+
+    /**
+     * A skipped recurring payment stays as a deleted row, so its due date isn't generated again.
+     * It has a [TransactionEntity.dateTime] because regenerating a rule erases the rows without one.
+     */
+    suspend fun skipById(id: TransactionId) {
+        withContext(dispatchersProvider.io) {
+            val transaction = transactionDao.findById(id.value) ?: return@withContext
+            if (transaction.recurringRuleId == null || transaction.dueDate == null) {
+                writeTransactionDao.deleteById(id.value)
+            } else {
+                writeTransactionDao.save(
+                    transaction.copy(
+                        dateTime = transaction.dueDate,
+                        paidForDateTime = transaction.dueDate,
+                        dueDate = null,
+                        isSynced = false,
+                        isDeleted = true
+                    )
+                )
+            }
         }
     }
 

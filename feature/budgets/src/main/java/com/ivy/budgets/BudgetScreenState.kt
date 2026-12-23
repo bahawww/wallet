@@ -15,7 +15,6 @@ data class BudgetScreenState(
     val accounts: ImmutableList<Account>,
     val categoryBudgetsTotal: Double,
     val appBudgetMax: Double,
-    val totalRemainingBudgetText: String?,
     val timeRange: FromToTimeRange?,
     val reorderModalVisible: Boolean,
     val budgetModalData: BudgetModalData?

@@ -16,6 +16,13 @@ interface DateTimePicker {
         onDatePick: (LocalDate) -> Unit
     )
 
+    fun pickLocalDate(
+        initialDate: LocalDate?,
+        minDate: LocalDate? = null,
+        maxDate: LocalDate? = null,
+        onDatePick: (LocalDate) -> Unit,
+    )
+
     fun pickTime(
         initialTime: LocalTime?,
         onTimePick: (LocalTime) -> Unit

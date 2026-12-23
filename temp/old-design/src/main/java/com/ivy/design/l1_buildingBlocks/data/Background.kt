@@ -4,12 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.asBrush
 import com.ivy.design.utils.ivyPadding
 import com.ivy.design.utils.thenWhen
 
@@ -17,40 +15,18 @@ import com.ivy.design.utils.thenWhen
 sealed class Background {
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
     data class Solid(
-        val color: Brush,
+        val color: Color,
         val shape: Shape,
         val padding: IvyPadding
-    ) : Background() {
-        constructor(
-            color: Color,
-            shape: Shape,
-            padding: IvyPadding
-        ) : this(
-            color = color.asBrush(),
-            shape = shape,
-            padding = padding
-        )
-    }
+    ) : Background()
 
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
     data class Outlined(
-        val color: Brush,
+        val color: Color,
         val width: Dp = 1.dp,
         val shape: Shape,
         val padding: IvyPadding
-    ) : Background() {
-        constructor(
-            color: Color,
-            width: Dp = 1.dp,
-            shape: Shape,
-            padding: IvyPadding
-        ) : this(
-            color = color.asBrush(),
-            width = width,
-            shape = shape,
-            padding = padding
-        )
-    }
+    ) : Background()
 
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
     object None : Background()
@@ -62,13 +38,13 @@ fun Modifier.background(background: Background): Modifier {
         when (background) {
             is Background.Solid -> {
                 background(
-                    brush = background.color,
+                    color = background.color,
                     shape = background.shape
                 ).ivyPadding(background.padding)
             }
             is Background.Outlined -> {
                 border(
-                    brush = background.color,
+                    color = background.color,
                     width = background.width,
                     shape = background.shape
                 ).ivyPadding(background.padding)

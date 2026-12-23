@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
+import com.ivy.data.backup.ImportResult
 import com.ivy.importdata.csv.domain.CSVImporterV2
 import com.ivy.importdata.csv.domain.SAMPLE_SIZE
 import com.ivy.importdata.csv.domain.parseAccount
@@ -24,7 +26,13 @@ import com.ivy.importdata.csv.domain.parseToAccountCurrency
 import com.ivy.importdata.csv.domain.parseTransactionType
 import com.ivy.navigation.Navigation
 import com.ivy.data.file.FileSystem
+import com.ivy.ui.R
+import kotlinx.collections.immutable.persistentListOf
+import timber.log.Timber
+import kotlin.coroutines.cancellation.CancellationException
+import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
+import com.opencsv.ICSVParser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,6 +52,7 @@ class CSVViewModel @Inject constructor(
     private val fileReader: FileSystem,
     private val csvImporter: CSVImporterV2,
     private val nav: Navigation,
+    private val toaster: Toaster,
 ) : ViewModel() {
 
     private var columns by mutableStateOf<CSVRow?>(null)
@@ -52,8 +61,8 @@ class CSVViewModel @Inject constructor(
     // region Important fields
     private var amount by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Amount",
-            helpInfo = "The amount of the transactions, a positive number. Negative numbers will be made positive.",
+            ivyColumn = R.string.budget_amount,
+            helpInfo = R.string.csv_help_amount,
             name = "",
             index = -1,
             metadata = 1,
@@ -62,13 +71,8 @@ class CSVViewModel @Inject constructor(
     )
     private var type by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Transaction Type",
-            helpInfo = """
-                Select the column that determines the transaction type.
-                The type of the transaction. Can be Income, Expense or a Transfer.
-                If the type is determined by the transaction's amount -> simply select the
-                amount column and we'll do our best to match it automatically.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_type,
+            helpInfo = R.string.csv_help_type,
             name = "",
             index = -1,
             required = true,
@@ -81,11 +85,8 @@ class CSVViewModel @Inject constructor(
     )
     private var date by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Date",
-            helpInfo = """
-                The date of the transaction. To help us parse it just tell us
-                whether the Date or the Month comes first.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_date,
+            helpInfo = R.string.csv_help_date,
             name = "",
             index = -1,
             required = true,
@@ -94,10 +95,8 @@ class CSVViewModel @Inject constructor(
     )
     private var account by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Account",
-            helpInfo = """
-                The account of the transaction.
-            """.trimIndent(),
+            ivyColumn = R.string.account,
+            helpInfo = R.string.csv_help_account,
             name = "",
             index = -1,
             required = true,
@@ -106,12 +105,8 @@ class CSVViewModel @Inject constructor(
     )
     private var accountCurrency by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Account Currency",
-            helpInfo = """
-                The currency of the account that made the transaction.
-                In Ivy Wallet, transactions don't have a currency but inherit
-                the ones from their account.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_account_currency,
+            helpInfo = R.string.csv_help_account_currency,
             name = "",
             index = -1,
             required = false,
@@ -123,11 +118,8 @@ class CSVViewModel @Inject constructor(
     // region Transfer fields
     private var toAccount by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "To Account",
-            helpInfo = """
-                The account receiving the transfer.
-                If you skip it, transfers won't be imported.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_to_account,
+            helpInfo = R.string.csv_help_to_account,
             name = "",
             index = -1,
             required = false,
@@ -136,11 +128,8 @@ class CSVViewModel @Inject constructor(
     )
     private var toAccountCurrency by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "To Account Currency",
-            helpInfo = """
-                The currency of the account that receives the transfer.
-                Skip it if there's no such.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_to_account_currency,
+            helpInfo = R.string.csv_help_to_account_currency,
             name = "",
             index = -1,
             required = false,
@@ -149,11 +138,8 @@ class CSVViewModel @Inject constructor(
     )
     private var toAmount by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "To Amount",
-            helpInfo = """
-                The amount that the "To Account" will receive".
-                Skip it if there's no such.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_to_amount,
+            helpInfo = R.string.csv_help_to_amount,
             name = "",
             index = -1,
             required = false,
@@ -165,10 +151,8 @@ class CSVViewModel @Inject constructor(
     // region Optional fields
     private var category by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Category",
-            helpInfo = """
-                The category of the transaction.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_category,
+            helpInfo = R.string.csv_help_category,
             name = "",
             index = -1,
             required = false,
@@ -177,10 +161,8 @@ class CSVViewModel @Inject constructor(
     )
     private var title by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Title",
-            helpInfo = """
-                The title of the transaction.
-            """.trimIndent(),
+            ivyColumn = R.string.csv_col_title,
+            helpInfo = R.string.csv_help_title,
             name = "",
             index = -1,
             required = false,
@@ -189,10 +171,8 @@ class CSVViewModel @Inject constructor(
     )
     private var description by mutableStateOf(
         ColumnMapping(
-            ivyColumn = "Description",
-            helpInfo = """
-                The description of the transaction.
-            """.trimIndent(),
+            ivyColumn = R.string.description,
+            helpInfo = R.string.csv_help_description,
             name = "",
             index = -1,
             required = false,
@@ -445,6 +425,7 @@ class CSVViewModel @Inject constructor(
             if (columns?.values?.size?.let { it < 3 } == true) {
                 importCSV(uri = event.uri, normalizeCSV = true)
             }
+            if (columns == null) toaster.show(R.string.file_unreadable)
             csv = csv?.map { row ->
                 row.copy(values = row.values.map { it.trim() })
             }?.toImmutableList()
@@ -474,13 +455,13 @@ class CSVViewModel @Inject constructor(
     }
 
     private fun parseCSV(csv: String, normalizeCSV: Boolean): List<CSVRow> {
-        val finalCSV = if (normalizeCSV) {
-            csv.replace(",", " ")
-                .replace(";", ",")
-        } else {
-            csv
-        }
-        val csvReader = CSVReaderBuilder(StringReader(finalCSV))
+        val parser = CSVParserBuilder()
+            .withSeparator(if (normalizeCSV) ';' else ',')
+            // RFC 4180: a backslash is an ordinary character
+            .withEscapeChar(ICSVParser.NULL_CHARACTER)
+            .build()
+        val csvReader = CSVReaderBuilder(StringReader(csv))
+            .withCSVParser(parser)
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
                     return true
@@ -508,10 +489,14 @@ class CSVViewModel @Inject constructor(
 
     private suspend fun handleContinue() {
         val csv = this.csv ?: return
+        // A second tap must not import the file again
+        if (uiState != UIState.Idle) return
+        uiState = UIState.Processing(0)
         val emptyStatus = MappingStatus(emptyList(), false)
 
         withContext(Dispatchers.IO) {
-            val result = csvImporter.import(
+            val result = runCatching {
+                csvImporter.import(
                 csv = csv,
                 importantFields = ImportantFields(
                     amount = amount,
@@ -548,7 +533,12 @@ class CSVViewModel @Inject constructor(
                         )
                     }
                 }
-            )
+                )
+            }.getOrElse {
+                if (it is CancellationException) throw it
+                Timber.e(it, "Manual CSV import failed")
+                ImportResult(0, 0, 0, 0, persistentListOf())
+            }
             uiState = UIState.Result(result)
         }
     }

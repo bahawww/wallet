@@ -13,7 +13,7 @@ class AccTrnsAct @Inject constructor(
 ) : FPAction<AccTrnsAct.Input, List<Transaction>>() {
     override suspend fun Input.compose(): suspend () -> List<Transaction> = suspend {
         io {
-            transactionRepository.findAllByAccountAndBetween(
+            (transactionRepository.findAllByAccountAndBetween(
                 accountId = AccountId(accountId),
                 startDate = range.from,
                 endDate = range.to
@@ -21,7 +21,7 @@ class AccTrnsAct @Inject constructor(
                 toAccountId = AccountId(accountId),
                 startDate = range.from,
                 endDate = range.to
-            )
+            )).sortedByDescending { it.time }
         }
     }
 

@@ -14,6 +14,10 @@ import com.ivy.data.DataObserver
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.file.FileSystem
 import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.repository.mapper.CategoryMapper
+import com.ivy.data.repository.mapper.TagMapper
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
 import com.ivy.data.repository.mapper.AccountMapper
@@ -63,6 +67,22 @@ class BackupDataUseCaseAndroidTest {
                 memoFactory = fakeRepositoryMemoFactory(),
             ),
             accountMapper = accountMapper,
+            categoryRepository = CategoryRepository(
+                mapper = CategoryMapper(),
+                categoryDao = db.categoryDao,
+                writeCategoryDao = db.writeCategoryDao,
+                dispatchersProvider = TestDispatchersProvider,
+                memoFactory = fakeRepositoryMemoFactory(),
+            ),
+            tagRepository = TagRepository(
+                mapper = TagMapper(),
+                tagDao = db.tagDao,
+                tagAssociationDao = db.tagAssociationDao,
+                writeTagDao = db.writeTagDao,
+                writeTagAssociationDao = db.writeTagAssociationDao,
+                dispatchersProvider = TestDispatchersProvider,
+                memoFactory = fakeRepositoryMemoFactory(),
+            ),
             categoryWriter = db.writeCategoryDao,
             settingsWriter = db.writeSettingsDao,
             budgetWriter = db.writeBudgetDao,

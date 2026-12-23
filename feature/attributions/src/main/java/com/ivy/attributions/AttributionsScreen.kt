@@ -1,25 +1,15 @@
 package com.ivy.attributions
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -28,11 +18,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.navigation.IvyPreview
-import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import kotlinx.collections.immutable.ImmutableList
+import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.WalletScaffold
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -44,116 +35,71 @@ fun AttributionsScreenImpl(
     AttributionsUI(uiState = uiState)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AttributionsUI(
     uiState: AttributionsState
 ) {
     val nav = navigation()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    TopAppBarTitle(title = stringResource(R.string.attributions))
-                },
-                navigationIcon = {
-                    BackButton(nav = nav)
-                }
-            )
-        },
-        content = {
-            AttributionsContent(paddingValues = it, attributionItems = uiState.attributionItems)
-        }
-    )
-}
-
-@Composable
-private fun TopAppBarTitle(title: String) {
-    Text(
-        text = title,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
-@Composable
-private fun BackButton(nav: Navigation) {
-    IconButton(onClick = {
-        nav.back()
-    }) {
-        Icon(
-            imageVector = Icons.Filled.ArrowBack,
-            contentDescription = "Back"
-        )
-    }
-}
-
-@Composable
-private fun AttributionsContent(
-    paddingValues: PaddingValues,
-    attributionItems: ImmutableList<AttributionItem>
-) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(attributionItems) { attributionItem ->
-            AttributionLayout(attributionItem)
-        }
-    }
-}
-
-@Composable
-private fun AttributionLayout(
-    attributionItem: AttributionItem
-) {
-    when (attributionItem) {
-        is AttributionItem.Attribution -> {
-            AttributionCard(attribution = attributionItem)
-        }
-
-        is AttributionItem.Divider -> {
-            Spacer(modifier = Modifier.height(12.dp))
-            AttributionsSectionDivider(text = attributionItem.sectionName)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AttributionCard(attribution: AttributionItem.Attribution) {
     val browser = LocalUriHandler.current
+    val sections = sections(uiState.attributionItems)
 
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        onClick = {
-            browser.openUri(attribution.link)
-        }
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+    WalletScaffold(
+        title = stringResource(R.string.attributions),
+        onBack = { nav.back() }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
         ) {
-            Text(
-                text = attribution.name
-            )
+            item {
+                Text(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    text = stringResource(R.string.based_on_ivy_wallet),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            sections.forEach { (title, items) ->
+                item { GroupTitle(title) }
+                itemsIndexed(items) { index, attribution ->
+                    GroupedListItem(
+                        modifier = Modifier.padding(bottom = ListItemDefaults.SegmentedGap),
+                        index = index,
+                        count = items.size,
+                        onClick = { attribution.link?.let(browser::openUri) },
+                        supporting = attribution.link?.let { link ->
+                            {
+                                Text(
+                                    text = link.removePrefix("https://"),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = attribution.name,
+                            style = MaterialTheme.typography.bodyLargeEmphasized
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun AttributionsSectionDivider(
-    text: String
-) {
-    Text(
-        modifier = Modifier.padding(start = 12.dp),
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.tertiary
-    )
+private fun sections(
+    items: List<AttributionItem>
+): List<Pair<String, List<AttributionItem.Attribution>>> {
+    val sections = mutableListOf<Pair<String, MutableList<AttributionItem.Attribution>>>()
+    items.forEach { item ->
+        when (item) {
+            is AttributionItem.Divider -> sections.add(item.sectionName to mutableListOf())
+            is AttributionItem.Attribution -> sections.lastOrNull()?.second?.add(item)
+        }
+    }
+    return sections
 }
 
 @Preview
@@ -168,21 +114,8 @@ private fun AttributionsUIPreview(isDark: Boolean = false) {
         ),
         AttributionItem.Attribution(
             name = "coolicons",
-            link = "https://github.com/krystonschwarze/coolicons"
+            link = "https://coolicons.cool"
         ),
-        AttributionItem.Divider(sectionName = stringResource(R.string.fonts)),
-        AttributionItem.Attribution(
-            name = "Open Sans",
-            link = "https://fonts.google.com/specimen/Open+Sans"
-        ),
-        AttributionItem.Attribution(
-            name = "Raleway",
-            link = "https://fonts.google.com/specimen/Raleway?query=raleway"
-        ),
-        AttributionItem.Attribution(
-            name = "Nunito Sans",
-            link = "https://fonts.google.com/specimen/Nunito+Sans?query=nunito"
-        )
     )
 
     IvyPreview(isDark) {

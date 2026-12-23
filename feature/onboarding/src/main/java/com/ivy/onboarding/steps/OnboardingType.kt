@@ -1,136 +1,125 @@
 package com.ivy.onboarding.steps
 
-import androidx.compose.foundation.Image
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.system.hero
+import com.ivy.design.system.onHero
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.navigation
-import com.ivy.onboarding.components.OnboardingProgressSlider
+import com.ivy.onboarding.components.OnboardingFrame
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.CloseButton
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButtonFillMaxWidth
-import com.ivy.wallet.ui.theme.components.OnboardingButton
+import com.ivy.ui.component.ShapedIcon
+
+private val MaxCardHeight = 260.dp
 
 @Composable
 fun OnboardingType(
     onStartImport: () -> Unit,
     onStartFresh: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .navigationBarsPadding()
+    val nav = navigation()
+    OnboardingFrame(
+        title = stringResource(R.string.how_to_start),
+        step = 1,
+        onBack = { nav.onBackPressed() }
     ) {
-        Spacer(Modifier.height(16.dp))
-
-        val nav = navigation()
-        CloseButton(
-            modifier = Modifier.padding(start = 20.dp)
-        ) {
-            nav.onBackPressed()
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.import_csv_file),
-            style = UI.typo.h2.style(
-                fontWeight = FontWeight.Black
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.from_ivy_or_another_app),
-            style = UI.typo.nB2.style(
-                fontWeight = FontWeight.Bold,
-                color = Gray
-            )
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Image(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            painter = painterResource(id = R.drawable.onboarding_illustration_import),
-            contentDescription = "import illustration"
-        )
-
-        OnboardingProgressSlider(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            selectedStep = 0,
-            stepsCount = 4,
-            selectedColor = Orange
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.importing_another_time_warning),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold
-            )
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        IvyOutlinedButtonFillMaxWidth(
+        BoxWithConstraints(
             modifier = Modifier
-                .padding(16.dp),
-            text = stringResource(R.string.import_backup_file),
-            iconStart = R.drawable.ic_export_csv,
-            iconTint = Green,
-            textColor = Green
-        ) {
-            onStartImport()
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        OnboardingButton(
-            modifier = Modifier
+                .weight(1f)
                 .padding(horizontal = 16.dp)
-                .fillMaxWidth(),
-            text = stringResource(R.string.start_fresh),
-            textColor = White,
-            backgroundGradient = GradientIvy,
-            hasNext = true,
-            enabled = true
         ) {
-            onStartFresh()
+            val cardHeight = ((maxHeight - 24.dp) / 2).coerceAtMost(MaxCardHeight)
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PathCard(
+                    title = stringResource(R.string.start_fresh),
+                    text = stringResource(R.string.start_fresh_description),
+                    icon = R.drawable.ic_custom_star_s,
+                    minHeight = cardHeight,
+                    containerColor = MaterialTheme.colorScheme.hero,
+                    contentColor = MaterialTheme.colorScheme.onHero,
+                    onClick = onStartFresh
+                )
+                PathCard(
+                    title = stringResource(R.string.restore_or_import),
+                    text = stringResource(R.string.restore_or_import_description),
+                    icon = R.drawable.ic_upload,
+                    minHeight = cardHeight,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    onClick = onStartImport
+                )
+            }
         }
+    }
+}
 
-        Spacer(Modifier.height(24.dp))
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PathCard(
+    title: String,
+    text: String,
+    @DrawableRes icon: Int,
+    minHeight: Dp,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.extraLargeIncreased,
+        color = containerColor,
+        contentColor = contentColor,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier
+                .heightIn(min = minHeight)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            ShapedIcon(icon = icon, size = 56.dp)
+            Column(
+                modifier = Modifier.padding(top = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                )
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+        }
     }
 }
 
@@ -139,8 +128,8 @@ fun OnboardingType(
 private fun Preview() {
     IvyWalletPreview {
         OnboardingType(
-            onStartImport = {}
-        ) {
-        }
+            onStartImport = {},
+            onStartFresh = {}
+        )
     }
 }

@@ -14,6 +14,7 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.ExchangeRatesRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.domain.features.Features
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
@@ -34,7 +35,7 @@ import com.ivy.legacy.datamodel.Settings
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
-import com.ivy.legacy.utils.dateNowUTC
+import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.BalanceScreen
 import com.ivy.navigation.MainScreen
@@ -57,13 +58,17 @@ import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import javax.inject.Inject
 
 @Stable
 @HiltViewModel
@@ -89,6 +94,7 @@ class HomeViewModel @Inject constructor(
     private val updateAccCacheAct: UpdateAccCacheAct,
     private val updateCategoriesCacheAct: UpdateCategoriesCacheAct,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
+    private val exchangeRatesRepository: ExchangeRatesRepository,
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -132,6 +138,9 @@ class HomeViewModel @Inject constructor(
     private var hideBalance by mutableStateOf(false)
     private var hideIncome by mutableStateOf(false)
     private var expanded by mutableStateOf(true)
+    private var isLoading by mutableStateOf(true)
+
+    private var reloadJob: Job? = null
 
     @Composable
     override fun uiState(): HomeState {
@@ -139,7 +148,15 @@ class HomeViewModel @Inject constructor(
             start()
         }
 
+        LaunchedEffect(Unit) {
+            // The rates of a new installation arrive after the first totals are calculated
+            exchangeRatesRepository.findAll().distinctUntilChanged().drop(1).collect {
+                viewModelScope.launch { reload() }
+            }
+        }
+
         return HomeState(
+            isLoading = isLoading,
             theme = getTheme(),
             name = getName(),
             period = getPeriod(),
@@ -249,7 +266,7 @@ class HomeViewModel @Inject constructor(
                 is HomeEvent.SetOverdueExpanded -> setOverdueExpanded(event.expanded)
                 is HomeEvent.SetBuffer -> setBuffer(event.buffer)
                 is HomeEvent.SetCurrency -> setCurrency(event.currency).fixUnit()
-                HomeEvent.SwitchTheme -> switchTheme()
+                is HomeEvent.SetTheme -> setTheme(event.theme)
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
                 is HomeEvent.SetExpanded -> setExpanded(event.expanded)
             }
@@ -269,6 +286,9 @@ class HomeViewModel @Inject constructor(
     private suspend fun reload(
         timePeriod: TimePeriod = ivyContext.selectedPeriod
     ) = suspend {
+        reloadJob?.cancel()
+        reloadJob = currentCoroutineContext()[Job]
+
         val settings = settingsAct(Unit)
         val hideBalance = shouldHideBalanceAct(Unit)
         val hideIncome = shouldHideIncomeAct(Unit)
@@ -397,6 +417,7 @@ class HomeViewModel @Inject constructor(
             stats = result.overdue,
             expanded = overdue.expanded
         )
+        isLoading = false
     }
 
     private suspend fun loadCustomerJourney(unit: Unit) {
@@ -432,7 +453,7 @@ class HomeViewModel @Inject constructor(
         // Showing Balance fow 5s
         delay(5000)
 
-        hideBalance = true
+        hideBalance = shouldHideBalanceAct(Unit)
     }
 
     private suspend fun onHiddenIncomeClick() {
@@ -441,17 +462,13 @@ class HomeViewModel @Inject constructor(
         // Showing Balance fow 5s
         delay(5000)
 
-        hideIncome = true
+        hideIncome = shouldHideIncomeAct(Unit)
     }
 
-    private fun switchTheme() {
-        viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                ivyContext.switchTheme(this.theme)
-                currentTheme = this.theme
-            }
-        }
+    private suspend fun setTheme(theme: Theme) {
+        updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
+        ivyContext.switchTheme(theme)
+        currentTheme = theme
     }
 
     private fun setBuffer(newBuffer: Double) {
@@ -511,7 +528,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun onSelectNextMonth() {
         val month = period.month
-        val year = period.year ?: dateNowUTC().year
+        val year = period.year ?: dateNowLocal().year
         val period = month?.incrementMonthPeriod(ivyContext, 1L, year = year)
         if (period != null) {
             setPeriod(period)
@@ -520,7 +537,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun onSelectPreviousMonth() {
         val month = period.month
-        val year = period.year ?: dateNowUTC().year
+        val year = period.year ?: dateNowLocal().year
         val period = month?.incrementMonthPeriod(ivyContext, -1L, year = year)
         if (period != null) {
             setPeriod(period)

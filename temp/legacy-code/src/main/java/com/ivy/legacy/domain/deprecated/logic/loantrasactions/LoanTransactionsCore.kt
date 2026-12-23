@@ -32,9 +32,6 @@ import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.utils.computationThread
 import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -55,16 +52,8 @@ class LoanTransactionsCore @Inject constructor(
     private val writeLoanDao: WriteLoanDao,
     private val timeProvider: TimeProvider,
 ) {
-    private var baseCurrencyCode: String? = null
-
     companion object {
         const val DEFAULT_COLOR_INDEX = 4
-    }
-
-    init {
-        CoroutineScope(Dispatchers.IO).launch {
-            baseCurrencyCode = baseCurrency()
-        }
     }
 
     suspend fun deleteAssociatedTransactions(
@@ -102,7 +91,7 @@ class LoanTransactionsCore @Inject constructor(
     }
 
     suspend fun baseCurrency(): String =
-        ioThread { baseCurrencyCode ?: settingsDao.findFirst().currency }
+        ioThread { settingsDao.findFirst().currency }
 
     suspend fun updateAssociatedTransaction(
         createTransaction: Boolean,

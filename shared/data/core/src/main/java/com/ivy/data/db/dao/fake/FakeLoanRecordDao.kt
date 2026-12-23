@@ -26,10 +26,11 @@ class FakeLoanRecordDao : LoanRecordDao, WriteLoanRecordDao {
     }
 
     override suspend fun findAllByLoanId(loanId: UUID): List<LoanRecordEntity> {
-        TODO("Not yet implemented")
+        return items.filter { it.loanId == loanId && !it.isDeleted }.sortedByDescending { it.dateTime }
     }
 
     override suspend fun save(value: LoanRecordEntity) {
+        items.removeIf { it.id == value.id }
         items.add(value)
     }
 

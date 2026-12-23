@@ -47,6 +47,7 @@ class ExchangeRatesViewModel @Inject constructor(
     @Composable
     override fun uiState(): RatesState {
         LaunchedEffect(Unit) {
+            searchQuery = ""
             baseCurrency = currencyRepo.getBaseCurrency().also {
                 viewModelScope.launch {
                     syncExchangeRatesUseCase.sync(it)

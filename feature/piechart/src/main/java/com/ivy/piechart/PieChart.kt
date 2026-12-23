@@ -1,343 +1,198 @@
 package com.ivy.piechart
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.view.MotionEvent
-import android.view.View
-import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.ivy.base.legacy.toEpochMilli
-import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.UI
-import com.ivy.legacy.utils.drawColoredShadow
-import com.ivy.legacy.utils.timeNowUTC
-import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Black
-import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.IvyDark
-import com.ivy.wallet.ui.theme.RedLight
-import com.ivy.wallet.ui.theme.components.IvyIcon
-import com.ivy.wallet.ui.theme.toComposeColor
+import com.ivy.design.l0_system.toComposeColor
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import timber.log.Timber
-import java.util.UUID
-import kotlin.math.acos
-import kotlin.math.sqrt
+import kotlin.math.PI
+import kotlin.math.asin
+import kotlin.math.atan2
 
-const val PIE_CHART_RADIUS_DP = 128
-const val RADIUS_DP = 112f
+private val DonutMaxSize = 280.dp
+private val RingWidth = 32.dp
+private val SliceGap = 4.dp
+private val SliceCorner = 6.dp
+private val MinSliceWidth = 4.dp
+private val TouchSlop = 12.dp
+private const val UnselectedAlpha = 0.24f
+private const val EnterMillis = 450
+private const val TopDegrees = -90f
+private const val HalfCircle = 180.0
+private const val FullCircle = 360.0
 
+/** The parts of a total as a ring. The largest slice starts at the top and the rest go clockwise. */
 @Composable
 fun PieChart(
-    type: TransactionType,
-    categoryAmounts: ImmutableList<CategoryAmount>,
+    slices: ImmutableList<CategoryAmount>,
     selectedCategory: SelectedCategory?,
+    description: String,
+    onSliceClick: (Category?) -> Unit,
     modifier: Modifier = Modifier,
-    onCategoryClick: (Category?) -> Unit = {}
+    centerContent: @Composable () -> Unit = {}
 ) {
+    // The system "remove animations" setting makes Compose jump to the end of this
+    val isPreview = LocalInspectionMode.current
+    val enter = remember { Animatable(if (isPreview) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        enter.animateTo(1f, tween(durationMillis = EnterMillis, easing = FastOutSlowInEasing))
+    }
+    val colors = slices.map { slice ->
+        key(slice.category?.id) { sliceColor(slice.category, selectedCategory) }
+    }
+    val amounts = remember(slices) { slices.map { it.amount } }
+    val latestOnClick by rememberUpdatedState(onSliceClick)
+
     Box(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .widthIn(max = DonutMaxSize)
+            .fillMaxWidth()
+            .aspectRatio(1f),
         contentAlignment = Alignment.Center
     ) {
-        AndroidView(
+        Canvas(
             modifier = Modifier
-                .size((PIE_CHART_RADIUS_DP * 2).dp)
-                .drawColoredShadow(
-                    color = Black,
-                    alpha = if (UI.colors.isLight) 0.05f else 0.5f,
-                    offsetY = 32.dp,
-                    shadowRadius = 48.dp
-                )
-                .clip(CircleShape)
-                .background(
-                    brush = Gradient(
-                        UI.colors.medium,
-                        UI.colors.pure
-                    ).asVerticalBrush(),
-                    shape = CircleShape
-                )
-                .padding(all = 16.dp),
-            factory = {
-                PieChartView(it)
-            },
-            update = { view ->
-                view.display(
-                    categoryAmounts = categoryAmounts.sortedByDescending { it.amount },
-                    selectedCategory = selectedCategory,
-                    onCategoryClicked = onCategoryClick
-                )
-            }
-        )
-
-        IvyIcon(
-            modifier = Modifier
-                .size(100.dp)
-                .clip(CircleShape)
-                .background(UI.colors.medium)
-                .padding(all = 20.dp),
-            icon = if (type == TransactionType.INCOME) R.drawable.ic_income else R.drawable.ic_expense,
-            tint = Gray
-        )
-    }
-}
-
-private class PieChartView(context: Context) : View(context) {
-    private var categoryAmounts = emptyList<CategoryAmount>()
-    private var paints = mapOf<Category?, Paint>()
-    private var totalAmount = 0.0
-
-    val rectangle = RectF(
-        0f,
-        0f,
-        com.ivy.legacy.utils.convertDpToPixel(context, 2 * RADIUS_DP),
-        com.ivy.legacy.utils.convertDpToPixel(context, 2 * RADIUS_DP)
-    )
-
-    var onCategoryClicked: (Category?) -> Unit = {}
-
-    fun display(
-        categoryAmounts: List<CategoryAmount>,
-        selectedCategory: SelectedCategory?,
-        onCategoryClicked: (Category?) -> Unit
-    ) {
-        this.onCategoryClicked = onCategoryClicked
-
-        this.categoryAmounts = categoryAmounts
-        this.totalAmount = categoryAmounts.sumOf { it.amount }
-
-        this.paints = categoryAmounts
-            .map {
-                val category = it.category
-                val categoryColor = category?.color?.value?.toComposeColor() ?: Gray
-                val color = if (selectedCategory == null) {
-                    categoryColor
-                } else {
-                    if (selectedCategory.category == category) {
-                        categoryColor
-                    } else {
-                        categoryColor.copy(
-                            alpha = 0.15f
-                        )
+                .fillMaxSize()
+                .semantics { contentDescription = description }
+                .pointerInput(slices) {
+                    detectTapGestures { tap ->
+                        val ring = Ring(size.width / 2f, this)
+                        ring.sliceAt(tap, amounts)?.let { latestOnClick(slices[it].category) }
                     }
                 }
-
-                category to paintFor(
-                    color = color
+        ) {
+            val ring = Ring(size.width / 2f, this)
+            if (amounts.size == 1) {
+                drawArc(
+                    color = colors.first(),
+                    startAngle = TopDegrees,
+                    sweepAngle = FullCircle.toFloat() * enter.value,
+                    useCenter = false,
+                    topLeft = Offset(ring.width / 2, ring.width / 2),
+                    size = size.copy(size.width - ring.width, size.height - ring.width),
+                    style = Stroke(ring.width)
                 )
-            }
-            .toMap()
-
-        invalidate()
-    }
-
-    private fun paintFor(color: Color): Paint {
-        return Paint().apply {
-            this.color = color.toArgb()
-            this.strokeWidth = com.ivy.legacy.utils.convertDpToPixel(context, 2f)
-            this.strokeCap = Paint.Cap.ROUND
-            this.strokeJoin = Paint.Join.ROUND
-            this.isAntiAlias = true
-        }
-    }
-
-    private val zones = mutableListOf<Zone>()
-
-    override fun onDraw(canvas: Canvas) {
-        var startAngle = -90.0
-
-        zones.clear()
-
-        for (categoryAmount in categoryAmounts) {
-            val paint = paints[categoryAmount.category] ?: continue
-            val amount = categoryAmount.amount
-
-            if (amount == 0.0) continue
-
-            val percent = amount / totalAmount
-            val sweepAngle = 360 * percent
-
-            zones.add(
-                Zone(
-                    startAngle = startAngle,
-                    endAngle = startAngle + sweepAngle,
-                    category = categoryAmount.category
-                )
-            )
-
-            canvas.drawArc(
-                rectangle,
-                startAngle.toFloat(),
-                sweepAngle.toFloat(),
-                true,
-                paint
-            ) // draw
-
-            startAngle += sweepAngle
-        }
-    }
-
-    private var startClickTime = 0L
-
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.action) {
-            MotionEvent.ACTION_DOWN -> {
-                startClickTime = timeNowUTC().toEpochMilli()
-            }
-
-            MotionEvent.ACTION_UP -> {
-                val clickDuration: Long =
-                    timeNowUTC().toEpochMilli() - startClickTime
-                if (clickDuration < MAX_CLICK_DURATION) {
-                    val touchX = event.x
-                    val touchY = event.y
-
-                    val centerX = width / 2f
-                    val centerY = height / 2f
-                    Timber.d("click: x = $touchX, y = $touchY (width = $width, height = $height)")
-
-                    val angle = getAngle(
-                        touchX = touchX,
-                        touchY = touchY,
-                        centerX = centerX,
-                        centerY = centerY
-                    )
-
-                    Timber.d("degrees = $angle")
-
-                    val clickedCategory = zones
-                        .firstOrNull { zone ->
-                            zone.contains(angle = angle)
-                        }?.category
-                    Timber.i("clicked category = ${clickedCategory?.name}")
-
-                    onCategoryClicked(clickedCategory)
+            } else {
+                var start = 0f
+                ring.sweeps(amounts).forEachIndexed { index, fullSweep ->
+                    val sweep = fullSweep.toFloat() * enter.value
+                    drawSlice(ring, start, sweep, colors[index])
+                    start += sweep
                 }
             }
         }
-        return true
-    }
 
-    private fun getAngle(
-        touchX: Float,
-        touchY: Float,
-        centerX: Float,
-        centerY: Float
-    ): Double {
-        val angle: Double
-        val x2 = touchX - centerX
-        val y2 = touchY - centerY
-        val d1 = sqrt((centerY * centerY).toDouble())
-        val d2 = sqrt((x2 * x2 + y2 * y2).toDouble())
-        angle = if (touchX >= centerX) {
-            Math.toDegrees(acos((-centerY * y2) / (d1 * d2)))
-        } else {
-            360 - Math.toDegrees(acos((-centerY * y2) / (d1 * d2)))
-        }
-        return angle - 90.0
-    }
-
-    companion object {
-        private const val MAX_CLICK_DURATION = 200
-    }
-
-    private data class Zone(
-        val startAngle: Double,
-        val endAngle: Double,
-        val category: Category?
-    ) {
-        fun contains(angle: Double): Boolean =
-            angle > startAngle && angle < endAngle
+        centerContent()
     }
 }
 
-@Preview
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Preview() {
-    com.ivy.legacy.IvyWalletComponentPreview {
-        Column(
-            Modifier.fillMaxSize()
-        ) {
-            Spacer(Modifier.weight(1f))
+private fun sliceColor(category: Category?, selected: SelectedCategory?): Color {
+    val color = categoryColor(category)
+    // Opaque, because a slice is drawn as a fill and an outline that overlap
+    val target = if (selected == null || selected.category == category) {
+        color
+    } else {
+        color.copy(alpha = UnselectedAlpha).compositeOver(MaterialTheme.colorScheme.surface)
+    }
+    return animateColorAsState(
+        targetValue = target,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "Slice color"
+    ).value
+}
 
-            PieChart(
-                type = TransactionType.EXPENSE,
-                categoryAmounts = persistentListOf(
-                    CategoryAmount(
-                        category = Category(
-                            name = NotBlankTrimmedString.unsafe("Bills"),
-                            color = ColorInt(Green.toArgb()),
-                            icon = null,
-                            id = CategoryId(UUID.randomUUID()),
-                            orderNum = 0.0,
-                            ),
-                        amount = 791.0
-                    ),
-                    CategoryAmount(
-                        category = Category(
-                            name = NotBlankTrimmedString.unsafe("Shisha"),
-                            color = ColorInt(Green.toArgb()),
-                            icon = null,
-                            id = CategoryId(UUID.randomUUID()),
-                            orderNum = 0.0,
-                            ),
-                        amount = 411.93
-                    ),
-                    CategoryAmount(
-                        category = Category(
-                            name = NotBlankTrimmedString.unsafe("Food & Drink"),
-                            color = ColorInt(IvyDark.toArgb()),
-                            icon = null,
-                            id = CategoryId(UUID.randomUUID()),
-                            orderNum = 0.0,
-                        ),
-                        amount = 260.03
-                    ),
-                    CategoryAmount(
-                        category = Category(
-                            name = NotBlankTrimmedString.unsafe("Gifts"),
-                            color = ColorInt(RedLight.toArgb()),
-                            icon = null,
-                            id = CategoryId(UUID.randomUUID()),
-                            orderNum = 0.0,
-                        ),
-                        amount = 160.0
-                    ),
-                    CategoryAmount(
-                        category = null,
-                        amount = 497.0
-                    ),
-                ),
-                selectedCategory = null
-            )
+@Composable
+internal fun categoryColor(category: Category?): Color =
+    category?.color?.value?.toComposeColor() ?: MaterialTheme.colorScheme.outline
 
-            Spacer(Modifier.weight(1f))
-        }
+private class Ring(val outerRadius: Float, density: Density) {
+    val width = with(density) { RingWidth.toPx() }
+    val gap = with(density) { SliceGap.toPx() }
+    val maxCorner = with(density) { SliceCorner.toPx() }
+    val innerRadius = outerRadius - width
+    private val minSlice = with(density) { MinSliceWidth.toPx() }
+    private val touchSlop = with(density) { TouchSlop.toPx() }
+
+    fun sweeps(amounts: List<Double>): List<Double> =
+        sliceSweeps(amounts, minSweep = ((gap + minSlice) / innerRadius).toDegrees())
+
+    fun sliceAt(tap: Offset, amounts: List<Double>): Int? {
+        val fromCenter = tap - Offset(outerRadius, outerRadius)
+        if (fromCenter.getDistance() !in innerRadius - touchSlop..outerRadius + touchSlop) return null
+        val degrees = atan2(fromCenter.y, fromCenter.x).toDegrees() - TopDegrees
+        return sliceAt((degrees + FullCircle) % FullCircle, sweeps(amounts))
     }
 }
+
+/**
+ * A slice with parallel sides, so the gap is equally wide along the ring. The round corners come
+ * from an outline with round joins around a smaller shape.
+ */
+private fun DrawScope.drawSlice(ring: Ring, start: Float, sweep: Float, color: Color) {
+    val innerWidth = (sweep / HalfCircle * PI).toFloat() * ring.innerRadius - ring.gap
+    if (innerWidth <= 0) return
+    val corner = minOf(ring.maxCorner, innerWidth / 2 * MaxCornerPart)
+    val side = ring.gap / 2 + corner
+    val outer = ring.outerRadius - corner
+    val inner = ring.innerRadius + corner
+    val outerInset = asin(side / outer).toDegrees().toFloat()
+    val innerInset = asin(side / inner).toDegrees().toFloat()
+    val end = TopDegrees + start + sweep
+    val path = Path().apply {
+        arcTo(
+            rect = Rect(center, outer),
+            startAngleDegrees = TopDegrees + start + outerInset,
+            sweepAngleDegrees = sweep - 2 * outerInset,
+            forceMoveTo = true
+        )
+        arcTo(
+            rect = Rect(center, inner),
+            startAngleDegrees = end - innerInset,
+            sweepAngleDegrees = -(sweep - 2 * innerInset),
+            forceMoveTo = false
+        )
+        close()
+    }
+    drawPath(path, color)
+    drawPath(path, color, style = Stroke(width = corner * 2, join = StrokeJoin.Round))
+}
+
+// Below 1, so the inner side of the narrowest slice does not collapse to a point
+private const val MaxCornerPart = 0.9f
+
+private fun Float.toDegrees(): Double = this * HalfCircle / PI

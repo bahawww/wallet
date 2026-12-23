@@ -1,13 +1,12 @@
 package com.ivy.legacy.utils
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.time.INSTANT_MAX_SAFE
 import com.ivy.base.time.INSTANT_MIN_SAFE
 import com.ivy.base.time.TimeConverter
 import com.ivy.frp.Total
 import com.ivy.ui.R
+import com.ivy.ui.time.inLocalOrder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -27,127 +26,42 @@ fun dateNowLocal(): LocalDate = LocalDate.now()
 @Total
 fun timeNowUTC(): LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)
 
-@Deprecated("Use the TimeProvider interface via DI")
-@Total
-fun timeUTC(): LocalTime = LocalTime.now(ZoneOffset.UTC)
-
-@Deprecated("Use the TimeProvider interface via DI")
-@Total
-fun dateNowUTC(): LocalDate = LocalDate.now(ZoneOffset.UTC)
-
-@Deprecated("Use the TimeProvider interface via DI + atStartOfDay()")
-fun startOfDayNowUTC(): LocalDateTime = dateNowUTC().atStartOfDay()
-
 fun LocalDateTime.toEpochSeconds() = this.toEpochSecond(ZoneOffset.UTC)
 
 fun LocalDateTime.millis() = this.toInstant(ZoneOffset.UTC).toEpochMilli()
 
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDateTime.formatNicely(
-    noWeekDay: Boolean = false,
-    zone: ZoneId = ZoneOffset.systemDefault()
-): String {
-    val today = dateNowUTC()
-    val isThisYear = today.year == this.year
+/** Formats a date-time that is already in the local time zone. */
+fun LocalDateTime.formatNicely(): String {
+    val date = this.toLocalDate()
+    val today = dateNowLocal()
+    val dayAndMonth = date.formatLocal("MMM d")
 
-    val patternNoWeekDay = "dd MMM"
-
-    if (noWeekDay) {
-        return if (isThisYear) {
-            this.formatLocal(patternNoWeekDay)
-        } else {
-            this.formatLocal("dd MMM, yyyy")
-        }
-    }
-
-    return when (this.toLocalDate()) {
-        today -> {
-            stringRes(R.string.today_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        today.minusDays(1) -> {
-            stringRes(R.string.yesterday_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        today.plusDays(1) -> {
-            stringRes(R.string.tomorrow_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        else -> {
-            if (isThisYear) {
-                this.formatLocal("EEE, dd MMM", zone)
-            } else {
-                this.formatLocal("dd MMM, yyyy", zone)
-            }
-        }
+    return when {
+        date == today -> stringRes(R.string.today_date, dayAndMonth)
+        date == today.minusDays(1) -> stringRes(R.string.yesterday_date, dayAndMonth)
+        date == today.plusDays(1) -> stringRes(R.string.tomorrow_date, dayAndMonth)
+        date.year == today.year -> date.formatLocal("EEE, MMM d")
+        else -> date.formatLocal("MMM d, yyyy")
     }
 }
 
 fun LocalDateTime.getISOFormattedDateTime(): String = this.formatLocal("yyyyMMdd-HHmm")
 
 @Deprecated("Use the TimeConverter interface via DI")
-fun LocalDateTime.formatNicelyWithTime(
-    noWeekDay: Boolean = true,
-    zone: ZoneId = ZoneOffset.systemDefault()
-): String {
-    val today = dateNowUTC()
-    val isThisYear = today.year == this.year
-
-    val patternNoWeekDay = "dd MMM HH:mm"
-
-    if (noWeekDay) {
-        return if (isThisYear) {
-            this.formatLocal(patternNoWeekDay)
-        } else {
-            this.formatLocal("dd MMM, yyyy HH:mm")
-        }
-    }
-
-    return when (this.toLocalDate()) {
-        today -> {
-            stringRes(R.string.today_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        today.minusDays(1) -> {
-            stringRes(R.string.yesterday_date, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        today.plusDays(1) -> {
-            stringRes(R.string.tomorrow, this.formatLocal(patternNoWeekDay, zone))
-        }
-
-        else -> {
-            if (isThisYear) {
-                this.formatLocal("EEE, dd MMM HH:mm", zone)
-            } else {
-                this.formatLocal("dd MMM, yyyy HH:mm", zone)
-            }
-        }
-    }
-}
-
-@Deprecated("Use the TimeConverter interface via DI")
-@Composable
-fun LocalDateTime.formatLocalTime(): String {
-    val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-    return timeFormat.format(this.millis())
-}
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDate.formatDateOnly(): String = this.formatLocal("MMM. dd", ZoneOffset.systemDefault())
+fun LocalDate.formatDateOnly(): String = this.formatLocal("MMM d", ZoneOffset.systemDefault())
 
 @Deprecated("Use the TimeConverter interface via DI")
 fun LocalDate.formatDateOnlyWithYear(): String =
-    this.formatLocal("dd MMM, yyyy", ZoneOffset.systemDefault())
+    this.formatLocal("MMM d, yyyy", ZoneOffset.systemDefault())
 
 @Deprecated("Use the TimeConverter interface via DI")
 fun LocalDate.formatDateWeekDayLong(): String =
-    this.formatLocal("EEEE, dd MMM", ZoneOffset.systemDefault())
+    this.formatLocal("EEEE, MMM d", ZoneOffset.systemDefault())
 
 @Deprecated("Use the TimeConverter interface via DI")
 fun LocalDate.formatNicely(
-    pattern: String = "EEE, dd MMM",
-    patternNoWeekDay: String = "dd MMM",
+    pattern: String = "EEE, MMM d",
+    patternNoWeekDay: String = "MMM d",
     zone: ZoneId = ZoneOffset.systemDefault()
 ): String {
     val closeDay = closeDay()
@@ -162,7 +76,7 @@ fun LocalDate.formatNicely(
 }
 
 fun LocalDate.closeDay(): String? {
-    val today = dateNowUTC()
+    val today = dateNowLocal()
     return when (this) {
         today -> {
             stringRes(R.string.today)
@@ -189,7 +103,7 @@ fun LocalDateTime.formatLocal(
     val localDateTime = this.convertUTCtoLocal(zone)
     return localDateTime.atZone(zone).format(
         DateTimeFormatter
-            .ofPattern(pattern)
+            .ofPattern(pattern.inLocalOrder(Locale.getDefault()))
             .withLocale(Locale.getDefault())
             .withZone(zone) // this is if you want to display the Zone in the pattern
     )
@@ -213,31 +127,13 @@ fun LocalDateTime.convertUTCto(zone: ZoneId): LocalDateTime {
     return plusSeconds(atZone(zone).offset.totalSeconds.toLong())
 }
 
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalTime.convertLocalToUTC(): LocalTime {
-    val offset = timeNowLocal().atZone(ZoneOffset.systemDefault()).offset.totalSeconds.toLong()
-    return this.minusSeconds(offset)
-}
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalTime.convertUTCToLocal(): LocalTime {
-    val offset = timeNowLocal().atZone(ZoneOffset.systemDefault()).offset.totalSeconds.toLong()
-    return this.plusSeconds(offset)
-}
-
-@Deprecated("Use the TimeConverter interface via DI")
-fun LocalDateTime.convertLocalToUTC(): LocalDateTime {
-    val offset = timeNowLocal().atZone(ZoneOffset.systemDefault()).offset.totalSeconds.toLong()
-    return this.minusSeconds(offset)
-}
-
 fun LocalDate.formatLocal(
     pattern: String = "dd MMM yyyy",
     zone: ZoneId = ZoneOffset.systemDefault()
 ): String {
     return this.format(
         DateTimeFormatter
-            .ofPattern(pattern)
+            .ofPattern(pattern.inLocalOrder(Locale.getDefault()))
             .withLocale(Locale.getDefault())
             .withZone(zone) // this is if you want to display the Zone in the pattern
     )
@@ -254,7 +150,7 @@ fun endOfMonth(date: LocalDate, timeConverter: TimeConverter): Instant {
 }
 
 fun LocalDate.atEndOfDay(): LocalDateTime =
-    this.atTime(23, 59, 59)
+    this.atTime(LocalTime.MAX)
 
 fun ivyMinTime(): Instant = INSTANT_MIN_SAFE
 

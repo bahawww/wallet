@@ -4,17 +4,23 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.design.IvyContext
 import com.ivy.design.l0_system.IvyTheme
 import com.ivy.ui.time.TimeFormatter
+
+private val MaxContentWidth = 640.dp
 
 val LocalIvyContext = compositionLocalOf<IvyContext> { error("No LocalIvyContext") }
 
@@ -38,7 +44,6 @@ fun IvyUI(
     timeProvider: TimeProvider,
     timeFormatter: TimeFormatter,
     design: IvyDesign,
-    includeSurface: Boolean = true,
     content: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
     val ivyContext = design.context()
@@ -53,8 +58,15 @@ fun IvyUI(
             theme = ivyContext.theme,
             design = design
         ) {
-            WrapWithSurface(includeSurface = includeSurface) {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            Surface {
+                // Android 17 ignores the portrait lock on large screens, so cap the width there.
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .wrapContentWidth()
+                        .widthIn(max = MaxContentWidth)
+                        .fillMaxWidth()
+                ) {
                     ivyContext.screenWidth = with(LocalDensity.current) {
                         maxWidth.roundToPx()
                     }
@@ -66,20 +78,6 @@ fun IvyUI(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun WrapWithSurface(
-    includeSurface: Boolean,
-    content: @Composable () -> Unit,
-) {
-    if (includeSurface) {
-        Surface {
-            content()
-        }
-    } else {
-        content()
     }
 }
 

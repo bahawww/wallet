@@ -164,6 +164,8 @@ class TagRepository @Inject constructor(
         writeTagDao.deleteAll()
     }
 
+    suspend fun invalidateMemo(): Unit = memo.invalidate()
+
     private fun List<TagId>.toRawValues(): List<UUID> = this.map { it.value }
 
     companion object {

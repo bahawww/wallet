@@ -5,9 +5,9 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
-import com.ivy.domain.features.BoolFeature
 import com.ivy.domain.features.FeatureGroup
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.domain.features.Features
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,42 +27,29 @@ class FeaturesViewModel @Inject constructor(
 ) : ComposeViewModel<FeaturesUiState, FeaturesUiEvent>() {
 
     @Composable
-    override fun uiState(): FeaturesUiState {
-        return FeaturesUiState(
-            featureItemViewStates = getFeatures()
-        )
-    }
+    override fun uiState(): FeaturesUiState = FeaturesUiState(groups = getGroups())
 
     @SuppressLint("BuildListAdds")
     @Composable
-    fun getFeatures(): ImmutableList<FeatureItemViewState> {
-        return buildList {
-            val groups: Map<FeatureGroup?, BoolFeature> =
-                features.allFeatures
-                    .associateBy { it.group }
-                    .toSortedMap(compareBy { it?.name })
-
-            groups.forEach { group ->
-                add(
-                    FeatureItemViewState.FeatureHeaderViewState(
-                        name = group.key?.name ?: "Undefined"
+    private fun getGroups(): ImmutableList<FeatureGroupViewState> = features.allFeatures
+        .groupBy { it.group }
+        .toSortedMap(compareBy { it?.name })
+        .map { (group, items) ->
+            FeatureGroupViewState(
+                title = when (group) {
+                    FeatureGroup.Account -> R.string.accounts
+                    FeatureGroup.Category -> R.string.categories
+                    else -> R.string.other
+                },
+                features = items.map {
+                    FeatureViewState(
+                        key = it.key,
+                        text = featureTexts.getValue(it.key),
+                        enabled = it.asEnabledState()
                     )
-                )
-                val featuresByGroup: List<FeatureItemViewState> = features
-                    .allFeatures
-                    .filter { it.group?.name == group.key?.name }
-                    .map {
-                        FeatureItemViewState.FeatureToggleViewState(
-                            key = it.key,
-                            name = it.name ?: it.key,
-                            description = it.description,
-                            enabled = it.asEnabledState()
-                        )
-                    }
-                addAll(featuresByGroup)
-            }
+                }.toImmutableList()
+            )
         }.toImmutableList()
-    }
 
     override fun onEvent(event: FeaturesUiEvent) {
         when (event) {

@@ -5,8 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 
 @SuppressLint("ComposeCompositionLocalUsage")
@@ -20,17 +25,39 @@ fun NavigationRoot(
     CompositionLocalProvider(
         LocalNavigation provides navigation,
     ) {
-        val viewModelStore = LocalViewModelStoreOwner.current
-        DisposableEffect(navigation.currentScreen) {
-            onDispose {
-                // Destroy viewModels only for non-legacy screens
-                if (navigation.lastScreen?.isLegacy == false) {
-                    viewModelStore?.viewModelStore?.clear()
-                }
+        val screen = navigation.currentScreen
+        // Null in previews and screenshot tests, which have no activity
+        val activityOwner = LocalViewModelStoreOwner.current
+        // Legacy screens keep their viewModels in the activity
+        val owner = remember(screen) {
+            if (screen?.isLegacy == false || activityOwner == null) {
+                ScreenViewModelStoreOwner(activityOwner)
+            } else {
+                activityOwner
             }
         }
-        navGraph(navigation.currentScreen)
+        DisposableEffect(owner) {
+            onDispose { (owner as? ScreenViewModelStoreOwner)?.viewModelStore?.clear() }
+        }
+        CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+            navGraph(screen)
+        }
     }
+}
+
+/**
+ * Each screen owns its viewModels, so leaving a screen can't destroy those of the next one.
+ */
+private class ScreenViewModelStoreOwner(
+    activityOwner: ViewModelStoreOwner?
+) : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+    private val defaults = activityOwner as? HasDefaultViewModelProviderFactory
+
+    override val viewModelStore = ViewModelStore()
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
+        defaults?.defaultViewModelProviderFactory ?: ViewModelProvider.NewInstanceFactory()
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = defaults?.defaultViewModelCreationExtras ?: CreationExtras.Empty
 }
 
 @Composable

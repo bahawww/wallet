@@ -16,34 +16,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.design.utils.hideKeyboard
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.rootView
+import com.ivy.legacy.utils.FocusOnStart
 import com.ivy.legacy.utils.clickableNoIndication
-import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.components.IvyDescriptionTextField
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalDynamicPrimaryAction
-import java.util.UUID
+import com.ivy.wallet.ui.theme.modal.ModalTitle
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.DescriptionModal(
-    id: UUID = UUID.randomUUID(),
     visible: Boolean,
     description: String?,
 
@@ -56,7 +52,6 @@ fun BoxWithConstraintsScope.DescriptionModal(
     val view = rootView()
 
     IvyModal(
-        id = id,
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
@@ -79,28 +74,18 @@ fun BoxWithConstraintsScope.DescriptionModal(
             )
         }
     ) {
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(8.dp))
 
-        Text(
-            modifier = Modifier
-                .padding(start = 32.dp),
-            text = stringResource(R.string.description),
-            style = UI.typo.b1.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
+        ModalTitle(text = stringResource(R.string.description))
 
         Spacer(Modifier.height(24.dp))
 
-        val focus = FocusRequester()
-        onScreenStart {
-            focus.requestFocus()
-        }
+        val focus = remember { FocusRequester() }
+        FocusOnStart(focus)
 
         IvyDescriptionTextField(
             modifier = Modifier
-                .padding(horizontal = 32.dp)
+                .padding(horizontal = 24.dp)
                 .fillMaxWidth()
                 .focusRequester(focus),
             testTag = "modal_desc_input",

@@ -5,12 +5,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,14 +28,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import arrow.core.raise.either
 import com.ivy.data.model.Tag
-import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.model.TagId
+import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.legacy.utils.FocusOnStart
+import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.components.DeleteButton
-import com.ivy.wallet.ui.theme.components.IvyTitleTextField
+import com.ivy.wallet.ui.theme.components.IvyOutlinedTextField
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalPositiveButton
 import com.ivy.wallet.ui.theme.modal.ModalTitle
-import com.ivy.ui.R
 
 @Suppress("DEPRECATION")
 @SuppressLint("ComposeModifierMissing")
@@ -51,7 +52,7 @@ fun BoxWithConstraintsScope.AddOrEditTagModal(
     onTagDelete: (Tag) -> Unit = {},
     onDismiss: () -> Unit
 ) {
-    val titleFocus = FocusRequester()
+    val titleFocus = remember { FocusRequester() }
 
     var titleTextFieldValue by remember(id) {
         mutableStateOf(
@@ -67,7 +68,6 @@ fun BoxWithConstraintsScope.AddOrEditTagModal(
     }
 
     IvyModal(
-        id = id.value,
         visible = visible,
         dismiss = onDismiss,
         PrimaryAction = {
@@ -89,58 +89,58 @@ fun BoxWithConstraintsScope.AddOrEditTagModal(
                     onDismiss()
                 },
                 text = stringResource(R.string.done),
-                iconStart = R.drawable.ic_custom_document_s,
-                enabled = filename.isNotEmpty()
+                iconStart = R.drawable.ic_check,
+                enabled = filename.isNotBlank()
             )
         }
     ) {
-        Spacer(Modifier.height(32.dp))
-
         Row(
             modifier = Modifier
-                .padding(start = 0.dp, end = 32.dp),
+                .padding(end = 24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ModalTitle(text = if (initialTag == null) "Tag Name" else "Edit Tag Name")
+            ModalTitle(
+                text = if (initialTag == null) {
+                    stringResource(R.string.new_tag)
+                } else {
+                    stringResource(R.string.edit_tag_name)
+                }
+            )
 
             Spacer(modifier = Modifier.weight(1f))
 
             if (initialTag != null) {
                 DeleteButton(
-                    hasShadow = false,
                     onClick = {
                         onTagDelete(initialTag)
                     }
+
                 )
             }
         }
 
         Spacer(Modifier.height(24.dp))
 
-        IvyTitleTextField(
+        IvyOutlinedTextField(
             modifier = Modifier
-                .padding(horizontal = 32.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
                 .focusRequester(titleFocus),
-            dividerModifier = Modifier
-                .padding(horizontal = 24.dp),
             value = titleTextFieldValue,
-            hint = "Enter TagName",
+            hint = stringResource(R.string.enter_tag_name),
             keyboardOptions = KeyboardOptions(
                 autoCorrect = true,
                 keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Next,
+                imeAction = ImeAction.Done,
                 capitalization = KeyboardCapitalization.Sentences
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = {}
             )
         ) {
             titleTextFieldValue = it
             filename = it.text
         }
 
-        LaunchedEffect(titleFocus) {
-            titleFocus.requestFocus()
-        }
+        Spacer(Modifier.height(24.dp))
+
+        FocusOnStart(titleFocus)
     }
 }

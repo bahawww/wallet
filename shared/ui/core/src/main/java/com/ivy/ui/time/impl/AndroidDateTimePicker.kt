@@ -1,16 +1,15 @@
 package com.ivy.ui.time.impl
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -18,15 +17,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,99 +46,89 @@ class AndroidDateTimePicker @Inject constructor(
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    fun DatePicker(
-        viewState: DatePickerViewState,
-        modifier: Modifier = Modifier
-    ) {
+    private fun DatePicker(viewState: DatePickerViewState) {
         val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = viewState.initialDate?.toEpochMilli(),
+            initialSelectedDateMillis = viewState.initialDate?.toPickerMillis(),
+            selectableDates = remember(viewState) {
+                LocalDateRange(min = viewState.minDate, max = viewState.maxDate)
+            }
         )
         DatePickerDialog(
-            modifier = modifier,
             onDismissRequest = { datePickerViewState = null },
             confirmButton = {
-                ConfirmButton(onClick = {
-                    datePickerViewState = null
-                    pickerState.selectedDateMillis?.let(Instant::ofEpochMilli)
-                        ?.let {
-                            with(timeConverter) { it.toLocalDate() }
-                    }?.let(viewState.onDatePicked)
-                })
+                TextButton(
+                    enabled = pickerState.selectedDateMillis != null,
+                    onClick = {
+                        datePickerViewState = null
+                        pickerState.selectedDateMillis
+                            ?.let(::pickerMillisToLocalDate)
+                            ?.let(viewState.onDatePicked)
+                    }
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
             },
-            colors = DatePickerDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
+            dismissButton = {
+                TextButton(onClick = { datePickerViewState = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            }
         ) {
-            DatePicker(
-                state = pickerState,
-                colors = DatePickerDefaults.colors(
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    selectedDayContainerColor = MaterialTheme.colorScheme.primary,
-                    todayContentColor = MaterialTheme.colorScheme.onBackground,
-                    todayDateBorderColor = MaterialTheme.colorScheme.onBackground,
-                    dayContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
+            DatePicker(state = pickerState)
         }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    fun TimePicker(
-        viewState: TimePickerViewState,
-        modifier: Modifier = Modifier
-    ) {
+    private fun TimePicker(viewState: TimePickerViewState) {
         val time = viewState.initialTime ?: timeProvider.localNow().toLocalTime()
         val pickerState = rememberTimePickerState(
             initialHour = time.hour,
             initialMinute = time.minute,
         )
-        DatePickerDialog(
-            modifier = modifier,
+        TimePickerDialog(
             onDismissRequest = { timePickerViewState = null },
+            title = { TimePickerDialogDefaults.Title(TimePickerDisplayMode.Picker) },
             confirmButton = {
-                ConfirmButton(
+                TextButton(
                     onClick = {
                         timePickerViewState = null
                         viewState.onTimePicked(
                             LocalTime.of(pickerState.hour, pickerState.minute)
                         )
                     }
-                )
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
             },
-            colors = DatePickerDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            )
-        ) {
-            Box(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                TimePicker(
-                    modifier = Modifier.padding(16.dp),
-                    state = pickerState,
-                    colors = TimePickerDefaults.colors(
-                        selectorColor = MaterialTheme.colorScheme.primary,
-                        timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+            dismissButton = {
+                TextButton(onClick = { timePickerViewState = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
             }
-        }
-    }
-
-    @Composable
-    fun ConfirmButton(
-        modifier: Modifier = Modifier,
-        onClick: () -> Unit,
-    ) {
-        Button(
-            modifier = modifier,
-            onClick = onClick
         ) {
-            Text(text = "Select")
+            TimePicker(state = pickerState)
         }
     }
 
     override fun pickDate(initialDate: Instant?, onDatePick: (LocalDate) -> Unit) {
+        pickLocalDate(
+            initialDate = initialDate?.let { with(timeConverter) { it.toLocalDate() } }
+                ?: timeProvider.localDateNow(),
+            onDatePick = onDatePick
+        )
+    }
+
+    override fun pickLocalDate(
+        initialDate: LocalDate?,
+        minDate: LocalDate?,
+        maxDate: LocalDate?,
+        onDatePick: (LocalDate) -> Unit
+    ) {
         datePickerViewState = DatePickerViewState(
             initialDate = initialDate,
+            minDate = minDate,
+            maxDate = maxDate,
             onDatePicked = onDatePick
         )
     }
@@ -153,7 +142,9 @@ class AndroidDateTimePicker @Inject constructor(
 
     @Immutable
     data class DatePickerViewState(
-        val initialDate: Instant?,
+        val initialDate: LocalDate?,
+        val minDate: LocalDate?,
+        val maxDate: LocalDate?,
         val onDatePicked: (LocalDate) -> Unit
     )
 
@@ -162,4 +153,25 @@ class AndroidDateTimePicker @Inject constructor(
         val initialTime: LocalTime?,
         val onTimePicked: (LocalTime) -> Unit
     )
+}
+
+// The Material date picker always works in UTC midnights, whatever the device time zone is.
+internal fun LocalDate.toPickerMillis(): Long =
+    atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+internal fun pickerMillisToLocalDate(millis: Long): LocalDate =
+    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+
+@OptIn(ExperimentalMaterial3Api::class)
+internal class LocalDateRange(
+    private val min: LocalDate?,
+    private val max: LocalDate?
+) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val date = pickerMillisToLocalDate(utcTimeMillis)
+        return (min == null || date >= min) && (max == null || date <= max)
+    }
+
+    override fun isSelectableYear(year: Int): Boolean =
+        (min == null || year >= min.year) && (max == null || year <= max.year)
 }

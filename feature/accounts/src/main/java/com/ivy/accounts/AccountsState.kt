@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class AccountsState(
+    val isLoading: Boolean = false,
     val baseCurrency: String,
     val accountsData: ImmutableList<AccountData>,
     val totalBalanceWithExcluded: String,

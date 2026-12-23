@@ -6,6 +6,7 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.ui.R
 import com.ivy.ui.time.DevicePreferences
 import com.ivy.ui.time.TimeFormatter
+import com.ivy.ui.time.inLocalOrder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -42,8 +43,9 @@ class IvyTimeFormatter @Inject constructor(
                 append(localeTimeFormat())
             }
         }
+        val locale = devicePreferences.locale()
         val formatted = dateTime.format(
-            DateTimeFormatter.ofPattern(pattern, devicePreferences.locale())
+            DateTimeFormatter.ofPattern(pattern.inLocalOrder(locale), locale)
         )
         val prefix = when (relativeDay) {
             RelativeDay.Yesterday -> resourceProvider.getString(R.string.yesterday)

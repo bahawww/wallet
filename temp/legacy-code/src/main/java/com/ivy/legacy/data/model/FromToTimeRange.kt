@@ -2,15 +2,17 @@ package com.ivy.legacy.data.model
 
 import androidx.compose.runtime.Immutable
 import com.ivy.base.legacy.Transaction
-import com.ivy.base.time.TimeConverter
+import com.ivy.base.legacy.stringRes
 import com.ivy.base.time.TimeProvider
-import com.ivy.legacy.utils.ivyMinTime
-import com.ivy.legacy.utils.dateNowUTC
+import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.ivyMaxTime
+import com.ivy.legacy.utils.ivyMinTime
+import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
+import java.time.Duration
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.ZoneId
 
 @Suppress("DataClassFunctions")
 @Immutable
@@ -27,19 +29,19 @@ data class FromToTimeRange(
     fun upcomingFrom(
         timeProvider: TimeProvider
     ): Instant {
-        val startOfDayNowUTC = timeProvider.utcNow()
+        val startOfDayNowUTC = startOfToday(timeProvider)
         return if (includes(startOfDayNowUTC)) startOfDayNowUTC else from()
     }
 
     fun overdueTo(
         timeProvider: TimeProvider
     ): Instant {
-        val startOfDayNowUTC = timeProvider.utcNow()
+        val startOfDayNowUTC = startOfToday(timeProvider)
         return if (includes(startOfDayNowUTC)) startOfDayNowUTC else to()
     }
 
     fun includes(dateTime: Instant): Boolean =
-        dateTime.isAfter(from()) && dateTime.isBefore(to())
+        !dateTime.isBefore(from()) && !dateTime.isAfter(to())
 
     fun toDisplay(
         timeFormatter: TimeFormatter
@@ -51,66 +53,78 @@ data class FromToTimeRange(
             }
 
             from != null && to == null -> {
-                "From ${from.formatLocal(style)}"
+                stringRes(R.string.from_date, from.formatLocal(style))
             }
 
             from == null && to != null -> {
-                "To ${to.formatLocal(style)}"
+                stringRes(R.string.to_date, to.formatLocal(style))
             }
 
-            else -> {
-                "Range"
-            }
+            else -> stringRes(R.string.all_time)
         }
+    }
+
+    fun toDisplay(
+        timeFormatter: TimeFormatter,
+        timeProvider: TimeProvider
+    ): String = if (isAllTime(timeProvider)) {
+        stringRes(R.string.all_time)
+    } else {
+        toDisplay(timeFormatter)
+    }
+
+    /** No start, and an end that is not later than the one that [allTime] sets. */
+    fun isAllTime(timeProvider: TimeProvider): Boolean {
+        val now = timeProvider.utcNow()
+        return from == null && to != null && to.isAfter(now) && !to.isAfter(now.plus(AllTimeMargin))
+    }
+
+    companion object {
+        private val AllTimeMargin = Duration.ofDays(1)
+
+        fun allTime(timeProvider: TimeProvider) = FromToTimeRange(
+            from = null,
+            to = timeProvider.utcNow().plus(AllTimeMargin)
+        )
     }
 }
 
 @Deprecated("Uses legacy Transaction")
 fun Iterable<Transaction>.filterUpcomingLegacy(
     timeProvider: TimeProvider,
-    timeConverter: TimeConverter,
 ): List<Transaction> {
-    val todayStartOfDayUtc = todayStartOfDayUtc(timeProvider, timeConverter)
+    val todayStartOfDayUtc = startOfToday(timeProvider)
     return filter {
         // make sure that it's in the future
-        it.dueDate != null && it.dueDate!!.isAfter(todayStartOfDayUtc)
+        it.dueDate != null && !it.dueDate!!.isBefore(todayStartOfDayUtc)
     }
 }
 
 fun Iterable<com.ivy.data.model.Transaction>.filterUpcoming(): List<com.ivy.data.model.Transaction> {
-    val todayStartOfDayUTC = dateNowUTC().atStartOfDay().toInstant(ZoneOffset.UTC)
+    val todayStartOfDayUTC = dateNowLocal().atStartOfDay(ZoneId.systemDefault()).toInstant()
 
     return filter {
         // make sure that it's in the future
-        !it.settled && it.time.isAfter(todayStartOfDayUTC)
+        !it.settled && !it.time.isBefore(todayStartOfDayUTC)
     }
 }
 
 @Deprecated("Uses legacy Transaction")
 fun Iterable<Transaction>.filterOverdueLegacy(
     timeProvider: TimeProvider,
-    timeConverter: TimeConverter,
 ): List<Transaction> {
-    val todayStartOfDayUTC = todayStartOfDayUtc(timeProvider, timeConverter)
+    val todayStartOfDayUTC = startOfToday(timeProvider)
     return filter {
         // make sure that it's in the past
         it.dueDate != null && it.dueDate!!.isBefore(todayStartOfDayUTC)
     }
 }
 
-fun todayStartOfDayUtc(
-    timeProvider: TimeProvider,
-    timeConverter: TimeConverter,
-): Instant = with(timeConverter) {
-    timeProvider.localNow()
-        .withHour(0)
-        .withMinute(0)
-        .withSecond(0)
-        .toUTC()
-}
+private fun startOfToday(timeProvider: TimeProvider): Instant =
+    timeProvider.localDateNow().atStartOfDay(timeProvider.getZoneId()).toInstant()
 
 fun Iterable<com.ivy.data.model.Transaction>.filterOverdue(): List<com.ivy.data.model.Transaction> {
-    val todayStartOfDayUTC = dateNowUTC().atStartOfDay().toInstant(ZoneOffset.UTC)
+    val todayStartOfDayUTC = dateNowLocal().atStartOfDay(ZoneId.systemDefault()).toInstant()
 
     return filter {
         // make sure that it's in the past

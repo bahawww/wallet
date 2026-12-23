@@ -2,133 +2,82 @@ package com.ivy.importdata.csvimport.flow.instructions
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.plus
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontWeight.Companion.Bold
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.importdata.csvimport.flow.ImportSteps
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
-import com.ivy.legacy.utils.drawColoredShadow
+import com.ivy.legacy.rootScreen
 import com.ivy.navigation.navigation
-import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.GradientCutBottom
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
-import com.ivy.wallet.ui.theme.components.IvyIcon
-import com.ivy.wallet.ui.theme.components.OnboardingButton
+import com.ivy.importdata.csvimport.flow.ImportFrame
+import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.groupedListItemColors
 
 @ExperimentalFoundationApi
 @Composable
-fun BoxWithConstraintsScope.ImportInstructions(
+fun ImportInstructions(
     hasSkip: Boolean,
     importType: ImportType,
 
     onSkip: () -> Unit,
     onUploadClick: () -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-    ) {
-        stickyHeader {
-            val nav = navigation()
-            OnboardingToolbar(
-                hasSkip = hasSkip,
-                onBack = { nav.onBackPressed() },
-                onSkip = onSkip
-            )
-            // onboarding toolbar include paddingBottom 16.dp
-        }
+    val nav = navigation()
+    ImportFrame(
+        title = stringResource(R.string.how_to_import),
+        onBack = { nav.onBackPressed() },
+        onSkip = if (hasSkip) onSkip else null
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                App(importType = importType)
+            }
 
-        item {
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.how_to_import),
-                style = UI.typo.h2.style(
-                    fontWeight = FontWeight.Black
-                )
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.open),
-                style = UI.typo.b2.style(
-                    color = Gray,
-                    fontWeight = Bold
-                )
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            App(
-                importType = importType
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            IvyDividerLine(
-                modifier = Modifier.padding(horizontal = 32.dp)
-            )
-        }
-
-        item {
-            Spacer(Modifier.height(24.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.steps),
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.Black
-                )
-            )
-
-            importType.ImportSteps(onUploadClick = onUploadClick)
-        }
-
-        item {
-            // last spacer
-            Spacer(Modifier.height(96.dp))
+            item {
+                GroupTitle(stringResource(R.string.steps))
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    importType.ImportSteps(onUploadClick = onUploadClick)
+                }
+            }
         }
     }
-
-    GradientCutBottom(
-        height = 96.dp
-    )
 }
 
 @Composable
@@ -136,119 +85,106 @@ fun VideoArticleRow(
     videoUrl: String?,
     articleUrl: String?
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val rootScreen = com.ivy.legacy.rootScreen()
+    val rootScreen = rootScreen()
 
-        Spacer(Modifier.width(16.dp))
-
-        if (videoUrl != null) {
-            VideoButton(
-                modifier = Modifier.weight(1f)
-            ) {
-                rootScreen.openUrlInBrowser(videoUrl)
-            }
+    if (videoUrl != null) {
+        InstructionButton(
+            icon = R.drawable.ic_import_video,
+            caption = stringResource(R.string.how_to),
+            text = stringResource(R.string.video)
+        ) {
+            rootScreen.openUrlInBrowser(videoUrl)
         }
+    }
 
-        if (videoUrl != null && articleUrl != null) {
-            Spacer(Modifier.width(8.dp))
+    if (articleUrl != null) {
+        InstructionButton(
+            icon = R.drawable.ic_import_web,
+            caption = stringResource(R.string.how_to),
+            text = stringResource(R.string.article)
+        ) {
+            rootScreen.openUrlInBrowser(articleUrl)
         }
-
-        if (articleUrl != null) {
-            ArticleButton(
-                modifier = Modifier.weight(1f)
-            ) {
-                rootScreen.openUrlInBrowser(articleUrl)
-            }
-        }
-
-        Spacer(Modifier.width(16.dp))
     }
 }
 
-@Composable
-fun VideoButton(
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    InstructionButton(
-        modifier = modifier,
-        icon = R.drawable.ic_import_video,
-        caption = stringResource(R.string.how_to),
-        text = stringResource(R.string.video)
-    ) {
-        onClick()
-    }
-}
-
-@Composable
-fun ArticleButton(
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    InstructionButton(
-        modifier = modifier,
-        icon = R.drawable.ic_import_web,
-        caption = stringResource(R.string.how_to),
-        text = stringResource(R.string.article)
-    ) {
-        onClick()
-    }
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun InstructionButton(
-    modifier: Modifier = Modifier,
     @DrawableRes icon: Int?,
     caption: String,
     text: String,
 
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = modifier
-            .clip(UI.shapes.r3)
-            .background(UI.colors.medium, UI.shapes.r3)
-            .clickable {
-                onClick()
-            }
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+    GroupedListItem(
+        index = 0,
+        count = 1,
+        onClick = onClick,
+        colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+        leading = icon?.let { { ShapedIcon(it) } },
+        supporting = { Text(text = caption) }
     ) {
-        Spacer(Modifier.width(16.dp))
+        Text(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
-        if (icon != null) {
-            IvyIcon(
-                modifier = Modifier.background(UI.colors.pure, CircleShape),
-                icon = icon,
-                tint = Color.Unspecified
-            )
-        }
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun InstructionStep(
+    number: Int,
+    title: String,
+    description: String? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(32.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = number.toString(),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
 
-        Spacer(Modifier.width(if (icon != null) 24.dp else 12.dp))
-
-        Column {
-            Text(
-                text = caption,
-                style = UI.typo.c.style(
-                    color = Gray,
-                    fontWeight = Bold
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = title,
+                    style = MaterialTheme.typography.titleMediumEmphasized
                 )
-            )
+            }
 
-            Spacer(Modifier.height(2.dp))
-
-            Text(
-                text = text,
-                style = UI.typo.b2.style(
-                    fontWeight = Bold
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            )
+            }
+
+            content()
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UploadFileStep(
     stepNumber: Int,
@@ -256,120 +192,58 @@ fun UploadFileStep(
     btnTitle: String = text,
     onUploadClick: () -> Unit
 ) {
-    StepTitle(
+    InstructionStep(
         number = stepNumber,
         title = text
-    )
-
-    Spacer(Modifier.height(16.dp))
-
-    OnboardingButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        text = btnTitle,
-        textColor = White,
-        backgroundGradient = GradientIvy,
-        hasNext = false,
-        iconStart = R.drawable.ic_upload
     ) {
-        onUploadClick()
+        Button(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
+            shapes = ButtonDefaults.shapes(),
+            onClick = onUploadClick
+        ) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painterResource(R.drawable.ic_upload),
+                contentDescription = null
+            )
+            Spacer(Modifier.size(8.dp))
+            Text(text = btnTitle)
+        }
     }
 }
 
-@Suppress("MultipleEmitters")
-@Composable
-fun StepTitle(
-    number: Int,
-    title: String,
-    description: String? = null,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(24.dp))
-
-        Text(
-            modifier = Modifier
-                .size(24.dp)
-                .background(UI.colors.medium, CircleShape),
-            text = number.toString(),
-            style = UI.typo.nB2.style(
-                fontWeight = Bold,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        Text(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp, end = 32.dp),
-            text = title,
-            style = UI.typo.b2.style(
-                fontWeight = Bold
-            )
-        )
-    }
-
-    if (description != null) {
-        Spacer(Modifier.height(4.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            text = description,
-            style = UI.typo.c.style(
-                fontWeight = Bold,
-                color = Gray
-            )
-        )
-    }
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun App(
     importType: ImportType
 ) {
-    val rootScreen = com.ivy.legacy.rootScreen()
+    val rootScreen = rootScreen()
+    val appId = importType.appId()
 
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 32.dp)
-            .clickable {
-                rootScreen.openGooglePlayAppPage(
-                    appId = importType.appId()
-                )
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IvyIcon(
-            modifier = Modifier
-                .drawColoredShadow(importType.color())
-                .size(48.dp),
-            icon = importType.logo(),
-            tint = Color.Unspecified
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Text(
-            text = importType.appName(),
-            style = UI.typo.b2.style(
-                fontWeight = Bold
+    GroupedListItem(
+        index = 0,
+        count = 1,
+        onClick = { appId?.let(rootScreen::openGooglePlayAppPage) },
+        leading = {
+            Image(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.medium),
+                painter = painterResource(importType.logo()),
+                contentDescription = null
             )
-        )
-    }
-}
-
-@ExperimentalFoundationApi
-@Preview
-@Composable
-private fun Preview() {
-    com.ivy.legacy.IvyWalletPreview {
-        ImportInstructions(
-            hasSkip = true,
-            importType = ImportType.MONEY_MANAGER,
-            onSkip = {}
-        ) {
+        },
+        trailing = appId?.let {
+            {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null
+                )
+            }
         }
+    ) {
+        Text(text = importType.listName(), style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }

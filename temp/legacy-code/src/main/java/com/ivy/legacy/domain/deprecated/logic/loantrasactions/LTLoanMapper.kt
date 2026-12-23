@@ -3,6 +3,7 @@ package com.ivy.wallet.domain.deprecated.logic.loantrasactions
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.LoanRecordType
 import com.ivy.base.model.TransactionType
+import com.ivy.base.time.TimeConverter
 import com.ivy.data.model.LoanType
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -18,7 +19,8 @@ import java.util.UUID
 import javax.inject.Inject
 
 class LTLoanMapper @Inject constructor(
-    private val ltCore: LoanTransactionsCore
+    private val ltCore: LoanTransactionsCore,
+    private val timeConverter: TimeConverter,
 ) {
 
     suspend fun createAssociatedLoanTransaction(data: CreateLoanData, loanId: UUID) {
@@ -30,6 +32,7 @@ class LTLoanMapper @Inject constructor(
                 loanType = data.type,
                 selectedAccountId = data.account?.id,
                 title = data.name,
+                time = with(timeConverter) { data.dateTime.toUTC() },
                 isLoanRecord = false,
                 loanRecordType = LoanRecordType.DECREASE
             )
@@ -51,7 +54,8 @@ class LTLoanMapper @Inject constructor(
                 title = loan.name,
                 isLoanRecord = false,
                 transaction = transaction,
-                time = transaction?.dateTime,
+                time = transaction?.dateTime
+                    ?: with(timeConverter) { loan.dateTime?.toUTC() },
                 loanRecordType = LoanRecordType.DECREASE
             )
         }
@@ -78,6 +82,7 @@ class LTLoanMapper @Inject constructor(
             val newLoanRecords = calculateLoanRecords(
                 loanId = loanId,
                 newAccountId = newLoanAccountId,
+                loanCurrencyChanged = true,
             )
 
             ltCore.saveLoanRecords(newLoanRecords)
@@ -98,9 +103,12 @@ class LTLoanMapper @Inject constructor(
             val loan = ltCore.fetchLoan(transaction.loanId!!) ?: return@computationThread
 
             if (accountsChanged) {
+                val accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() }
                 val newLoanRecords: List<LoanRecord> = calculateLoanRecords(
                     loanId = transaction.loanId!!,
-                    newAccountId = transaction.accountId
+                    newAccountId = transaction.accountId,
+                    loanCurrencyChanged = loan.accountId.fetchAssociatedCurrencyCode(accounts) !=
+                            transaction.accountId.fetchAssociatedCurrencyCode(accounts)
                 )
                 ltCore.saveLoanRecords(newLoanRecords)
             }
@@ -119,7 +127,8 @@ class LTLoanMapper @Inject constructor(
 
     private suspend fun calculateLoanRecords(
         newAccountId: UUID?,
-        loanId: UUID
+        loanId: UUID,
+        loanCurrencyChanged: Boolean
     ): List<LoanRecord> {
         return scopedIOThread { scope ->
             val loanRecords =
@@ -136,6 +145,7 @@ class LTLoanMapper @Inject constructor(
                                     newLoanRecordAmount = loanRecord.amount,
                                     loanAccountId = newAccountId,
                                     accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() },
+                                    reCalculateLoanAmount = loanCurrencyChanged,
                                 )
                             loanRecord.copy(convertedAmount = convertedAmount)
                         }

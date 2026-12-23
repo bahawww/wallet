@@ -1,6 +1,8 @@
 package com.ivy.wallet
 
 import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
 import androidx.biometric.BiometricPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,16 +23,10 @@ import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
-import com.ivy.wallet.migrations.MigrationsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 @HiltViewModel
@@ -41,7 +37,6 @@ class RootViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
     private val sharedPrefs: SharedPrefs,
     private val transactionReminderLogic: TransactionReminderLogic,
-    private val migrationsManager: MigrationsManager,
     private val legalRepo: LegalRepository,
 ) : ViewModel() {
 
@@ -49,52 +44,58 @@ class RootViewModel @Inject constructor(
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
 
         const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
+
+        private const val MILLIS_IN_SECOND = 1000L
     }
 
-    private var appLockEnabled = false
+    private var started = false
+
+    // Held here so a picker result still reaches its caller after the activity is recreated
+    var onFileCreated: ((Uri) -> Unit)? = null
+    var onFileOpened: ((Uri) -> Unit)? = null
 
     private val _appLocked = MutableStateFlow<Boolean?>(null)
     val appLocked = _appLocked.readOnly()
 
     fun start(systemDarkMode: Boolean, intent: Intent) {
-        viewModelScope.launch {
-            TestIdlingResource.increment()
-
-            ioThread {
-                val theme = settingsDao.findAll().firstOrNull()?.theme
-                    ?: if (systemDarkMode) Theme.DARK else Theme.LIGHT
-                ivyContext.switchTheme(theme)
-
-                ivyContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
-            }
-
-            TestIdlingResource.decrement()
-        }
+        // The activity calls this again after every recreation (theme, font, rotation)
+        val firstStart = !started
+        started = true
 
         viewModelScope.launch {
             TestIdlingResource.increment()
 
             ioThread {
-                appLockEnabled = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
-                // initial app locked state
-                _appLocked.value = appLockEnabled
-
-                if (isOnboardingCompleted()) {
-                    navigateOnboardedUser(intent)
-                } else {
-                    nav.navigateTo(OnboardingScreen)
-                }
-                if (!legalRepo.isDisclaimerAccepted()) {
-                    nav.navigateTo(DisclaimerScreen)
-                }
+                // Before anything is on the screen: a late theme leaves the wrong color of the
+                // status bar icons and a flash of the light theme
+                initTheme(systemDarkMode)
+                if (firstStart) openFirstScreen(intent)
             }
 
             TestIdlingResource.decrement()
         }
+    }
 
-        viewModelScope.launch {
-            migrationsManager.executeMigrations()
+    private suspend fun initTheme(systemDarkMode: Boolean) {
+        val theme = settingsDao.findAll().firstOrNull()?.theme
+            ?: if (systemDarkMode) Theme.DARK else Theme.LIGHT
+        ivyContext.switchTheme(theme)
+
+        ivyContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
+    }
+
+    private suspend fun openFirstScreen(intent: Intent) {
+        if (isOnboardingCompleted()) {
+            navigateOnboardedUser(intent)
+        } else {
+            nav.navigateTo(OnboardingScreen)
         }
+        if (!legalRepo.isDisclaimerAccepted()) {
+            nav.navigateTo(DisclaimerScreen)
+        }
+
+        // Shows the content or the lock
+        _appLocked.value = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
     }
 
     private fun navigateOnboardedUser(intent: Intent) {
@@ -153,7 +154,7 @@ class RootViewModel @Inject constructor(
 
     // App Lock & UserInactivity --------------------------------------------------------------------
     fun isAppLockEnabled(): Boolean {
-        return appLockEnabled
+        return sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
     }
 
     fun isAppLocked(): Boolean {
@@ -169,39 +170,18 @@ class RootViewModel @Inject constructor(
         _appLocked.value = false
     }
 
-    private val userInactiveTime = AtomicLong(0)
-    private var userInactiveJob: Job? = null
+    private var inactiveSince: Long? = null
 
-    @Suppress("MagicNumber")
-    fun startUserInactiveTimeCounter() {
-        if (userInactiveJob != null && userInactiveJob!!.isActive) return
-
-        userInactiveJob = viewModelScope.launch(Dispatchers.IO) {
-            while (userInactiveTime.get() < USER_INACTIVITY_TIME_LIMIT &&
-                userInactiveJob != null && !userInactiveJob?.isCancelled!!
-            ) {
-                delay(1000)
-                userInactiveTime.incrementAndGet()
-            }
-
-            if (!isAppLocked()) {
-                lockApp()
-            }
-
-            cancel()
-        }
+    // Wall time since boot: a counting coroutine stops in deep sleep or a frozen process
+    fun startUserInactiveTimeCounter(now: Long = SystemClock.elapsedRealtime()) {
+        if (inactiveSince == null) inactiveSince = now
     }
 
-    fun checkUserInactiveTimeStatus() {
-        if (userInactiveTime.get() < USER_INACTIVITY_TIME_LIMIT) {
-            if (userInactiveJob != null && userInactiveJob?.isCancelled == false) {
-                userInactiveJob?.cancel()
-                resetUserInactiveTimer()
-            }
+    fun checkUserInactiveTimeStatus(now: Long = SystemClock.elapsedRealtime()) {
+        val since = inactiveSince ?: return
+        inactiveSince = null
+        if (now - since >= USER_INACTIVITY_TIME_LIMIT * MILLIS_IN_SECOND) {
+            lockApp()
         }
-    }
-
-    fun resetUserInactiveTimer() {
-        userInactiveTime.set(0)
     }
 }

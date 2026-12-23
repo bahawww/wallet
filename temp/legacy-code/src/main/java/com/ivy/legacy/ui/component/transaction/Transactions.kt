@@ -1,41 +1,36 @@
 package com.ivy.legacy.ui.component.transaction
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.system.warning
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.component.EmptyState
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
-import com.ivy.wallet.ui.theme.Black
-import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.Red
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyIcon
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun LazyListScope.transactions(
@@ -48,8 +43,10 @@ fun LazyListScope.transactions(
     emptyStateTitle: String = stringRes(R.string.no_transactions),
     emptyStateText: String,
 
-    dateDividerMarginTop: Dp? = null,
-    lastItemSpacer: Dp? = null,
+    /** Of the upcoming and the overdue totals */
+    dueCurrency: String = baseData.baseCurrency,
+    /** By default, room for the navigation bar and the FAB that the main screen draws over the list */
+    lastItemSpacer: Dp = 180.dp,
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     setUpcomingExpanded: (Boolean) -> Unit,
@@ -60,6 +57,7 @@ fun LazyListScope.transactions(
     upcomingSection(
         baseData = baseData,
         upcoming = upcoming,
+        currency = dueCurrency,
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
         onPayOrGet = onPayOrGet,
         onSkipTransaction = onSkipTransaction,
@@ -69,6 +67,7 @@ fun LazyListScope.transactions(
     overdueSection(
         baseData = baseData,
         overdue = overdue,
+        currency = dueCurrency,
 
         onPayOrGet = onPayOrGet,
         onSkipTransaction = onSkipTransaction,
@@ -82,7 +81,6 @@ fun LazyListScope.transactions(
 
         history = history,
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-        dateDividerMarginTop = dateDividerMarginTop,
         onPayOrGet = onPayOrGet
     )
 
@@ -92,25 +90,24 @@ fun LazyListScope.transactions(
         history.isEmpty()
     ) {
         item {
-            NoTransactionsEmptyState(
-                emptyStateTitle = emptyStateTitle,
-                emptyStateText = emptyStateText
+            EmptyState(
+                icon = R.drawable.ic_notransactions,
+                title = emptyStateTitle,
+                text = emptyStateText
             )
         }
     }
 
-    scrollHackSpacer(
-        history = history,
-        upcoming = upcoming,
-        overdue = overdue,
-        lastItemSpacer = lastItemSpacer
-    )
+    item {
+        Spacer(Modifier.height(lastItemSpacer))
+    }
 }
 
 private fun LazyListScope.upcomingSection(
     baseData: AppBaseData,
 
     upcoming: LegacyDueSection?,
+    currency: String,
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
@@ -126,8 +123,8 @@ private fun LazyListScope.upcomingSection(
                 expanded = upcoming.expanded,
                 setExpanded = setExpanded,
                 title = stringRes(R.string.upcoming),
-                titleColor = Orange,
-                baseCurrency = baseData.baseCurrency,
+                titleColor = MaterialTheme.colorScheme.warning,
+                baseCurrency = currency,
                 income = upcoming.stats.income.toDouble(),
                 expenses = upcoming.stats.expense.abs().toDouble()
             )
@@ -146,10 +143,12 @@ private fun LazyListScope.upcomingSection(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.overdueSection(
     baseData: AppBaseData,
 
     overdue: LegacyDueSection?,
+    currency: String,
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
@@ -166,8 +165,8 @@ private fun LazyListScope.overdueSection(
                 expanded = overdue.expanded,
                 setExpanded = setExpanded,
                 title = stringRes(R.string.overdue),
-                titleColor = Red,
-                baseCurrency = baseData.baseCurrency,
+                titleColor = MaterialTheme.colorScheme.error,
+                baseCurrency = currency,
                 income = overdue.stats.income.toDouble(),
                 expenses = overdue.stats.expense.abs().toDouble()
             )
@@ -175,25 +174,18 @@ private fun LazyListScope.overdueSection(
 
         if (overdue.expanded) {
             item {
-                val isLightTheme = UI.colors.pure == White
-                IvyButton(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    text = stringRes(R.string.skip_all),
-                    wrapContentMode = false,
-                    backgroundGradient = if (isLightTheme) {
-                        Gradient(White, White)
-                    } else {
-                        Gradient(
-                            Black,
-                            Black
-                        )
-                    },
-                    textStyle = UI.typo.b2.style(
-                        color = if (isLightTheme) Black else White,
-                        fontWeight = FontWeight.Bold
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterEnd
                 ) {
-                    onSkipAllTransactions(overdue.trns)
+                    TextButton(
+                        shapes = ButtonDefaults.shapes(),
+                        onClick = { onSkipAllTransactions(overdue.trns) }
+                    ) {
+                        Text(stringResource(R.string.skip_all))
+                    }
                 }
             }
 
@@ -217,15 +209,18 @@ private fun LazyListScope.trnItems(
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
 ) {
-    items(
+    itemsIndexed(
         items = transactions,
-        key = { it.id }
-    ) {
+        key = { _, transaction -> transaction.id }
+    ) { index, transaction ->
         val nav = navigation()
         TransactionCard(
+            modifier = Modifier.groupGap(isFirst = index == 0),
             baseData = baseData,
+            index = index,
+            count = transactions.size,
 
-            transaction = it,
+            transaction = transaction,
             shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
             onPayOrGet = onPayOrGet,
             onSkipTransaction = onSkipTransaction
@@ -243,52 +238,85 @@ private fun LazyListScope.historySection(
 
     history: List<TransactionHistoryItem>,
     shouldShowAccountSpecificColorInTransactions: Boolean,
-    dateDividerMarginTop: Dp? = null,
 
     onPayOrGet: (Transaction) -> Unit
 ) {
-    if (history.isNotEmpty()) {
-        items(
-            items = history,
-            key = {
-                when (it) {
-                    is Transaction -> it.id.toString()
-                    is TransactionHistoryDateDivider -> it.date.toString()
-                    else -> "unknown"
-                }
+    if (history.isEmpty()) return
+
+    // Each day is one connected group
+    val rows = history.withPlaceInDay()
+    itemsIndexed(
+        items = rows,
+        key = { index, row ->
+            when (val item = row.item) {
+                is Transaction -> item.id.toString()
+                is TransactionHistoryDateDivider -> item.date.toString()
+                else -> "unknown_$index"
             }
-        ) {
-            when (it) {
-                is Transaction -> {
-                    val nav = navigation()
+        }
+    ) { _, row ->
+        when (val item = row.item) {
+            is Transaction -> {
+                val nav = navigation()
+                TransactionCard(
+                    modifier = Modifier.groupGap(isFirst = row.index == 0),
+                    baseData = baseData,
+                    index = row.index,
+                    count = row.count,
 
-                    TransactionCard(
-                        baseData = baseData,
-
-                        transaction = it,
-                        shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-                        onPayOrGet = onPayOrGet
-                    ) { trn ->
-                        onTransactionClick(
-                            nav = nav,
-                            transaction = trn
-                        )
-                    }
-                }
-
-                is TransactionHistoryDateDivider -> {
-                    HistoryDateDivider(
-                        date = it.date,
-                        spacerTop = dateDividerMarginTop
-                            ?: if (it == history.firstOrNull()) 24.dp else 32.dp,
-                        baseCurrency = baseData.baseCurrency,
-                        income = it.income,
-                        expenses = it.expenses
+                    transaction = item,
+                    shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
+                    onPayOrGet = onPayOrGet
+                ) { trn ->
+                    onTransactionClick(
+                        nav = nav,
+                        transaction = trn
                     )
                 }
             }
+
+            is TransactionHistoryDateDivider -> {
+                HistoryDateDivider(
+                    date = item.date,
+                    baseCurrency = baseData.baseCurrency,
+                    income = item.income,
+                    expenses = item.expenses
+                )
+            }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun Modifier.groupGap(isFirst: Boolean): Modifier =
+    if (isFirst) this else padding(top = ListItemDefaults.SegmentedGap)
+
+/** A history item and its place among the transactions of the same day. */
+@Immutable
+internal data class HistoryRow(
+    val item: TransactionHistoryItem,
+    val index: Int,
+    val count: Int,
+)
+
+internal fun List<TransactionHistoryItem>.withPlaceInDay(): List<HistoryRow> {
+    val rows = mutableListOf<HistoryRow>()
+    var dayStart = 0
+    while (dayStart < size) {
+        val item = this[dayStart]
+        if (item !is Transaction) {
+            rows += HistoryRow(item, index = 0, count = 1)
+            dayStart++
+            continue
+        }
+        var dayEnd = dayStart
+        while (dayEnd < size && this[dayEnd] is Transaction) dayEnd++
+        for (position in dayStart until dayEnd) {
+            rows += HistoryRow(this[position], index = position - dayStart, count = dayEnd - dayStart)
+        }
+        dayStart = dayEnd
+    }
+    return rows
 }
 
 private fun onTransactionClick(
@@ -301,72 +329,4 @@ private fun onTransactionClick(
             type = transaction.type
         )
     )
-}
-
-@Composable
-private fun LazyItemScope.NoTransactionsEmptyState(
-    emptyStateTitle: String,
-    emptyStateText: String,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(32.dp))
-
-        IvyIcon(
-            icon = R.drawable.ic_notransactions,
-            tint = Gray
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            text = emptyStateTitle,
-            style = UI.typo.b1.style(
-                color = Gray,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = emptyStateText,
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        Spacer(Modifier.height(96.dp))
-    }
-}
-
-private fun LazyListScope.scrollHackSpacer(
-    history: List<TransactionHistoryItem>,
-    upcoming: LegacyDueSection?,
-    overdue: LegacyDueSection?,
-
-    lastItemSpacer: Dp?,
-) {
-    item {
-        if (lastItemSpacer != null) {
-            Spacer(Modifier.height(lastItemSpacer))
-        } else {
-            // last spacer - scroll hack
-            val trnCount = history.size.plus(
-                if (upcoming != null && upcoming.expanded) upcoming.trns.size else 0
-            ).plus(
-                if (overdue != null && overdue.expanded) overdue.trns.size else 0
-            )
-            if (trnCount <= 5) {
-                Spacer(Modifier.height(300.dp))
-            } else {
-                Spacer(Modifier.height(150.dp))
-            }
-        }
-    }
 }

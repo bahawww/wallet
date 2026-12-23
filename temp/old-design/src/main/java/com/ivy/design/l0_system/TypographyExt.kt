@@ -13,10 +13,11 @@ fun TextStyle.colorAs(color: Color) = this.copy(color = color)
 @Composable
 fun TextStyle.style(
     color: Color = UI.colors.pureInverse,
-    fontWeight: FontWeight = FontWeight.Bold,
+    fontWeight: FontWeight = FontWeight.Medium,
     textAlign: TextAlign = TextAlign.Start
 ) = this.copy(
     color = color,
-    fontWeight = fontWeight,
+    // Material 3 stops at Medium; old call sites still ask for Bold or ExtraBold.
+    fontWeight = minOf(fontWeight, FontWeight.Medium),
     textAlign = textAlign
 )

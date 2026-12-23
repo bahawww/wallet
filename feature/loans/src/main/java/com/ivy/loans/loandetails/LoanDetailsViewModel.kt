@@ -43,14 +43,14 @@ import com.ivy.wallet.domain.deprecated.logic.model.EditLoanRecordData
 import com.ivy.wallet.ui.theme.modal.LoanModalData
 import com.ivy.wallet.ui.theme.modal.LoanRecordModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 
 @Stable
 @HiltViewModel
@@ -211,6 +211,7 @@ class LoanDetailsViewModel @Inject constructor(
                 loanModalData.value = LoanModalData(
                     loan = loan.value,
                     baseCurrency = baseCurrency.value,
+                    newLoanType = null,
                     autoFocusKeyboard = false,
                     autoOpenAmountModal = true,
                     selectedAccount = selectedLoanAccount.value,
@@ -222,6 +223,7 @@ class LoanDetailsViewModel @Inject constructor(
                 loanModalData.value = LoanModalData(
                     loan = loan.value,
                     baseCurrency = baseCurrency.value,
+                    newLoanType = null,
                     autoFocusKeyboard = false,
                     selectedAccount = selectedLoanAccount.value,
                     createLoanTransaction = createLoanTransaction.value
@@ -229,6 +231,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             LoanDetailsScreenEvent.OnAddRecord -> {
+                dateTime.value = timeProvider.utcNow()
                 loanRecordModalData.value = LoanRecordModalData(
                     loanRecord = null,
                     baseCurrency = baseCurrency.value,
@@ -251,8 +254,6 @@ class LoanDetailsViewModel @Inject constructor(
     private fun load(loanId: UUID) {
         viewModelScope.launch {
             TestIdlingResource.increment()
-
-            dateTime.value = timeProvider.utcNow()
 
             defaultCurrencyCode = ioThread {
                 settingsDao.findFirst().currency
@@ -338,7 +339,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             associatedTransaction = ioThread {
-                transactionRepository.findLoanTransaction(loanId = loan.value!!.id).let {
+                transactionRepository.findLoanTransaction(loanId = loanId).let {
                     it?.toLegacy(transactionMapper)
                 }
             }
@@ -349,6 +350,7 @@ class LoanDetailsViewModel @Inject constructor(
                 createLoanTransaction.value = false
             }
 
+            waitModalVisible.value = false
             TestIdlingResource.decrement()
         }
     }
@@ -374,6 +376,7 @@ class LoanDetailsViewModel @Inject constructor(
             loanCreator.edit(loan) {
                 load(loanId = it.id)
             }
+            waitModalVisible.value = false
 
             TestIdlingResource.decrement()
         }
@@ -414,9 +417,7 @@ class LoanDetailsViewModel @Inject constructor(
             val loanRecordUUID = loanRecordCreator.create(
                 loanId = loanId,
                 data = modifiedData
-            ) {
-                load(loanId = loanId)
-            }
+            ) {}
 
             loanRecordUUID?.let {
                 loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
@@ -424,6 +425,7 @@ class LoanDetailsViewModel @Inject constructor(
                     loan = localLoan,
                     loanRecordId = it
                 )
+                load(loanId = loanId)
             }
 
             TestIdlingResource.decrement()
@@ -481,12 +483,12 @@ class LoanDetailsViewModel @Inject constructor(
         dateTimePicker.pickDate(
             initialDate = loanRecordModalData.value?.loanRecord?.dateTime?.let {
                 with(timeConverter) { it.toLocalDateTime().toUTC() }
-            } ?: timeProvider.utcNow()
+            } ?: dateTime.value
         ) { localDate ->
 
             val localTime = loanRecordModalData.value?.loanRecord?.dateTime?.let {
                 with(timeConverter) { it.toLocalTime() }
-            } ?: timeProvider.localTimeNow()
+            } ?: with(timeConverter) { dateTime.value.toLocalTime() }
 
             updateDateTime(localDate.atTime(localTime))
         }
@@ -496,11 +498,11 @@ class LoanDetailsViewModel @Inject constructor(
         dateTimePicker.pickTime(
             initialTime = loanRecordModalData.value?.loanRecord?.dateTime?.let {
                 with(timeConverter) { it.toLocalTime() }
-            } ?: timeProvider.localTimeNow()
+            } ?: with(timeConverter) { dateTime.value.toLocalTime() }
         ) { localTime ->
             val localDate = loanRecordModalData.value?.loanRecord?.dateTime?.let {
                 with(timeConverter) { it.toLocalDate() }
-            } ?: timeProvider.localDateNow()
+            } ?: with(timeConverter) { dateTime.value.toLocalDate() }
 
             updateDateTime(localDate.atTime(localTime))
         }
@@ -522,12 +524,12 @@ class LoanDetailsViewModel @Inject constructor(
         dateTimePicker.pickDate(
             initialDate = loanModalData.value?.loan?.dateTime?.let {
                 with(timeConverter) { it.toUTC() }
-            } ?: timeProvider.utcNow()
+            } ?: dateTime.value
         ) { localDate ->
 
             val localTime = loanModalData.value?.loan?.dateTime?.let {
                 with(timeConverter) { it.toLocalTime() }
-            } ?: timeProvider.localTimeNow()
+            } ?: with(timeConverter) { dateTime.value.toLocalTime() }
 
             updateLoanDateTime(localDate.atTime(localTime))
         }
@@ -537,11 +539,11 @@ class LoanDetailsViewModel @Inject constructor(
         dateTimePicker.pickTime(
             initialTime = loanModalData.value?.loan?.dateTime?.let {
                 with(timeConverter) { it.toLocalTime() }
-            } ?: timeProvider.localTimeNow()
+            } ?: with(timeConverter) { dateTime.value.toLocalTime() }
         ) { localTime ->
             val localDate = loanModalData.value?.loan?.dateTime?.let {
                 with(timeConverter) { it.toLocalDate() }
-            } ?: timeProvider.localDateNow()
+            } ?: with(timeConverter) { dateTime.value.toLocalDate() }
 
             updateLoanDateTime(localDate.atTime(localTime))
         }

@@ -10,6 +10,7 @@ import com.ivy.frp.SideEffect
 import com.ivy.legacy.datamodel.ExchangeRate
 import com.ivy.legacy.utils.isNotNullOrBlank
 import java.math.BigDecimal
+import java.math.MathContext
 
 data class ExchangeData(
     val baseCurrency: String,
@@ -68,7 +69,7 @@ suspend fun exchange(
 
             EXPECTED: 10 EUR ~= 19.67 BGN
              */
-            amount / rateToFrom
+            amount.divide(rateToFrom, MathContext.DECIMAL64)
         }
         else -> {
             // exchange from other currency to other currency
@@ -87,7 +88,7 @@ suspend fun exchange(
             ).bind()
 
             // Convert: toBaseCurrency -> toToCurrency
-            val amountBaseCurrency = amount / rateBaseFrom
+            val amountBaseCurrency = amount.divide(rateBaseFrom, MathContext.DECIMAL64)
             amountBaseCurrency * rateBaseTo
         }
     }

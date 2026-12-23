@@ -12,6 +12,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
@@ -29,16 +30,17 @@ import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.utils.getISOFormattedDateTime
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.timeNowUTC
-import com.ivy.legacy.utils.uiThread
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 @Stable
@@ -57,6 +59,7 @@ class SettingsViewModel @Inject constructor(
     private val updateSettingsAct: UpdateSettingsAct,
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
+    private val toaster: Toaster,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
@@ -213,7 +216,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetName -> setName(event.newName)
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
-            SettingsEvent.SwitchTheme -> switchTheme()
+            is SettingsEvent.SetTheme -> setTheme(event.theme)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
             is SettingsEvent.SetHideCurrentBalance -> setHideCurrentBalance(
@@ -230,7 +233,6 @@ class SettingsViewModel @Inject constructor(
 
             is SettingsEvent.SetStartDateOfMonth -> setStartDateOfMonth(event.startDate)
 
-            SettingsEvent.DeleteCloudUserData -> deleteCloudUserData()
             SettingsEvent.DeleteAllUserData -> deleteAllUserData()
             SettingsEvent.SwitchLanguage -> switchLanguage()
         }
@@ -269,52 +271,60 @@ class SettingsViewModel @Inject constructor(
 
     private fun exportToCSV(rootScreen: RootScreen) {
         ivyContext.createNewFile(
-            "IvyWalletExport_${
+            "WalletExport_${
                 timeNowUTC().getISOFormattedDateTime()
             }.csv"
         ) { fileUri ->
             viewModelScope.launch {
-                exportCsvUseCase.exportToFile(
-                    outputFile = fileUri
-                )
-
-                rootScreen.shareCSVFile(
-                    fileUri = fileUri
-                )
+                runCatchingCancellable {
+                    exportCsvUseCase.exportToFile(outputFile = fileUri).isRight()
+                }.onSuccess { written ->
+                    if (written) {
+                        rootScreen.shareCSVFile(fileUri = fileUri)
+                    } else {
+                        toaster.show(R.string.export_failed)
+                    }
+                }.onFailure {
+                    Timber.e(it, "CSV export failed")
+                    toaster.show(R.string.export_failed)
+                }
             }
         }
     }
 
     private fun exportToZip(rootScreen: RootScreen) {
         ivyContext.createNewFile(
-            "IvyWalletBackup_${
+            "WalletBackup_${
                 timeNowUTC().getISOFormattedDateTime()
             }.zip"
         ) { fileUri ->
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch {
                 progressState.value = true
-                backupDataUseCase.exportToFile(zipFileUri = fileUri)
+                val result = runCatchingCancellable {
+                    ioThread { backupDataUseCase.exportToFile(zipFileUri = fileUri) }
+                }
                 progressState.value = false
 
-                sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
-                ivyContext.dataBackupCompleted = true
-
-                uiThread {
-                    rootScreen.shareZipFile(
-                        fileUri = fileUri
-                    )
+                result.onSuccess {
+                    sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
+                    ivyContext.dataBackupCompleted = true
+                    rootScreen.shareZipFile(fileUri = fileUri)
+                }.onFailure {
+                    Timber.e(it, "Backup failed")
+                    toaster.show(R.string.backup_failed)
                 }
             }
         }
     }
 
-    private fun switchTheme() {
+    private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+        runCatching(block).onFailure { if (it is CancellationException) throw it }
+
+    private fun setTheme(theme: Theme) {
         viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                ivyContext.switchTheme(this.theme)
-                currentTheme.value = this.theme
-            }
+            updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
+            ivyContext.switchTheme(theme)
+            currentTheme.value = theme
         }
     }
 
@@ -370,18 +380,6 @@ class SettingsViewModel @Inject constructor(
                     startDateOfMonth.intValue = res.data
                 }
             }
-        }
-    }
-
-    private fun deleteCloudUserData() {
-        viewModelScope.launch {
-            cloudLogout()
-        }
-    }
-
-    private fun cloudLogout() {
-        viewModelScope.launch {
-            logoutLogic.cloudLogout()
         }
     }
 

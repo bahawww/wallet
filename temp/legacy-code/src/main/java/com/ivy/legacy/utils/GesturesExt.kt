@@ -1,7 +1,6 @@
 package com.ivy.legacy.utils
 
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
@@ -19,51 +18,6 @@ data class SwipeListenerState(
 @Composable
 fun rememberSwipeListenerState(): MutableState<SwipeListenerState> = remember {
     mutableStateOf(SwipeListenerState(swipeOffset = 0f, gestureConsumed = false))
-}
-
-/**
- * sensitivity - the lower the number, the higher the sensitivity
- */
-fun Modifier.verticalSwipeListener(
-    sensitivity: Int,
-    state: MutableState<SwipeListenerState>,
-    onSwipeUp: () -> Unit = {},
-    onSwipeDown: () -> Unit = {}
-): Modifier {
-    return this.pointerInput(Unit) {
-        detectVerticalDragGestures(
-            onDragEnd = {
-                state.value = SwipeListenerState(
-                    swipeOffset = 0f,
-                    gestureConsumed = false,
-                )
-            },
-            onVerticalDrag = { _, dragAmount ->
-                // dragAmount: positive when scrolling down; negative when scrolling up
-                val swipeOffset = state.value.swipeOffset + dragAmount
-                var gestureConsumed = state.value.gestureConsumed
-
-                when {
-                    swipeOffset > sensitivity -> {
-                        // offset > 0 when swipe down
-                        if (!gestureConsumed) {
-                            onSwipeDown()
-                            gestureConsumed = true
-                        }
-                    }
-
-                    swipeOffset < -sensitivity -> {
-                        // offset < 0 when swipe up
-                        if (!gestureConsumed) {
-                            onSwipeUp()
-                            gestureConsumed = true
-                        }
-                    }
-                }
-                state.value = SwipeListenerState(swipeOffset, gestureConsumed)
-            }
-        )
-    }
 }
 
 /**

@@ -1,11 +1,7 @@
 package com.ivy.importdata.csvimport.flow.instructions
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 
 @Composable
@@ -15,21 +11,15 @@ fun DefaultImportSteps(
 
     onUploadClick: () -> Unit
 ) {
-    Spacer(Modifier.height(12.dp))
-
-    StepTitle(
+    InstructionStep(
         number = 1,
         title = stringResource(R.string.export_csv_file)
-    )
-
-    Spacer(Modifier.height(12.dp))
-
-    VideoArticleRow(
-        videoUrl = videoUrl,
-        articleUrl = articleUrl
-    )
-
-    Spacer(Modifier.height(24.dp))
+    ) {
+        VideoArticleRow(
+            videoUrl = videoUrl,
+            articleUrl = articleUrl
+        )
+    }
 
     UploadFileStep(
         stepNumber = 2,

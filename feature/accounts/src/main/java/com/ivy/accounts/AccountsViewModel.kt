@@ -15,6 +15,7 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.ExchangeRatesRepository
 import com.ivy.domain.features.Features
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
@@ -32,6 +33,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -48,6 +51,7 @@ class AccountsViewModel @Inject constructor(
     private val accountDataAct: AccountDataAct,
     private val accountRepository: AccountRepository,
     private val dataObserver: DataObserver,
+    private val exchangeRatesRepository: ExchangeRatesRepository,
     private val features: Features,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -59,6 +63,7 @@ class AccountsViewModel @Inject constructor(
     private var totalBalanceWithoutExcluded by mutableStateOf("")
     private var totalBalanceWithoutExcludedText by mutableStateOf("")
     private var reorderVisible by mutableStateOf(false)
+    private var isLoading by mutableStateOf(true)
 
     init {
         viewModelScope.launch {
@@ -82,7 +87,13 @@ class AccountsViewModel @Inject constructor(
             onStart()
         }
 
+        LaunchedEffect(Unit) {
+            // The rates of a new installation arrive after the first totals are calculated
+            exchangeRatesRepository.findAll().distinctUntilChanged().drop(1).collect { onStart() }
+        }
+
         return AccountsState(
+            isLoading = isLoading,
             baseCurrency = getBaseCurrency(),
             accountsData = getAccountsData(),
             totalBalanceWithExcluded = getTotalBalanceWithExcluded(),
@@ -217,6 +228,7 @@ class AccountsViewModel @Inject constructor(
                 baseCurrencyCode
             )
         )
+        isLoading = false
     }
 
     private fun reorderModalVisible(visible: Boolean) {

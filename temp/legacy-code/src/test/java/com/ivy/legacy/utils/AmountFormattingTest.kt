@@ -1,0 +1,94 @@
+package com.ivy.legacy.utils
+
+import com.ivy.wallet.ui.theme.modal.edit.calculate
+import com.ivy.wallet.ui.theme.modal.edit.formatNumber
+import io.kotest.matchers.shouldBe
+import java.util.Locale
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+class AmountFormattingTest {
+    private val original = Locale.getDefault()
+
+    @Before
+    fun setup() {
+        Locale.setDefault(Locale.US)
+    }
+
+    @After
+    fun tearDown() {
+        Locale.setDefault(original)
+    }
+
+    @Test
+    fun `typing keeps amounts above the 32-bit integer limit`() {
+        formatInputAmount(currency = "IDR", amount = "300,000,000", newSymbol = "0") shouldBe "3,000,000,000"
+    }
+
+    @Test
+    fun `balance integer part keeps amounts above the 32-bit integer limit`() {
+        integerPartFormatted(3_000_000_000.5) shouldBe "3,000,000,000"
+    }
+
+    @Test
+    fun `short amounts use b from one billion`() {
+        shortenAmount(999_000_000.0) shouldBe "999m"
+        shortenAmount(2_500_000_000_000.0) shouldBe "2.50t"
+        shortenAmount(2_999_550_000.0) shouldBe "3b"
+        shortenAmount(-3_500_000_000.0) shouldBe "-3.50b"
+    }
+
+    @Test
+    fun `short amounts use the Indonesian units`() {
+        Locale.setDefault(Locale.forLanguageTag("id-ID"))
+
+        shortenAmount(462_000.0) shouldBe "462 rb"
+        shortenAmount(1_500_000.0) shouldBe "1,50 jt"
+        shortenAmount(3_000_000_000.0) shouldBe "3 M"
+    }
+
+    @Test
+    fun `small exchange rates keep their digits`() {
+        0.0000542512.formatRate() shouldBe "0.0000542512"
+        18432.5.formatRate() shouldBe "18,432.50"
+        0.0000542512.formatRate().amountToDouble() shouldBe 0.0000542512
+    }
+
+    @Test
+    fun `amounts can be typed in a locale with its own digits`() {
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+
+        val typed = "1250".fold("") { amount, digit ->
+            formatInputAmount(currency = "EGP", amount = amount, newSymbol = digit.toString())!!
+        }
+
+        typed.amountToDouble() shouldBe 1250.0
+    }
+
+    @Test
+    fun `short amounts below one thousand have at most two decimals`() {
+        shortenAmount(312.508123) shouldBe "312.51"
+        shortenAmount(500.0) shouldBe "500"
+    }
+
+    @Test
+    fun `a number between minus one and zero keeps its sign`() {
+        formatInputAmount(currency = "USD", amount = "-0.5", newSymbol = "5") shouldBe "-0.55"
+    }
+
+    @Test
+    fun `backspace on a long exchange rate removes one digit`() {
+        formatNumber("0.0000542512") shouldBe "0.0000542512"
+        formatNumber("1,25") shouldBe "125"
+        formatNumber("-") shouldBe null
+    }
+
+    @Test
+    fun `calculator gives no result for a broken or infinite expression`() {
+        calculate("1,200×2−(100+50)") shouldBe 2250.0
+        calculate("5÷0") shouldBe null
+        calculate("5+") shouldBe null
+        calculate("") shouldBe null
+    }
+}

@@ -2,6 +2,7 @@ package com.ivy.main
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,11 +10,17 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.accounts.AccountsTab
 import com.ivy.base.model.TransactionType
 import com.ivy.home.HomeTab
+import com.ivy.home.MoreTab
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
@@ -60,9 +67,13 @@ private fun BoxWithConstraintsScope.UI(
     selectTab: (MainTab) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
 ) {
-    when (tab) {
-        MainTab.HOME -> HomeTab()
-        MainTab.ACCOUNTS -> AccountsTab()
+    val addButtonScroll = remember(tab) { AddButtonScrollConnection() }
+    Box(modifier = Modifier.nestedScroll(addButtonScroll)) {
+        when (tab) {
+            MainTab.HOME -> this@UI.HomeTab()
+            MainTab.ACCOUNTS -> this@UI.AccountsTab()
+            MainTab.MORE -> this@UI.MoreTab()
+        }
     }
 
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
@@ -70,6 +81,7 @@ private fun BoxWithConstraintsScope.UI(
     val nav = navigation()
     BottomBar(
         tab = tab,
+        addButtonVisible = addButtonScroll.buttonVisible,
         selectTab = selectTab,
 
         onAddIncome = {
@@ -122,6 +134,25 @@ private fun BoxWithConstraintsScope.UI(
             accountModalData = null
         }
     )
+}
+
+/** Hides the add button on the way down. It is back on the way up and at both ends of the list. */
+private class AddButtonScrollConnection : NestedScrollConnection {
+    var buttonVisible by mutableStateOf(true)
+        private set
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource
+    ): Offset {
+        when {
+            // The list did not use the whole scroll, so it is at an end or too short to scroll
+            available.y != 0f || consumed.y > 0f -> buttonVisible = true
+            consumed.y < 0f -> buttonVisible = false
+        }
+        return Offset.Zero
+    }
 }
 
 @ExperimentalAnimationApi

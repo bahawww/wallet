@@ -1,9 +1,14 @@
 package com.ivy.exchangerates.modal
 
-import androidx.compose.foundation.clickable
+import com.ivy.legacy.utils.formatRate
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,18 +16,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.Orange
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.l1_buildingBlocks.SpacerVer
 import com.ivy.exchangerates.RatesEvent
 import com.ivy.exchangerates.data.RateUi
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.selectEndTextFieldValue
-import com.ivy.wallet.ui.theme.components.IvyNameTextField
+import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAdd
 import com.ivy.wallet.ui.theme.modal.ModalTitle
@@ -36,24 +37,22 @@ fun BoxWithConstraintsScope.AddRateModal(
     dismiss: () -> Unit,
     onAdd: (RatesEvent.AddRate) -> Unit,
 ) {
-    var toCurrency by remember { mutableStateOf(selectEndTextFieldValue("")) }
+    var toCurrency by remember(visible) { mutableStateOf(selectEndTextFieldValue("")) }
     var amountModalVisible by remember { mutableStateOf(false) }
-    var rate by remember { mutableStateOf<Double?>(null) }
+    var rate by remember(visible) { mutableStateOf<Double?>(null) }
 
     IvyModal(
-        id = null,
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            ModalAdd {
-                val to = toCurrency
-                val finalRate = rate
+            val currencyCode = toCurrency.text.trim().uppercase()
+            ModalAdd(enabled = currencyCode.isNotEmpty() && (rate ?: 0.0) > 0) {
                 onAdd(
                     RatesEvent.AddRate(
                         RateUi(
                             from = baseCurrency,
-                            to = to.text,
-                            rate = finalRate ?: 0.0,
+                            to = currencyCode,
+                            rate = rate ?: 0.0,
                         )
                     )
                 )
@@ -61,34 +60,39 @@ fun BoxWithConstraintsScope.AddRateModal(
             }
         }
     ) {
-        SpacerVer(height = 16.dp)
-        ModalTitle(text = "Add rate")
-        SpacerVer(height = 24.dp)
+        Spacer(Modifier.height(8.dp))
+        ModalTitle(text = stringResource(R.string.add_manual_exchange_rate))
+        Spacer(Modifier.height(24.dp))
 
-        IvyNameTextField(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            underlineModifier = Modifier.padding(horizontal = 24.dp),
-            value = toCurrency,
-            hint = "Currency"
-        ) {
-            toCurrency = it
-        }
-
-        SpacerVer(height = 12.dp)
-        Text(
+        OutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
-                    amountModalVisible = true
-                }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            text = "$baseCurrency-${toCurrency.text} = ${rate ?: "???"}",
-            style = UI.typo.nH2.style(
-                color = Orange,
-                textAlign = TextAlign.Center,
-            )
+                .padding(horizontal = 24.dp),
+            value = toCurrency,
+            onValueChange = { toCurrency = it },
+            label = {
+                Text(text = stringResource(R.string.currency))
+            },
+            singleLine = true,
         )
-        SpacerVer(height = 24.dp)
+
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            onClick = {
+                amountModalVisible = true
+            },
+        ) {
+            Text(
+                text = "1 $baseCurrency = ${rate?.formatRate() ?: "0.00"} ${toCurrency.text.uppercase()}".trim(),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
     }
 
     AmountModal(

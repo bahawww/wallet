@@ -12,6 +12,7 @@ import kotlin.math.abs
 const val THOUSAND = 1_000
 const val MILLION = 1_000_000
 const val BILLION = 1_000_000_000
+const val TRILLION = 1_000_000_000_000
 
 class FormatMoneyUseCase @Inject constructor(
     private val features: Features,
@@ -26,7 +27,9 @@ class FormatMoneyUseCase @Inject constructor(
 
     suspend fun format(value: Double, shortenAmount: Boolean): String {
         if (abs(value) >= THOUSAND && shortenAmount) {
-            val result = if (abs(value) >= BILLION) {
+            val result = if (abs(value) >= TRILLION) {
+                "${shortenAmountFormatter.format(value / TRILLION)}t"
+            } else if (abs(value) >= BILLION) {
                 "${shortenAmountFormatter.format(value / BILLION)}b"
             } else if (abs(value) >= MILLION) {
                 "${shortenAmountFormatter.format(value / MILLION)}m"

@@ -17,6 +17,7 @@ import java.time.LocalDateTime
 
 @Immutable
 data class EditTransactionViewState(
+    val isLoading: Boolean,
     val transactionType: TransactionType,
     val initialTitle: String?,
     val titleSuggestions: ImmutableSet<String>,

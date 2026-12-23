@@ -1,45 +1,58 @@
 package com.ivy.exchangerates
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.annotation.StringRes
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.legacy.Theme
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.l1_buildingBlocks.ColumnRoot
-import com.ivy.design.l1_buildingBlocks.DividerW
-import com.ivy.design.l1_buildingBlocks.SpacerHor
-import com.ivy.design.l1_buildingBlocks.SpacerVer
 import com.ivy.exchangerates.component.RateItem
 import com.ivy.exchangerates.data.RateUi
 import com.ivy.exchangerates.modal.AddRateModal
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.ui.SearchInput
-import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.navigation
+import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.R
+import com.ivy.ui.component.EmptyState
+import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.GroupedListArrangement
+import com.ivy.ui.component.SearchField
+import com.ivy.ui.component.WalletScaffold
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun BoxWithConstraintsScope.ExchangeRatesScreen() {
-    val viewModel: ExchangeRatesViewModel = viewModel()
+    val viewModel: ExchangeRatesViewModel = screenScopedViewModel()
     val state = viewModel.uiState()
 
     UI(
@@ -48,6 +61,7 @@ fun BoxWithConstraintsScope.ExchangeRatesScreen() {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: RatesState,
@@ -63,49 +77,86 @@ private fun BoxWithConstraintsScope.UI(
     var amountModalId by remember {
         mutableStateOf(UUID.randomUUID())
     }
+    var addRateModalVisible by remember {
+        mutableStateOf(false)
+    }
     val onRateClick = { rate: RateUi ->
         rateToUpdate = rate
         amountModalId = UUID.randomUUID()
         amountModalVisible = true
     }
 
-    ColumnRoot {
-        SpacerVer(height = 16.dp)
-        SearchField(onSearch = { onEvent(RatesEvent.Search(it)) })
-        SpacerVer(height = 4.dp)
-        LazyColumn {
-            ratesSection(text = "Manual")
-            items(items = state.manual) { rate ->
-                SpacerVer(height = 4.dp)
-                RateItem(
-                    rate = rate,
-                    onDelete = { onEvent(RatesEvent.RemoveOverride(rate)) },
-                    onClick = { onRateClick(rate) }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    WalletScaffold(
+        title = stringResource(R.string.exchange_rates),
+        onBack = { nav.back() },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { addRateModalVisible = true },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.add_manual_exchange_rate)
+                    )
+                },
+                text = {
+                    Text(text = stringResource(R.string.add_manual_exchange_rate))
+                },
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            verticalArrangement = GroupedListArrangement,
+        ) {
+            item(key = "search") {
+                SearchField(
+                    query = query,
+                    placeholder = stringResource(R.string.search_currency),
+                    onQueryChange = {
+                        query = it
+                        onEvent(RatesEvent.Search(it))
+                    },
                 )
             }
-            ratesSection(text = "Automatic")
-            items(items = state.automatic) { rate ->
-                SpacerVer(height = 4.dp)
-                RateItem(
-                    rate = rate,
+            if (query.isNotBlank() && state.manual.isEmpty() && state.automatic.isEmpty()) {
+                item(key = "no_match") {
+                    EmptyState(
+                        icon = R.drawable.ic_currency,
+                        title = stringResource(R.string.no_matching_currency),
+                        text = query,
+                    )
+                }
+            } else {
+                rates(
+                    title = R.string.manual,
+                    rates = state.manual,
+                    onDelete = { onEvent(RatesEvent.RemoveOverride(it)) },
+                    onRateClick = onRateClick,
+                )
+                if (state.manual.isEmpty()) {
+                    item(key = "manual_empty") {
+                        Text(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            text = stringResource(R.string.no_manual_rates_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                rates(
+                    title = R.string.automatic,
+                    rates = state.automatic,
                     onDelete = null,
-                    onClick = { onRateClick(rate) }
+                    onRateClick = onRateClick,
                 )
-            }
-            item(key = "last_item_spacer") {
-                SpacerVer(height = 480.dp)
             }
         }
     }
-
-    var addRateModalVisible by remember {
-        mutableStateOf(false)
-    }
-
-    ExchangeRatesBottomBar(
-        onClose = { nav.back() },
-        onAddRate = { addRateModalVisible = true }
-    )
 
     AddRateModal(
         visible = addRateModalVisible,
@@ -127,63 +178,48 @@ private fun BoxWithConstraintsScope.UI(
         decimalCountMax = 12,
         Header = {
             rateToUpdate?.let {
-                SpacerVer(height = 24.dp)
+                Spacer(Modifier.height(24.dp))
                 Text(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     text = "${it.from}-${it.to}",
-                    style = UI.typo.nH2.style(
+                    style = MaterialTheme.typography.titleLarge.copy(
                         textAlign = TextAlign.Center,
-                        color = UI.colors.primary
-                    )
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         },
         onAmountChanged = { newRate ->
             rateToUpdate?.let {
-                onEvent(RatesEvent.UpdateRate(rateToUpdate!!, newRate))
+                onEvent(RatesEvent.UpdateRate(it, newRate))
             }
         }
     )
 }
 
-private fun LazyListScope.ratesSection(
-    text: String
+private fun LazyListScope.rates(
+    @StringRes title: Int,
+    rates: ImmutableList<RateUi>,
+    onDelete: ((RateUi) -> Unit)?,
+    onRateClick: (RateUi) -> Unit,
 ) {
-    item {
-        SpacerVer(height = 24.dp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DividerW()
-            SpacerHor(width = 16.dp)
-            Text(
-                text = text,
-                style = UI.typo.h2
-            )
-            SpacerHor(width = 16.dp)
-            DividerW()
-        }
+    item(key = "header_$title") {
+        GroupTitle(stringResource(title))
     }
-}
-
-@Composable
-private fun SearchField(
-    onSearch: (String) -> Unit,
-) {
-    var searchQueryTextFieldValue by remember {
-        mutableStateOf(selectEndTextFieldValue(""))
+    itemsIndexed(
+        items = rates,
+        key = { _, rate -> "$title ${rate.from} ${rate.to}" }
+    ) { index, rate ->
+        RateItem(
+            index = index,
+            count = rates.size,
+            rate = rate,
+            onDelete = onDelete?.let { { it(rate) } },
+            onClick = { onRateClick(rate) }
+        )
     }
-
-    SearchInput(
-        searchQueryTextFieldValue = searchQueryTextFieldValue,
-        hint = "Search currency",
-        focus = false,
-        showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
-        onSetSearchQueryTextField = {
-            searchQueryTextFieldValue = it
-            onSearch(it.text)
-        }
-    )
 }
 
 @Preview
@@ -194,22 +230,14 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
             state = RatesState(
                 baseCurrency = "BGN",
                 manual = persistentListOf(
-                    RateUi("BGN", "USD", 1.85),
-                    RateUi("BGN", "EUR", 1.96),
+                    RateUi("BGN", "USD", 0.5555),
+                    RateUi("BGN", "BTC", 0.0000061234),
                 ),
                 automatic = persistentListOf(
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
+                    RateUi("BGN", "EUR", 0.51129),
+                    RateUi("BGN", "GBP", 0.43012),
+                    RateUi("BGN", "IDR", 9123456.5),
+                    RateUi("BGN", "JPY", 84.21),
                 )
             ),
             onEvent = {}

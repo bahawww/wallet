@@ -1,56 +1,42 @@
 package com.ivy.legacy.ui.component.tags
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
 import com.ivy.data.repository.mapper.TagMapper.Companion.createNewTagId
-import com.ivy.design.l0_system.Blue2Dark
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.utils.thenIf
 import com.ivy.legacy.ui.SearchInput
-import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
-import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.components.IvyBorderButton
-import com.ivy.wallet.ui.theme.components.IvyCircleButton
-import com.ivy.wallet.ui.theme.findContrastTextColor
+import com.ivy.ui.R
+import com.ivy.wallet.ui.theme.components.EditableFilterChip
+import com.ivy.wallet.ui.theme.components.WrapContentRow
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalPositiveButton
 import com.ivy.wallet.ui.theme.modal.ModalTitle
-import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.WrapContentRow
-import kotlinx.collections.immutable.ImmutableList
 import java.util.UUID
+import kotlinx.collections.immutable.ImmutableList
 
 @ExperimentalFoundationApi
 @Suppress("ParameterNaming")
@@ -91,36 +77,33 @@ fun BoxWithConstraintsScope.ShowTagModal(
     }
 
     IvyModal(
-        id = id,
         visible = visible,
         dismiss = onDismiss,
         PrimaryAction = {
             ModalPositiveButton(
                 onClick = onDismiss,
                 text = stringResource(R.string.done),
-                iconStart = R.drawable.ic_custom_document_s
+                iconStart = R.drawable.ic_check
             )
-        },
-        scrollState = null
+        }
     ) {
         HideKeyboard()
 
-        Spacer(Modifier.height(32.dp))
-
         ModalTitle(text = stringResource(R.string.tags))
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
         SearchInput(
             searchQueryTextFieldValue = searchQueryTextFieldValue,
             hint = stringResource(id = R.string.search_tags),
+            focus = false,
             onSetSearchQueryTextField = {
                 searchQueryTextFieldValue = it
                 onTagSearch(it.text)
             }
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
         TagList(
             transactionTags = allTagList,
@@ -171,7 +154,7 @@ fun BoxWithConstraintsScope.ShowTagModal(
     DeleteModal(
         visible = deleteTagModalVisible,
         title = stringResource(R.string.confirm_deletion),
-        description = "Are you sure you want to delete the following tag:\t'${selectedTag?.name?.value}' ?",
+        description = stringResource(R.string.delete_tag_question, selectedTag?.name?.value.orEmpty()),
         dismiss = { deleteTagModalVisible = false }
     ) {
         if (selectedTag != null) {
@@ -205,9 +188,9 @@ private fun ColumnScope.TagList(
 
     WrapContentRow(
         modifier = Modifier
-            .padding(horizontal = 16.dp),
-        horizontalMarginBetweenItems = 12.dp,
-        verticalMarginBetweenRows = 12.dp,
+            .padding(horizontal = 24.dp),
+        horizontalMarginBetweenItems = 8.dp,
+        verticalMarginBetweenRows = 0.dp,
         items = tagListWithAddNewTag
     ) {
         when (it) {
@@ -239,71 +222,15 @@ private fun ExistingTag(
     onLongClick: () -> Unit,
     onDeselect: () -> Unit,
 ) {
-    val tagColor = Blue2Dark
-    val rFull = UI.shapes.rFull
-
-    Row(
-        modifier = Modifier
-            .thenIf(selected) {
-                drawColoredShadow(tagColor)
-            }
-            .clip(UI.shapes.rFull)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
-            .border(
-                width = 2.dp,
-                color = if (selected) UI.colors.pureInverse else UI.colors.medium,
-                shape = UI.shapes.rFull
-            )
-            .thenIf(selected) {
-                background(tagColor, rFull)
-            }
-            .testTag("choose_category_button"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(if (selected) 12.dp else 8.dp))
-
-//        ItemIconSDefaultIcon(
-//            modifier = Modifier
-//                .background(tagColor, CircleShape),
-//            iconName = category.icon,
-//            defaultIcon = R.drawable.ic_custom_category_s,
-//            tint = findContrastTextColor(tagColor)
-//        )
-
-        Text(
-            modifier = Modifier
-                .padding(vertical = 12.dp)
-                .padding(
-                    start = if (selected) 12.dp else 12.dp,
-                    end = if (selected) 20.dp else 24.dp
-                )
-                .weight(1f, fill = false),
-            text = "#${tag.name.value}",
-            style = UI.typo.b2.style(
-                color = if (selected) findContrastTextColor(tagColor) else UI.colors.pureInverse,
-                fontWeight = FontWeight.SemiBold
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        if (selected) {
-            val deselectBtnBackground = findContrastTextColor(tagColor)
-            IvyCircleButton(
-                modifier = Modifier.size(32.dp),
-                icon = R.drawable.ic_remove,
-                backgroundGradient = Gradient.solid(deselectBtnBackground),
-                tint = findContrastTextColor(deselectBtnBackground)
-            ) {
-                onDeselect()
-            }
-
-            Spacer(Modifier.width(8.dp))
-        }
-    }
+    EditableFilterChip(
+        modifier = Modifier.testTag("choose_category_button"),
+        label = "#${tag.name.value}",
+        selected = selected,
+        onClick = {
+            if (selected) onDeselect() else onClick()
+        },
+        onLongClick = onLongClick
+    )
 }
 
 @Composable
@@ -317,18 +244,18 @@ private fun AddNewTagButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    IvyBorderButton(
+    AssistChip(
         modifier = modifier,
-        text = stringResource(R.string.add_new),
-        backgroundGradient = Gradient.solid(UI.colors.mediumInverse),
-        iconStart = R.drawable.ic_plus,
-        textStyle = UI.typo.b2.style(
-            color = UI.colors.pureInverse,
-            fontWeight = FontWeight.Bold
-        ),
-        iconTint = UI.colors.pureInverse,
-        padding = 10.dp,
-        onClick = onClick
+        onClick = onClick,
+        label = {
+            Text(text = stringResource(R.string.add_new))
+        },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_plus),
+                contentDescription = null
+            )
+        }
     )
 }
 

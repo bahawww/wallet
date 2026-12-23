@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,27 +13,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.legacy.utils.shouldShortAmount
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun AmountCurrencyB2Row(
     amount: Double,
     currency: String,
-    amountFontWeight: FontWeight = FontWeight.ExtraBold,
-    textColor: Color = UI.colors.pureInverse
+    amountFontWeight: FontWeight = FontWeight.Medium,
+    textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = amount.format(currency),
-            style = UI.typo.nB2.style(
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers().copy(
                 fontWeight = amountFontWeight,
                 color = textColor
             )
@@ -40,7 +40,7 @@ fun AmountCurrencyB2Row(
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = currency,
-            style = UI.typo.nB2.style(
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers().copy(
                 fontWeight = FontWeight.Normal,
                 color = textColor
             )
@@ -53,8 +53,8 @@ fun AmountCurrencyB2Row(
 fun AmountCurrencyB1Row(
     amount: Double,
     currency: String,
-    amountFontWeight: FontWeight = FontWeight.Bold,
-    textColor: Color = UI.colors.pureInverse
+    amountFontWeight: FontWeight = FontWeight.Medium,
+    textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
@@ -77,8 +77,8 @@ fun AmountCurrencyB1Row(
 fun AmountCurrencyB1(
     amount: Double,
     currency: String,
-    amountFontWeight: FontWeight = FontWeight.Bold,
-    textColor: Color = UI.colors.pureInverse,
+    amountFontWeight: FontWeight = FontWeight.Medium,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
     shortenBigNumbers: Boolean = false
 ) {
     val shortAmount = shortenBigNumbers && shouldShortAmount(amount)
@@ -86,7 +86,7 @@ fun AmountCurrencyB1(
     Text(
         modifier = Modifier.testTag("amount_currency_b1"),
         text = text,
-        style = UI.typo.nB1.style(
+        style = MaterialTheme.typography.titleMedium.tabularNumbers().copy(
             fontWeight = amountFontWeight,
             color = textColor
         )
@@ -94,7 +94,7 @@ fun AmountCurrencyB1(
     Spacer(modifier = Modifier.width(4.dp))
     Text(
         text = currency,
-        style = UI.typo.nB1.style(
+        style = MaterialTheme.typography.titleMedium.tabularNumbers().copy(
             fontWeight = FontWeight.Normal,
             color = textColor
         )
@@ -110,19 +110,19 @@ fun AmountCurrencyB1(
 fun AmountCurrencyH1(
     amount: Double,
     currency: String,
-    @SuppressLint("ComposeContentEmitterReturningValues") textColor: Color = UI.colors.pureInverse
+    @SuppressLint("ComposeContentEmitterReturningValues") textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Text(
         text = amount.format(currency),
-        style = UI.typo.nH1.style(
-            fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.displaySmall.tabularNumbers().copy(
+            fontWeight = FontWeight.Medium,
             color = textColor
         )
     )
     Spacer(modifier = Modifier.width(4.dp))
     Text(
         text = currency,
-        style = UI.typo.nH2.style(
+        style = MaterialTheme.typography.headlineSmall.tabularNumbers().copy(
             fontWeight = FontWeight.Normal,
             color = textColor
         )
@@ -134,22 +134,22 @@ fun AmountCurrencyH1(
 fun AmountCurrencyH2Row(
     amount: Double,
     currency: String,
-    textColor: Color = UI.colors.pureInverse
+    textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = amount.format(currency),
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmall.tabularNumbers().copy(
+                fontWeight = FontWeight.Medium,
                 color = textColor
             )
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = currency,
-            style = UI.typo.b1.style(
+            style = MaterialTheme.typography.titleMedium.tabularNumbers().copy(
                 fontWeight = FontWeight.Normal,
                 color = textColor
             )
@@ -166,12 +166,12 @@ fun AmountCurrencyH2Row(
 fun AmountCurrencyCaption(
     amount: Double,
     currency: String,
-    amountFontWeight: FontWeight = FontWeight.ExtraBold,
-    textColor: Color = UI.colors.pureInverse
+    amountFontWeight: FontWeight = FontWeight.Medium,
+    textColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Text(
         text = amount.format(currency),
-        style = UI.typo.nC.style(
+        style = MaterialTheme.typography.labelMedium.tabularNumbers().copy(
             fontWeight = amountFontWeight,
             color = textColor
         )
@@ -179,7 +179,7 @@ fun AmountCurrencyCaption(
     Spacer(modifier = Modifier.width(4.dp))
     Text(
         text = currency,
-        style = UI.typo.nC.style(
+        style = MaterialTheme.typography.labelMedium.tabularNumbers().copy(
             fontWeight = FontWeight.Normal,
             color = textColor
         )

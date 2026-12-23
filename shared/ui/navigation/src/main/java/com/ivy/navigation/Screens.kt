@@ -96,7 +96,8 @@ data object SettingsScreen : Screen {
 }
 
 data class ImportScreen(
-    val launchedFromOnboarding: Boolean
+    val launchedFromOnboarding: Boolean,
+    val restoreBackup: Boolean = false,
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
@@ -138,10 +139,4 @@ data object FeaturesScreen : Screen
 
 data object AttributionsScreen : Screen
 
-data object ContributorsScreen : Screen
-
-data object ReleasesScreen : Screen
-
 data object DisclaimerScreen : Screen
-
-data object PollScreen : Screen

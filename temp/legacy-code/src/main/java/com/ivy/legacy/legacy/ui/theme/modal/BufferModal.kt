@@ -1,20 +1,33 @@
 package com.ivy.wallet.ui.theme.modal
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
+import com.ivy.design.system.FitAmountText
+import com.ivy.legacy.utils.format
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.components.BufferBattery
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import java.util.*
+import com.ivy.wallet.ui.theme.modal.edit.rememberLastShown
+import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 data class BufferModalData(
     val balance: Double,
     val buffer: Double,
@@ -22,7 +35,6 @@ data class BufferModalData(
     val id: UUID = UUID.randomUUID()
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.BufferModal(
@@ -30,54 +42,87 @@ fun BoxWithConstraintsScope.BufferModal(
     dismiss: () -> Unit,
     onBufferChanged: (Double) -> Unit
 ) {
-    var newBufferAmount by remember(modal) {
-        mutableStateOf(modal?.buffer ?: 0.0)
+    val shown = rememberLastShown(modal)
+    val currency = shown?.currency.orEmpty()
+    var newBufferAmount by remember(shown) {
+        mutableStateOf(shown?.buffer ?: 0.0)
     }
 
     var amountModalVisible by remember { mutableStateOf(false) }
 
     IvyModal(
-        id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
         PrimaryAction = {
-            ModalSave {
+            ModalSave(enabled = modal != null) {
                 onBufferChanged(newBufferAmount)
                 dismiss()
             }
         }
     ) {
-        Spacer(Modifier.height(16.dp))
-
-        BufferBattery(
-            modifier = Modifier.padding(horizontal = 16.dp),
+        ModalTitle(text = stringResource(R.string.savings_goal))
+        BufferForm(
             buffer = newBufferAmount,
-            balance = modal?.balance ?: 0.0,
-            currency = modal?.currency ?: "",
-            backgroundNotFilled = UI.colors.medium,
+            balance = shown?.balance ?: 0.0,
+            currency = currency,
+            onAmountClick = { amountModalVisible = true }
         )
-
-        Spacer(Modifier.height(24.dp))
-
-        ModalAmountSection(
-            label = stringResource(R.string.edit_savings_goal),
-            currency = modal?.currency ?: "",
-            amount = newBufferAmount
-        ) {
-            amountModalVisible = true
-        }
     }
 
-    val amountModalId = remember(modal, newBufferAmount) {
+    val amountModalId = remember(shown, newBufferAmount) {
         UUID.randomUUID()
     }
     AmountModal(
         id = amountModalId,
         visible = amountModalVisible,
-        currency = modal?.currency ?: "",
+        currency = currency,
         initialAmount = newBufferAmount,
         dismiss = { amountModalVisible = false }
     ) {
         newBufferAmount = it
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun BufferForm(
+    buffer: Double,
+    balance: Double,
+    currency: String,
+    onAmountClick: () -> Unit
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("amount_balance"),
+            shape = MaterialTheme.shapes.largeIncreased,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            onClick = onAmountClick
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FitAmountText(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 16.dp),
+                    text = "${buffer.format(currency)} $currency",
+                    style = MaterialTheme.typography.displaySmallEmphasized
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit),
+                    contentDescription = stringResource(R.string.edit_savings_goal),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        BufferBattery(
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp),
+            buffer = buffer,
+            balance = balance,
+            currency = currency,
+        )
     }
 }

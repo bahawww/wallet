@@ -4,13 +4,13 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,12 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
@@ -44,26 +44,22 @@ import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
-import com.ivy.legacy.utils.verticalSwipeListener
 import com.ivy.navigation.IvyPreview
+import com.ivy.navigation.SearchScreen
+import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.rememberScrollPositionListState
-import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
-import com.ivy.wallet.ui.theme.modal.BufferModal
-import com.ivy.wallet.ui.theme.modal.BufferModalData
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
-import com.ivy.wallet.ui.theme.modal.CurrencyModal
 import com.ivy.wallet.ui.theme.modal.DeleteModal
+import java.math.BigDecimal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import java.math.BigDecimal
 
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
@@ -86,17 +82,12 @@ fun BoxWithConstraintsScope.HomeUi(
 ) {
     val ivyContext = ivyWalletCtx()
 
-    var bufferModalData: BufferModalData? by remember { mutableStateOf(null) }
-    var currencyModalVisible by remember { mutableStateOf(false) }
+    val nav = navigation()
+
     var choosePeriodModal: ChoosePeriodModalData? by remember {
         mutableStateOf(null)
     }
-    var moreMenuExpanded by remember { mutableStateOf(ivyContext.moreMenuExpanded) }
     var skipAllModalVisible by remember { mutableStateOf(false) }
-    val setMoreMenuExpanded = { expanded: Boolean ->
-        moreMenuExpanded = expanded
-        ivyContext.setMoreMenuExpanded(expanded)
-    }
 
     val baseCurrency = uiState.baseData.baseCurrency
 
@@ -104,13 +95,6 @@ fun BoxWithConstraintsScope.HomeUi(
         modifier = modifier
             .fillMaxSize()
             .systemBarsPadding()
-            .verticalSwipeListener(
-                sensitivity = Constants.SWIPE_DOWN_THRESHOLD_OPEN_MORE_MENU,
-                state = rememberSwipeListenerState(),
-                onSwipeDown = {
-                    setMoreMenuExpanded(true)
-                }
-            )
             .horizontalSwipeListener(
                 sensitivity = SWIPE_HORIZONTAL_THRESHOLD,
                 state = rememberSwipeListenerState(),
@@ -118,7 +102,7 @@ fun BoxWithConstraintsScope.HomeUi(
                     ivyContext.selectMainTab(MainTab.ACCOUNTS)
                 },
                 onSwipeRight = {
-                    ivyContext.selectMainTab(MainTab.ACCOUNTS)
+                    ivyContext.selectMainTab(MainTab.MORE)
                 }
             )
     ) {
@@ -154,107 +138,65 @@ fun BoxWithConstraintsScope.HomeUi(
             },
             onSelectPreviousMonth = {
                 onEvent(HomeEvent.SelectPreviousMonth)
+            },
+            onSearch = {
+                nav.navigateTo(SearchScreen)
             }
         )
 
-        HomeLazyColumn(
-            hideBalance = uiState.hideBalance,
-            hideIncome = uiState.hideIncome,
-            onSetExpand = {
-                onEvent(HomeEvent.SetExpanded(it))
-            },
-            balance = uiState.balance,
-            onOpenMoreMenu = {
-                setMoreMenuExpanded(true)
-            },
-            onBalanceClick = {
-                onEvent(HomeEvent.BalanceClick)
-            },
-            onHiddenBalanceClick = {
-                onEvent(HomeEvent.HiddenBalanceClick)
-            },
-            onHiddenIncomeClick = {
-                onEvent(HomeEvent.HiddenIncomeClick)
-            },
+        if (!uiState.isLoading) {
+            HomeLazyColumn(
+                hideBalance = uiState.hideBalance,
+                hideIncome = uiState.hideIncome,
+                onSetExpand = {
+                    onEvent(HomeEvent.SetExpanded(it))
+                },
+                balance = uiState.balance,
+                onBalanceClick = {
+                    onEvent(HomeEvent.BalanceClick)
+                },
+                onHiddenBalanceClick = {
+                    onEvent(HomeEvent.HiddenBalanceClick)
+                },
+                onHiddenIncomeClick = {
+                    onEvent(HomeEvent.HiddenIncomeClick)
+                },
 
-            period = uiState.period,
-            listState = listState,
+                period = uiState.period,
+                listState = listState,
 
-            baseData = uiState.baseData,
+                baseData = uiState.baseData,
 
-            upcoming = uiState.upcoming,
-            overdue = uiState.overdue,
+                upcoming = uiState.upcoming,
+                overdue = uiState.overdue,
 
-            stats = uiState.stats,
-            history = uiState.history,
+                stats = uiState.stats,
+                history = uiState.history,
 
-            customerJourneyCards = uiState.customerJourneyCards,
-            shouldShowAccountSpecificColorInTransactions = uiState.shouldShowAccountSpecificColorInTransactions,
+                customerJourneyCards = uiState.customerJourneyCards,
+                shouldShowAccountSpecificColorInTransactions = uiState.shouldShowAccountSpecificColorInTransactions,
 
-            onPayOrGet = forward<Transaction>() then2 {
-                HomeEvent.PayOrGetPlanned(it)
-            } then2 onEvent,
-            onDismiss = forward<CustomerJourneyCardModel>() then2 {
-                HomeEvent.DismissCustomerJourneyCard(it)
-            } then2 onEvent,
-            onSkipTransaction = forward<Transaction>() then2 {
-                HomeEvent.SkipPlanned(it)
-            } then2 onEvent,
-            setUpcomingExpanded = forward<Boolean>() then2 {
-                HomeEvent.SetUpcomingExpanded(it)
-            } then2 onEvent,
-            setOverdueExpanded = forward<Boolean>() then2 {
-                HomeEvent.SetOverdueExpanded(it)
-            } then2 onEvent,
-            onSkipAllTransactions = {
-                skipAllModalVisible = true
-            }
-        )
-    }
-
-    MoreMenu(
-        expanded = moreMenuExpanded,
-        theme = uiState.theme,
-        balance = uiState.balance.toDouble(),
-        currency = baseCurrency,
-        buffer = uiState.buffer.amount.toDouble(),
-        onSwitchTheme = {
-            onEvent(HomeEvent.SwitchTheme)
-        },
-        setExpanded = setMoreMenuExpanded,
-        onBufferClick = {
-            bufferModalData = BufferModalData(
-                balance = uiState.balance.toDouble(),
-                currency = baseCurrency,
-                buffer = uiState.buffer.amount.toDouble()
+                onPayOrGet = forward<Transaction>() then2 {
+                    HomeEvent.PayOrGetPlanned(it)
+                } then2 onEvent,
+                onDismiss = forward<CustomerJourneyCardModel>() then2 {
+                    HomeEvent.DismissCustomerJourneyCard(it)
+                } then2 onEvent,
+                onSkipTransaction = forward<Transaction>() then2 {
+                    HomeEvent.SkipPlanned(it)
+                } then2 onEvent,
+                setUpcomingExpanded = forward<Boolean>() then2 {
+                    HomeEvent.SetUpcomingExpanded(it)
+                } then2 onEvent,
+                setOverdueExpanded = forward<Boolean>() then2 {
+                    HomeEvent.SetOverdueExpanded(it)
+                } then2 onEvent,
+                onSkipAllTransactions = {
+                    skipAllModalVisible = true
+                }
             )
-        },
-        onCurrencyClick = {
-            currencyModalVisible = true
         }
-    )
-
-    BufferModal(
-        modal = bufferModalData,
-        dismiss = {
-            bufferModalData = null
-        },
-        onBufferChanged = forward<Double>() then2 {
-            HomeEvent.SetBuffer(it)
-        } then2 onEvent
-    )
-
-    CurrencyModal(
-        title = stringResource(R.string.set_currency),
-        initialCurrency = IvyCurrency.fromCode(baseCurrency),
-        visible = currencyModalVisible,
-        dismiss = {
-            currencyModalVisible = false
-        },
-        onSetCurrency = forward<String>() then2 {
-            HomeEvent.SetCurrency(it)
-        } then2 onEvent
-    )
+    }
 
     ChoosePeriodModal(
         modal = choosePeriodModal,
@@ -303,7 +245,6 @@ fun HomeLazyColumn(
     setUpcomingExpanded: (Boolean) -> Unit,
     setOverdueExpanded: (Boolean) -> Unit,
 
-    onOpenMoreMenu: () -> Unit,
     onBalanceClick: () -> Unit,
 
     onPayOrGet: (Transaction) -> Unit,
@@ -323,9 +264,28 @@ fun HomeLazyColumn(
                 available: Offset,
                 source: NestedScrollSource
             ): Offset {
-                onSetExpand(listState.firstVisibleItemScrollOffset == 0)
+                onSetExpand(
+                    listState.firstVisibleItemIndex == 0 &&
+                        listState.firstVisibleItemScrollOffset == 0
+                )
                 return super.onPostScroll(consumed, available, source)
             }
+        }
+    }
+
+    // A shorter month or a closed section can end scrolling without a scroll event. Report a scroll
+    // that nothing used, so that the main screen brings its hidden add button back.
+    val scrollDispatcher = remember { NestedScrollDispatcher() }
+    val fitsScreen by remember(listState) {
+        derivedStateOf { !listState.canScrollForward && !listState.canScrollBackward }
+    }
+    LaunchedEffect(fitsScreen) {
+        if (fitsScreen) {
+            scrollDispatcher.dispatchPostScroll(
+                consumed = Offset.Zero,
+                available = Offset(x = 0f, y = 1f),
+                source = NestedScrollSource.SideEffect
+            )
         }
     }
 
@@ -335,12 +295,12 @@ fun HomeLazyColumn(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
+            .nestedScroll(nestedScrollConnection, scrollDispatcher)
             .testTag("home_lazy_column"),
         state = listState
     ) {
         item {
-            CashFlowInfo(
+            HomeHero(
                 currency = baseData.baseCurrency,
                 balance = balance.toDouble(),
 
@@ -349,20 +309,12 @@ fun HomeLazyColumn(
                 monthlyIncome = stats.income.toDouble(),
                 monthlyExpenses = stats.expense.toDouble(),
 
-                onOpenMoreMenu = onOpenMoreMenu,
                 onBalanceClick = onBalanceClick,
                 onHiddenBalanceClick = onHiddenBalanceClick,
-                percentExpanded = 1f,
                 hideIncome = hideIncome,
                 onHiddenIncomeClick = onHiddenIncomeClick
             )
         }
-        item {
-            Spacer(Modifier.height(16.dp))
-
-            TransactionsDividerLine()
-        }
-
         item {
             CustomerJourney(
                 customerJourneyCards = customerJourneyCards,

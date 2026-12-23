@@ -35,8 +35,6 @@ sealed interface EditPlannedScreenEvent {
     data class OnCategoryModalVisible(val visible: Boolean) : EditPlannedScreenEvent
     data class OnDescriptionModalVisible(val visible: Boolean) : EditPlannedScreenEvent
     data class OnDeleteTransactionModalVisible(val visible: Boolean) : EditPlannedScreenEvent
-    data class OnAmountModalVisible(val visible: Boolean) : EditPlannedScreenEvent
-    data class OnTransactionTypeModalVisible(val visible: Boolean) : EditPlannedScreenEvent
     data class OnCategoryModalDataChanged(val categoryModalData: CategoryModalData?) :
         EditPlannedScreenEvent
 

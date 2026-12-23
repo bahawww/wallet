@@ -7,19 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
-import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.ui.ComposeViewModel
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
-import com.ivy.legacy.LogoutLogic
 import com.ivy.data.model.Category
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Settings
 import com.ivy.legacy.domain.deprecated.logic.AccountCreator
-import com.ivy.legacy.utils.OpResult
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
@@ -38,13 +35,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.UUID
 import javax.inject.Inject
 
 @Stable
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     private val nav: Navigation,
-    private val accountDao: AccountDao,
     private val settingsDao: SettingsDao,
     private val accountLogic: WalletAccountLogic,
     private val categoryCreator: CategoryCreator,
@@ -59,14 +58,12 @@ class OnboardingViewModel @Inject constructor(
     sharedPrefs: SharedPrefs,
     transactionReminderLogic: TransactionReminderLogic,
     preloadDataLogic: PreloadDataLogic,
-    logoutLogic: LogoutLogic,
 ) : ComposeViewModel<OnboardingDetailState, OnboardingEvent>() {
 
     private val _state = mutableStateOf(OnboardingState.SPLASH)
     val state: State<OnboardingState> = _state
 
     private val _currency = mutableStateOf(IvyCurrency.getDefault())
-    private val _opGoogleSignIn = mutableStateOf<OpResult<Unit>?>(null)
     private val _accounts = mutableStateOf(listOf<AccountBalance>().toImmutableList())
     private val _accountSuggestions = mutableStateOf(listOf<CreateAccountData>().toImmutableList())
     private val _categories = mutableStateOf(listOf<Category>().toImmutableList())
@@ -86,33 +83,31 @@ class OnboardingViewModel @Inject constructor(
 
     private val router = OnboardingRouter(
         state = _state,
-        opGoogleSignIn = _opGoogleSignIn,
         accounts = _accounts,
         accountSuggestions = _accountSuggestions,
         categories = _categories,
         categorySuggestions = _categorySuggestions,
 
         nav = nav,
-        accountDao = accountDao,
         sharedPrefs = sharedPrefs,
         categoryRepository = categoryRepository,
         preloadDataLogic = preloadDataLogic,
         transactionReminderLogic = transactionReminderLogic,
-        logoutLogic = logoutLogic,
         syncExchangeRatesUseCase = syncExchangeRatesUseCase,
+        scope = viewModelScope,
     )
+
+    /** Events that write are handled one after the other, in the order of the taps. */
+    private val eventsMutex = Mutex()
+
+    /** Restoring a backup replaces the settings that onboarding started with. */
+    private var initialSettingsId: UUID? = null
 
     fun start(screen: OnboardingScreen, isSystemDarkMode: Boolean) {
         viewModelScope.launch {
             initiateSettings(isSystemDarkMode)
 
-            router.initBackHandling(
-                screen = screen,
-                viewModelScope = viewModelScope,
-                restartOnboarding = {
-                    start(screen, isSystemDarkMode)
-                }
-            )
+            router.initBackHandling(screen = screen)
 
             router.splashNext()
         }
@@ -123,41 +118,48 @@ class OnboardingViewModel @Inject constructor(
         _currency.value = defaultCurrency
 
         ioThread {
-            if (settingsDao.findAll().isEmpty()) {
-                settingsWriter.save(
-                    Settings(
-                        theme = if (isSystemDarkMode) Theme.DARK else Theme.LIGHT,
-                        name = "",
-                        baseCurrency = defaultCurrency.code,
-                        bufferAmount = 1000.0.toBigDecimal()
-                    ).toEntity()
-                )
+            val existing = settingsDao.findAll().firstOrNull()
+            if (existing == null) {
+                val settings = Settings(
+                    theme = if (isSystemDarkMode) Theme.DARK else Theme.LIGHT,
+                    name = "",
+                    baseCurrency = defaultCurrency.code,
+                    bufferAmount = 1000.0.toBigDecimal()
+                ).toEntity()
+                settingsWriter.save(settings)
+                initialSettingsId = settings.id
+            } else if (initialSettingsId == null) {
+                initialSettingsId = existing.id
             }
         }
     }
 
     override fun onEvent(event: OnboardingEvent) {
         viewModelScope.launch {
-            when (event) {
-                is OnboardingEvent.CreateAccount -> createAccount(event.data)
-                is OnboardingEvent.CreateCategory -> createCategory(event.data)
-                is OnboardingEvent.EditAccount -> editAccount(event.account, event.newBalance)
-                is OnboardingEvent.EditCategory -> editCategory(event.updatedCategory)
-                is OnboardingEvent.ImportFinished -> importFinished(event.success)
-                OnboardingEvent.ImportSkip -> importSkip()
-                OnboardingEvent.LoginOfflineAccount -> loginOfflineAccount()
-                OnboardingEvent.OnAddAccountsDone -> onAddAccountsDone()
-                OnboardingEvent.OnAddAccountsSkip -> onAddAccountsSkip()
-                OnboardingEvent.OnAddCategoriesDone -> onAddCategoriesDone()
-                OnboardingEvent.OnAddCategoriesSkip -> onAddCategoriesSkip()
-                is OnboardingEvent.SetBaseCurrency -> setBaseCurrency(event.baseCurrency)
-                OnboardingEvent.StartFresh -> startFresh()
-                OnboardingEvent.StartImport -> startImport()
-            }
+            eventsMutex.withLock { handle(event) }
         }
     }
 
-    private suspend fun loginOfflineAccount() {
+    private suspend fun handle(event: OnboardingEvent) {
+        when (event) {
+            is OnboardingEvent.CreateAccount -> createAccount(event.data)
+            is OnboardingEvent.CreateCategory -> createCategory(event.data)
+            is OnboardingEvent.EditAccount -> editAccount(event.account, event.newBalance)
+            is OnboardingEvent.EditCategory -> editCategory(event.updatedCategory)
+            is OnboardingEvent.ImportFinished -> importFinished(event.success)
+            OnboardingEvent.ImportSkip -> importSkip()
+            OnboardingEvent.LoginOfflineAccount -> loginOfflineAccount()
+            OnboardingEvent.OnAddAccountsDone -> onAddAccountsDone()
+            OnboardingEvent.OnAddAccountsSkip -> onAddAccountsSkip()
+            OnboardingEvent.OnAddCategoriesDone -> onAddCategoriesDone()
+            OnboardingEvent.OnAddCategoriesSkip -> onAddCategoriesSkip()
+            is OnboardingEvent.SetBaseCurrency -> setBaseCurrency(event.baseCurrency)
+            OnboardingEvent.StartFresh -> startFresh()
+            OnboardingEvent.StartImport -> startImport()
+        }
+    }
+
+    private fun loginOfflineAccount() {
         router.offlineAccountNext()
     }
     // Step 1 ---------------------------------------------------------------------------------------
@@ -172,7 +174,17 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun importFinished(success: Boolean) {
-        router.importFinished(success)
+        viewModelScope.launch {
+            val restoredSettings = ioThread { settingsDao.findAll().firstOrNull() }
+                ?.takeIf { initialSettingsId != null && it.id != initialSettingsId }
+            val restoredCurrency = restoredSettings?.let { IvyCurrency.fromCode(it.currency) }
+            if (restoredCurrency != null) {
+                _currency.value = restoredCurrency
+                router.backupRestored(restoredCurrency)
+            } else {
+                router.importFinished(success)
+            }
+        }
     }
 
     private fun startFresh() {
@@ -181,6 +193,7 @@ class OnboardingViewModel @Inject constructor(
     // Step 2 ---------------------------------------------------------------------------------------
 
     private suspend fun setBaseCurrency(baseCurrency: IvyCurrency) {
+        if (_state.value != OnboardingState.CURRENCY) return
         updateBaseCurrency(baseCurrency)
         router.setBaseCurrencyNext(
             baseCurrency = baseCurrency,
@@ -227,7 +240,7 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private suspend fun onAddAccountsSkip() {
-        router.accountsSkip()
+        router.accountsSkip(accountsWithBalance = { accountsWithBalance() })
     }
     // --------------------- Accounts ---------------------------------------------------------------
 

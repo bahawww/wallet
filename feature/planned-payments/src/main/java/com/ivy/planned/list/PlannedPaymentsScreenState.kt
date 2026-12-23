@@ -4,10 +4,14 @@ import com.ivy.data.model.Category
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import java.time.Instant
+import java.util.UUID
 import javax.annotation.concurrent.Immutable
 
 @Immutable
 data class PlannedPaymentsScreenState(
+    val isLoading: Boolean,
     val currency: String,
     val categories: ImmutableList<Category>,
     val accounts: ImmutableList<Account>,
@@ -18,5 +22,7 @@ data class PlannedPaymentsScreenState(
     val recurringIncome: Double,
     val recurringExpenses: Double,
     val isOneTimePaymentsExpanded: Boolean,
-    val isRecurringPaymentsExpanded: Boolean
+    val isRecurringPaymentsExpanded: Boolean,
+    /** When the first unpaid payment of a rule is due, by the id of the rule */
+    val nextDueDates: ImmutableMap<UUID, Instant>
 )

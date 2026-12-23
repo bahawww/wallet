@@ -310,7 +310,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
     }
 
     override suspend fun deletedByRecurringRuleIdAndNoDateTime(recurringRuleId: UUID) {
-        items.removeIf { it.recurringRuleId == recurringRuleId }
+        items.removeIf { it.recurringRuleId == recurringRuleId && it.dateTime == null }
     }
 
     override suspend fun deleteById(id: UUID) {
@@ -318,7 +318,10 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
     }
 
     override suspend fun deleteAllByAccountId(accountId: UUID) {
-        items.removeIf { it.accountId == accountId }
+        items.removeIf {
+            it.accountId == accountId ||
+                    (it.toAccountId == accountId && it.type == TransactionType.TRANSFER)
+        }
     }
 
     override suspend fun deleteAll() {

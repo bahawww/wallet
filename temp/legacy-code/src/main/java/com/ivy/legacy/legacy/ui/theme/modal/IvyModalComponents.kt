@@ -2,23 +2,19 @@ package com.ivy.wallet.ui.theme.modal
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientGreen
-import com.ivy.wallet.ui.theme.GradientRed
-import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyCircleButton
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -125,7 +121,7 @@ fun ModalSave(
     ModalPositiveButton(
         modifier = modifier,
         text = stringResource(R.string.save),
-        iconStart = R.drawable.ic_save,
+        iconStart = R.drawable.ic_check,
         enabled = enabled,
         onClick = onClick
     )
@@ -157,7 +153,7 @@ fun ModalNegativeButton(
 ) {
     IvyButton(
         text = text,
-        backgroundGradient = GradientRed,
+        containerColor = MaterialTheme.colorScheme.error,
         iconStart = iconStart,
         onClick = onClick,
         enabled = enabled
@@ -176,7 +172,7 @@ fun ModalPositiveButton(
     IvyButton(
         modifier = modifier,
         text = text,
-        backgroundGradient = GradientGreen,
+        containerColor = MaterialTheme.colorScheme.primary,
         iconStart = iconStart,
         onClick = onClick,
         enabled = enabled
@@ -190,16 +186,13 @@ fun ModalDelete(
     testTag: String = "modal_delete",
     onClick: () -> Unit
 ) {
-    IvyCircleButton(
-        modifier = Modifier
-            .size(40.dp)
-            .testTag(testTag),
-        icon = R.drawable.ic_delete,
-        backgroundGradient = GradientRed,
-        enabled = enabled,
-        tint = White,
-        onClick = onClick
-    )
+    IconButton(modifier = Modifier.testTag(testTag), onClick = onClick, enabled = enabled) {
+        Icon(
+            painter = painterResource(R.drawable.ic_delete),
+            contentDescription = stringResource(R.string.delete),
+            tint = MaterialTheme.colorScheme.error
+        )
+    }
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -208,26 +201,8 @@ fun ModalTitle(
     text: String
 ) {
     Text(
-        modifier = Modifier.padding(horizontal = 32.dp),
+        modifier = Modifier.padding(horizontal = 24.dp),
         text = text,
-        style = UI.typo.b1.style(
-            color = UI.colors.pureInverse,
-            fontWeight = FontWeight.ExtraBold
-        )
+        style = MaterialTheme.typography.headlineSmall
     )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun ModalSkip(
-    text: String = stringResource(R.string.skip),
-    onClick: () -> Unit
-) {
-    IvyOutlinedButton(
-        text = text,
-        iconStart = null,
-        solidBackground = true
-    ) {
-        onClick()
-    }
 }

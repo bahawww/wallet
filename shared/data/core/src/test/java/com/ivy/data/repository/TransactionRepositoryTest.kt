@@ -434,6 +434,40 @@ class TransactionRepositoryTest {
     }
 
     @Test
+    fun `deleteAllByAccountId - deletes transfers in both directions`() = runTest {
+        // given
+        val fakeDao = FakeTransactionDao()
+        repository = newRepository(fakeDao = fakeDao)
+        val deletedAcc = Arb.accountId().next()
+        val otherAcc = Arb.accountId().next()
+        val transferIn = TransactionEntity(
+            accountId = otherAcc.value,
+            type = TransactionType.TRANSFER,
+            amount = 10.0,
+            toAccountId = deletedAcc.value,
+        )
+        val transferOut = TransactionEntity(
+            accountId = deletedAcc.value,
+            type = TransactionType.TRANSFER,
+            amount = 20.0,
+            toAccountId = otherAcc.value,
+        )
+        val expenseWithStaleToAccount = TransactionEntity(
+            accountId = otherAcc.value,
+            type = TransactionType.EXPENSE,
+            amount = 30.0,
+            toAccountId = deletedAcc.value,
+        )
+        fakeDao.saveMany(listOf(transferIn, transferOut, expenseWithStaleToAccount))
+
+        // when
+        repository.deleteAllByAccountId(accountId = deletedAcc)
+
+        // then
+        fakeDao.findAll() shouldBe listOf(expenseWithStaleToAccount)
+    }
+
+    @Test
     fun countNumberOfTransactions() = runTest {
         // given
         repository = newRepository(fakeDao = FakeTransactionDao())
@@ -464,6 +498,7 @@ class TransactionRepositoryTest {
         val entity = mockk<TransactionEntity>(relaxed = true) {
             every { id } returns trn.id.value
             every { accountId } returns account.value
+            every { toAccountId } returns null
         }
         with(mapper) {
             every { trn.toEntity() } returns entity

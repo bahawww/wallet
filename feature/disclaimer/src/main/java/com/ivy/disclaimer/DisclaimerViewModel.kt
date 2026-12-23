@@ -63,6 +63,7 @@ class DisclaimerViewModel @Inject constructor(
                         "with no warranties, explicit or implied. " +
                         "I fully accept all risks of errors, defects, or failures, " +
                         "using the app solely at my own risk.",
+                keyPhrase = "provided 'as-is' with no warranties",
                 checked = false,
             ),
             CheckboxViewState(
@@ -70,6 +71,7 @@ class DisclaimerViewModel @Inject constructor(
                         "reliability, or completeness of my data. " +
                         "Manual data backup is my responsibility, and I agree to not hold " +
                         "the app liable for any data loss.",
+                keyPhrase = "Manual data backup is my responsibility",
                 checked = false,
             ),
             CheckboxViewState(
@@ -77,6 +79,8 @@ class DisclaimerViewModel @Inject constructor(
                         "and distributing company from any liability for " +
                         "claims, damages, legal fees, or losses, including those resulting " +
                         "from security breaches or data inaccuracies.",
+                keyPhrase = "release the app developers, contributors, and distributing company " +
+                        "from any liability",
                 checked = false,
             ),
             CheckboxViewState(
@@ -85,6 +89,7 @@ class DisclaimerViewModel @Inject constructor(
                         "I assume full responsibility for verifying the integrity " +
                         "of financial data and calculations before making " +
                         "any decisions based on app data.",
+                keyPhrase = "full responsibility for verifying the integrity of financial data",
                 checked = false,
             ),
         ).toImmutableList()

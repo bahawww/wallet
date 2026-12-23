@@ -14,7 +14,6 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteLoanDao
-import com.ivy.data.model.LoanType
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -33,15 +32,15 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
 import com.ivy.wallet.ui.theme.modal.LoanModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.time.LocalDateTime
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.LocalDateTime
-import java.util.UUID
-import javax.inject.Inject
 
 @Stable
 @HiltViewModel
@@ -57,7 +56,7 @@ class LoanViewModel @Inject constructor(
     private val loanWriter: WriteLoanDao,
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
-    private val dateTimePicker: DateTimePicker
+    private val dateTimePicker: DateTimePicker,
 ) : ComposeViewModel<LoanScreenState, LoanScreenEvent>() {
 
     private var baseCurrencyCode by mutableStateOf(getDefaultFIATCurrency().currencyCode)
@@ -68,6 +67,7 @@ class LoanViewModel @Inject constructor(
     private var loanModalData by mutableStateOf<LoanModalData?>(null)
     private var reorderModalVisible by mutableStateOf(false)
     private var dateTime by mutableStateOf<Instant>(timeProvider.utcNow())
+    private var isLoading by mutableStateOf(true)
     private var selectedTab by mutableStateOf(LoanTab.PENDING)
 
     /** If true paid off loans will be visible */
@@ -76,8 +76,6 @@ class LoanViewModel @Inject constructor(
     /** Contains all loans including both paidOff and pending*/
     private var allLoans: ImmutableList<DisplayLoan> = persistentListOf()
     private var defaultCurrencyCode = ""
-    private var totalOweAmount = 0.0
-    private var totalOwedAmount = 0.0
 
     @Composable
     override fun uiState(): LoanScreenState {
@@ -86,13 +84,12 @@ class LoanViewModel @Inject constructor(
         }
 
         return LoanScreenState(
+            isLoading = isLoading,
             baseCurrency = getBaseCurrencyCode(),
             accounts = getAccounts(),
             selectedAccount = getSelectedAccount(),
             loanModalData = getLoanModalData(),
             reorderModalVisible = getReorderModalVisible(),
-            totalOweAmount = getTotalOweAmount(totalOweAmount, defaultCurrencyCode),
-            totalOwedAmount = getTotalOwedAmount(totalOwedAmount, defaultCurrencyCode),
             paidOffLoanVisibility = getPaidOffLoanVisibility(),
             dateTime = dateTime,
             selectedTab = getSelectedTab(),
@@ -147,10 +144,12 @@ class LoanViewModel @Inject constructor(
             }
 
             is LoanScreenEvent.OnAddLoan -> {
+                dateTime = timeProvider.utcNow()
                 loanModalData = LoanModalData(
                     loan = null,
                     baseCurrency = baseCurrencyCode,
-                    selectedAccount = selectedAccount
+                    selectedAccount = selectedAccount,
+                    newLoanType = event.type
                 )
             }
 
@@ -193,8 +192,6 @@ class LoanViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.Default) {
             TestIdlingResource.increment()
 
-            dateTime = timeProvider.utcNow()
-
             defaultCurrencyCode = ioThread {
                 settingsDao.findFirst().currency
             }.also {
@@ -202,9 +199,6 @@ class LoanViewModel @Inject constructor(
             }
 
             initialiseAccounts()
-
-            totalOweAmount = 0.0
-            totalOwedAmount = 0.0
 
             allLoans = ioThread {
                 loansAct(Unit)
@@ -217,11 +211,6 @@ class LoanViewModel @Inject constructor(
                         }
                         var currCode = findCurrencyCode(accounts, loan.accountId)
 
-                        when (loan.type) {
-                            LoanType.BORROW -> totalOweAmount += (loanTotalAmount - amountPaid)
-                            LoanType.LEND -> totalOwedAmount += (loanTotalAmount - amountPaid)
-                        }
-
                         DisplayLoan(
                             loan = loan,
                             loanTotalAmount = loanTotalAmount,
@@ -231,35 +220,16 @@ class LoanViewModel @Inject constructor(
                                 loanTotalAmount.format(
                                     currCode
                                 )
-                            } $currCode (${
-                                percentPaid.times(
-                                    100
-                                ).format(2)
-                            }%)",
+                            } $currCode",
                             percentPaid = percentPaid
                         )
                     }.toImmutableList()
             }
             loadPendingLoans()
             loadCompletedLoans()
+            isLoading = false
 
             TestIdlingResource.decrement()
-        }
-    }
-
-    private fun getTotalOwedAmount(totalOwedAmount: Double, currCode: String): String {
-        return if (totalOwedAmount != 0.0) {
-            "${totalOwedAmount.format(currCode)} $currCode"
-        } else {
-            ""
-        }
-    }
-
-    private fun getTotalOweAmount(totalOweAmount: Double, currCode: String): String {
-        return if (totalOweAmount != 0.0) {
-            "${totalOweAmount.format(currCode)} $currCode"
-        } else {
-            ""
         }
     }
 
@@ -276,11 +246,11 @@ class LoanViewModel @Inject constructor(
         dateTimePicker.pickDate(
             initialDate = loanModalData?.loan?.dateTime?.let {
                 with(timeConverter) { it.toUTC() }
-            } ?: timeProvider.utcNow()
+            } ?: dateTime
         ) { localDate ->
             val localTime = loanModalData?.loan?.dateTime?.let {
                 with(timeConverter) { it.toLocalTime() }
-            } ?: timeProvider.localTimeNow()
+            } ?: with(timeConverter) { dateTime.toLocalTime() }
 
             updateDateTime(localDate.atTime(localTime))
         }
@@ -290,11 +260,11 @@ class LoanViewModel @Inject constructor(
         dateTimePicker.pickTime(
             initialTime = loanModalData?.loan?.dateTime?.let {
                 with(timeConverter) { it.toLocalTime() }
-            } ?: timeProvider.localTimeNow()
+            } ?: with(timeConverter) { dateTime.toLocalTime() }
         ) { localTime ->
             val localDate = loanModalData?.loan?.dateTime?.let {
                 with(timeConverter) { it.toLocalDate() }
-            } ?: timeProvider.localDateNow()
+            } ?: with(timeConverter) { dateTime.toLocalDate() }
 
             updateDateTime(localDate.atTime(localTime))
         }
@@ -333,7 +303,10 @@ class LoanViewModel @Inject constructor(
             TestIdlingResource.increment()
 
             ioThread {
-                newOrder.forEachIndexed { index, item ->
+                // The list holds one tab only, the loans of the other tab keep their places
+                val moved = newOrder.map { it.loan.id }.toSet()
+                val reordered = newOrder.iterator()
+                allLoans.map { if (it.loan.id in moved) reordered.next() else it }.forEachIndexed { index, item ->
                     loanWriter.save(
                         item.loan.toEntity().copy(
                             orderNum = index.toDouble(),
@@ -376,11 +349,7 @@ class LoanViewModel @Inject constructor(
                 UUID.fromString(it)
             }
 
-        lastSelectedId?.let { uuid ->
-            return accounts.find { it.id == uuid }
-        } ?: run {
-            return if (accounts.isNotEmpty()) accounts[0] else null
-        }
+        return accounts.find { it.id == lastSelectedId } ?: accounts.firstOrNull()
     }
 
     private fun findCurrencyCode(accounts: List<Account>, accountId: UUID?): String {

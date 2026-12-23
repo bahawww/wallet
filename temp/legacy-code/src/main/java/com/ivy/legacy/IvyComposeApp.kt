@@ -1,7 +1,8 @@
 package com.ivy.legacy
 
+import android.content.ContextWrapper
+import android.content.Context
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -32,12 +33,15 @@ fun ivyWalletCtx(): IvyWalletCtx = ivyContext() as IvyWalletCtx
 @Composable
 fun rootView(): View = LocalView.current
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun rootActivity(): AppCompatActivity = LocalContext.current as AppCompatActivity
+fun rootScreen(): RootScreen = LocalContext.current.findRootScreen()
 
-@Composable
-fun rootScreen(): RootScreen = LocalContext.current as RootScreen
+/** Dialogs and bottom sheets wrap the activity in their own context. */
+private tailrec fun Context.findRootScreen(): RootScreen = when (this) {
+    is RootScreen -> this
+    is ContextWrapper -> baseContext.findRootScreen()
+    else -> error("No RootScreen in this context")
+}
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable

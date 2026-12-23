@@ -288,7 +288,7 @@ class WalletCategoryLogic @Inject constructor(
             .map {
                 it.toLegacy(transactionMapper)
             }
-            .filterUpcomingLegacy(timeProvider, timeConverter)
+            .filterUpcomingLegacy(timeProvider)
     }
 
     suspend fun upcomingByCategory(
@@ -311,7 +311,7 @@ class WalletCategoryLogic @Inject constructor(
             .map {
                 it.toLegacy(transactionMapper)
             }
-            .filterUpcomingLegacy(timeProvider, timeConverter)
+            .filterUpcomingLegacy(timeProvider)
     }
 
     suspend fun upcomingUnspecified(
@@ -382,7 +382,7 @@ class WalletCategoryLogic @Inject constructor(
             .map {
                 it.toLegacy(transactionMapper)
             }
-            .filterOverdueLegacy(timeProvider, timeConverter)
+            .filterOverdueLegacy(timeProvider)
     }
 
     suspend fun overdueByCategory(
@@ -406,7 +406,7 @@ class WalletCategoryLogic @Inject constructor(
             .map {
                 it.toLegacy(transactionMapper)
             }
-            .filterOverdueLegacy(timeProvider, timeConverter)
+            .filterOverdueLegacy(timeProvider)
     }
 
     suspend fun overdueUnspecified(

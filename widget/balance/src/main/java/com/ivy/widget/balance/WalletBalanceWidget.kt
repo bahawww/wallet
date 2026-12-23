@@ -1,5 +1,6 @@
 package com.ivy.widget.balance
 
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.icu.text.DecimalFormat
@@ -14,6 +15,7 @@ import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -24,6 +26,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.domain.AppStarter
+import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.wallet.domain.action.account.AccountsAct
@@ -34,10 +37,13 @@ import com.ivy.widgets.WidgetBase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import timber.log.Timber
+import kotlin.coroutines.cancellation.CancellationException
 import javax.inject.Inject
 import kotlin.math.abs
 
 const val THOUSAND = 1000
+private const val HiddenAmount = "****"
 
 object PrefsKey {
     const val APP_LOCKED = "appLocked"
@@ -45,11 +51,15 @@ object PrefsKey {
     const val CURRENCY = "currency"
     const val INCOME = "income_v2"
     const val EXPENSE = "expense_v2"
+    const val HIDE_BALANCE = "hideBalance"
+    const val HIDE_INCOME = "hideIncome"
 }
 
 class WalletBalanceWidget(
     private val getAppStarter: () -> AppStarter,
 ) : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(CompactWidget, TallWidget))
+
     @Composable
     fun formatBalance(balance: Double): String {
         val formattedBalance = remember(balance) {
@@ -70,12 +80,14 @@ class WalletBalanceWidget(
             val currency = prefs[stringPreferencesKey(PrefsKey.CURRENCY)] ?: "USD"
             val income = prefs[doublePreferencesKey(PrefsKey.INCOME)] ?: 0.00
             val expense = prefs[doublePreferencesKey(PrefsKey.EXPENSE)] ?: 0.00
+            val hideBalance = prefs[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] ?: false
+            val hideIncome = prefs[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] ?: false
 
             WalletBalanceWidgetContent(
                 appLocked = appLocked,
-                balance = formatBalance(balance),
+                balance = if (hideBalance) HiddenAmount else formatBalance(balance),
                 currency = currency,
-                income = shortenAmount(income),
+                income = if (hideIncome) HiddenAmount else shortenAmount(income),
                 expense = shortenAmount(expense),
                 // Start the activity directly instead of from a callback, which
                 // Android 15+ may block as a background activity launch.
@@ -135,61 +147,84 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     @Inject
     lateinit var timeConverter: TimeConverter
 
+    @SuppressLint("MissingSuperCall")
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        super.onUpdate(context, appWidgetManager, appWidgetIds)
-        updateData(context)
+        // Not super.onUpdate: it takes the one goAsync() of this broadcast and finishes it
+        // before the numbers are calculated, and then the process may be killed.
+        val pendingResult = goAsync()
+        coroutineScope.launch {
+            try {
+                updateData(context, appWidgetIds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Balance widget update failed")
+            } finally {
+                pendingResult?.finish()
+            }
+        }
     }
 
-    private fun updateData(context: Context) {
-        coroutineScope.launch {
-            val settings = settingsAct(Unit)
-            val appLocked = com.ivy.legacy.utils.ioThread {
-                sharedPrefs.getBoolean(
-                    SharedPrefs.APP_LOCK_ENABLED,
-                    false
-                )
-            }
-            val currency = settings.baseCurrency
-            val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
-            val accounts = accountsAct(Unit)
-            val period = ivyContext.selectedPeriod
-            val incomeExpense = calcIncomeExpenseAct(
-                CalcIncomeExpenseAct.Input(
-                    baseCurrency = settings.baseCurrency,
-                    accounts = accounts,
-                    range = period.toRange(
-                        startDateOfMonth = ivyContext.startDayOfMonth,
-                        timeConverter = timeConverter,
-                        timeProvider = timeProvider,
-
-                        ).toCloseTimeRange()
-                )
+    private suspend fun updateData(context: Context, appWidgetIds: IntArray) {
+        val manager = GlanceAppWidgetManager(context)
+        val glanceIds = appWidgetIds.map { manager.getGlanceIdBy(it) }
+        // No settings row before onboarding: nothing to calculate yet
+        val settings = runCatching { settingsAct(Unit) }.getOrNull()
+        if (settings == null) {
+            glanceIds.forEach { glanceAppWidget.update(context, it) }
+            return
+        }
+        val appLocked = com.ivy.legacy.utils.ioThread {
+            sharedPrefs.getBoolean(
+                SharedPrefs.APP_LOCK_ENABLED,
+                false
             )
+        }
+        val hideBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
+        val hideIncome = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
+        val currency = settings.baseCurrency
+        val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
+        val accounts = accountsAct(Unit)
+        // This process may have started for the widget alone, so read the start day here
+        val startDayOfMonth = ivyContext.initStartDayOfMonthInMemory(sharedPrefs)
+        val period = TimePeriod.currentMonth(startDayOfMonth)
+        val incomeExpense = calcIncomeExpenseAct(
+            CalcIncomeExpenseAct.Input(
+                baseCurrency = settings.baseCurrency,
+                accounts = accounts,
+                range = period.toRange(
+                    startDateOfMonth = startDayOfMonth,
+                    timeConverter = timeConverter,
+                    timeProvider = timeProvider,
 
-            GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
-                .forEach {
-                    updateAppWidgetState(
-                        context,
-                        PreferencesGlanceStateDefinition,
-                        it
-                    ) { pref ->
-                        pref.toMutablePreferences().apply {
-                            this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
-                            this[doublePreferencesKey(PrefsKey.BALANCE)] =
-                                balance.toDouble()
-                            this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
-                            this[doublePreferencesKey(PrefsKey.INCOME)] =
-                                incomeExpense.income.toDouble()
-                            this[doublePreferencesKey(PrefsKey.EXPENSE)] =
-                                incomeExpense.expense.toDouble()
-                        }
-                    }
-                    glanceAppWidget.update(context, it)
+                    ).toCloseTimeRange()
+            )
+        )
+
+        glanceIds.forEach {
+            updateAppWidgetState(
+                context,
+                PreferencesGlanceStateDefinition,
+                it
+            ) { pref ->
+                pref.toMutablePreferences().apply {
+                    this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
+                    this[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] = hideBalance
+                    this[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] = hideIncome
+                    this[doublePreferencesKey(PrefsKey.BALANCE)] =
+                        balance.toDouble()
+                    this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
+                    this[doublePreferencesKey(PrefsKey.INCOME)] =
+                        incomeExpense.income.toDouble()
+                    this[doublePreferencesKey(PrefsKey.EXPENSE)] =
+                        incomeExpense.expense.toDouble()
                 }
+            }
+            glanceAppWidget.update(context, it)
         }
     }
 }

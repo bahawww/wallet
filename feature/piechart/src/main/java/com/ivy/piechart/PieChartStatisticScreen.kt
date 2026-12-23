@@ -1,90 +1,84 @@
 package com.ivy.piechart
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.IconAsset
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.api.LocalTimeFormatter
-import com.ivy.design.api.LocalTimeProvider
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.utils.thenIf
-import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.utils.drawColoredShadow
+import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.tabularNumbers
+import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
+import com.ivy.legacy.utils.shortenAmount
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.EmptyState
+import com.ivy.ui.component.GroupedListArrangement
+import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.LoadingState
+import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.groupedListItemColors
 import com.ivy.ui.rememberScrollPositionListState
-import com.ivy.wallet.ui.theme.GradientGreen
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.IvyDark
-import com.ivy.wallet.ui.theme.IvyLight
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.Red
-import com.ivy.wallet.ui.theme.RedLight
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.BalanceRowMini
-import com.ivy.wallet.ui.theme.components.CircleButtonFilledGradient
-import com.ivy.wallet.ui.theme.components.CloseButton
-import com.ivy.wallet.ui.theme.components.ItemIconM
-import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
-import com.ivy.wallet.ui.theme.findContrastTextColor
-import com.ivy.wallet.ui.theme.gradientExpenses
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
-import com.ivy.wallet.ui.theme.pureBlur
-import com.ivy.wallet.ui.theme.toComposeColor
-import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB1Row
-import kotlinx.collections.immutable.persistentListOf
-import java.util.UUID
+import com.ivy.wallet.ui.theme.wallet.PeriodSelector
+import kotlinx.collections.immutable.toImmutableList
+
+private const val SpokenCategories = 5
+private const val MaxCenterLength = 20
+private const val MinPercent = 0.1
+private const val TrackAlpha = 0.12f
 
 @ExperimentalFoundationApi
 @Composable
@@ -98,138 +92,128 @@ fun BoxWithConstraintsScope.PieChartStatisticScreen(
         viewModel.onEvent(PieChartStatisticEvent.OnStart(screen))
     }
 
-    UI(
+    PieChartStatisticUi(
         state = uiState,
         onEvent = viewModel::onEvent
     )
 }
 
-@ExperimentalFoundationApi
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BoxWithConstraintsScope.UI(
+internal fun BoxWithConstraintsScope.PieChartStatisticUi(
     state: PieChartStatisticState,
     onEvent: (PieChartStatisticEvent) -> Unit = {}
 ) {
     val nav = navigation()
-    val lazyState = rememberScrollPositionListState(
-        key = "item_pie_chart_lazy_column"
-    )
-    val expanded = lazyState.firstVisibleItemIndex < 1
-    val percentExpanded by animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = com.ivy.legacy.utils.springBounce(),
-        label = "percent expanded"
-    )
+    val listState = rememberScrollPositionListState(key = "item_pie_chart_lazy_column")
+    val isIncome = state.transactionType == TransactionType.INCOME
+    val title = stringResource(if (isIncome) R.string.income else R.string.expenses)
+    // The view model puts transfers between accounts in the list but not always in the total,
+    // so the shares are taken from what the ring shows
+    val slices = remember(state.categoryAmounts) {
+        state.categoryAmounts.filter { it.amount > 0.0 }.toImmutableList()
+    }
+    val slicesTotal = slices.sumOf { it.amount }
+    val showTransactions = { slice: CategoryAmount ->
+        nav.navigateTo(
+            TransactionsScreen(
+                categoryId = slice.category?.id?.value,
+                unspecifiedCategory = slice.isCategoryUnspecified,
+                accountIdFilterList = state.accountIdFilterList,
+                transactions = slice.associatedTransactions
+            )
+        )
+    }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding(),
-        state = lazyState
-    ) {
-        stickyHeader {
-            Header(
-                transactionType = state.transactionType,
-                period = state.period,
-                percentExpanded = percentExpanded,
-                currency = state.baseCurrency,
-                amount = state.totalAmount,
-                onShowMonthModal = {
-                    onEvent(PieChartStatisticEvent.OnShowMonthModal(state.period))
-                },
-                onSelectNextMonth = {
-                    onEvent(PieChartStatisticEvent.OnSelectNextMonth)
-                },
-                onSelectPreviousMonth = {
-                    onEvent(PieChartStatisticEvent.OnSelectPreviousMonth)
-                },
-                showCloseButtonOnly = state.showCloseButtonOnly,
-                onClose = {
-                    nav.back()
-                },
-                onAdd = { trnType ->
-                    nav.navigateTo(
-                        EditTransactionScreen(
-                            initialTransactionId = null,
-                            type = trnType
-                        )
-                    )
+    val addTransaction = {
+        nav.navigateTo(
+            EditTransactionScreen(
+                initialTransactionId = null,
+                type = state.transactionType
+            )
+        )
+    }
+
+    WalletScaffold(
+        modifier = Modifier.testTag("piechart_title"),
+        title = title,
+        onBack = { nav.back() },
+        actions = {
+            if (!state.showCloseButtonOnly) {
+                AddTransactionButton(isIncome = isIncome, onClick = addTransaction)
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = GroupedListArrangement
+        ) {
+            if (!state.showCloseButtonOnly) {
+                item(key = "period") { Period(state, onEvent) }
+            }
+
+            if (state.loading) {
+                item(key = "loading") { LoadingState(Modifier.height(320.dp)) }
+            } else if (slices.isEmpty()) {
+                item(key = "empty") {
+                    EmptyState(
+                        icon = if (isIncome) R.drawable.ic_income else R.drawable.ic_expense,
+                        title = stringResource(R.string.no_transactions),
+                        text = stringResource(R.string.pie_chart_empty_hint)
+                    ) {
+                        if (!state.showCloseButtonOnly) {
+                            Button(onClick = addTransaction, shapes = ButtonDefaults.shapes()) {
+                                Text(
+                                    stringResource(
+                                        if (isIncome) R.string.add_income else R.string.add_expense
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
-            )
-        }
-
-        item {
-            Spacer(Modifier.height(20.dp))
-
-            Text(
-                modifier = Modifier
-                    .padding(start = 32.dp)
-                    .testTag("piechart_title"),
-                text = if (state.transactionType == TransactionType.EXPENSE) {
-                    stringResource(R.string.expenses)
-                } else {
-                    stringResource(R.string.income)
-                },
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            BalanceRow(
-                modifier = Modifier
-                    .padding(start = 32.dp, end = 16.dp)
-                    .testTag("piechart_total_amount")
-                    .alpha(percentExpanded),
-                currency = state.baseCurrency,
-                balance = state.totalAmount,
-                currencyUpfront = false,
-                currencyFontSize = 30.sp
-            )
-        }
-
-        item {
-            Spacer(Modifier.height(40.dp))
-
-            PieChart(
-                type = state.transactionType,
-                categoryAmounts = state.categoryAmounts,
-                selectedCategory = state.selectedCategory,
-                onCategoryClick = { clickedCategory ->
-                    onEvent(PieChartStatisticEvent.OnCategoryClicked(clickedCategory))
-                }
-            )
-
-            Spacer(Modifier.height(48.dp))
-        }
-
-        itemsIndexed(
-            items = state.categoryAmounts
-        ) { index, item ->
-            if (item.amount != 0.0) {
-                if (index != 0) {
-                    Spacer(Modifier.height(16.dp))
+            } else {
+                item(key = "donut") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PieChart(
+                            slices = slices,
+                            selectedCategory = state.selectedCategory,
+                            description = donutDescription(title, state, slices, slicesTotal),
+                            onSliceClick = { onEvent(PieChartStatisticEvent.OnCategoryClicked(it)) }
+                        ) {
+                            DonutCenter(
+                                state = state,
+                                slices = slices,
+                                slicesTotal = slicesTotal,
+                                onShowTransactions = showTransactions
+                            )
+                        }
+                    }
                 }
 
-                CategoryAmountCard(
-                    categoryAmount = item,
-                    currency = state.baseCurrency,
-                    totalAmount = state.totalAmount,
-                    selectedCategory = state.selectedCategory
-                ) {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            categoryId = item.category?.id?.value,
-                            unspecifiedCategory = item.isCategoryUnspecified,
-                            accountIdFilterList = state.accountIdFilterList,
-                            transactions = item.associatedTransactions
-                        )
+                itemsIndexed(
+                    items = slices,
+                    key = { _, slice -> slice.category?.id?.value?.toString() ?: "unspecified" }
+                ) { index, slice ->
+                    CategoryRow(
+                        index = index,
+                        count = slices.size,
+                        slice = slice,
+                        share = slice.amount / slicesTotal,
+                        currency = state.baseCurrency,
+                        selected = state.selectedCategory?.let { it.category == slice.category } == true,
+                        onClick = { onEvent(PieChartStatisticEvent.OnCategoryClicked(slice.category)) },
+                        onShowTransactions = { showTransactions(slice) }
                     )
                 }
             }
-        }
-
-        item {
-            Spacer(Modifier.height(160.dp)) // scroll hack
         }
     }
 
@@ -243,415 +227,239 @@ private fun BoxWithConstraintsScope.UI(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Header(
-    transactionType: TransactionType,
-    period: com.ivy.legacy.data.model.TimePeriod,
-    percentExpanded: Float,
-
-    currency: String,
-    amount: Double,
-
-    onShowMonthModal: () -> Unit,
-    onSelectNextMonth: () -> Unit,
-    onSelectPreviousMonth: () -> Unit,
-
-    onClose: () -> Unit,
-    onAdd: (TransactionType) -> Unit,
-    showCloseButtonOnly: Boolean = false
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(pureBlur())
-            .statusBarsPadding()
-            .padding(top = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun AddTransactionButton(isIncome: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes()
     ) {
-        Spacer(Modifier.width(20.dp))
-
-        CloseButton {
-            onClose()
-        }
-
-        // Balance mini row
-        if (percentExpanded < 1f) {
-            Spacer(Modifier.width(12.dp))
-
-            BalanceRowMini(
-                modifier = Modifier
-                    .alpha(1f - percentExpanded),
-                currency = currency,
-                balance = amount,
+        Icon(
+            imageVector = Icons.Rounded.Add,
+            contentDescription = stringResource(
+                if (isIncome) R.string.add_income else R.string.add_expense
             )
-        }
-
-        if (!showCloseButtonOnly) {
-            Spacer(Modifier.weight(1f))
-
-            IvyOutlinedButton(
-                modifier = Modifier.horizontalSwipeListener(
-                    sensitivity = 75,
-                    state = rememberSwipeListenerState(),
-                    onSwipeLeft = {
-                        onSelectNextMonth()
-                    },
-                    onSwipeRight = {
-                        onSelectPreviousMonth()
-                    }
-                ),
-                iconStart = R.drawable.ic_calendar,
-                text = period.toDisplayShort(
-                    startDateOfMonth = ivyWalletCtx().startDayOfMonth,
-                    timeConverter = LocalTimeConverter.current,
-                    timeProvider = LocalTimeProvider.current,
-                    timeFormatter = LocalTimeFormatter.current,
-
-                    ),
-            ) {
-                onShowMonthModal()
-            }
-
-            if (percentExpanded > 0f) {
-                Spacer(Modifier.width(12.dp))
-
-                val backgroundGradient = if (transactionType == TransactionType.EXPENSE) {
-                    gradientExpenses()
-                } else {
-                    GradientGreen
-                }
-                CircleButtonFilledGradient(
-                    modifier = Modifier
-                        .thenIf(percentExpanded == 1f) {
-                            drawColoredShadow(backgroundGradient.startColor)
-                        }
-                        .alpha(percentExpanded)
-                        .size(com.ivy.legacy.utils.lerp(1, 40, percentExpanded).dp),
-                    iconPadding = 4.dp,
-                    icon = R.drawable.ic_plus,
-                    backgroundGradient = backgroundGradient,
-                    tint = if (transactionType == TransactionType.EXPENSE) {
-                        UI.colors.pure
-                    } else {
-                        White
-                    }
-                ) {
-                    onAdd(transactionType)
-                }
-            }
-
-            Spacer(Modifier.width(20.dp))
-        }
+        )
     }
 }
 
 @Composable
-private fun CategoryAmountCard(
-    categoryAmount: CategoryAmount,
-    currency: String,
-    totalAmount: Double,
-
-    selectedCategory: SelectedCategory?,
-
-    onClick: () -> Unit
+private fun Period(
+    state: PieChartStatisticState,
+    onEvent: (PieChartStatisticEvent) -> Unit
 ) {
-    val category = categoryAmount.category
-    val amount = categoryAmount.amount
-
-    val categoryColor =
-        category?.color?.value?.toComposeColor() ?: Gray // Unspecified category = Gray
-    val selectedState = when {
-        selectedCategory == null -> {
-            // no selectedCategory
-            false
+    val previous = { onEvent(PieChartStatisticEvent.OnSelectPreviousMonth) }
+    val next = { onEvent(PieChartStatisticEvent.OnSelectNextMonth) }
+    PeriodSelector(
+        modifier = Modifier.horizontalSwipeListener(
+            sensitivity = 75,
+            state = rememberSwipeListenerState(),
+            onSwipeLeft = next,
+            onSwipeRight = previous
+        ),
+        period = state.period,
+        onPreviousMonth = previous,
+        onNextMonth = next,
+        onShowChoosePeriodModal = {
+            onEvent(PieChartStatisticEvent.OnShowMonthModal(state.period))
         }
-
-        categoryAmount.category == selectedCategory.category -> {
-            // selectedCategory && we're selected
-            true
-        }
-
-        else -> false
-    }
-    val backgroundColor = if (selectedState) categoryColor else UI.colors.medium
-
-    val textColor = findContrastTextColor(
-        backgroundColor = backgroundColor
     )
+}
 
-    Row(
+/** The total, or the selected category. A tap on the category opens its transactions. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DonutCenter(
+    state: PieChartStatisticState,
+    slices: List<CategoryAmount>,
+    slicesTotal: Double,
+    onShowTransactions: (CategoryAmount) -> Unit
+) {
+    val selected = state.selectedCategory?.let { selection ->
+        slices.firstOrNull { it.category == selection.category }
+    }
+    Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .thenIf(selectedState) {
-                drawColoredShadow(backgroundColor)
-            }
-            .clip(UI.shapes.r3)
-            .background(backgroundColor, UI.shapes.r3)
-            .clickable {
-                onClick()
-            }
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(20.dp))
-
-        ItemIconM(
-            modifier = Modifier.background(categoryColor, CircleShape),
-            iconName = category?.icon?.id,
-            tint = findContrastTextColor(categoryColor),
-            iconContentScale = ContentScale.None,
-            Default = {
-                ItemIconMDefaultIcon(
-                    modifier = Modifier.background(categoryColor, CircleShape),
-                    iconName = category?.icon?.id,
-                    defaultIcon = R.drawable.ic_custom_category_m,
-                    tint = findContrastTextColor(categoryColor)
-                )
-            }
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 16.dp),
-                    text = category?.name?.value ?: stringResource(R.string.unspecified),
-                    style = UI.typo.b2.style(
-                        color = textColor,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start
+            .clip(MaterialTheme.shapes.largeIncreased)
+            .then(
+                if (selected != null) {
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.show_transactions),
+                        onClick = { onShowTransactions(selected) }
                     )
+                } else {
+                    Modifier
+                }
+            )
+            .width(184.dp)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (selected != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    modifier = Modifier.weight(1f, fill = false),
+                    text = categoryName(selected.category),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-
-                PercentText(
-                    amount = amount,
-                    totalAmount = totalAmount,
-                    selectedState = selectedState,
-                    contrastColor = textColor
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                Spacer(Modifier.width(24.dp))
             }
+        }
+        FitAmountText(
+            modifier = if (selected == null) Modifier.testTag("piechart_total_amount") else Modifier,
+            text = centerAmount(selected?.amount ?: state.totalAmount, state.baseCurrency),
+            style = MaterialTheme.typography.displaySmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = if (selected != null) {
+                percentText(selected.amount / slicesTotal)
+            } else {
+                pluralStringResource(R.plurals.categories_count, slices.size, slices.size)
+            },
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
 
-            Spacer(Modifier.height(4.dp))
-
-            AmountCurrencyB1Row(
-                amount = amount,
-                currency = currency,
-                textColor = textColor,
-                amountFontWeight = FontWeight.ExtraBold
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CategoryRow(
+    index: Int,
+    count: Int,
+    slice: CategoryAmount,
+    share: Double,
+    currency: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onShowTransactions: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val color = categoryColor(slice.category)
+    GroupedListItem(
+        modifier = Modifier.semantics { this.selected = selected },
+        index = index,
+        count = count,
+        onClick = onClick,
+        colors = groupedListItemColors(
+            if (selected) scheme.surfaceContainerHigh else scheme.surfaceContainerLow
+        ),
+        leading = {
+            CategoryIcon(iconName = slice.category?.icon?.id, color = color)
+        },
+        supporting = {
+            Column {
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ShareBar(
+                        modifier = Modifier.weight(1f),
+                        share = share,
+                        color = color
+                    )
+                    Text(
+                        modifier = Modifier.widthIn(min = 48.dp),
+                        text = percentText(share),
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.End
+                    )
+                }
+                AnimatedVisibility(visible = selected) {
+                    FilledTonalButton(
+                        modifier = Modifier.padding(top = 8.dp),
+                        onClick = onShowTransactions,
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(stringResource(R.string.show_transactions))
+                    }
+                }
+            }
+        }
+    ) {
+        // A long amount goes to its own line instead of squeezing the name
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                modifier = Modifier.padding(end = 12.dp),
+                text = categoryName(slice.category),
+                style = MaterialTheme.typography.bodyLargeEmphasized,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            FitAmountText(
+                text = "${slice.amount.format(currency)} $currency",
+                style = MaterialTheme.typography.bodyLargeEmphasized,
+                color = scheme.onSurface
             )
         }
     }
 }
 
 @Composable
-private fun PercentText(
-    amount: Double,
-    totalAmount: Double,
-    selectedState: Boolean,
-    contrastColor: Color
-) {
-    Text(
-        text = if (totalAmount != 0.0) {
-            stringResource(R.string.percent, ((amount / totalAmount) * 100).format(2))
-        } else {
-            stringResource(R.string.percent, "0")
-        },
-        style = UI.typo.nB2.style(
-            color = if (selectedState) contrastColor else UI.colors.pureInverse,
-            fontWeight = FontWeight.Normal
+private fun ShareBar(share: Double, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(4.dp)
+            .background(
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = TrackAlpha),
+                shape = CircleShape
+            )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(share.toFloat())
+                .widthIn(min = 4.dp)
+                .height(4.dp)
+                .background(color = color, shape = CircleShape)
         )
+    }
+}
+
+/** The hole of the ring is narrow, so a very long amount is shortened instead of cut. */
+private fun centerAmount(amount: Double, currency: String): String {
+    val full = "${amount.format(currency)} $currency"
+    return if (full.length > MaxCenterLength) "${shortenAmount(amount)} $currency" else full
+}
+
+@Composable
+private fun categoryName(category: Category?): String =
+    category?.name?.value ?: stringResource(R.string.unspecified)
+
+@Composable
+private fun percentText(share: Double): String {
+    val percent = share * 100
+    return stringResource(
+        R.string.percent,
+        if (percent < MinPercent) "<${MinPercent.format(1)}" else percent.format(1)
     )
 }
 
-@ExperimentalFoundationApi
-@Preview
+/** What the ring shows, for screen readers. The rows below it have all categories. */
 @Composable
-private fun Preview_Expense() {
-    com.ivy.legacy.IvyWalletPreview {
-        val state = PieChartStatisticState(
-            transactionType = TransactionType.EXPENSE,
-            period = com.ivy.legacy.data.model.TimePeriod.currentMonth(
-                startDayOfMonth = 1
-            ), // preview
-            baseCurrency = "BGN",
-            totalAmount = 1828.0,
-            categoryAmounts = persistentListOf(
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Bills"),
-                        color = ColorInt(Green.toArgb()),
-                        icon = IconAsset.unsafe("bills"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 791.0
-                ),
-                CategoryAmount(
-                    category = null,
-                    amount = 497.0,
-                    isCategoryUnspecified = true
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Shisha"),
-                        color = ColorInt(Orange.toArgb()),
-                        icon = IconAsset.unsafe("trees"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 411.93
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Food & Drink"),
-                        color = ColorInt(IvyDark.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 260.03
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Gifts"),
-                        color = ColorInt(RedLight.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 160.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Clothes & Jewelery Fancy"),
-                        color = ColorInt(Red.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Finances, Burocracy & Governance"),
-                        color = ColorInt(IvyLight.toArgb()),
-                        icon = IconAsset.unsafe("work"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-            ),
-            selectedCategory = null,
-            accountIdFilterList = persistentListOf(),
-            choosePeriodModal = null,
-            filterExcluded = false,
-            showCloseButtonOnly = false,
-            transactions = persistentListOf()
-        )
-
-        UI(state = state)
+private fun donutDescription(
+    title: String,
+    state: PieChartStatisticState,
+    slices: List<CategoryAmount>,
+    slicesTotal: Double
+): String {
+    val largest = slices.take(SpokenCategories).map {
+        "${categoryName(it.category)} ${percentText(it.amount / slicesTotal)}"
     }
-}
-
-@ExperimentalFoundationApi
-@Preview
-@Composable
-private fun Preview_Income() {
-    com.ivy.legacy.IvyWalletPreview {
-        val state = PieChartStatisticState(
-            transactionType = TransactionType.INCOME,
-            period = com.ivy.legacy.data.model.TimePeriod.currentMonth(
-                startDayOfMonth = 1
-            ), // preview
-            baseCurrency = "BGN",
-            totalAmount = 1828.0,
-            categoryAmounts = persistentListOf(
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Bills"),
-                        color = ColorInt(Green.toArgb()),
-                        icon = IconAsset.unsafe("bills"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 791.0
-                ),
-                CategoryAmount(
-                    category = null,
-                    amount = 497.0,
-                    isCategoryUnspecified = true
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Shisha"),
-                        color = ColorInt(Orange.toArgb()),
-                        icon = IconAsset.unsafe("trees"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 411.93
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Food & Drink"),
-                        color = ColorInt(IvyDark.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 260.03
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Gifts"),
-                        color = ColorInt(RedLight.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 160.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Clothes & Jewelery Fancy"),
-                        color = ColorInt(Red.toArgb()),
-                        icon = null,
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-                CategoryAmount(
-                    category = Category(
-                        name = NotBlankTrimmedString.unsafe("Finances, Burocracy & Governance"),
-                        color = ColorInt(IvyLight.toArgb()),
-                        icon = IconAsset.unsafe("work"),
-                        id = CategoryId(UUID.randomUUID()),
-                        orderNum = 0.0,
-                    ),
-                    amount = 2.0
-                ),
-            ),
-            selectedCategory = null,
-            accountIdFilterList = persistentListOf(),
-            choosePeriodModal = null,
-            filterExcluded = false,
-            showCloseButtonOnly = false,
-            transactions = persistentListOf()
-        )
-
-        UI(state = state)
-    }
+    return "$title ${state.totalAmount.format(state.baseCurrency)} ${state.baseCurrency}. " +
+        largest.joinToString()
 }

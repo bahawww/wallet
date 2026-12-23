@@ -1,5 +1,6 @@
 package com.ivy.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +49,18 @@ fun rememberScrollPositionListState(
             val lastOffset = scrollState.firstVisibleItemScrollOffset
             saveMap[key] = KeyParams(params, lastIndex, lastOffset)
         }
+    }
+    return scrollState
+}
+
+/** The same for a screen with a plain scroll. */
+@Composable
+fun rememberScrollPositionState(key: String): ScrollState {
+    val scrollState = rememberSaveable(saver = ScrollState.Saver) {
+        ScrollState(initial = saveMap[key]?.scrollOffset ?: 0)
+    }
+    DisposableEffect(Unit) {
+        onDispose { saveMap[key] = KeyParams(params = "", index = 0, scrollOffset = scrollState.value) }
     }
     return scrollState
 }

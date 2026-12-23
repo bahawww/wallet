@@ -1,0 +1,68 @@
+package com.ivy.transaction
+
+import app.cash.paparazzi.DeviceConfig
+import com.android.resources.ScreenOrientation
+import com.google.testing.junit.testparameterinjector.TestParameter
+import com.google.testing.junit.testparameterinjector.TestParameterInjector
+import com.ivy.base.legacy.Theme
+import com.ivy.base.model.TransactionType
+import com.ivy.ui.testing.PaparazziScreenshotTest
+import com.ivy.ui.testing.PaparazziTheme
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(TestParameterInjector::class)
+class EditTransactionPaparazziTest(
+    @param:TestParameter
+    private val theme: PaparazziTheme,
+) : PaparazziScreenshotTest() {
+    private val appTheme = if (theme == PaparazziTheme.Dark) Theme.DARK else Theme.LIGHT
+
+    @Test
+    fun `new expense`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme)
+        }
+    }
+
+    @Test
+    fun `edit transfer`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme, TransactionType.TRANSFER, isNew = false)
+        }
+    }
+
+    @Test
+    fun `edit income`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme, TransactionType.INCOME, isNew = false)
+        }
+    }
+
+    @Test
+    fun `new expense on a small screen with large text`() {
+        paparazzi.unsafeUpdateConfig(SMALL.copy(fontScale = 1.3f))
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme)
+        }
+    }
+
+    @Test
+    fun `new expense in landscape`() {
+        paparazzi.unsafeUpdateConfig(
+            SMALL.copy(
+                screenWidth = SMALL.screenHeight,
+                screenHeight = SMALL.screenWidth,
+                orientation = ScreenOrientation.LANDSCAPE
+            )
+        )
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme)
+        }
+    }
+
+    private companion object {
+        /** 360 x 640 dp */
+        val SMALL = DeviceConfig.NEXUS_5.copy(screenWidth = 1080, screenHeight = 1920)
+    }
+}

@@ -1,6 +1,5 @@
 package com.ivy.importdata.csvimport
 
-import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -10,7 +9,6 @@ import com.ivy.legacy.domain.deprecated.logic.csv.CSVImporter
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.legacy.utils.asLiveData
-import com.ivy.base.legacy.getFileName
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.Navigation
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
@@ -48,10 +46,13 @@ class ImportViewModel @Inject constructor(
     val importResult = _importResult.asLiveData()
 
     fun start(screen: ImportScreen) {
+        if (screen.restoreBackup) setImportType(ImportType.IVY)
         nav.onBackPressed[screen] = {
             when (importStep.value) {
                 ImportStep.IMPORT_FROM -> false
-                ImportStep.INSTRUCTIONS -> {
+                ImportStep.INSTRUCTIONS -> if (screen.restoreBackup) {
+                    false
+                } else {
                     _importStep.value = ImportStep.IMPORT_FROM
                     true
                 }
@@ -63,7 +64,7 @@ class ImportViewModel @Inject constructor(
 
                 ImportStep.RESULT -> {
                     _importStep.value = ImportStep.IMPORT_FROM
-                    true
+                    !screen.restoreBackup
                 }
 
                 null -> false
@@ -72,7 +73,7 @@ class ImportViewModel @Inject constructor(
     }
 
     @ExperimentalStdlibApi
-    fun uploadFile(context: Context) {
+    fun uploadFile() {
         val importType = importType.value ?: return
 
         ivyContext.openFile { fileUri ->
@@ -81,9 +82,7 @@ class ImportViewModel @Inject constructor(
 
                 _importStep.value = ImportStep.LOADING
 
-                _importResult.value = if (hasCSVExtension(context, fileUri)) {
-                    restoreCSVFile(fileUri = fileUri, importType = importType)
-                } else {
+                _importResult.value = if (isBackup(fileUri)) {
                     backupDataUseCase.importBackupFile(
                         backupFileUri = fileUri
                     ) { progressPercent ->
@@ -92,6 +91,8 @@ class ImportViewModel @Inject constructor(
                                 (progressPercent * 100).roundToInt()
                         }
                     }
+                } else {
+                    restoreCSVFile(fileUri = fileUri, importType = importType)
                 }
 
                 _importStep.value = ImportStep.RESULT
@@ -99,6 +100,10 @@ class ImportViewModel @Inject constructor(
                 TestIdlingResource.decrement()
             }
         }
+    }
+
+    private suspend fun isBackup(fileUri: Uri): Boolean = com.ivy.legacy.utils.ioThread {
+        fileReader.read(fileUri).getOrNull()?.let(::isWalletBackup) ?: false
     }
 
     @ExperimentalStdlibApi
@@ -121,17 +126,17 @@ class ImportViewModel @Inject constructor(
                 )
             }
 
-            val normalizedCSV = csvNormalizer.normalize(
-                rawCSV = rawCSV,
-                importType = importType
-            )
-
-            val mapping = csvMapper.mapping(
-                type = importType,
-                headerRow = normalizedCSV.split("\n").getOrNull(0)
-            )
-
             return@ioThread try {
+                val normalizedCSV = csvNormalizer.normalize(
+                    rawCSV = rawCSV,
+                    importType = importType
+                )
+
+                val mapping = csvMapper.mapping(
+                    type = importType,
+                    headerRow = normalizedCSV.split("\n").getOrNull(0)
+                )
+
                 val result = csvImporter.import(
                     csv = normalizedCSV,
                     rowMapping = mapping,
@@ -196,12 +201,9 @@ class ImportViewModel @Inject constructor(
     private fun resetState() {
         _importStep.value = ImportStep.IMPORT_FROM
     }
-
-    private suspend fun hasCSVExtension(
-        context: Context,
-        fileUri: Uri
-    ): Boolean = com.ivy.legacy.utils.ioThread {
-        val fileName = context.getFileName(fileUri)
-        fileName?.endsWith(suffix = ".csv", ignoreCase = true) ?: false
-    }
 }
+
+/** A backup is a ZIP or a JSON object, whatever the file is named. Anything else is read as CSV. */
+internal fun isWalletBackup(content: String): Boolean =
+    content.startsWith("PK\u0003\u0004") ||
+        content.trimStart { it.isWhitespace() || it == '\u0000' || it == '\uFFFD' }.startsWith("{")

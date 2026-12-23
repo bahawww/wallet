@@ -22,6 +22,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -42,6 +43,7 @@ class SearchViewModel @Inject constructor(
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private val searchQuery = mutableStateOf("")
+    private var searchJob: Job? = null
 
     @Composable
     fun getShouldShowAccountSpecificColorInTransactions(): Boolean {
@@ -71,15 +73,24 @@ class SearchViewModel @Inject constructor(
     }
 
     private fun search(query: String) {
-        searchQuery.value = query
+        // A slower search of an older query must not overwrite this one
+        searchJob?.cancel()
         val normalizedQuery = query.lowercase().trim()
+        if (normalizedQuery.isEmpty()) {
+            searchQuery.value = query
+            transactions.value = persistentListOf()
+            return
+        }
 
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             val queryResult = ioThread {
                 val filteredTransactions = allTrnsAct(Unit)
                     .filter { transaction ->
-                        transaction.title.matchesQuery(normalizedQuery) ||
+                        // The future payments of a recurring rule would bury the recent ones
+                        transaction.settled && (
+                            transaction.title.matchesQuery(normalizedQuery) ||
                                 transaction.description.matchesQuery(normalizedQuery)
+                            )
                     }
                 trnsWithDateDivsAct(
                     TrnsWithDateDivsAct.Input(
@@ -89,10 +100,12 @@ class SearchViewModel @Inject constructor(
                 ).toImmutableList()
             }
 
-            transactions.value = queryResult
             baseCurrency.value = baseCurrencyAct(Unit)
             accounts.value = accountsAct(Unit)
             categories.value = categoryRepository.findAll().toImmutableList()
+            // Together, so that "no results" never shows for a query that is still running
+            searchQuery.value = query
+            transactions.value = queryResult
         }
     }
 

@@ -2,138 +2,75 @@ package com.ivy.wallet.ui.theme.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
-import com.ivy.design.utils.thenIf
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Ivy
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.Red
-import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB2Row
 import kotlin.math.abs
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BufferBattery(
-    modifier: Modifier = Modifier,
     buffer: Double,
     balance: Double,
     currency: String,
-    backgroundNotFilled: Color = UI.colors.pure,
+    modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    val bufferExceeded = balance < buffer
-
     val leftToSpend = balance - buffer
-    val bufferExceededPercent = if (balance != 0.0) {
-        (balance - leftToSpend) / balance
-    } else {
-        1.0
-    }
+    val exceeded = leftToSpend < 0
+    // How much of the goal the balance covers
+    val reachedPart = if (exceeded) (balance / buffer).toFloat().coerceIn(0f, 1f) else 1f
+    val colors = MaterialTheme.colorScheme
 
-    val textColor = when {
-        bufferExceededPercent <= 0.25 -> {
-            UI.colors.pureInverse
-        }
-        bufferExceededPercent <= 0.50 -> {
-            White
-        }
-        bufferExceededPercent <= 0.75 -> {
-            White
-        }
-        else -> White
-    }
-
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .background(backgroundNotFilled)
-            .drawBehind {
-                drawRect(
-                    color = when {
-                        bufferExceededPercent <= 0.25 -> {
-                            Green
-                        }
-
-                        bufferExceededPercent <= 0.50 -> {
-                            Ivy
-                        }
-
-                        bufferExceededPercent <= 0.75 -> {
-                            Orange
-                        }
-
-                        else -> Red
-                    },
-                    size = size.copy(
-                        width = (size.width * bufferExceededPercent).toFloat()
-                    )
-                )
-            }
-            .thenIf(onClick != null) {
-                clickable {
-                    onClick?.invoke()
-                }
-            }
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(MaterialTheme.shapes.medium)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Spacer(Modifier.width(16.dp))
-
-        IvyIcon(
-            icon = if (bufferExceeded) R.drawable.ic_buffer_exceeded else R.drawable.ic_buffer_ok,
-            tint = textColor
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = if (bufferExceeded) {
-                    stringResource(R.string.buffer_exceeded_by)
-                } else {
-                    stringResource(
-                        R.string.left_to_spend
-                    )
-                },
-                style = UI.typo.c.style(
-                    color = textColor,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                modifier = Modifier.weight(1f),
+                text = stringResource(
+                    if (exceeded) R.string.buffer_exceeded_by else R.string.left_to_spend
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (exceeded) colors.error else colors.onSurfaceVariant
             )
-
-            Spacer(Modifier.height(4.dp))
-
             AmountCurrencyB2Row(
                 amount = abs(leftToSpend),
                 currency = currency,
-                textColor = textColor
+                textColor = if (exceeded) colors.error else colors.onSurface
             )
         }
+        LinearWavyProgressIndicator(
+            modifier = Modifier.fillMaxWidth(),
+            progress = { reachedPart },
+            color = if (exceeded) colors.error else colors.primary,
+            // A still wave: this is a level, not something in progress
+            waveSpeed = 0.dp
+        )
     }
 }
 
@@ -144,7 +81,7 @@ private fun Preview_buffer_0() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -164,7 +101,7 @@ private fun Preview_buffer_balance_0() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -184,7 +121,7 @@ private fun Preview_buffer_very_low() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -204,7 +141,7 @@ private fun Preview_buffer_25() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -224,7 +161,7 @@ private fun Preview_buffer_50() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -244,7 +181,7 @@ private fun Preview_buffer_75() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -264,7 +201,7 @@ private fun Preview_buffer_90() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -284,7 +221,7 @@ private fun Preview_buffer_100() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(
@@ -304,7 +241,7 @@ private fun Preview_buffer_125() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(UI.colors.medium),
+                .background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
             BufferBattery(

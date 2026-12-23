@@ -4,19 +4,20 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import com.ivy.navigation.navigation
@@ -78,6 +79,17 @@ fun onScreenStart(
     }
 }
 
+/** Focuses a field one frame after it appears, so that it is ready to show its focused state. */
+@Composable
+fun FocusOnStart(focusRequester: FocusRequester, enabled: Boolean = true) {
+    LaunchedEffect(Unit) {
+        if (enabled) {
+            withFrameNanos { }
+            focusRequester.requestFocus()
+        }
+    }
+}
+
 @Composable
 fun rememberInteractionSource(): MutableInteractionSource = remember { MutableInteractionSource() }
 
@@ -101,39 +113,6 @@ fun Modifier.clickableNoIndication(
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun Modifier.drawColoredShadow(
-    color: Color,
-    alpha: Float = 0.15f,
-    borderRadius: Dp = 0.dp,
-    shadowRadius: Dp = 16.dp,
-    offsetX: Dp = 0.dp,
-    offsetY: Dp = 8.dp
-) = this.drawBehind {
-    val transparentColor = android.graphics.Color.toArgb(color.copy(alpha = 0.0f).value.toLong())
-    val shadowColor = android.graphics.Color.toArgb(color.copy(alpha = alpha).value.toLong())
-    this.drawIntoCanvas {
-        val paint = Paint()
-        val frameworkPaint = paint.asFrameworkPaint()
-        frameworkPaint.color = transparentColor
-        frameworkPaint.setShadowLayer(
-            shadowRadius.toPx(),
-            offsetX.toPx(),
-            offsetY.toPx(),
-            shadowColor
-        )
-        it.drawRoundRect(
-            0f,
-            0f,
-            this.size.width,
-            this.size.height,
-            borderRadius.toPx(),
-            borderRadius.toPx(),
-            paint
-        )
-    }
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun selectEndTextFieldValue(text: String?) = TextFieldValue(
     text = text ?: "",
     selection = TextRange(text?.length ?: 0)
@@ -150,8 +129,3 @@ fun Int.toDensityDp() = densityScope { toDp() }
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun Float.toDensityDp() = densityScope { toDp() }
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun openUrl(uriHandler: UriHandler, url: String) {
-    uriHandler.openUri(url)
-}

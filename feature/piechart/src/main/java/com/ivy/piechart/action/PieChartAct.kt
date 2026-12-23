@@ -65,6 +65,10 @@ class PieChartAct @Inject constructor(
                     accountIdFilterSet = accountIdFilterSet
                 )
             )
+        }.filterNot { trn ->
+            // money moved between the used accounts is neither income nor expense
+            trn.type == TransactionType.TRANSFER &&
+                    trn.accountId in accountIdFilterSet && trn.toAccountId in accountIdFilterSet
         }
 
         Pair(accountsUsed, transactions)
@@ -154,10 +158,15 @@ class PieChartAct @Inject constructor(
         @SideEffect
         accountsUsed: suspend () -> List<Account>,
     ): List<CategoryAmount> {
-        val trans = transactions()
+        val categories = allCategories()
+        val categoryIds = categories.mapNotNull { it?.id?.value }.toHashSet()
+        // transactions of deleted categories are in the total, so show them as unspecified
+        val trans = transactions().map {
+            if (it.categoryId in categoryIds) it else it.copy(categoryId = null)
+        }
         val accUsed = accountsUsed()
 
-        val catAmtList = allCategories thenMap { category ->
+        val catAmtList = suspend { categories } thenMap { category ->
             val categoryTransactions = asyncIo {
                 if (addAssociatedTransToCategoryAmt) {
                     trans.filter {

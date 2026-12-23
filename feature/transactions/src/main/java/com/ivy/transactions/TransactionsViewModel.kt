@@ -33,11 +33,12 @@ import com.ivy.frp.then
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
+import com.ivy.legacy.datamodel.Account as LegacyAccount
 import com.ivy.legacy.datamodel.temp.toImmutableLegacyTags
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.legacy.utils.computationThread
-import com.ivy.legacy.utils.dateNowUTC
+import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.selectEndTextFieldValue
@@ -60,13 +61,13 @@ import com.ivy.wallet.domain.deprecated.logic.WalletCategoryLogic
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import java.util.UUID
-import javax.inject.Inject
-import com.ivy.legacy.datamodel.Account as LegacyAccount
 
 @Stable
 @HiltViewModel
@@ -99,6 +100,10 @@ class TransactionsViewModel @Inject constructor(
     private val features: Features
 ) : ComposeViewModel<TransactionsState, TransactionsEvent>() {
 
+    private var shownScreen: TransactionsScreen? = null
+    private var loadJob: Job? = null
+
+    private val isLoading = mutableStateOf(true)
     private val period = mutableStateOf(ivyContext.selectedPeriod)
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private val accounts = mutableStateOf<ImmutableList<LegacyAccount>>(persistentListOf())
@@ -138,6 +143,7 @@ class TransactionsViewModel @Inject constructor(
     @Composable
     override fun uiState(): TransactionsState {
         return TransactionsState(
+            isLoading = isLoading.value,
             period = getPeriod(),
             baseCurrency = getBaseCurrency(),
             currency = getCurrency(),
@@ -627,6 +633,39 @@ class TransactionsViewModel @Inject constructor(
         overdue.value = ioThread { categoryLogic.overdueUnspecifiedLegacy(range).toImmutableList() }
     }
 
+    private suspend fun initForUnspecifiedCategoryWithTransactions(
+        transactions: List<Transaction>,
+    ) {
+        initWithTransactions.value = true
+        val incomeExpense = calcTrnsIncomeExpenseAct(
+            LegacyCalcTrnsIncomeExpenseAct.Input(
+                transactions = transactions,
+                accounts = accounts.value,
+                baseCurrency = baseCurrency.value
+            )
+        )
+
+        income.doubleValue = incomeExpense.income.toDouble()
+        expenses.doubleValue = incomeExpense.expense.toDouble()
+        balance.doubleValue = income.doubleValue - expenses.doubleValue
+        history.value = trnsWithDateDivsAct(
+            LegacyTrnsWithDateDivsAct.Input(
+                baseCurrency = baseCurrency.value,
+                transactions = transactions
+            )
+        ).toImmutableList()
+        clearDuePayments()
+    }
+
+    private fun clearDuePayments() {
+        upcoming.value = persistentListOf()
+        upcomingIncome.doubleValue = 0.0
+        upcomingExpenses.doubleValue = 0.0
+        overdue.value = persistentListOf()
+        overdueIncome.doubleValue = 0.0
+        overdueExpenses.doubleValue = 0.0
+    }
+
     private suspend fun initForAccountTransfersCategory(
         accountFilterList: List<UUID>,
         transactions: List<Transaction>,
@@ -642,11 +681,11 @@ class TransactionsViewModel @Inject constructor(
         category.value = accountTransferCategory
         val accountFilterIdSet = accountFilterList.toHashSet()
         val trans = transactions.filter {
-            it.categoryId == null && (
+            it.type == TransactionType.TRANSFER && (
                     accountFilterIdSet.contains(it.accountId) || accountFilterIdSet.contains(
                         it.toAccountId
                     )
-                    ) && it.type == TransactionType.TRANSFER
+                    )
         }
 
         val historyIncomeExpense = calcTrnsIncomeExpenseAct(
@@ -666,11 +705,13 @@ class TransactionsViewModel @Inject constructor(
                 transactions = transactions
             )
         ).toImmutableList()
+        clearDuePayments()
     }
 
     private fun reset() {
         account.value = null
         category.value = null
+        isLoading.value = true
     }
 
     private fun setUpcomingExpanded(expanded: Boolean) {
@@ -698,7 +739,7 @@ class TransactionsViewModel @Inject constructor(
 
     private fun nextMonth(screen: TransactionsScreen) {
         val month = period.value.month
-        val year = period.value.year ?: dateNowUTC().year
+        val year = period.value.year ?: dateNowLocal().year
         if (month != null) {
             start(
                 screen = screen,
@@ -710,7 +751,7 @@ class TransactionsViewModel @Inject constructor(
 
     private fun previousMonth(screen: TransactionsScreen) {
         val month = period.value.month
-        val year = period.value.year ?: dateNowUTC().year
+        val year = period.value.year ?: dateNowLocal().year
         if (month != null) {
             start(
                 screen = screen,
@@ -834,11 +875,15 @@ class TransactionsViewModel @Inject constructor(
         timePeriod: TimePeriod? = ivyContext.selectedPeriod,
         reset: Boolean = true,
     ) {
-        if (reset) {
+        // Coming back to the same screen keeps its content until the fresh one is ready
+        if (reset && screen != shownScreen) {
             reset()
         }
+        shownScreen = screen
 
-        viewModelScope.launch {
+        // A slower load of another period or screen must not overwrite this one
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             period.value = timePeriod ?: ivyContext.selectedPeriod
 
             val baseCurrencyValue = baseCurrencyAct(Unit)
@@ -856,7 +901,8 @@ class TransactionsViewModel @Inject constructor(
                     initForAccount(screen.accountId!!)
                 }
 
-                screen.categoryId != null && screen.transactions.isEmpty() -> {
+                screen.categoryId != null && screen.transactions.isEmpty() &&
+                        screen.unspecifiedCategory != true -> {
                     initForCategory(screen.categoryId!!, screen.accountIdFilterList)
                 }
                 // unspecifiedCategory==false is explicitly checked to accommodate for a temp
@@ -870,11 +916,15 @@ class TransactionsViewModel @Inject constructor(
                     )
                 }
 
-                screen.unspecifiedCategory == true && screen.transactions.isNotEmpty() -> {
+                screen.unspecifiedCategory == true && screen.categoryId != null -> {
                     initForAccountTransfersCategory(
                         screen.accountIdFilterList,
                         screen.transactions
                     )
+                }
+
+                screen.unspecifiedCategory == true && screen.transactions.isNotEmpty() -> {
+                    initForUnspecifiedCategoryWithTransactions(screen.transactions)
                 }
 
                 screen.unspecifiedCategory == true -> {
@@ -883,6 +933,7 @@ class TransactionsViewModel @Inject constructor(
 
                 else -> error("no id provided")
             }
+            isLoading.value = false
         }
     }
 }

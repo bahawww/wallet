@@ -1,76 +1,77 @@
 package com.ivy.transaction
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
+import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
+import com.ivy.data.model.primitive.ColorInt
+import com.ivy.data.model.primitive.IconAsset
+import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.l0_system.Orange
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.design.utils.hideKeyboard
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.ui.component.edit.TransactionDateTime
-import com.ivy.legacy.ui.component.edit.core.Description
-import com.ivy.legacy.ui.component.tags.AddTagButton
+import com.ivy.legacy.ui.component.edit.AccountStrip
+import com.ivy.legacy.ui.component.edit.CategoryRow
+import com.ivy.legacy.ui.component.edit.CategoryStrip
+import com.ivy.legacy.ui.component.edit.DateTimeRow
+import com.ivy.legacy.ui.component.edit.DescriptionRow
+import com.ivy.legacy.ui.component.edit.DetailRow
+import com.ivy.legacy.ui.component.edit.DueDateRow
+import com.ivy.legacy.ui.component.edit.EditAction
+import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
+import com.ivy.legacy.ui.component.edit.EditRows
+import com.ivy.legacy.ui.component.edit.ExchangeRateRow
+import com.ivy.legacy.ui.component.edit.TagsRow
+import com.ivy.legacy.ui.component.edit.TitleRow
+import com.ivy.legacy.ui.component.edit.rememberAmountEntry
 import com.ivy.legacy.ui.component.tags.ShowTagModal
-import com.ivy.legacy.utils.onScreenStart
+import com.ivy.legacy.utils.format
+import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
-import com.ivy.navigation.IvyPreview
+import com.ivy.navigation.MainScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.data.CustomExchangeRateState
-import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.ivy.wallet.ui.edit.core.Category
-import com.ivy.wallet.ui.edit.core.DueDate
-import com.ivy.wallet.ui.edit.core.EditBottomSheet
-import com.ivy.wallet.ui.edit.core.Title
-import com.ivy.wallet.ui.edit.core.Toolbar
-import com.ivy.wallet.ui.theme.components.AddPrimaryAttributeButton
-import com.ivy.wallet.ui.theme.components.ChangeTransactionTypeModal
-import com.ivy.wallet.ui.theme.components.CustomExchangeRateCard
+import com.ivy.wallet.ui.theme.components.DeleteButton
 import com.ivy.wallet.ui.theme.modal.DeleteModal
-import com.ivy.wallet.ui.theme.modal.ModalAdd
-import com.ivy.wallet.ui.theme.modal.ModalCheck
-import com.ivy.wallet.ui.theme.modal.ModalSave
 import com.ivy.wallet.ui.theme.modal.ProgressModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
@@ -79,15 +80,14 @@ import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import com.ivy.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.DescriptionModal
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableSet
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentSetOf
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.UUID
-import kotlin.math.roundToInt
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 
 @ExperimentalFoundationApi
 @Composable
@@ -95,9 +95,13 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
     val viewModel: EditTransactionViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
 
-    LaunchedEffect(Unit) {
+    // The view model outlives the screen, so its first state can be that of the previous entry
+    var started by remember(screen) { mutableStateOf(false) }
+    LaunchedEffect(screen) {
         viewModel.start(screen)
+        started = true
     }
+    if (!started || uiState.isLoading) return
 
     val view = LocalView.current
 
@@ -188,6 +192,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
 }
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalFoundationApi
 @Composable
 private fun BoxWithConstraintsScope.UI(
@@ -241,278 +246,270 @@ private fun BoxWithConstraintsScope.UI(
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
     var descriptionModalVisible by remember { mutableStateOf(false) }
     var deleteTrnModalVisible by remember { mutableStateOf(false) }
-    var changeTransactionTypeModalVisible by remember { mutableStateOf(false) }
-    var amountModalShown by remember { mutableStateOf(false) }
+    var discardModalVisible by remember { mutableStateOf(false) }
     var exchangeRateAmountModalShown by remember { mutableStateOf(false) }
-    var accountChangeModal by remember { mutableStateOf(false) }
-    val waitModalVisible by remember(backgroundProcessing) {
-        mutableStateOf(backgroundProcessing)
-    }
-    var selectedAcc by remember(account) {
-        mutableStateOf(account)
-    }
+    var newLoanAccount: Account? by remember { mutableStateOf(null) }
 
-    val amountModalId =
-        remember(screen.initialTransactionId, customExchangeRateState.exchangeRate) {
-            UUID.randomUUID()
-        }
-
-    var titleTextFieldValue by remember(initialTitle) {
-        mutableStateOf(
-            TextFieldValue(
-                initialTitle ?: ""
-            )
-        )
-    }
-    val titleFocus = FocusRequester()
-    val scrollState = rememberScrollState()
-
-    // This is to scroll the column to the customExchangeCard composable when it is shown
-    var customExchangeRatePosition by remember { mutableFloatStateOf(0F) }
-    LaunchedEffect(key1 = customExchangeRateState.showCard) {
-        val scrollInt =
-            if (customExchangeRateState.showCard) customExchangeRatePosition.roundToInt() else 0
-        scrollState.animateScrollTo(scrollInt)
+    val exchangeRateModalId = remember(customExchangeRateState.exchangeRate) { UUID.randomUUID() }
+    var title by rememberSaveable(initialTitle, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(selectEndTextFieldValue(initialTitle))
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(scrollState)
-    ) {
-        Spacer(Modifier.height(16.dp))
-
-        Toolbar(
-            // Setting the transaction type to TransactionType.TRANSFER for transactions associated
-            // with loan record to hide the ChangeTransactionType Button
-            type = if (loanData.isLoanRecord) TransactionType.TRANSFER else transactionType,
-            initialTransactionId = screen.initialTransactionId,
-            onDeleteTrnModal = {
-                deleteTrnModalVisible = true
-            },
-            onChangeTransactionTypeModal = {
-                changeTransactionTypeModalVisible = true
-            },
-            showDuplicateButton = true,
-            onDuplicate = onDuplicate
-        )
-
-        Spacer(Modifier.height(32.dp))
-
-        Title(
-            type = transactionType,
-            titleFocus = titleFocus,
-            initialTransactionId = screen.initialTransactionId,
-
-            titleTextFieldValue = titleTextFieldValue,
-            setTitleTextFieldValue = {
-                titleTextFieldValue = it
-            },
-            suggestions = titleSuggestions,
-            scrollState = scrollState,
-
-            onTitleChanged = onTitleChange,
-            onNext = {
-                when {
-                    shouldFocusAmount(amount = amount) -> {
-                        amountModalShown = true
-                    }
-
-                    else -> {
-                        onSave(true)
-                    }
-                }
-            }
-        )
-
-        if (loanData.loanCaption != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
-                text = loanData.loanCaption!!,
-                style = UI.typo.nB2.style(
-                    color = UI.colors.mediumInverse,
-                    fontWeight = FontWeight.Normal
-                )
-            )
-        }
-
-        Spacer(Modifier.height(32.dp))
-
-        Category(category = category, onChooseCategory = {
-            chooseCategoryModalVisible = true
-        })
-
-        Spacer(Modifier.height(16.dp))
-
-        AddTagButton(transactionAssociatedTags = transactionAssociatedTags, onClick = {
-            tagModelVisible = true
-        })
-
-        Spacer(Modifier.height(32.dp))
-
-        val ivyContext = ivyWalletCtx()
-
-        val timeConverter = LocalTimeConverter.current
-        if (dueDate != null) {
-            DueDate(dueDate = dueDate) {
-                ivyContext.datePicker(
-                    initialDate = with(timeConverter) {
-                        dueDate.toLocalDate()
-                    }
-                ) {
-                    onDueDateChange(it.atTime(12, 0))
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-        }
-
-        Description(
-            description = description,
-            onAddDescription = { descriptionModalVisible = true },
-            onEditDescription = { descriptionModalVisible = true }
-        )
-
-        TransactionDateTime(
-            dateTime = dateTime,
-            dueDateTime = dueDate,
-            onEditDate = onSetDate,
-            onEditTime = onSetTime,
-        )
-
-        if (transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard) {
-            Spacer(Modifier.height(12.dp))
-            CustomExchangeRateCard(
-                fromCurrencyCode = baseCurrency,
-                toCurrencyCode = customExchangeRateState.toCurrencyCode ?: baseCurrency,
-                exchangeRate = customExchangeRateState.exchangeRate,
-                onRefresh = {
-                    // Set exchangeRate to null to reset
-                    onExchangeRateChange(null)
-                },
-                modifier = Modifier.onGloballyPositioned { coordinates ->
-                    customExchangeRatePosition = coordinates.positionInParent().y * 0.3f
-                }
-            ) {
-                exchangeRateAmountModalShown = true
-            }
-        }
-
-        if (dueDate == null && transactionType != TransactionType.TRANSFER && dateTime == null) {
-            Spacer(Modifier.height(12.dp))
-
-            val nav = navigation()
-            AddPrimaryAttributeButton(
-                icon = R.drawable.ic_planned_payments,
-                text = stringResource(R.string.add_planned_date_payment),
-                onClick = {
-                    nav.back()
-                    nav.navigateTo(
-                        EditPlannedScreen(
-                            plannedPaymentRuleId = null,
-                            type = transactionType,
-                            amount = amount,
-                            accountId = account?.id,
-                            categoryId = category?.id?.value,
-                            title = titleTextFieldValue.text,
-                            description = description,
-                        )
-                    )
-                }
-            )
-        }
-
-        Spacer(Modifier.height(600.dp)) // scroll hack
+    val isNew = screen.initialTransactionId == null
+    val entry = rememberAmountEntry(isNew = isNew, onAmountChange = onAmountChange)
+    val nav = navigation()
+    val ivyContext = ivyWalletCtx()
+    val timeConverter = LocalTimeConverter.current
+    val associatedTags = remember(tags, transactionAssociatedTags) {
+        tags.filter { it.id in transactionAssociatedTags }.map { it.name.value }
     }
 
-    onScreenStart {
-        if (screen.initialTransactionId == null) {
-            amountModalShown = true
+    // An existing transaction is saved on every change, a new one would be lost
+    val isUnsaved = isNew && (amount > 0 || title.text.isNotBlank() || !description.isNullOrBlank())
+    val leave = {
+        if (nav.backStackEmpty()) {
+            // Opened from the widget
+            nav.resetBackStack()
+            nav.navigateTo(MainScreen)
+        } else {
+            nav.back()
         }
     }
+    BackHandler(enabled = isUnsaved) { discardModalVisible = true }
 
-    EditBottomSheet(
-        initialTransactionId = screen.initialTransactionId,
+    EditMoneyScaffold(
         type = transactionType,
-        accounts = accounts,
-        selectedAccount = account,
-        toAccount = toAccount,
+        types = if (loanData.isLoanRecord) {
+            emptyList()
+        } else {
+            listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
+        },
+        onTypeChange = onSetTransactionType,
         amount = amount,
         currency = baseCurrency,
-        convertedAmount = customExchangeRateState.convertedAmount,
-        convertedAmountCurrencyCode = customExchangeRateState.toCurrencyCode,
+        entry = entry,
+        convertedAmount = customExchangeRateState.convertedAmount
+            ?.takeIf { transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard }
+            ?.let {
+                val toCurrency = customExchangeRateState.toCurrencyCode.orEmpty()
+                "${it.format(toCurrency)} $toCurrency"
+            },
+        action = when {
+            isNew -> EditAction(stringResource(R.string.add), R.drawable.ic_plus, "modal_add") {
+                onSave(true)
+            }
 
-        ActionButton = {
-            if (screen.initialTransactionId != null) {
-                // Edit mode
-                if (dueDate != null) {
-                    // due date stuff
-                    if (hasChanges) {
-                        // has changes
-                        ModalSave {
-                            onSave(false)
-                            onSetHasChanges(false)
-                        }
-                    } else {
-                        // no changes, pay
-                        ModalCheck(
-                            label = if (transactionType == TransactionType.EXPENSE) {
-                                stringResource(
-                                    R.string.pay
-                                )
-                            } else {
-                                stringResource(R.string.get)
-                            }
-                        ) {
-                            onPayPlannedPayment()
-                        }
-                    }
-                } else {
-                    // normal transaction
-                    ModalSave {
-                        onSave(true)
-                    }
-                }
-            } else {
-                // create new mode
-                ModalAdd {
-                    onSave(true)
-                }
+            dueDate == null -> EditAction(
+                stringResource(R.string.save),
+                R.drawable.ic_check,
+                "modal_save"
+            ) {
+                entry.close()
+                onSave(true)
+            }
+
+            entry.draft != null -> EditAction(
+                stringResource(R.string.save),
+                R.drawable.ic_check,
+                "modal_save"
+            ) {
+                // Closing saves the amount. Paying is a separate tap on the saved amount.
+                entry.close()
+            }
+
+            hasChanges -> EditAction(
+                stringResource(R.string.save),
+                R.drawable.ic_check,
+                "modal_save"
+            ) {
+                onSave(false)
+                onSetHasChanges(false)
+            }
+
+            else -> EditAction(
+                stringResource(
+                    if (transactionType == TransactionType.EXPENSE) R.string.pay else R.string.get
+                ),
+                R.drawable.ic_check,
+                "modal_check"
+            ) {
+                onPayPlannedPayment()
             }
         },
-
-        amountModalShown = amountModalShown,
-        setAmountModalShown = {
-            amountModalShown = it
-        },
-
-        onAmountChanged = {
-            onAmountChange(it)
-            if (shouldFocusCategory(category)) {
-                chooseCategoryModalVisible = true
-            } else if (shouldFocusTitle(titleTextFieldValue, transactionType)) {
-                titleFocus.requestFocus()
+        onBack = { if (isUnsaved) discardModalVisible = true else leave() },
+        actions = if (isNew) {
+            null
+        } else {
+            {
+                IconButton(
+                    modifier = Modifier.testTag("duplicate_button"),
+                    shapes = IconButtonDefaults.shapes(),
+                    onClick = {
+                        entry.close()
+                        onDuplicate()
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.duplicate)
+                    )
+                }
+                DeleteButton { deleteTrnModalVisible = true }
             }
-        },
-        onSelectedAccountChanged = {
+        }
+    ) {
+        loanData.loanCaption?.let { caption ->
+            Text(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                text = caption,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        val onAddAccount = {
+            accountModalData = AccountModalData(
+                account = null,
+                baseCurrency = baseCurrency,
+                balance = 0.0
+            )
+        }
+        val onSelectAccount: (Account) -> Unit = {
             if (loanData.isLoan && account?.currency != it.currency) {
-                selectedAcc = it
-                accountChangeModal = true
+                newLoanAccount = it
             } else {
                 onAccountChange(it)
             }
-        },
-        onToAccountChanged = onToAccountChange,
-        onAddNewAccount = {
-            accountModalData = AccountModalData(
-                account = null, baseCurrency = baseCurrency, balance = 0.0
+        }
+        if (transactionType == TransactionType.TRANSFER) {
+            Spacer(Modifier.height(8.dp))
+            AccountStrip(
+                label = stringResource(R.string.from),
+                accounts = accounts,
+                selected = account,
+                testTag = "from_account",
+                onSelect = onSelectAccount,
+                onAdd = onAddAccount
+            )
+            Spacer(Modifier.height(8.dp))
+            AccountStrip(
+                label = stringResource(R.string.to),
+                accounts = accounts,
+                selected = toAccount,
+                testTag = "to_account",
+                onSelect = onToAccountChange,
+                onAdd = onAddAccount
+            )
+        } else {
+            CategoryStrip(
+                categories = categories,
+                selected = category,
+                onSelect = onCategoryChange,
+                onEdit = { categoryModalData = CategoryModalData(it) },
+                onAdd = { categoryModalData = CategoryModalData(null) },
+                onShowAll = { chooseCategoryModalVisible = true }
+            )
+            Spacer(Modifier.height(8.dp))
+            AccountStrip(
+                label = stringResource(
+                    if (transactionType == TransactionType.INCOME) R.string.add_money_to else R.string.pay_with
+                ),
+                accounts = accounts,
+                selected = account,
+                testTag = "account",
+                onSelect = onSelectAccount,
+                onAdd = onAddAccount
             )
         }
-    )
+
+        Spacer(Modifier.height(16.dp))
+
+        EditRows(
+            rows = buildList {
+                add { index, count ->
+                    TitleRow(
+                        index = index,
+                        count = count,
+                        type = transactionType,
+                        title = title,
+                        suggestions = titleSuggestions,
+                        onTitleChange = {
+                            val isEdited = it.text != title.text
+                            title = it
+                            if (isEdited) onTitleChange(it.text)
+                        },
+                        onFocus = entry::close,
+                        onDone = { if (amount > 0) onSave(true) else entry.open() }
+                    )
+                }
+                if (transactionType == TransactionType.TRANSFER) {
+                    if (customExchangeRateState.showCard) {
+                        add { index, count ->
+                            ExchangeRateRow(
+                                index = index,
+                                count = count,
+                                fromCurrency = baseCurrency,
+                                toCurrency = customExchangeRateState.toCurrencyCode ?: baseCurrency,
+                                rate = customExchangeRateState.exchangeRate,
+                                onReset = { onExchangeRateChange(null) },
+                                onClick = { exchangeRateAmountModalShown = true }
+                            )
+                        }
+                    }
+                    add { index, count ->
+                        CategoryRow(index, count, category) { chooseCategoryModalVisible = true }
+                    }
+                }
+                if (dueDate != null) {
+                    add { index, count ->
+                        DueDateRow(index, count, dueDate) {
+                            ivyContext.datePicker(
+                                initialDate = with(timeConverter) { dueDate.toLocalDate() }
+                            ) {
+                                onDueDateChange(it.atTime(12, 0))
+                            }
+                        }
+                    }
+                }
+                if (dueDate == null || dateTime != null) {
+                    add { index, count ->
+                        DateTimeRow(index, count, dateTime, onSetDate, onSetTime)
+                    }
+                }
+                add { index, count ->
+                    DescriptionRow(index, count, description) { descriptionModalVisible = true }
+                }
+                add { index, count ->
+                    TagsRow(index, count, associatedTags) { tagModelVisible = true }
+                }
+                if (isNew && dueDate == null && transactionType != TransactionType.TRANSFER && dateTime == null) {
+                    add { index, count ->
+                        DetailRow(
+                            index = index,
+                            count = count,
+                            icon = R.drawable.ic_planned_payments,
+                            text = null,
+                            placeholder = stringResource(R.string.add_planned_date_payment),
+                            onClick = {
+                                nav.back()
+                                nav.navigateTo(
+                                    EditPlannedScreen(
+                                        plannedPaymentRuleId = null,
+                                        type = transactionType,
+                                        amount = amount,
+                                        accountId = account?.id,
+                                        categoryId = category?.id?.value,
+                                        title = title.text,
+                                        description = description,
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        )
+    }
 
     // Modals
     ChooseCategoryModal(
@@ -520,14 +517,7 @@ private fun BoxWithConstraintsScope.UI(
         initialCategory = category,
         categories = categories,
         showCategoryModal = { categoryModalData = CategoryModalData(it) },
-        onCategoryChanged = {
-            onCategoryChange(it)
-            if (shouldFocusTitle(titleTextFieldValue, transactionType)) {
-                titleFocus.requestFocus()
-            } else if (shouldFocusAmount(amount = amount)) {
-                amountModalShown = true
-            }
-        },
+        onCategoryChanged = onCategoryChange,
         dismiss = {
             chooseCategoryModalVisible = false
         }
@@ -567,48 +557,44 @@ private fun BoxWithConstraintsScope.UI(
         onDelete()
     }
 
-    ChangeTransactionTypeModal(
-        visible = changeTransactionTypeModalVisible,
-        includeTransferType = true,
-        initialType = transactionType,
-        dismiss = {
-            changeTransactionTypeModalVisible = false
-        }
+    DeleteModal(
+        visible = discardModalVisible,
+        title = stringResource(R.string.discard_entry_title),
+        description = stringResource(R.string.discard_entry_description),
+        buttonText = stringResource(R.string.discard),
+        dismiss = { discardModalVisible = false }
     ) {
-        onSetTransactionType(it)
+        discardModalVisible = false
+        leave()
     }
 
     DeleteModal(
-        visible = accountChangeModal,
+        visible = newLoanAccount != null,
         title = stringResource(R.string.confirm_account_change),
         description = stringResource(R.string.confirm_account_change_description),
         buttonText = stringResource(R.string.confirm),
         iconStart = R.drawable.ic_agreed,
-        dismiss = {
-            accountChangeModal = false
-        }
+        dismiss = { newLoanAccount = null }
     ) {
-        selectedAcc?.let { onAccountChange(it) }
-        accountChangeModal = false
+        newLoanAccount?.let(onAccountChange)
+        newLoanAccount = null
     }
 
     ProgressModal(
         title = stringResource(R.string.confirm_account_change),
         description = stringResource(R.string.confirm_account_loan_change),
-        visible = waitModalVisible
+        visible = backgroundProcessing
     )
 
     AmountModal(
-        id = amountModalId,
+        id = exchangeRateModalId,
         visible = exchangeRateAmountModalShown,
         currency = "",
         initialAmount = customExchangeRateState.exchangeRate,
         dismiss = { exchangeRateAmountModalShown = false },
-        decimalCountMax = IvyCurrency.getDecimalPlaces(
-            customExchangeRateState.toCurrencyCode ?: baseCurrency
-        ),
+        decimalCountMax = 12,
         onAmountChanged = {
-            onExchangeRateChange(it)
+            if (it > 0) onExchangeRateChange(it)
         }
     )
 
@@ -642,78 +628,88 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-private fun shouldFocusCategory(
-    category: Category?,
-): Boolean = category == null
+private val PreviewTime = LocalDateTime.of(2023, 4, 27, 0, 35).toInstant(ZoneOffset.UTC)
 
-private fun shouldFocusTitle(
-    titleTextFieldValue: TextFieldValue,
-    type: TransactionType
-): Boolean = titleTextFieldValue.text.isBlank() && type != TransactionType.TRANSFER
+private fun previewCategory(name: String, icon: String, color: Long) = Category(
+    name = NotBlankTrimmedString.unsafe(name),
+    color = ColorInt(color.toInt()),
+    icon = IconAsset.unsafe(icon),
+    id = CategoryId(UUID.nameUUIDFromBytes(name.toByteArray())),
+    orderNum = 0.0,
+)
 
-private fun shouldFocusAmount(amount: Double) = amount == 0.0
-
-/** For Preview purpose **/
-private val testDateTime = LocalDateTime.of(2023, 4, 27, 0, 35)
-    .toInstant(ZoneOffset.UTC)
-
-@ExperimentalFoundationApi
-@Preview
+@Suppress("MagicNumber")
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BoxWithConstraintsScope.Preview(isDark: Boolean = false) {
-    IvyPreview(isDark) {
-        UI(
-            screen = EditTransactionScreen(null, TransactionType.EXPENSE),
-            initialTitle = "",
-            titleSuggestions = persistentSetOf(),
-            tags = persistentListOf(),
-            transactionAssociatedTags = persistentListOf(),
-            baseCurrency = "BGN",
-            dateTime = testDateTime,
-            description = null,
-            category = null,
-            account = Account(name = "phyre", Orange.toArgb()),
-            toAccount = null,
-            amount = 0.0,
-            dueDate = null,
-            transactionType = TransactionType.INCOME,
-            customExchangeRateState = CustomExchangeRateState(),
-
-            categories = persistentListOf(),
-            accounts = persistentListOf(),
-
-            onDueDateChange = {},
-            onCategoryChange = {},
-            onAccountChange = {},
-            onToAccountChange = {},
-            onDescriptionChange = {},
-            onTitleChange = {},
-            onAmountChange = {},
-
-            onCreateCategory = { },
-            onEditCategory = {},
-            onPayPlannedPayment = {},
-            onSave = {},
-            onSetHasChanges = {},
-            onDelete = {},
-            onDuplicate = {},
-            onCreateAccount = { },
-            onSetDate = {},
-            onSetTime = {},
-            onSetTransactionType = {}
-        )
-    }
+private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Boolean) {
+    val categories = persistentListOf(
+        previewCategory("Groceries", "groceries", 0xFF12B886),
+        previewCategory("Transport", "transport", 0xFF3D5AFE),
+        previewCategory("Restaurants and cafes", "restaurant", 0xFFFF7043),
+        previewCategory("Health", "health", 0xFFE53950),
+        previewCategory("Education", "education", 0xFF7E57C2),
+        previewCategory("Travel", "travel", 0xFFFFC107),
+    )
+    val accounts = persistentListOf(
+        Account(name = "Cash", color = 0xFF14CC9E.toInt(), currency = "IDR", icon = "cash"),
+        Account(name = "Bank", color = 0xFF352A7D.toInt(), currency = "USD", icon = "bank"),
+        Account(name = "Savings", color = 0xFFFFB74D.toInt(), currency = "IDR"),
+    )
+    val isTransfer = type == TransactionType.TRANSFER
+    UI(
+        screen = EditTransactionScreen(if (isNew) null else UUID.randomUUID(), type),
+        transactionType = type,
+        initialTitle = "Weekly shopping".takeUnless { isNew },
+        titleSuggestions = persistentSetOf(),
+        tags = persistentListOf(),
+        transactionAssociatedTags = persistentListOf(),
+        baseCurrency = "IDR",
+        dateTime = PreviewTime,
+        description = null,
+        category = categories.first().takeUnless { isTransfer },
+        account = accounts.first(),
+        toAccount = accounts[1].takeIf { isTransfer },
+        amount = if (isNew) 0.0 else 3_250_450_000_000.0,
+        dueDate = null,
+        customExchangeRateState = CustomExchangeRateState(
+            showCard = isTransfer,
+            toCurrencyCode = "USD",
+            exchangeRate = 0.00006,
+            convertedAmount = 195_027_000.0
+        ),
+        categories = categories,
+        accounts = accounts,
+        onDueDateChange = {},
+        onCategoryChange = {},
+        onAccountChange = {},
+        onToAccountChange = {},
+        onDescriptionChange = {},
+        onTitleChange = {},
+        onAmountChange = {},
+        onCreateCategory = { },
+        onEditCategory = {},
+        onPayPlannedPayment = {},
+        onSave = {},
+        onSetHasChanges = {},
+        onDelete = {},
+        onDuplicate = {},
+        onCreateAccount = { },
+        onSetDate = {},
+        onSetTime = {},
+        onSetTransactionType = {}
+    )
 }
 
 /** For screenshot testing */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EditTransactionScreenUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
+fun EditTransactionScreenUiTest(
+    theme: Theme,
+    type: TransactionType = TransactionType.EXPENSE,
+    isNew: Boolean = true,
+) {
     IvyWalletPreview(theme) {
-        Preview(isDark)
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            PreviewUi(type, isNew)
+        }
     }
 }

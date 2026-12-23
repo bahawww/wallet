@@ -72,31 +72,53 @@ class ExchangeRatesLogic @Inject constructor(
         )
     }
 
+    /**
+     * @return 0 when the exchange rate is missing, so the amount is left out of base currency totals
+     */
     suspend fun amountBaseCurrency(
         amount: Double,
         amountCurrency: String,
         baseCurrency: String
     ): Double {
-        return if (amountCurrency != baseCurrency) {
-            // convert to base currency
-            amount / exchangeRate(baseCurrency = baseCurrency, currency = amountCurrency)
-        } else {
-            // no conversion needed, return amount
-            amount
-        }
+        return convertAmountOrNull(
+            baseCurrency = baseCurrency,
+            amount = amount,
+            fromCurrency = amountCurrency,
+            toCurrency = baseCurrency
+        ) ?: 0.0
     }
 
+    /**
+     * Suggests a converted amount. It's 1:1 when the exchange rate is missing: don't use it for totals.
+     */
     suspend fun convertAmount(
         baseCurrency: String,
         amount: Double,
         fromCurrency: String,
         toCurrency: String
     ): Double {
+        return convertAmountOrNull(
+            baseCurrency = baseCurrency,
+            amount = amount,
+            fromCurrency = fromCurrency,
+            toCurrency = toCurrency
+        ) ?: amount
+    }
+
+    /**
+     * @return null when an exchange rate is missing
+     */
+    suspend fun convertAmountOrNull(
+        baseCurrency: String,
+        amount: Double,
+        fromCurrency: String,
+        toCurrency: String
+    ): Double? {
         if (fromCurrency == toCurrency) return amount
 
-        val amountBaseCurrency =
-            amount / exchangeRate(baseCurrency = baseCurrency, currency = fromCurrency)
-        return amountBaseCurrency * exchangeRate(baseCurrency = baseCurrency, currency = toCurrency)
+        val rateFrom = exchangeRate(baseCurrency = baseCurrency, currency = fromCurrency)
+        val rateTo = exchangeRate(baseCurrency = baseCurrency, currency = toCurrency)
+        return if (rateFrom != null && rateTo != null) amount / rateFrom * rateTo else null
     }
 
     /**
@@ -105,15 +127,13 @@ class ExchangeRatesLogic @Inject constructor(
     private suspend fun exchangeRate(
         baseCurrency: String,
         currency: String
-    ): Double {
-        val rate = exchangeRatesDao.findByBaseCurrencyAndCurrency(
+    ): Double? {
+        if (currency == baseCurrency) return 1.0
+
+        return exchangeRatesDao.findByBaseCurrencyAndCurrency(
             baseCurrency = baseCurrency,
             currency = currency
-        )?.rate ?: return 1.0
-        if (rate <= 0) {
-            return 1.0
-        }
-        return rate
+        )?.rate?.takeIf { it > 0 }
     }
 }
 

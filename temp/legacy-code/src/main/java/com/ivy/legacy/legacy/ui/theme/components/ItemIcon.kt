@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,7 +16,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
 import com.ivy.design.utils.thenWhen
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
@@ -25,7 +25,7 @@ import com.ivy.legacy.utils.toLowerCaseLocal
 fun ItemIconL(
     modifier: Modifier = Modifier,
     iconName: String?,
-    tint: Color = UI.colors.pureInverse,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     iconContentScale: ContentScale? = null,
     Default: (@Composable () -> Unit)? = null
 ) {
@@ -45,7 +45,7 @@ fun ItemIconL(
 fun ItemIconMDefaultIcon(
     modifier: Modifier = Modifier,
     iconName: String?,
-    tint: Color = UI.colors.pureInverse,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     @DrawableRes defaultIcon: Int
 ) {
     ItemIconM(
@@ -57,7 +57,7 @@ fun ItemIconMDefaultIcon(
                 modifier = modifier,
                 painter = painterResource(id = defaultIcon),
                 colorFilter = ColorFilter.tint(tint),
-                contentDescription = "item icon"
+                contentDescription = null
             )
         }
     )
@@ -68,7 +68,7 @@ fun ItemIconMDefaultIcon(
 fun ItemIconM(
     modifier: Modifier = Modifier,
     iconName: String?,
-    tint: Color = UI.colors.pureInverse,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     iconContentScale: ContentScale? = null,
     Default: (@Composable () -> Unit)? = null
 ) {
@@ -88,7 +88,7 @@ fun ItemIconM(
 fun ItemIconSDefaultIcon(
     modifier: Modifier = Modifier,
     iconName: String?,
-    tint: Color = UI.colors.pureInverse,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     @DrawableRes defaultIcon: Int
 ) {
     ItemIconS(
@@ -100,7 +100,7 @@ fun ItemIconSDefaultIcon(
                 modifier = modifier,
                 painter = painterResource(id = defaultIcon),
                 colorFilter = ColorFilter.tint(tint),
-                contentDescription = "item icon"
+                contentDescription = null
             )
         }
     )
@@ -111,13 +111,13 @@ fun ItemIconSDefaultIcon(
 fun ItemIconS(
     modifier: Modifier = Modifier,
     iconName: String?,
-    tint: Color = UI.colors.pureInverse,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     iconContentScale: ContentScale? = null,
     Default: (@Composable () -> Unit)? = null
 ) {
     ItemIcon(
         modifier = modifier
-            .size(32.dp),
+            .size(24.dp),
         size = "s",
         iconName = iconName,
         tint = tint,
@@ -132,7 +132,7 @@ private fun ItemIcon(
     modifier: Modifier = Modifier,
     iconName: String?,
     size: String,
-    tint: Color = UI.colors.pureInverse,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     iconContentScale: ContentScale? = null,
     Default: (@Composable () -> Unit)? = null
 ) {
@@ -159,22 +159,19 @@ private fun ItemIcon(
                         IconStyle.M ->
                             // 48.dp - 32.dp = 16.dp / 4 = 4.dp
                             this.padding(all = 4.dp)
-                        IconStyle.S ->
-                            // 32.dp - 24.dp = 8.dp / 4 = 2.dp
-                            // 2.dp is too small padding
-                            this.padding(all = 4.dp)
-                        IconStyle.UNKNOWN -> this
+                        IconStyle.S, IconStyle.UNKNOWN -> this
                     }
                 },
             painter = painterResource(id = iconInfo.iconId),
             colorFilter = ColorFilter.tint(tint),
             alignment = Alignment.Center,
-            contentScale = iconContentScale ?: if (iconInfo.newFormat) {
+            contentScale = iconContentScale ?: if (iconInfo.newFormat || iconInfo.style == IconStyle.S) {
                 ContentScale.Fit
             } else {
                 ContentScale.None
             },
-            contentDescription = iconName ?: "item icon"
+            // Every caller shows or describes the name of the item
+            contentDescription = null
         )
     } else {
         Default?.invoke()

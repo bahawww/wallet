@@ -13,6 +13,7 @@ import javax.annotation.concurrent.Immutable
 
 @Immutable
 data class EditPlannedScreenState(
+    val isLoading: Boolean,
     val currency: String,
     val transactionType: TransactionType,
     val startDate: LocalDateTime?,
@@ -31,7 +32,5 @@ data class EditPlannedScreenState(
     val deleteTransactionModalVisible: Boolean,
     val categoryModalData: CategoryModalData?,
     val accountModalData: AccountModalData?,
-    val recurringRuleModalData: RecurringRuleModalData?,
-    val transactionTypeModalVisible: Boolean,
-    val amountModalVisible: Boolean
+    val recurringRuleModalData: RecurringRuleModalData?
 )

@@ -4,11 +4,7 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-kotlin {
-    sourceSets.all {
-        kotlin.srcDir("build/generated/ksp/$name/kotlin")
-    }
-}
+runKspTasksOneAtATime()
 
 dependencies {
     implementation(libs.bundles.hilt)

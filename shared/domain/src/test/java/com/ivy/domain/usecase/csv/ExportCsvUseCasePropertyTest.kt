@@ -4,6 +4,16 @@ import arrow.core.Some
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.file.FileSystem
+import com.ivy.data.model.AccountId
+import com.ivy.data.model.Expense
+import com.ivy.data.model.PositiveValue
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.TransactionMetadata
+import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.model.primitive.PositiveDouble
+import java.time.Instant
+import java.util.UUID
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.getFromAccount
 import com.ivy.data.model.getToAccount
@@ -85,5 +95,28 @@ class ExportCsvUseCasePropertyTest {
                 hasExpectedNumOfColumns shouldBe true
             }
         }
+    }
+
+    @Test
+    fun `backslashes and small amounts survive export and read back`() = runTest {
+        val expense = Expense(
+            id = TransactionId(UUID.randomUUID()),
+            title = NotBlankTrimmedString.unsafe("C:\\tmp \"x\", y"),
+            description = null,
+            category = null,
+            time = Instant.EPOCH,
+            settled = true,
+            metadata = TransactionMetadata(null, null, null, null),
+            tags = emptyList(),
+            value = PositiveValue(PositiveDouble.unsafe(0.00012), AssetCode.unsafe("BTC")),
+            account = AccountId(UUID.randomUUID()),
+        )
+        coEvery { accountRepository.findAll() } returns emptyList()
+        coEvery { categoryRepository.findAll() } returns emptyList()
+
+        val row = ReadCsvUseCase().readCsv(useCase.exportCsv { listOf(expense) })[1]
+
+        row[1] shouldBe "C:\\tmp \"x\", y"
+        row[4] shouldBe "0.00012"
     }
 }

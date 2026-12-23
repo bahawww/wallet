@@ -13,7 +13,8 @@ fun category(
     categories: List<Category>
 ): Category? {
     val targetId = categoryId ?: return null
-    return ivyWalletCtx().categoryMap[targetId] ?: categories.find { it.id.value == targetId }
+    // The cache only refreshes on Home, so it can be older than the list from the screen
+    return categories.find { it.id.value == targetId } ?: ivyWalletCtx().categoryMap[targetId]
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -23,5 +24,6 @@ fun account(
     accounts: List<Account>
 ): Account? {
     val targetId = accountId ?: return null
-    return ivyWalletCtx().accountMap[targetId] ?: accounts.find { it.id == targetId }
+    // The cache only refreshes on Home, so it can be older than the list from the screen
+    return accounts.find { it.id == targetId } ?: ivyWalletCtx().accountMap[targetId]
 }

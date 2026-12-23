@@ -181,7 +181,7 @@ class PlannedPaymentsLogic @Inject constructor(
 
         ioThread {
             if (skipTransaction) {
-                transactionRepository.deleteById(TransactionId(paidTransaction.id))
+                transactionRepository.skipById(TransactionId(paidTransaction.id))
             } else {
                 paidTransaction.toDomain(transactionMapper)?.let {
                     transactionRepository.save(it)
@@ -215,7 +215,7 @@ class PlannedPaymentsLogic @Inject constructor(
 
         ioThread {
             if (skipTransaction) {
-                transactionRepository.deleteById(paidTransaction.id)
+                transactionRepository.skipById(paidTransaction.id)
             } else {
                 transactionRepository.save(paidTransaction)
             }
@@ -236,13 +236,9 @@ class PlannedPaymentsLogic @Inject constructor(
         onUpdateUI: suspend (paidTransactions: List<com.ivy.data.model.Transaction>) -> Unit
     ) {
         val paidTransactions: List<com.ivy.data.model.Transaction> =
-            transactions.filter { it.settled }
+            transactions.filter { !it.settled }.map { it.settleNow() }
 
         if (paidTransactions.isEmpty()) return
-
-        paidTransactions.map {
-            it.settleNow()
-        }
 
         val plannedPaymentRules = ioThread {
             paidTransactions.map { transaction ->
@@ -255,7 +251,7 @@ class PlannedPaymentsLogic @Inject constructor(
         ioThread {
             if (skipTransaction) {
                 paidTransactions.forEach { paidTransaction ->
-                    transactionRepository.deleteById(paidTransaction.id)
+                    transactionRepository.skipById(paidTransaction.id)
                 }
             } else {
                 paidTransactions.forEach { paidTransaction ->
@@ -283,16 +279,16 @@ class PlannedPaymentsLogic @Inject constructor(
     ) {
         val paidTransactions =
             transactions.filter { (it.dueDate == null || it.dateTime != null).not() }
+                .map {
+                    it.copy(
+                        paidFor = it.dueDate,
+                        dueDate = null,
+                        dateTime = timeProvider.utcNow(),
+                        isSynced = false
+                    )
+                }
 
         if (paidTransactions.count() == 0) return
-
-        paidTransactions.map {
-            it.copy(
-                dueDate = null,
-                dateTime = timeProvider.utcNow(),
-                isSynced = false
-            )
-        }
 
         val plannedPaymentRules = ioThread {
             paidTransactions.map { transaction ->
@@ -305,7 +301,7 @@ class PlannedPaymentsLogic @Inject constructor(
         ioThread {
             if (skipTransaction) {
                 paidTransactions.forEach { paidTransaction ->
-                    transactionRepository.deleteById(TransactionId(paidTransaction.id))
+                    transactionRepository.skipById(TransactionId(paidTransaction.id))
                 }
             } else {
                 paidTransactions.forEach { paidTransaction ->

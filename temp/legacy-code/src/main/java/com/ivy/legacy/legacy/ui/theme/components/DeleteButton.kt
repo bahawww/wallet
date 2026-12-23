@@ -1,31 +1,25 @@
 package com.ivy.wallet.ui.theme.components
 
-import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientRed
-import com.ivy.wallet.ui.theme.White
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun DeleteButton(
     modifier: Modifier = Modifier,
-    hasShadow: Boolean = true,
     onClick: () -> Unit,
 ) {
-    IvyCircleButton(
-        modifier = modifier
-            .size(48.dp)
-            .testTag("delete_button"),
-        backgroundPadding = 6.dp,
-        icon = R.drawable.ic_delete,
-        backgroundGradient = GradientRed,
-        enabled = true,
-        hasShadow = hasShadow,
-        tint = White,
-        onClick = onClick
-    )
+    IconButton(modifier = modifier.testTag("delete_button"), onClick = onClick) {
+        Icon(
+            painter = painterResource(R.drawable.ic_delete),
+            contentDescription = stringResource(R.string.delete),
+            tint = MaterialTheme.colorScheme.error,
+        )
+    }
 }

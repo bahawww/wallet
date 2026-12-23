@@ -38,6 +38,23 @@ data class ReportFilter(
             includedTags = emptyList(),
             excludedTags = emptyList()
         )
+
+        /** Everything in [period]. The user narrows it down from here. */
+        fun everything(
+            baseCurrency: String,
+            period: TimePeriod,
+            accounts: List<Account>,
+            categories: List<Category>
+        ) = emptyFilter(baseCurrency).copy(
+            trnTypes = listOf(
+                TransactionType.INCOME,
+                TransactionType.EXPENSE,
+                TransactionType.TRANSFER
+            ),
+            period = period,
+            accounts = accounts,
+            categories = categories
+        )
     }
 
     fun validate(): Boolean {

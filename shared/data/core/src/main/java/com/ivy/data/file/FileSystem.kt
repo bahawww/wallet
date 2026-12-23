@@ -4,12 +4,10 @@ import android.content.Context
 import android.net.Uri
 import arrow.core.Either
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.BufferedReader
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
-import java.io.InputStreamReader
 import java.nio.charset.Charset
 import javax.inject.Inject
 
@@ -20,7 +18,8 @@ class FileSystem @Inject constructor(
     fun writeToFile(uri: Uri, content: String): Either<Failure, Unit> = try {
         val contentResolver = appContext.contentResolver
 
-        contentResolver.openFileDescriptor(uri, "w")?.use {
+        // "wt" truncates; plain "w" may leave the tail of a longer old file behind
+        requireNotNull(contentResolver.openFileDescriptor(uri, "wt")).use {
             FileOutputStream(it.fileDescriptor).use { fOut ->
                 val writer = fOut.writer(charset = Charsets.UTF_16)
                 writer.write(content)
@@ -64,14 +63,10 @@ class FileSystem @Inject constructor(
         fileInputStream: FileInputStream,
         charset: Charset
     ): String {
-        BufferedReader(InputStreamReader(fileInputStream, charset)).use { br ->
-            val sb = StringBuilder()
-            var line: String?
-            while (br.readLine().also { line = it } != null) {
-                sb.append(line)
-                sb.append('\n')
-            }
-            return sb.toString()
+        val bytes = fileInputStream.readBytes()
+        val content = decodeText(bytes, charset)
+        return buildString {
+            content.reader().buffered().forEachLine { appendLine(it) }
         }
     }
 
@@ -81,4 +76,18 @@ class FileSystem @Inject constructor(
         data class FileNotFound(override val e: Throwable) : Failure
         data class IO(override val e: Throwable) : Failure
     }
+}
+
+/** A byte order mark wins over [fallback]; UTF-16 without one and without NUL bytes is really UTF-8. */
+internal fun decodeText(bytes: ByteArray, fallback: Charset): String {
+    fun startsWith(vararg bom: Int) = bytes.size >= bom.size &&
+        bom.indices.all { bytes[it] == bom[it].toByte() }
+
+    val charset = when {
+        startsWith(0xEF, 0xBB, 0xBF) -> Charsets.UTF_8
+        startsWith(0xFE, 0xFF) || startsWith(0xFF, 0xFE) -> Charsets.UTF_16
+        fallback == Charsets.UTF_16 && 0.toByte() !in bytes -> Charsets.UTF_8
+        else -> fallback
+    }
+    return String(bytes, charset).removePrefix("\uFEFF")
 }

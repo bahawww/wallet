@@ -29,20 +29,24 @@ fun Transaction.getTransactionType(): TransactionType = when (this) {
 
 fun Transaction.settleNow(): Transaction {
     val timeNow = Instant.now()
+    val paidMetadata = metadata.copy(paidForDateTime = time)
     return when (this) {
         is Income -> this.copy(
             settled = true,
-            time = timeNow
+            time = timeNow,
+            metadata = paidMetadata
         )
 
         is Expense -> this.copy(
             settled = true,
-            time = timeNow
+            time = timeNow,
+            metadata = paidMetadata
         )
 
         is Transfer -> this.copy(
             settled = true,
-            time = timeNow
+            time = timeNow,
+            metadata = paidMetadata
         )
     }
 }

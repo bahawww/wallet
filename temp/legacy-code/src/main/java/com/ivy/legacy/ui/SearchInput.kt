@@ -1,29 +1,34 @@
 package com.ivy.legacy.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.Gray
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l1_buildingBlocks.IvyIcon
-import com.ivy.legacy.utils.onScreenStart
+import com.ivy.legacy.utils.FocusOnStart
+import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.IvyBasicTextField
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Suppress("MagicNumber")
 @Composable
 fun SearchInput(
     searchQueryTextFieldValue: TextFieldValue,
@@ -32,45 +37,63 @@ fun SearchInput(
     showClearIcon: Boolean = true,
     onSetSearchQueryTextField: (TextFieldValue) -> Unit
 ) {
-    Row(
+    val searchFocus = remember { FocusRequester() }
+
+    if (focus) {
+        FocusOnStart(searchFocus)
+    }
+
+    val view = LocalView.current
+    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+    val clearIcon: (@Composable () -> Unit)? =
+        if (showClearIcon && searchQueryTextFieldValue.text.isNotEmpty()) {
+            {
+                IconButton(
+                    onClick = {
+                        onSetSearchQueryTextField(selectEndTextFieldValue(""))
+                    }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_outline_clear_24),
+                        contentDescription = stringResource(R.string.clear)
+                    )
+                }
+            }
+        } else {
+            null
+        }
+
+    TextField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(UI.shapes.rFull)
-            .background(UI.colors.pure)
-            .border(1.dp, Gray, UI.shapes.rFull),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IvyIcon(icon = R.drawable.ic_search, modifier = Modifier.weight(1f))
-
-        val searchFocus = FocusRequester()
-        IvyBasicTextField(
-            modifier = Modifier
-                .weight(5f)
-                .padding(vertical = 12.dp)
-                .focusRequester(searchFocus),
-            value = searchQueryTextFieldValue,
-            hint = hint,
-            onValueChanged = {
-                onSetSearchQueryTextField(it)
+            .focusRequester(searchFocus)
+            .testTag("search_input"),
+        value = searchQueryTextFieldValue,
+        onValueChange = onSetSearchQueryTextField,
+        placeholder = { Text(hint) },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null
+            )
+        },
+        trailingIcon = clearIcon,
+        singleLine = true,
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = surface,
+            unfocusedContainerColor = surface,
+            disabledContainerColor = surface,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(
+            onDone = {
+                hideKeyboard(view)
             }
         )
-
-        if (focus) {
-            onScreenStart {
-                searchFocus.requestFocus()
-            }
-        }
-
-        if (showClearIcon) {
-            IvyIcon(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable {
-                        onSetSearchQueryTextField(selectEndTextFieldValue(""))
-                    },
-                icon = R.drawable.ic_outline_clear_24
-            )
-        }
-    }
+    )
 }

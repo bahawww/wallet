@@ -12,34 +12,25 @@ import android.view.WindowInsetsController
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.FloatRange
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
+import com.ivy.ui.R
 import kotlin.math.roundToInt
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun keyboardVisibleState(): State<Boolean> {
-    val rootView = LocalView.current
-
-    val keyboardVisible = remember {
-        mutableStateOf(false)
-    }
-
-    com.ivy.legacy.utils.onScreenStart {
-        rootView.addKeyboardListener {
-            keyboardVisible.value = it
-        }
-    }
-
-    return keyboardVisible
-}
+fun keyboardVisibleState(): State<Boolean> = rememberUpdatedState(WindowInsets.isImeVisible)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun View.addKeyboardListener(keyboardCallback: (visible: Boolean) -> Unit) {

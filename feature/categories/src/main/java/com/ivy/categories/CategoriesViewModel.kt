@@ -56,6 +56,7 @@ class CategoriesViewModel @Inject constructor(
     private val baseCurrency = mutableStateOf("")
     private val categories =
         mutableStateOf<ImmutableList<CategoryData>>(persistentListOf<CategoryData>())
+    private val loading = mutableStateOf(true)
     private val searchQuery = mutableStateOf("")
     private val reorderModalVisible = mutableStateOf(false)
     private val categoryModalData = mutableStateOf<CategoryModalData?>(null)
@@ -65,6 +66,7 @@ class CategoriesViewModel @Inject constructor(
     @Composable
     override fun uiState(): CategoriesScreenState {
         LaunchedEffect(Unit) {
+            searchQuery.value = ""
             start()
         }
 
@@ -76,7 +78,8 @@ class CategoriesViewModel @Inject constructor(
             sortOrder = getSortOrder(),
             sortModalVisible = getSortModalVisible(),
             compactCategoriesModeEnabled = getCompactCategoriesMode(),
-            showCategorySearchBar = getShowCategorySearchBar()
+            showCategorySearchBar = getShowCategorySearchBar(),
+            loading = loading.value
         )
     }
 
@@ -100,7 +103,7 @@ class CategoriesViewModel @Inject constructor(
         val allCats = categories.value
         return remember(allCats, searchQuery.value) {
             allCats.filter {
-                searchQuery.value.lowercase().trim() in it.category.name.toString().lowercase()
+                searchQuery.value.lowercase().trim() in it.category.name.value.lowercase()
             }.toImmutableList()
         }
     }
@@ -189,6 +192,7 @@ class CategoriesViewModel @Inject constructor(
 
             val sortedList = sortList(categories, sortOrder.value).toImmutableList()
             this.categories.value = sortedList
+            loading.value = false
         }
     }
 
@@ -196,25 +200,31 @@ class CategoriesViewModel @Inject constructor(
         searchQuery.value = queryString
     }
 
-    private suspend fun reorder(
-        newOrder: List<CategoryData>,
-        sortOrder: SortOrder = SortOrder.DEFAULT
-    ) {
-        val sortedList = sortList(newOrder, sortOrder).toImmutableList()
+    private suspend fun reorder(newOrder: List<CategoryData>) {
+        // The list can be filtered by the search: the other categories keep their place
+        val reorderedIds = newOrder.map { it.category.id }.toSet()
+        val reordered = newOrder.iterator()
+        val newCategories = categories.value
+            .map { if (it.category.id in reorderedIds) reordered.next() else it }
+            .mapIndexed { index, data ->
+                data.copy(category = data.category.copy(orderNum = index.toDouble()))
+            }.toImmutableList()
 
-        if (sortOrder == SortOrder.DEFAULT) {
-            ioThread {
-                sortedList.forEachIndexed { index, categoryData ->
-                    categoryRepository.save(categoryData.category.copy(orderNum = index.toDouble()))
-                }
-            }
+        ioThread {
+            newCategories.forEach { categoryRepository.save(it.category) }
+            sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, SortOrder.DEFAULT.orderNum)
         }
 
+        this.categories.value = newCategories
+        this.sortOrder.value = SortOrder.DEFAULT
+    }
+
+    private suspend fun changeSortOrder(sortOrder: SortOrder) {
         ioThread {
             sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, sortOrder.orderNum)
         }
 
-        this.categories.value = sortedList
+        this.categories.value = sortList(categories.value, sortOrder).toImmutableList()
         this.sortOrder.value = sortOrder
     }
 
@@ -251,7 +261,8 @@ class CategoriesViewModel @Inject constructor(
     override fun onEvent(event: CategoriesScreenEvent) {
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
-                is CategoriesScreenEvent.OnReorder -> reorder(event.newOrder, event.sortOrder)
+                is CategoriesScreenEvent.OnReorder -> reorder(event.newOrder)
+                is CategoriesScreenEvent.OnSortOrderChange -> changeSortOrder(event.sortOrder)
                 is CategoriesScreenEvent.OnCreateCategory -> createCategory(event.createCategoryData)
                 is CategoriesScreenEvent.OnReorderModalVisible -> {
                     reorderModalVisible.value = event.visible

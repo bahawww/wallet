@@ -8,4 +8,5 @@ data class ImportResult(
     val accountsImported: Int,
     val categoriesImported: Int,
     val failedRows: ImmutableList<CSVRow>,
+    val duplicateRows: Int = 0,
 )

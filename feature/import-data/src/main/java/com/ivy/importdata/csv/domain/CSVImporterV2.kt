@@ -1,5 +1,6 @@
 package com.ivy.importdata.csv.domain
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.toArgb
 import arrow.core.raise.either
 import com.ivy.base.legacy.Transaction
@@ -9,6 +10,7 @@ import com.ivy.data.backup.CSVRow
 import com.ivy.data.backup.ImportResult
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
@@ -20,6 +22,9 @@ import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
+import com.ivy.design.l0_system.Green
+import com.ivy.design.l0_system.IvyDark
+import com.ivy.importdata.csv.CSVRow as CSVRowNew
 import com.ivy.importdata.csv.ImportantFields
 import com.ivy.importdata.csv.OptionalFields
 import com.ivy.importdata.csv.TransferFields
@@ -29,16 +34,14 @@ import com.ivy.legacy.datamodel.toEntity
 import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.pure.util.nextOrderNum
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.IvyDark
-import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.absoluteValue
-import com.ivy.importdata.csv.CSVRow as CSVRowNew
+import kotlinx.collections.immutable.toImmutableList
 
 class CSVImporterV2 @Inject constructor(
     private val settingsDao: SettingsDao,
+    private val transactionDao: TransactionDao,
     private val transactionRepository: TransactionRepository,
     private val transactionMapper: TransactionMapper,
     private val accountDao: AccountDao,
@@ -77,6 +80,11 @@ class CSVImporterV2 @Inject constructor(
 
         val failedRows = mutableListOf<CSVRow>()
 
+        // A Wallet export names its rows, so a second import of it can skip them
+        val idColumn = csv.firstOrNull()?.values.orEmpty().indexOfFirst { it.equals("ID", true) }
+        var duplicateRows = 0
+        val idsInFile = mutableSetOf<UUID>()
+
         val transactions = rows.mapIndexedNotNull { index, row ->
             val progressPercent = if (rowsCount > 0) {
                 index / rowsCount.toDouble()
@@ -85,13 +93,21 @@ class CSVImporterV2 @Inject constructor(
             }
             onProgress(progressPercent / 2)
 
+            val rowId = row.values.getOrNull(idColumn)?.let(::parseId)
+            if (rowId != null &&
+                (!idsInFile.add(rowId) || transactionDao.findById(rowId) != null)
+            ) {
+                duplicateRows++
+                return@mapIndexedNotNull null
+            }
+
             val transaction = mapToTransaction(
                 baseCurrency = baseCurrency,
                 importantFields = importantFields,
                 transferFields = transferFields,
                 optionalFields = optionalFields,
                 row = row,
-            )
+            )?.let { if (rowId != null) it.copy(id = rowId) else it }
 
             if (transaction == null) {
                 failedRows.add(
@@ -104,6 +120,7 @@ class CSVImporterV2 @Inject constructor(
             transaction
         }
 
+        var savedCount = 0
         for ((index, transaction) in transactions.withIndex()) {
             val progressPercent = if (rowsCount > 0) {
                 index / transactions.size.toDouble()
@@ -114,17 +131,25 @@ class CSVImporterV2 @Inject constructor(
             with(transactionMapper) {
                 transaction.toEntity().toDomain().getOrNull()?.let {
                     transactionRepository.save(it)
+                    savedCount++
                 }
             }
         }
 
         return ImportResult(
             rowsFound = rowsCount,
-            transactionsImported = transactions.size,
+            transactionsImported = savedCount,
             accountsImported = accounts.size - initialAccountsCount,
             categoriesImported = categories.size - initialCategoriesCount,
-            failedRows = failedRows.toImmutableList()
+            failedRows = failedRows.toImmutableList(),
+            duplicateRows = duplicateRows
         )
+    }
+
+    private fun parseId(value: String): UUID? = try {
+        UUID.fromString(value.trim())
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private suspend fun mapToTransaction(
@@ -161,32 +186,22 @@ class CSVImporterV2 @Inject constructor(
             null
         }
 
-        val csvAmount = if (type != TransactionType.TRANSFER) {
-            parseAmount(
-                value = row.extractValue(importantFields.amount),
-                metadata = importantFields.amount.metadata
-            )
-        } else {
-            parseAmount(
-                value = row.extractValue(transferFields.toAmount),
-                metadata = transferFields.toAmount.metadata
-            )
-        } ?: return null
-        val amount = csvAmount.absoluteValue
-
-        if (amount <= 0) {
-            // Cannot save transactions with zero amount
-            return null
-        }
-
         val toAmount = if (type == TransactionType.TRANSFER) {
             parseAmount(
                 value = row.extractValue(transferFields.toAmount),
                 metadata = transferFields.toAmount.metadata
-            )
+            )?.takeIf { it > 0 }
         } else {
             null
         }
+
+        // A transfer may carry only the received amount
+        val amount = parseAmount(
+            value = row.extractValue(importantFields.amount),
+            metadata = importantFields.amount.metadata
+        )?.absoluteValue?.takeIf { it > 0 }
+            ?: toAmount
+            ?: return null // Cannot save transactions with zero amount
 
         val dateTime = parseDate(
             row.extractValue(importantFields.date),

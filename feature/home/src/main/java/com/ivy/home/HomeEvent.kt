@@ -1,5 +1,6 @@
 package com.ivy.home
 
+import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.home.customerjourney.CustomerJourneyCardModel
 import com.ivy.legacy.data.model.TimePeriod
@@ -13,7 +14,7 @@ sealed interface HomeEvent {
     data object HiddenIncomeClick : HomeEvent
     data class SetExpanded(val expanded: Boolean) : HomeEvent
 
-    data object SwitchTheme : HomeEvent
+    data class SetTheme(val theme: Theme) : HomeEvent
 
     data class SetBuffer(val buffer: Double) : HomeEvent
 

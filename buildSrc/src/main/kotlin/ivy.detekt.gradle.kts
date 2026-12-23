@@ -1,4 +1,5 @@
 import io.gitlab.arturbosch.detekt.Detekt
+import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 
 plugins {
@@ -43,6 +44,14 @@ tasks.withType<Detekt> {
 
     // Target version of the generated JVM bytecode. It is used for type resolution.
     jvmTarget = catalog.version("jvm-target")
+}
+
+// The same files and rules as the `detekt` task
+tasks.withType<DetektCreateBaselineTask> {
+    include("**/*.kt", "**/*.kts")
+    exclude("**/resources/**", "**/build/**")
+    buildUponDefaultConfig.set(true)
+    allRules.set(true)
 }
 
 dependencies {

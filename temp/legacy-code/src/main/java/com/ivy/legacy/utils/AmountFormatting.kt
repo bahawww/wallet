@@ -1,13 +1,19 @@
 package com.ivy.legacy.utils
 
 import com.ivy.wallet.domain.data.IvyCurrency
+import java.math.BigDecimal
+import java.math.MathContext
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.log10
+import kotlin.math.roundToLong
 import kotlin.math.truncate
 
 const val MILLION = 1000000
+const val BILLION = 1000000000
+const val TRILLION = 1_000_000_000_000
 const val N_100K = 100000
 const val THOUSAND = 1000
 
@@ -22,11 +28,13 @@ fun String.amountToDouble(): Double {
 fun String.normalizeAmount(): String {
     return this.removeGroupingSeparator()
         .normalizeDecimalSeparator()
+        .normalizeDigits()
 }
 
 fun String.normalizeExpression(): String {
     return this.removeGroupingSeparator()
         .normalizeDecimalSeparator()
+        .normalizeDigits()
 }
 
 fun String.removeGroupingSeparator(): String {
@@ -36,6 +44,10 @@ fun String.removeGroupingSeparator(): String {
 fun String.normalizeDecimalSeparator(): String {
     return replace(localDecimalSeparator(), ".")
 }
+
+/** Locales like ar-EG format numbers with their own digits, which can't be parsed. */
+private fun String.normalizeDigits(): String =
+    map { if (it.isDigit()) '0' + it.digitToInt() else it }.joinToString("")
 
 fun localDecimalSeparator(): String {
     return DecimalFormatSymbols.getInstance().decimalSeparator.toString()
@@ -47,6 +59,14 @@ fun localGroupingSeparator(): String {
 
 // Display Formatting
 fun Double.format(digits: Int) = "%.${digits}f".format(this)
+
+/** An exchange rate can be tiny (1 IDR = 0.00006 USD), so this keeps significant digits. */
+fun Double.formatRate(): String =
+    DecimalFormat("#,##0.00##########").format(BigDecimal(this).round(MathContext(8)))
+
+/** Text for an amount field. A field without a currency holds an exchange rate. */
+fun Double.formatForInput(currencyCode: String): String =
+    if (currencyCode.isEmpty()) formatRate() else format(currencyCode)
 
 fun Double.format(currencyCode: String): String {
     return this.format(IvyCurrency.fromCode(currencyCode))
@@ -95,17 +115,38 @@ fun Double.formatCrypto(): String {
 
 private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
 
+private data class ShortUnits(
+    val trillion: String,
+    val billion: String,
+    val million: String,
+    val thousand: String,
+)
+
+private val DefaultUnits = ShortUnits("t", "b", "m", "k")
+private val IndonesianUnits = ShortUnits(" T", " M", " jt", " rb")
+
 fun shortenAmount(amount: Double): String {
+    // "M" is a billion in Indonesian, so the English letters would be read wrong
+    val isIndonesian = Locale.getDefault().toLanguageTag().startsWith("id")
+    val units = if (isIndonesian) IndonesianUnits else DefaultUnits
     return when {
+        abs(amount) >= TRILLION -> {
+            formatShortenedNumber(amount / TRILLION, units.trillion)
+        }
+
+        abs(amount) >= BILLION -> {
+            formatShortenedNumber(amount / BILLION, units.billion)
+        }
+
         abs(amount) >= MILLION -> {
-            formatShortenedNumber(amount / MILLION, "m")
+            formatShortenedNumber(amount / MILLION, units.million)
         }
 
         abs(amount) >= THOUSAND -> {
-            formatShortenedNumber(amount / THOUSAND, "k")
+            formatShortenedNumber(amount / THOUSAND, units.thousand)
         }
 
-        else -> amount.toString()
+        else -> formatShortenedNumber(amount, "")
     }
 }
 
@@ -113,16 +154,17 @@ private fun formatShortenedNumber(
     number: Double,
     extension: String,
 ): String {
-    return if (hasSignificantDecimalPart(number)) {
-        "${number.format(2)}$extension"
+    val rounded = (number * 100).roundToLong() / 100.0
+    return if (hasSignificantDecimalPart(rounded)) {
+        "${rounded.format(2)}$extension"
     } else {
-        "${number.toInt()}$extension"
+        "${rounded.toLong()}$extension"
     }
 }
 
 fun hasSignificantDecimalPart(number: Double): Boolean {
     // TODO: Review, might cause trouble when integrating crypto
-    val intPart = number.toInt()
+    val intPart = number.toLong()
     return abs(number - intPart) >= 0.009
 }
 
@@ -130,7 +172,7 @@ fun shouldShortAmount(amount: Double): Boolean {
     return abs(amount) >= N_100K
 }
 
-fun formatInt(number: Int): String {
+fun formatInt(number: Long): String {
     return DecimalFormat("#,###,###,###").format(number)
 }
 
@@ -182,14 +224,15 @@ fun formatInputAmount(
     val decimalCountOkay = IvyCurrency.fromCode(currency)?.isCrypto == true ||
             decimalCount <= decimalCountMax
     if (amountDouble != null && decimalCountOkay) {
-        val intPart = truncate(amountDouble).toInt()
+        val intPart = truncate(amountDouble).toLong()
         val decimalPartFormatted = if (decimalPartString != null) {
             "${localDecimalSeparator()}$decimalPartString"
         } else {
             ""
         }
 
-        return formatInt(intPart) + decimalPartFormatted
+        val sign = if (intPart == 0L && newlyEnteredNumberString.startsWith("-")) "-" else ""
+        return sign + formatInt(intPart) + decimalPartFormatted
     }
 
     return null
@@ -201,7 +244,7 @@ So, this function append negative sign in that case
  */
 fun integerPartFormatted(value: Double): String {
     val preciseValue = value.toBigDecimal()
-    val formattedValue = DecimalFormat("###,###").format(preciseValue.toInt())
+    val formattedValue = DecimalFormat("###,###").format(preciseValue.toLong())
     return if (value > -1.0 && value < 0.0) {
         "-$formattedValue"
     } else {

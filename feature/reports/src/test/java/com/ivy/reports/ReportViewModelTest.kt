@@ -1,0 +1,197 @@
+package com.ivy.reports
+
+import android.content.Context
+import arrow.core.Some
+import com.ivy.base.legacy.appContext
+import com.ivy.base.model.TransactionType
+import com.ivy.base.time.impl.DeviceTimeProvider
+import com.ivy.base.time.impl.StandardTimeConverter
+import com.ivy.data.model.AccountId
+import com.ivy.data.model.Category
+import com.ivy.data.model.Income
+import com.ivy.data.model.Transaction
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.TransactionMetadata
+import com.ivy.data.model.PositiveValue
+import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.model.primitive.PositiveDouble
+import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.data.model.FromToTimeRange
+import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.datamodel.Account
+import com.ivy.ui.testing.runAsyncTest
+import com.ivy.wallet.domain.action.account.AccountsAct
+import com.ivy.wallet.domain.action.exchange.ExchangeAct
+import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
+import com.ivy.wallet.domain.action.transaction.CalcTrnsIncomeExpenseAct
+import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
+import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
+import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.mockk
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Before
+import org.junit.Test
+
+class ReportViewModelTest {
+    private val cash = Account(name = "Cash", color = 0)
+    private val bank = Account(name = "Bank", color = 0)
+    private val transactionRepository = mockk<TransactionRepository>()
+    private val withDividersAct = mockk<TrnsWithDateDivsAct>()
+    private val historyInputs = mutableListOf<List<Transaction>>()
+
+    private lateinit var viewModel: ReportViewModel
+
+    @Before
+    fun setup() {
+        appContext = mockk<Context>(relaxed = true)
+        coEvery { appContext.getString(any()) } returns "text"
+        coEvery { appContext.getString(any(), *anyVararg()) } returns "text"
+        val exchangeAct = mockk<ExchangeAct>()
+        coEvery { exchangeAct(any()) } answers { Some(firstArg<ExchangeAct.Input>().amount) }
+        val accountsAct = mockk<AccountsAct>()
+        coEvery { accountsAct(Unit) } returns persistentListOf(cash, bank)
+        val categoryRepository = mockk<CategoryRepository>()
+        coEvery { categoryRepository.findAll() } returns emptyList()
+        coEvery { withDividersAct(any()) } answers {
+            historyInputs += firstArg<TrnsWithDateDivsAct.Input>().transactions
+            emptyList()
+        }
+        val incomeExpenseAct = mockk<CalcTrnsIncomeExpenseAct>()
+        coEvery { incomeExpenseAct(any()) } answers {
+            IncomeExpenseTransferPair.zero().copy(
+                income = firstArg<CalcTrnsIncomeExpenseAct.Input>().transactions
+                    .filterIsInstance<Income>()
+                    .fold(BigDecimal.ZERO) { sum, it -> sum + it.value.amount.value.toBigDecimal() }
+            )
+        }
+        val baseCurrencyAct = mockk<BaseCurrencyAct>()
+        coEvery { baseCurrencyAct(Unit) } returns "USD"
+        val tagRepository = mockk<TagRepository>()
+        coEvery { tagRepository.findAll() } returns emptyList()
+
+        viewModel = ReportViewModel(
+            plannedPaymentsLogic = mockk(),
+            transactionRepository = transactionRepository,
+            ivyContext = IvyWalletCtx(),
+            exchangeAct = exchangeAct,
+            accountsAct = accountsAct,
+            categoryRepository = categoryRepository,
+            trnsWithDateDivsAct = withDividersAct,
+            calcTrnsIncomeExpenseAct = incomeExpenseAct,
+            baseCurrencyAct = baseCurrencyAct,
+            transactionMapper = TransactionMapper(mockk()),
+            tagRepository = tagRepository,
+            exportCsvUseCase = mockk(),
+            toaster = mockk(),
+            timeProvider = DeviceTimeProvider(),
+            timeConverter = StandardTimeConverter(DeviceTimeProvider()),
+            features = mockk(relaxed = true),
+        )
+    }
+
+    @Test
+    fun `planned payments are not part of the income and the history`() {
+        val paid = income(100.0, settled = true)
+        coEvery { transactionRepository.findAll() } returns
+            listOf(paid, income(50.0, settled = false))
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+
+            eventually(5.seconds) { state().transactions.isNotEmpty() shouldBe true }
+            state().income shouldBe 100.0
+            state().upcomingIncome shouldBe 50.0
+            state().transactions.map { it.id } shouldBe listOf(paid.id.value)
+            historyInputs.last() shouldBe listOf(paid)
+        }
+    }
+
+    @Test
+    fun `all accounts can still be picked after a filter by one account`() {
+        coEvery { transactionRepository.findAll() } returns listOf(income(100.0, settled = true))
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+            state().accounts shouldBe listOf(cash, bank)
+        }
+    }
+
+    @Test
+    fun `opens with a report of everything in the current period`() {
+        coEvery { transactionRepository.findAll() } returns
+            listOf(income(100.0, settled = true).copy(time = Instant.now()))
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+            state().filter?.accounts shouldBe listOf(cash, bank)
+            state().loading shouldBe false
+        }
+    }
+
+    @Test
+    fun `clean filter removes the filter`() {
+        coEvery { transactionRepository.findAll() } returns listOf(income(100.0, settled = true))
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+
+            viewModel.onEvent(ReportScreenEvent.OnFilter(null))
+
+            eventually(5.seconds) {
+                state().income shouldBe 0.0
+                state().filter shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `the report is up to date after coming back from an edited transaction`() {
+        coEvery { transactionRepository.findAll() } returns listOf(income(100.0, settled = true))
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+        }
+        coEvery { transactionRepository.findAll() } returns listOf(income(70.0, settled = true))
+
+        viewModel.runAsyncTest { state ->
+            eventually(3.seconds) { state().income shouldBe 70.0 }
+        }
+    }
+
+    private fun filter(categories: List<Category>) = ReportFilter.emptyFilter("USD").copy(
+        trnTypes = listOf(TransactionType.INCOME),
+        period = TimePeriod(fromToRange = FromToTimeRange(Instant.EPOCH, null)),
+        accounts = listOf(cash),
+        categories = categories,
+    )
+
+    private fun income(amount: Double, settled: Boolean) = Income(
+        id = TransactionId(UUID.randomUUID()),
+        title = null,
+        description = null,
+        category = null,
+        time = Instant.now().plusSeconds(if (settled) -3_600 else 3_600),
+        settled = settled,
+        metadata = TransactionMetadata(null, null, null, null),
+        tags = emptyList(),
+        value = PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe("USD")),
+        account = AccountId(cash.id),
+    )
+}

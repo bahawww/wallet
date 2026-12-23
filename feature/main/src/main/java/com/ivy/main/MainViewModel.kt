@@ -14,10 +14,12 @@ import com.ivy.legacy.utils.asLiveData
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
+import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
+import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -27,6 +29,8 @@ class MainViewModel @Inject constructor(
     private val accountCreator: AccountCreator,
     private val sharedPrefs: SharedPrefs,
     private val currencyRepository: CurrencyRepository,
+    private val plannedPaymentsLogic: PlannedPaymentsLogic,
+    private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
 ) : ViewModel() {
 
     private val _currency = MutableLiveData<String>()
@@ -34,7 +38,7 @@ class MainViewModel @Inject constructor(
 
     fun start(screen: MainScreen) {
         nav.onBackPressed[screen] = {
-            if (ivyContext.mainTab == MainTab.ACCOUNTS) {
+            if (ivyContext.mainTab != MainTab.HOME) {
                 ivyContext.selectMainTab(MainTab.HOME)
                 true
             } else {
@@ -53,6 +57,8 @@ class MainViewModel @Inject constructor(
                 sharedPrefs.getBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, false)
 
             ioThread {
+                plannedPaymentsLogic.recurring().forEach { plannedPaymentsGenerator.topUp(it) }
+
                 // Sync exchange rates
                 syncExchangeRatesUseCase.sync(baseCurrency)
             }

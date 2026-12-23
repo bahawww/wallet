@@ -59,6 +59,11 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDateTime
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -68,14 +73,10 @@ import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.LocalDateTime
-import java.util.UUID
-import javax.inject.Inject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Suppress("LargeClass")
 @Stable
@@ -144,9 +145,24 @@ class EditTransactionViewModel @Inject constructor(
     private var title: String? = null
     private lateinit var baseUserCurrency: String
     private var tagSearchJob: Job? = null
+
+    // Saves run one by one, in the order of the edits
+    private val saveMutex = Mutex()
     private val tagSearchDebounceTimeInMills: Long = 500
 
+    private var screen: EditTransactionScreen? = null
+    private var isLoading by mutableStateOf(true)
+
+    // A second tap must not save, copy or go back twice
+    private var isClosing = false
+
     fun start(screen: EditTransactionScreen) {
+        // The activity is recreated on rotation, and what was typed must stay
+        if (this.screen === screen) return
+        this.screen = screen
+        isLoading = true
+        isClosing = false
+
         viewModelScope.launch {
             editMode = screen.initialTransactionId != null
 
@@ -183,12 +199,14 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
                     .toImmutableList()
             display(loadedTransaction!!)
+            isLoading = false
         }
     }
 
     @Composable
     override fun uiState(): EditTransactionViewState {
         return EditTransactionViewState(
+            isLoading = isLoading,
             transactionType = getTransactionType(),
             initialTitle = getInitialTitle(),
             titleSuggestions = getTitleSuggestions(),
@@ -315,8 +333,8 @@ class EditTransactionViewModel @Inject constructor(
         when (event) {
             is EditTransactionViewEvent.CreateAccount -> createAccount(event.data)
             is EditTransactionViewEvent.CreateCategory -> createCategory(event.data)
-            EditTransactionViewEvent.Delete -> delete()
-            EditTransactionViewEvent.Duplicate -> duplicate()
+            EditTransactionViewEvent.Delete -> closeOnce(::delete)
+            EditTransactionViewEvent.Duplicate -> closeOnce(::duplicate)
             is EditTransactionViewEvent.EditCategory -> editCategory(event.updatedCategory)
             is EditTransactionViewEvent.OnAccountChanged -> onAccountChanged(event.newAccount)
             is EditTransactionViewEvent.OnAmountChanged -> onAmountChanged(event.newAmount)
@@ -325,7 +343,7 @@ class EditTransactionViewModel @Inject constructor(
                 onDescriptionChanged(event.newDescription)
 
             is EditTransactionViewEvent.OnDueDateChanged -> onDueDateChanged(event.newDueDate)
-            EditTransactionViewEvent.OnPayPlannedPayment -> onPayPlannedPayment()
+            EditTransactionViewEvent.OnPayPlannedPayment -> closeOnce(::onPayPlannedPayment)
             is EditTransactionViewEvent.OnChangeDate -> handleChangeDate()
             is EditTransactionViewEvent.OnChangeTime -> handleChangeTime()
             is EditTransactionViewEvent.OnSetTransactionType ->
@@ -333,11 +351,22 @@ class EditTransactionViewModel @Inject constructor(
 
             is EditTransactionViewEvent.OnTitleChanged -> onTitleChanged(event.newTitle)
             is EditTransactionViewEvent.OnToAccountChanged -> onToAccountChanged(event.newAccount)
-            is EditTransactionViewEvent.Save -> save(event.closeScreen)
+            is EditTransactionViewEvent.Save -> if (event.closeScreen) {
+                closeOnce { save() }
+            } else {
+                save(closeScreen = false)
+            }
+
             is EditTransactionViewEvent.SetHasChanges -> setHasChanges(event.hasChangesValue)
             is EditTransactionViewEvent.UpdateExchangeRate -> updateExchangeRate(event.exRate)
             is EditTransactionViewEvent.TagEvent -> handleTagEvent(event)
         }
+    }
+
+    private fun closeOnce(action: () -> Unit) {
+        if (isClosing) return
+        isClosing = true
+        action()
     }
 
     private fun handleTagEvent(event: EditTransactionViewEvent.TagEvent) {
@@ -385,7 +414,7 @@ class EditTransactionViewModel @Inject constructor(
         description = transaction.description
         dueDate = transaction.dueDate
         paidHistory = transaction.paidFor
-        val selectedAccount = accountByIdAct(transaction.accountId)!!
+        val selectedAccount = accountByIdAct(transaction.accountId) ?: accounts.first()
         account = selectedAccount
         toAccount = transaction.toAccountId?.let {
             accountByIdAct(it)
@@ -400,12 +429,13 @@ class EditTransactionViewModel @Inject constructor(
         customExchangeRateState = if (transaction.toAccountId == null) {
             CustomExchangeRateState()
         } else {
-            val exchangeRate = transaction.toAmount / transaction.amount
+            // BigDecimal division keeps the scale of toAmount, so 8.68 / 160000 would be 0.00
+            val exchangeRate = transaction.toAmount.toDouble() / transaction.amount.toDouble()
             val toAccountCurrency =
                 accounts.find { acc -> acc.id == transaction.toAccountId }?.currency
             CustomExchangeRateState(
                 showCard = toAccountCurrency != account?.currency,
-                exchangeRate = exchangeRate.toDouble(),
+                exchangeRate = exchangeRate,
                 convertedAmount = transaction.toAmount.toDouble(),
                 toCurrencyCode = toAccountCurrency,
                 fromCurrencyCode = currency
@@ -463,6 +493,12 @@ class EditTransactionViewModel @Inject constructor(
                 amount = newAmount.toBigDecimal()
             )
             amount = newAmount
+            // A save right after this event must not store the converted amount of the old number
+            if (customExchangeRateState.showCard) {
+                customExchangeRateState = customExchangeRateState.copy(
+                    convertedAmount = customExchangeRateState.exchangeRate * newAmount
+                )
+            }
             updateCustomExchangeRateState(amt = newAmount)
 
             saveIfEditMode()
@@ -609,12 +645,15 @@ class EditTransactionViewModel @Inject constructor(
 
     private fun delete() {
         viewModelScope.launch {
-            ioThread {
-                loadedTransaction?.let {
-                    transactionRepo.deleteById(TransactionId(it.id))
+            val transaction = loadedTransaction
+            saveMutex.withLock {
+                ioThread {
+                    transaction?.let {
+                        transactionRepo.skipById(TransactionId(it.id))
+                    }
                 }
-                closeScreen()
             }
+            closeScreen()
         }
     }
 
@@ -622,10 +661,15 @@ class EditTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             ioThread {
                 val id = UUID.randomUUID()
-                 loadedTransaction()
+                loadedTransaction()
                     .copy(
                         id = id,
                         dateTime = timeProvider.utcNow(),
+                        dueDate = null,
+                        paidFor = null,
+                        recurringRuleId = null,
+                        loanId = null,
+                        loanRecordId = null,
                     )
                     .toDomain(transactionMapper)
                     ?.let {
@@ -695,6 +739,7 @@ class EditTransactionViewModel @Inject constructor(
 
     private fun save(closeScreen: Boolean = true) {
         if (!validTransaction()) {
+            isClosing = false
             return
         }
 
@@ -705,59 +750,62 @@ class EditTransactionViewModel @Inject constructor(
 
     private suspend fun saveInternal(closeScreen: Boolean) {
         try {
-            ioThread {
-                val amount = amount.toBigDecimal()
+            // Another transaction can open before this save ends, so read the state now
+            val amount = amount.toBigDecimal()
+            val transaction = loadedTransaction().copy(
+                accountId = account?.id ?: error("no accountId"),
+                toAccountId = toAccount?.id,
+                toAmount = customExchangeRateState.convertedAmount?.toBigDecimal()
+                    ?: amount,
+                title = title?.trim(),
+                description = description?.trim(),
+                amount = amount,
+                type = transactionType,
+                dueDate = dueDate,
+                paidFor = paidHistory,
+                dateTime = when {
+                    loadedTransaction().dateTime == null &&
+                            dueDate == null -> {
+                        timeProvider.utcNow()
+                    }
 
-                loadedTransaction = loadedTransaction().copy(
-                    accountId = account?.id ?: error("no accountId"),
-                    toAccountId = toAccount?.id,
-                    toAmount = customExchangeRateState.convertedAmount?.toBigDecimal()
-                        ?: amount,
-                    title = title?.trim(),
-                    description = description?.trim(),
-                    amount = amount,
-                    type = transactionType,
-                    dueDate = dueDate,
-                    paidFor = paidHistory,
-                    dateTime = when {
-                        loadedTransaction().dateTime == null &&
-                                dueDate == null -> {
-                            timeProvider.utcNow()
-                        }
+                    else -> loadedTransaction().dateTime
+                },
+                categoryId = category?.id?.value,
+                isSynced = false
+            )
+            loadedTransaction = transaction
+            val accountsChanged = accountsChanged
+            this.accountsChanged = false
 
-                        else -> loadedTransaction().dateTime
-                    },
-                    categoryId = category?.id?.value,
-                    isSynced = false
-                )
+            saveMutex.withLock {
+                ioThread {
+                    if (transaction.loanId != null) {
+                        loanTransactionsLogic.updateAssociatedLoanData(
+                            transaction,
+                            onBackgroundProcessingStart = {
+                                backgroundProcessingStarted = true
+                            },
+                            onBackgroundProcessingEnd = {
+                                backgroundProcessingStarted = false
+                            },
+                            accountsChanged = accountsChanged
+                        )
+                    }
 
-                if (loadedTransaction?.loanId != null) {
-                    loanTransactionsLogic.updateAssociatedLoanData(
-                        loadedTransaction!!.copy(),
-                        onBackgroundProcessingStart = {
-                            backgroundProcessingStarted = true
-                        },
-                        onBackgroundProcessingEnd = {
-                            backgroundProcessingStarted = false
-                        },
-                        accountsChanged = accountsChanged
-                    )
+                    transaction.toDomain(transactionMapper)?.let {
+                        transactionRepo.save(it)
+                    }
 
-                    // Reset Counter
-                    accountsChanged = false
+                    refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 }
-
-                loadedTransaction().toDomain(transactionMapper)?.let {
-                    transactionRepo.save(it)
-                }
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
 
             if (closeScreen) {
                 closeScreen()
             }
         } catch (e: Exception) {
+            isClosing = false
             e.printStackTrace()
         }
     }
@@ -784,7 +832,10 @@ class EditTransactionViewModel @Inject constructor(
 
     private suspend fun baseCurrency(): String = ioThread { settingsDao.findFirst().currency }
 
+    private fun isOpen() = nav.currentScreen is EditTransactionScreen
+
     private fun closeScreen() {
+        if (!isOpen()) return
         if (nav.backStackEmpty()) {
             nav.resetBackStack()
             nav.navigateTo(MainScreen)
@@ -832,6 +883,8 @@ class EditTransactionViewModel @Inject constructor(
         dueDate = null
         category = null
         hasChanges = false
+        accountsChanged = false
+        titleSuggestions = persistentSetOf()
     }
 
     private fun loadedTransaction() = loadedTransaction ?: error("Loaded transaction is null")
@@ -907,7 +960,8 @@ class EditTransactionViewModel @Inject constructor(
         if (editMode) {
             hasChanges = true
 
-            save(closeScreen)
+            // A new transfer has no destination yet: wait for it, do not complain
+            if (closeScreen || !hasNotChosenAccountToTransfer()) save(closeScreen)
         }
     }
 
@@ -955,19 +1009,17 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun searchTag(query: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            tagSearchJob?.cancelAndJoin()
+        tagSearchJob?.cancel()
+        tagSearchJob = viewModelScope.launch(Dispatchers.IO) {
             delay(tagSearchDebounceTimeInMills) // Debounce effect
-            tagSearchJob = launch(Dispatchers.IO) {
-                NotBlankTrimmedString.from(query.toLowerCaseLocal())
-                    .onRight {
-                        tags =
-                            tagRepository.findByText(text = it.value).toImmutableList()
-                    }
-                    .onLeft {
-                        tags = tagRepository.findAll().toImmutableList()
-                    }
-            }
+            NotBlankTrimmedString.from(query.toLowerCaseLocal())
+                .onRight {
+                    tags =
+                        tagRepository.findByText(text = it.value).toImmutableList()
+                }
+                .onLeft {
+                    tags = tagRepository.findAll().toImmutableList()
+                }
         }
     }
 

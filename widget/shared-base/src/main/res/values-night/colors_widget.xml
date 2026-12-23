@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Roles of the app color scheme in shared/ui/core IvyMaterial3Theme.kt -->
+<resources>
+    <color name="widget_surface">#FF1F1F22</color>
+    <color name="widget_on_surface">#FFE4E2E4</color>
+    <color name="widget_hero">#FF0042B1</color>
+    <color name="widget_on_hero">#FFE3E7FF</color>
+    <color name="widget_hero_tile">#1FE3E7FF</color>
+    <color name="widget_income_container">#FF005323</color>
+    <color name="widget_on_income_container">#FFA0F6AE</color>
+    <color name="widget_expense_container">#FF39393B</color>
+    <color name="widget_on_expense_container">#FFE4E2E4</color>
+    <color name="widget_transfer_container">#FF3E465C</color>
+    <color name="widget_on_transfer_container">#FFDAE2FC</color>
+</resources>

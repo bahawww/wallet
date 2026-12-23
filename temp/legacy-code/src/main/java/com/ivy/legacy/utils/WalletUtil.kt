@@ -20,15 +20,3 @@ fun balancePrefix(
         else -> null
     }
 }
-
-fun compactBalancePrefix(
-    income: Double = 0.0,
-    expenses: Double = 0.0
-): String {
-    val balance = income - expenses
-    return when {
-        balance > 0 -> "+"
-        balance < 0 -> "-"
-        else -> ""
-    }
-}

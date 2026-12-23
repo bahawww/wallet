@@ -9,6 +9,8 @@ data class DisclaimerViewState(
 
 data class CheckboxViewState(
     val text: String,
+    /** The part of [text] that sums it up. */
+    val keyPhrase: String,
     val checked: Boolean
 )
 

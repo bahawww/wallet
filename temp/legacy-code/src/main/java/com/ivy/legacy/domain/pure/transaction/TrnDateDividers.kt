@@ -19,7 +19,6 @@ import com.ivy.frp.then
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toImmutableLegacyTags
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
-import com.ivy.legacy.utils.toEpochSeconds
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
@@ -48,12 +47,12 @@ suspend fun List<Transaction>.withDateDividers(
         getTags = { tagsIds -> tagRepository.findByIds(tagsIds) },
         accountRepository = accountRepository,
         exchange = { data, amount ->
-            exchangeRatesLogic.convertAmount(
+            exchangeRatesLogic.convertAmountOrNull(
                 baseCurrency = data.baseCurrency,
                 fromCurrency = data.fromCurrency.orNull() ?: "",
                 toCurrency = data.toCurrency,
                 amount = amount.toDouble()
-            ).toBigDecimal().toOption()
+            )?.toBigDecimal().toOption()
         }
     )
 }
@@ -75,10 +74,7 @@ suspend fun transactionsWithDateDividers(
     return transactions
         .groupBy { it.time.convertToLocal().toLocalDate() }
         .filterKeys { it != null }
-        .toSortedMap { date1, date2 ->
-            if (date1 == null || date2 == null) return@toSortedMap 0 // this case shouldn't happen
-            (date2.atStartOfDay().toEpochSeconds() - date1.atStartOfDay().toEpochSeconds()).toInt()
-        }
+        .toSortedMap(compareByDescending { it })
         .flatMap { (date, transactionsForDate) ->
             val arg = ExchangeTrnArgument(
                 baseCurrency = baseCurrencyCode,
@@ -125,12 +121,12 @@ object LegacyTrnDateDividers {
             baseCurrencyCode = settingsDao.findFirst().currency,
             getAccount = accountDao::findById then { it?.toLegacyDomain() },
             exchange = { data, amount ->
-                exchangeRatesLogic.convertAmount(
+                exchangeRatesLogic.convertAmountOrNull(
                     baseCurrency = data.baseCurrency,
                     fromCurrency = data.fromCurrency.orNull() ?: "",
                     toCurrency = data.toCurrency,
                     amount = amount.toDouble()
-                ).toBigDecimal().toOption()
+                )?.toBigDecimal().toOption()
             },
             timeConverter = timeConverter,
         )
@@ -152,13 +148,7 @@ object LegacyTrnDateDividers {
         return transactions
             .groupBy { with(timeConverter) { it.dateTime?.toLocalDate() } }
             .filterKeys { it != null }
-            .toSortedMap { date1, date2 ->
-                if (date1 == null || date2 == null) return@toSortedMap 0 // this case shouldn't happen
-                (
-                        date2.atStartOfDay().toEpochSeconds() - date1.atStartOfDay()
-                            .toEpochSeconds()
-                        ).toInt()
-            }
+            .toSortedMap(compareByDescending { it })
             .flatMap { (date, transactionsForDate) ->
                 val arg = ExchangeTrnArgument(
                     baseCurrency = baseCurrencyCode,

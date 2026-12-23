@@ -1,13 +1,15 @@
 package com.ivy.legacy.data.model
 
 import androidx.compose.runtime.Immutable
+import com.ivy.base.legacy.stringRes
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.legacy.utils.atEndOfDay
-import com.ivy.legacy.utils.dateNowUTC
+import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.endOfMonth
 import com.ivy.legacy.utils.startOfMonth
 import com.ivy.legacy.utils.withDayOfMonthSafe
+import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
 import java.time.Instant
 import java.time.LocalDate
@@ -35,19 +37,19 @@ data class TimePeriod(
          * return Nov. 10 - Dec. 9
          */
         fun currentMonth(startDayOfMonth: Int): TimePeriod {
-            val dateNowUTC = dateNowUTC()
-            val dayToday = dateNowUTC.dayOfMonth
+            val dateNowLocal = dateNowLocal()
+            val dayToday = dateNowLocal.dayOfMonth
 
             // Examples month = Nov. startDate = 7; Period = from Nov (7) till Dec (6)
             // => new period starts if today => startDayOfMonth
-            val newPeriodStarted = dayToday >= startDayOfMonth
+            val newPeriodStarted = dayToday >= minOf(startDayOfMonth, dateNowLocal.lengthOfMonth())
 
             val periodDate = if (newPeriodStarted) {
                 // new monthly period has already started then observe it => current month
-                dateNowUTC
+                dateNowLocal
             } else {
                 // new monthly period hasn't yet started then observe the ongoing one => previous month
-                dateNowUTC.minusMonths(1)
+                dateNowLocal.minusMonths(1)
             }
 
             return TimePeriod(
@@ -98,7 +100,7 @@ data class TimePeriod(
             }
 
             else -> {
-                val date = dateNowUTC()
+                val date = dateNowLocal()
                 FromToTimeRange(
                     from = startOfMonth(date, timeConverter),
                     to = endOfMonth(date, timeConverter)
@@ -150,15 +152,11 @@ data class TimePeriod(
                 }
             }
 
-            fromToRange != null -> {
-                fromToRange.toDisplay(timeFormatter)
-            }
+            fromToRange != null -> fromToRange.toDisplay(timeFormatter, timeProvider)
 
-            lastNRange != null -> {
-                "Last ${lastNRange.forDisplay()}"
-            }
+            lastNRange != null -> stringRes(R.string.last_period, lastNRange.forDisplay())
 
-            else -> "Custom"
+            else -> stringRes(R.string.custom_range)
         }
     }
 
@@ -181,13 +179,9 @@ data class TimePeriod(
                 }
             }
 
-            fromToRange != null -> {
-                fromToRange.toDisplay(timeFormatter)
-            }
+            fromToRange != null -> fromToRange.toDisplay(timeFormatter, timeProvider)
 
-            lastNRange != null -> {
-                "the last ${lastNRange.forDisplay()}"
-            }
+            lastNRange != null -> stringRes(R.string.last_period, lastNRange.forDisplay())
 
             else -> {
                 toRange(
