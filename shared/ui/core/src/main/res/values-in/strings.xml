@@ -421,6 +421,12 @@
     <string name="no_matching_currency">Tidak ada mata uang yang cocok</string>
     <string name="reminder_channel_name">Pengingat transaksi</string>
     <string name="reminder_channel_description">Pengingat harian untuk mencatat transaksi</string>
+    <string name="bill_due_today">Jatuh tempo hari ini: %1$s</string>
+    <string name="bill_due_tomorrow">Jatuh tempo besok: %1$s</string>
+    <string name="bill_channel_name">Pengingat tagihan</string>
+    <string name="bill_channel_description">Pembayaran terencana yang jatuh tempo hari ini atau besok</string>
+    <string name="budget_channel_name">Peringatan anggaran</string>
+    <string name="budget_channel_description">Saat anggaran mencapai 80% atau batasnya</string>
     <string name="feature_sort_categories">Urutkan kategori</string>
     <string name="feature_sort_categories_description">Tampilkan kategori dari A ke Z saat menambah transaksi</string>
     <string name="feature_compact_accounts">Kartu akun ringkas</string>
