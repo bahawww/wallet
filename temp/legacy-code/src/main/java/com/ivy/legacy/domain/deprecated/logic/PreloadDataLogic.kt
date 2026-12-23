@@ -96,10 +96,10 @@ class PreloadDataLogic @Inject constructor(
                 balance = 0.0
             ),
             CreateAccountData(
-                name = stringRes(R.string.revoult),
+                name = stringRes(R.string.e_wallet),
                 currency = baseCurrency,
                 color = Blue,
-                icon = "revolut",
+                icon = "account",
                 balance = 0.0
             ),
         )
