@@ -1,5 +1,6 @@
 package com.ivy.legacy.ui.component.edit
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -197,7 +198,7 @@ private fun PickerTile(
     }
 }
 
-/** Every account is one tap away. */
+/** Every account is one tap away. With [onOther] the first choice is someone without an account here. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountStrip(
@@ -208,6 +209,7 @@ fun AccountStrip(
     onSelect: (Account) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    onOther: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -228,7 +230,8 @@ fun AccountStrip(
             selected = selected,
             testTag = testTag,
             onSelect = onSelect,
-            onAdd = onAdd
+            onAdd = onAdd,
+            onOther = onOther
         )
     }
 }
@@ -241,9 +244,14 @@ internal fun AccountChips(
     onSelect: (Account) -> Unit,
     onAdd: () -> Unit,
     horizontalPadding: Dp = 16.dp,
+    onOther: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
-    ScrollToHidden(listState, accounts.indexOfFirst { it.id == selected?.id })
+    val selectedIndex = accounts.indexOfFirst { it.id == selected?.id }
+    ScrollToHidden(
+        listState = listState,
+        index = if (selectedIndex != -1 && onOther != null) selectedIndex + 1 else selectedIndex
+    )
 
     LazyRow(
         state = listState,
@@ -251,6 +259,16 @@ internal fun AccountChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (onOther != null) {
+            item(key = "other") {
+                ActionChip(
+                    modifier = Modifier.testTag("transfer_to_other"),
+                    label = stringResource(R.string.someone_else),
+                    icon = R.drawable.ic_custom_people_s,
+                    onClick = onOther
+                )
+            }
+        }
         items(accounts, key = { it.id }) { account ->
             FilterChip(
                 modifier = Modifier
@@ -277,21 +295,35 @@ internal fun AccountChips(
             )
         }
         item(key = "add") {
-            AssistChip(
-                modifier = Modifier.heightIn(min = 40.dp),
-                onClick = onAdd,
-                shape = CircleShape,
-                label = { Text(text = stringResource(R.string.add_account)) },
-                leadingIcon = {
-                    Icon(
-                        modifier = Modifier.size(AssistChipDefaults.IconSize),
-                        painter = painterResource(R.drawable.ic_plus),
-                        contentDescription = null
-                    )
-                }
+            ActionChip(
+                label = stringResource(R.string.add_account),
+                icon = R.drawable.ic_plus,
+                onClick = onAdd
             )
         }
     }
+}
+
+@Composable
+private fun ActionChip(
+    label: String,
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AssistChip(
+        modifier = modifier.heightIn(min = 40.dp),
+        onClick = onClick,
+        shape = CircleShape,
+        label = { Text(text = label) },
+        leadingIcon = {
+            Icon(
+                modifier = Modifier.size(AssistChipDefaults.IconSize),
+                painter = painterResource(icon),
+                contentDescription = null
+            )
+        }
+    )
 }
 
 /** Brings the selected item into view, and leaves the row alone when it already is. */

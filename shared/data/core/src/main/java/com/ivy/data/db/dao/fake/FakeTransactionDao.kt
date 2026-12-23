@@ -317,6 +317,10 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         items.removeIf { it.id == id }
     }
 
+    override suspend fun deleteByIds(ids: List<UUID>) {
+        items.removeIf { it.id in ids }
+    }
+
     override suspend fun deleteAllByAccountId(accountId: UUID) {
         items.removeIf {
             it.accountId == accountId ||

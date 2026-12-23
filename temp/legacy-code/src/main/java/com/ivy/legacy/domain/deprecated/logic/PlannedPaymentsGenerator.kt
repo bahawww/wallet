@@ -46,10 +46,14 @@ class PlannedPaymentsGenerator @Inject constructor(
     suspend fun deleteUnpaid(ruleId: UUID): Unit = mutex.withLock { erasePayments(ruleId) }
 
     private suspend fun erasePayments(ruleId: UUID) {
-        // Their notifications would stay and open nothing
         transactionRepository.findAllByRecurringRuleId(recurringRuleId = ruleId)
             .filter { !it.settled }
-            .forEach { notificationService.dismissNotification(it.id.value.hashCode()) }
+            .forEach {
+                // Its notification would stay and open nothing
+                notificationService.dismissNotification(it.id.value.hashCode())
+                // A payment that a restored backup made unpaid again can have a fee
+                transactionRepository.deleteById(it.id)
+            }
         transactionRepository.deletedByRecurringRuleIdAndNoDateTime(recurringRuleId = ruleId)
     }
 

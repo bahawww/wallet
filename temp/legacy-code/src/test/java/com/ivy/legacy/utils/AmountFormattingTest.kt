@@ -1,6 +1,7 @@
 package com.ivy.legacy.utils
 
 import com.ivy.wallet.ui.theme.modal.edit.calculate
+import com.ivy.wallet.ui.theme.modal.edit.confirmedAmount
 import com.ivy.wallet.ui.theme.modal.edit.formatExpression
 import com.ivy.wallet.ui.theme.modal.edit.formatNumber
 import io.kotest.assertions.withClue
@@ -49,6 +50,14 @@ class AmountFormattingTest {
         shortenAmount(462_000.0) shouldBe "462 rb"
         shortenAmount(1_500_000.0) shouldBe "1,50 jt"
         shortenAmount(3_000_000_000.0) shouldBe "3 M"
+    }
+
+    @Test
+    fun `only a sheet that allows it confirms an empty amount`() {
+        confirmedAmount("", isEmptyZero = true) shouldBe 0.0
+        confirmedAmount("", isEmptyZero = false) shouldBe null
+        confirmedAmount("2,500", isEmptyZero = true) shouldBe 2_500.0
+        confirmedAmount("-", isEmptyZero = true) shouldBe null
     }
 
     @Test

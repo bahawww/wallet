@@ -16,6 +16,7 @@ import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
+import com.ivy.data.model.feeId
 import com.ivy.data.model.testing.ModelFixtures
 import com.ivy.data.model.testing.accountId
 import com.ivy.data.model.testing.transaction
@@ -24,6 +25,7 @@ import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.validTransactionEntity
 import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.arbitrary
 import io.kotest.property.arbitrary.boolean
@@ -39,6 +41,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 import java.util.UUID
 
 class TransactionRepositoryTest {
@@ -479,6 +482,107 @@ class TransactionRepositoryTest {
         // then
         fakeDao.findAll() shouldBe listOf(expenseWithStaleToAccount)
     }
+
+    @Test
+    fun `the fee id is stable and differs from the transaction id`() {
+        val id = TransactionId(UUID.fromString("11111111-2222-3333-4444-555555555555"))
+
+        id.feeId() shouldBe TransactionId(UUID.fromString("8ddcec02-8781-3498-a354-23198aaaa824"))
+        id.feeId() shouldNotBe id
+    }
+
+    @Test
+    fun `deleting a transaction deletes its fee`() = runTest {
+        // given
+        val fakeDao = FakeTransactionDao()
+        repository = newRepository(fakeDao = fakeDao)
+        val deleted = expense()
+        val skipped = expense()
+        val skippedRecurring = expense().copy(
+            dateTime = null,
+            dueDate = Instant.EPOCH,
+            recurringRuleId = UUID.randomUUID(),
+        )
+        val other = expense()
+        fakeDao.saveMany(
+            listOf(deleted, skipped, skippedRecurring, other).flatMap { listOf(it, feeOf(it)) }
+        )
+
+        // when
+        repository.deleteById(TransactionId(deleted.id))
+        repository.skipById(TransactionId(skipped.id))
+        repository.skipById(TransactionId(skippedRecurring.id))
+
+        // then
+        fakeDao.findAll().toSet() shouldBe setOf(other, feeOf(other))
+        fakeDao.findById(skippedRecurring.id)?.isDeleted shouldBe true
+        fakeDao.findById(feeOf(skippedRecurring).id) shouldBe null
+    }
+
+    @Test
+    fun `deleting the destination account of a transfer deletes the fee too`() = runTest {
+        // given
+        val fakeDao = FakeTransactionDao()
+        repository = newRepository(fakeDao = fakeDao)
+        val deletedAcc = UUID.randomUUID()
+        val transfer = expense().copy(type = TransactionType.TRANSFER, toAccountId = deletedAcc)
+        fakeDao.saveMany(listOf(transfer, feeOf(transfer)))
+
+        // when
+        repository.deleteAllByAccountId(AccountId(deletedAcc))
+
+        // then
+        fakeDao.findAll() shouldBe emptyList()
+    }
+
+    @Test
+    fun `deleting an account deletes the fees that its transactions have in another account`() = runTest {
+        // given
+        val fakeDao = FakeTransactionDao()
+        repository = newRepository(fakeDao = fakeDao)
+        val transaction = expense()
+        val other = expense()
+        fakeDao.saveMany(
+            listOf(transaction, feeOf(transaction).copy(accountId = other.accountId), other, feeOf(other))
+        )
+
+        // when
+        repository.deleteAllByAccountId(AccountId(transaction.accountId))
+
+        // then
+        fakeDao.findAll().toSet() shouldBe setOf(other, feeOf(other))
+    }
+
+    @Test
+    fun `deleting the fees of an account stays below the SQLite variable limit`() = runTest {
+        // given
+        coEvery { transactionDao.findAllByAccount(any()) } returns List(600) { expense() }
+        coEvery { transactionDao.findAllTransfersToAccount(any()) } returns List(600) { expense() }
+        val batches = mutableListOf<List<UUID>>()
+        coEvery { writeTransactionDao.deleteByIds(capture(batches)) } returns Unit
+        coEvery { writeTransactionDao.deleteAllByAccountId(any()) } returns Unit
+
+        // when
+        repository.deleteAllByAccountId(Arb.accountId().next())
+
+        // then
+        batches.map { it.size } shouldBe listOf(999, 201)
+    }
+
+    private fun expense() = TransactionEntity(
+        accountId = UUID.randomUUID(),
+        type = TransactionType.EXPENSE,
+        amount = 500.0,
+        dateTime = Instant.EPOCH,
+    )
+
+    private fun feeOf(parent: TransactionEntity) = TransactionEntity(
+        accountId = parent.accountId,
+        type = TransactionType.EXPENSE,
+        amount = 2.5,
+        dateTime = Instant.EPOCH,
+        id = TransactionId(parent.id).feeId().value,
+    )
 
     @Test
     fun countNumberOfTransactions() = runTest {

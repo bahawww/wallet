@@ -58,6 +58,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.ui.component.CategoryIcon
+import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatRate
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
@@ -231,6 +232,34 @@ fun TagsRow(
         icon = R.drawable.ic_vue_dev_hashtag,
         text = tags.takeIf { it.isNotEmpty() }?.joinToString(separator = "  ") { "#$it" },
         placeholder = stringResource(R.string.add_tags),
+        onClick = onClick
+    )
+}
+
+/** The fee on top of the amount. The [total] is what leaves the account. */
+@Composable
+fun FeeRow(
+    index: Int,
+    count: Int,
+    fee: Double?,
+    total: Double,
+    currency: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.admin_fee)
+    val amount = fee?.let { "${it.format(currency)} $currency" }
+    DetailRow(
+        modifier = modifier.testTag("trn_fee"),
+        index = index,
+        count = count,
+        icon = R.drawable.ic_custom_bills_s,
+        text = amount,
+        placeholder = label,
+        supporting = amount?.let {
+            val totalOut = stringResource(R.string.total_out, "${total.format(currency)} $currency")
+            "$label · $totalOut"
+        },
         onClick = onClick
     )
 }

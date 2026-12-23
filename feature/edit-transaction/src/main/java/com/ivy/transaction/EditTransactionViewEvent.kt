@@ -31,6 +31,8 @@ data class EditTransactionViewState(
     val toAccount: Account?,
     val category: Category?,
     val amount: Double,
+    val fee: Double?,
+    val canHaveFee: Boolean,
     val hasChanges: Boolean,
     val displayLoanHelper: EditTransactionDisplayLoan,
     val backgroundProcessingStarted: Boolean,
@@ -41,6 +43,9 @@ data class EditTransactionViewState(
 
 sealed interface EditTransactionViewEvent {
     data class OnAmountChanged(val newAmount: Double) : EditTransactionViewEvent
+
+    /** 0 removes the fee. */
+    data class OnFeeChanged(val newFee: Double) : EditTransactionViewEvent
     data class OnTitleChanged(val newTitle: String?) : EditTransactionViewEvent
     data class OnDescriptionChanged(val newDescription: String?) : EditTransactionViewEvent
     data class OnCategoryChanged(val newCategory: Category?) : EditTransactionViewEvent

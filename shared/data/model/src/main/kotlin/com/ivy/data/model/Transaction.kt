@@ -9,6 +9,18 @@ import java.util.UUID
 @JvmInline
 value class TransactionId(override val value: UUID) : UniqueId
 
+/** The id of the expense that holds the fee of this transaction, if it has one. */
+fun TransactionId.feeId(): TransactionId =
+    TransactionId(UUID.nameUUIDFromBytes("fee:$value".toByteArray()))
+
+private const val NameBasedUuid = 3
+
+/**
+ * True for every [feeId]. New transactions have random ids, but an imported one can have any id
+ * and be taken for a fee.
+ */
+fun TransactionId.looksLikeFeeId(): Boolean = value.version() == NameBasedUuid
+
 sealed interface Transaction : Identifiable<TransactionId> {
     override val id: TransactionId
     val title: NotBlankTrimmedString?

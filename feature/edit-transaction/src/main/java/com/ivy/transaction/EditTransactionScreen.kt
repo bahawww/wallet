@@ -7,9 +7,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -19,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
@@ -42,6 +47,9 @@ import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.feeId
+import com.ivy.data.model.looksLikeFeeId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
@@ -65,6 +73,7 @@ import com.ivy.legacy.ui.component.edit.EditRows
 import com.ivy.legacy.ui.component.edit.EntryForm
 import com.ivy.legacy.ui.component.edit.EntryFrame
 import com.ivy.legacy.ui.component.edit.ExchangeRateRow
+import com.ivy.legacy.ui.component.edit.FeeRow
 import com.ivy.legacy.ui.component.edit.TagsRow
 import com.ivy.legacy.ui.component.edit.TitleRow
 import com.ivy.legacy.ui.component.edit.rememberAmountEntry
@@ -122,7 +131,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         loaded = started?.takeIf { !it.isLoading },
         frame = EntryFrame(
             type = typed?.transactionType ?: screen.type,
-            types = EntryTypes,
+            types = if (screen.isFee) emptyList() else EntryTypes,
             isNew = isNew,
             action = if (isNew) {
                 EditAction(stringResource(R.string.add), R.drawable.ic_plus, "modal_add") {}
@@ -156,6 +165,8 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             toAccount = shown.toAccount,
             dueDate = shown.dueDate,
             amount = shown.amount,
+            fee = shown.fee,
+            canHaveFee = shown.canHaveFee,
             entry = entry,
             loanData = shown.displayLoanHelper,
             backgroundProcessing = shown.backgroundProcessingStarted,
@@ -174,6 +185,9 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             },
             onTitleChange = {
                 viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged(it))
+            },
+            onFeeChange = {
+                viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(it))
             },
             onDescriptionChange = {
                 viewModel.onEvent(EditTransactionViewEvent.OnDescriptionChanged(it))
@@ -228,6 +242,10 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
     }
 }
 
+/** A fee stays an expense, because its transaction can't find it as anything else. */
+internal val EditTransactionScreen.isFee: Boolean
+    get() = initialTransactionId?.let { TransactionId(it).looksLikeFeeId() } == true
+
 private val EntryTypes =
     listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
 
@@ -258,6 +276,8 @@ private fun BoxWithConstraintsScope.UI(
     toAccount: Account?,
     dueDate: Instant?,
     amount: Double,
+    fee: Double?,
+    canHaveFee: Boolean,
     entry: AmountEntry,
 
     customExchangeRateState: CustomExchangeRateState,
@@ -266,6 +286,7 @@ private fun BoxWithConstraintsScope.UI(
     tags: ImmutableList<Tag>,
     transactionAssociatedTags: ImmutableList<TagId>,
     onTitleChange: (String?) -> Unit,
+    onFeeChange: (Double) -> Unit,
     onDescriptionChange: (String?) -> Unit,
     onCategoryChange: (Category?) -> Unit,
     onAccountChange: (Account) -> Unit,
@@ -298,9 +319,11 @@ private fun BoxWithConstraintsScope.UI(
     var deleteTrnModalVisible by remember { mutableStateOf(false) }
     var discardModalVisible by remember { mutableStateOf(false) }
     var exchangeRateAmountModalShown by remember { mutableStateOf(false) }
+    var feeModalShown by remember { mutableStateOf(false) }
     var newLoanAccount: Account? by remember { mutableStateOf(null) }
 
     val exchangeRateModalId = remember(customExchangeRateState.exchangeRate) { UUID.randomUUID() }
+    val feeModalId = remember(fee) { UUID.randomUUID() }
     var title by rememberSaveable(initialTitle, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(selectEndTextFieldValue(initialTitle))
     }
@@ -314,7 +337,8 @@ private fun BoxWithConstraintsScope.UI(
     }
 
     // An existing transaction is saved on every change, a new one would be lost
-    val isUnsaved = isNew && (amount > 0 || title.text.isNotBlank() || !description.isNullOrBlank())
+    val isUnsaved = isNew &&
+        (amount > 0 || fee != null || title.text.isNotBlank() || !description.isNullOrBlank())
     val hasTypedAmount = !isNew && entry.draft != null
     val leave = {
         when {
@@ -335,7 +359,7 @@ private fun BoxWithConstraintsScope.UI(
 
     EditMoneyScaffold(
         type = transactionType,
-        types = if (loanData.isLoanRecord) {
+        types = if (loanData.isLoanRecord || screen.isFee) {
             emptyList()
         } else {
             EntryTypes
@@ -464,7 +488,12 @@ private fun BoxWithConstraintsScope.UI(
                         selected = toAccount,
                         testTag = "to_account",
                         onSelect = onToAccountChange,
-                        onAdd = onAddAccount
+                        onAdd = onAddAccount,
+                        onOther = if (screen.isFee) {
+                            null
+                        } else {
+                            { onSetTransactionType(TransactionType.EXPENSE) }
+                        }
                     )
                 }
             } else {
@@ -511,6 +540,18 @@ private fun BoxWithConstraintsScope.UI(
                         onFocus = entry::close,
                         onDone = { if (amount > 0) onSave(true) else entry.open() }
                     )
+                }
+                if (canHaveFee) {
+                    add { index, count ->
+                        FeeRow(
+                            index = index,
+                            count = count,
+                            fee = fee,
+                            total = entry.value(amount) + (fee ?: 0.0),
+                            currency = baseCurrency,
+                            onClick = { feeModalShown = true }
+                        )
+                    }
                 }
                 if (transactionType == TransactionType.TRANSFER) {
                     if (customExchangeRateState.showCard) {
@@ -668,6 +709,26 @@ private fun BoxWithConstraintsScope.UI(
         }
     )
 
+    AmountModal(
+        id = feeModalId,
+        visible = feeModalShown,
+        currency = baseCurrency,
+        initialAmount = fee,
+        dismiss = { feeModalShown = false },
+        Header = if (baseCurrency == QuickFeeCurrency) {
+            {
+                QuickFees {
+                    onFeeChange(it)
+                    feeModalShown = false
+                }
+            }
+        } else {
+            null
+        },
+        isEmptyZero = true,
+        onAmountChanged = onFeeChange
+    )
+
     ShowTagModal(
         visible = tagModelVisible,
         onDismiss = {
@@ -698,6 +759,26 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
+/** What Indonesian banks charge for BI-FAST and for an online transfer. */
+private val QuickFeeAmounts = listOf(2_500.0, 6_500.0)
+private const val QuickFeeCurrency = "IDR"
+
+@Composable
+private fun QuickFees(onSelect: (Double) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+    ) {
+        QuickFeeAmounts.forEach { fee ->
+            SuggestionChip(
+                onClick = { onSelect(fee) },
+                label = { Text(text = fee.format(QuickFeeCurrency)) }
+            )
+        }
+    }
+}
+
+private const val PreviewAmount = 3_250_450_000_000.0
 private val PreviewTime = LocalDateTime.of(2023, 4, 27, 0, 35).toInstant(ZoneOffset.UTC)
 
 private fun previewCategory(name: String, icon: String, color: Long) = Category(
@@ -711,7 +792,14 @@ private fun previewCategory(name: String, icon: String, color: Long) = Category(
 @Suppress("MagicNumber")
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Boolean) {
+private fun BoxWithConstraintsScope.PreviewUi(
+    type: TransactionType,
+    isNew: Boolean,
+    amount: Double,
+    fee: Double?,
+    isFee: Boolean,
+) {
+    val id = TransactionId(UUID.randomUUID())
     val categories = persistentListOf(
         previewCategory("Groceries", "groceries", 0xFF12B886),
         previewCategory("Transport", "transport", 0xFF3D5AFE),
@@ -727,7 +815,10 @@ private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Bool
     )
     val isTransfer = type == TransactionType.TRANSFER
     UI(
-        screen = EditTransactionScreen(if (isNew) null else UUID.randomUUID(), type),
+        screen = EditTransactionScreen(
+            initialTransactionId = (if (isFee) id.feeId() else id).value.takeUnless { isNew },
+            type = type
+        ),
         transactionType = type,
         initialTitle = "Weekly shopping".takeUnless { isNew },
         titleSuggestions = if (isNew || isTransfer) {
@@ -742,12 +833,14 @@ private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Bool
         description = null,
         category = categories.first().takeUnless { isTransfer },
         account = accounts.first(),
-        toAccount = accounts[1].takeIf { isTransfer },
-        amount = if (isNew) 0.0 else 3_250_450_000_000.0,
+        toAccount = accounts[if (fee == null) 1 else 2].takeIf { isTransfer },
+        amount = amount,
+        fee = fee,
+        canHaveFee = type != TransactionType.INCOME && !isFee,
         entry = rememberAmountEntry(isNew = isNew, onAmountChange = {}),
         dueDate = null,
         customExchangeRateState = CustomExchangeRateState(
-            showCard = isTransfer,
+            showCard = isTransfer && fee == null,
             toCurrencyCode = "USD",
             exchangeRate = 0.00006,
             convertedAmount = 195_027_000.0
@@ -758,6 +851,7 @@ private fun BoxWithConstraintsScope.PreviewUi(type: TransactionType, isNew: Bool
         onCategoryChange = {},
         onAccountChange = {},
         onToAccountChange = {},
+        onFeeChange = {},
         onDescriptionChange = {},
         onTitleChange = {},
         onCreateCategory = { },
@@ -780,10 +874,13 @@ fun EditTransactionScreenUiTest(
     theme: Theme,
     type: TransactionType = TransactionType.EXPENSE,
     isNew: Boolean = true,
+    amount: Double = if (isNew) 0.0 else PreviewAmount,
+    fee: Double? = null,
+    isFee: Boolean = false,
 ) {
     IvyWalletPreview(theme) {
         CompositionLocalProvider(LocalInspectionMode provides true) {
-            PreviewUi(type, isNew)
+            PreviewUi(type, isNew, amount, fee, isFee)
         }
     }
 }

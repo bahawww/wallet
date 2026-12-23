@@ -23,6 +23,7 @@ import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
+import com.ivy.domain.usecase.fee.TransactionFeeUseCase
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -51,6 +52,7 @@ class LoanTransactionsCore @Inject constructor(
     private val writeLoanRecordDao: WriteLoanRecordDao,
     private val writeLoanDao: WriteLoanDao,
     private val timeProvider: TimeProvider,
+    private val transactionFee: TransactionFeeUseCase,
 ) {
     companion object {
         const val DEFAULT_COLOR_INDEX = 4
@@ -190,6 +192,7 @@ class LoanTransactionsCore @Inject constructor(
 
         ioThread {
             modifiedTransaction.toDomain(transactionMapper)?.let {
+                transactionFee.follow(it)
                 transactionRepo.save(it)
             }
         }

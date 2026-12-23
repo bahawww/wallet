@@ -13,6 +13,7 @@ import com.ivy.data.model.TagId
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
+import com.ivy.data.model.feeId
 import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.NonNegativeLong
 import com.ivy.data.model.primitive.toNonNegative
@@ -284,7 +285,7 @@ class TransactionRepository @Inject constructor(
 
     suspend fun deleteById(id: TransactionId) {
         withContext(dispatchersProvider.io) {
-            writeTransactionDao.deleteById(id.value)
+            writeTransactionDao.deleteByIds(listOf(id.value, id.feeId().value))
         }
     }
 
@@ -294,6 +295,7 @@ class TransactionRepository @Inject constructor(
      */
     suspend fun skipById(id: TransactionId) {
         withContext(dispatchersProvider.io) {
+            writeTransactionDao.deleteById(id.feeId().value)
             val transaction = transactionDao.findById(id.value) ?: return@withContext
             if (transaction.recurringRuleId == null || transaction.dueDate == null) {
                 writeTransactionDao.deleteById(id.value)
@@ -313,6 +315,13 @@ class TransactionRepository @Inject constructor(
 
     suspend fun deleteAllByAccountId(accountId: AccountId) {
         withContext(dispatchersProvider.io) {
+            // A fee can be in another account than its transaction
+            val transactions = transactionDao.findAllByAccount(accountId.value) +
+                transactionDao.findAllTransfersToAccount(accountId.value)
+            transactions
+                .map { TransactionId(it.id).feeId().value }
+                .chunked(TagRepository.MAX_SQL_LITE_QUERY_SIZE)
+                .forEach { feeIds -> writeTransactionDao.deleteByIds(feeIds) }
             writeTransactionDao.deleteAllByAccountId(accountId.value)
         }
     }
