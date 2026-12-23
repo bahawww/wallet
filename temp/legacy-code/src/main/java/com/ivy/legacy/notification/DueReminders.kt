@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.util.UUID
 
 internal data class DueReminder(val transaction: TransactionEntity, val isToday: Boolean)
@@ -43,4 +44,14 @@ internal fun secondsUntil(hour: Int, now: LocalDateTime): Long {
     val today = now.withHour(hour).withMinute(0)
     val next = if (today.isAfter(now)) today else today.plusDays(1)
     return next.toEpochSecond(ZoneOffset.UTC) - now.toEpochSecond(ZoneOffset.UTC)
+}
+
+/** The next time the clock shows [hour] o'clock in the zone of [now], also across a clock change. */
+internal fun nextTimeAt(hour: Int, now: ZonedDateTime): ZonedDateTime {
+    val today = now.toLocalDate().atTime(hour, 0).atZone(now.zone)
+    return if (today.isAfter(now)) {
+        today
+    } else {
+        now.toLocalDate().plusDays(1).atTime(hour, 0).atZone(now.zone)
+    }
 }

@@ -5,10 +5,13 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.time.TimeProvider
 import com.ivy.legacy.notification.PlannedPaymentReminderWorker
+import com.ivy.legacy.notification.nextTimeAt
 import com.ivy.legacy.notification.secondsUntil
 import com.ivy.legacy.utils.timeNowLocal
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -17,6 +20,7 @@ class TransactionReminderLogic @Inject constructor(
     @ApplicationContext
     private val appContext: Context,
     private val sharedPrefs: SharedPrefs,
+    private val timeProvider: TimeProvider,
 ) {
     companion object {
         private const val UNIQUE_WORK_NAME_V1 = "transaction_reminder_work"
@@ -55,21 +59,30 @@ class TransactionReminderLogic @Inject constructor(
                 workBuilder.build()
             )
 
-        scheduleBillReminder()
+        enqueueBillReminder(ExistingPeriodicWorkPolicy.KEEP)
     }
 
-    private fun scheduleBillReminder() {
+    /**
+     * The bill reminder calls this when it ends. WorkManager counts the 24 hours from the last run,
+     * so one late run would move every later one.
+     */
+    fun moveBillReminderToNextMorning() {
+        enqueueBillReminder(ExistingPeriodicWorkPolicy.UPDATE)
+    }
+
+    private fun enqueueBillReminder(policy: ExistingPeriodicWorkPolicy) {
+        val now = timeProvider.utcNow().atZone(timeProvider.getZoneId())
+        val next = nextTimeAt(BILL_REMINDER_HOUR, now)
         val workBuilder =
             PeriodicWorkRequestBuilder<PlannedPaymentReminderWorker>(24, TimeUnit.HOURS)
-                .setInitialDelay(secondsUntil(BILL_REMINDER_HOUR, timeNowLocal()), TimeUnit.SECONDS)
+                .setInitialDelay(Duration.between(now, next).seconds, TimeUnit.SECONDS)
+        if (policy == ExistingPeriodicWorkPolicy.UPDATE) {
+            workBuilder.setNextScheduleTimeOverride(next.toInstant().toEpochMilli())
+        }
 
         WorkManager
             .getInstance(appContext)
-            .enqueueUniquePeriodicWork(
-                UNIQUE_WORK_NAME_BILLS,
-                ExistingPeriodicWorkPolicy.KEEP,
-                workBuilder.build()
-            )
+            .enqueueUniquePeriodicWork(UNIQUE_WORK_NAME_BILLS, policy, workBuilder.build())
     }
 
     private fun fetchShowNotifications(): Boolean =

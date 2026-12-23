@@ -79,4 +79,16 @@ class DueRemindersTest {
         secondsUntil(9, LocalDateTime.of(2027, 1, 10, 8, 0)) shouldBe 3600
         secondsUntil(9, LocalDateTime.of(2027, 1, 10, 9, 0)) shouldBe 86400
     }
+
+    @Test
+    fun `the bill reminder stays at 9 on a day with a clock change`() {
+        val berlin = ZoneId.of("Europe/Berlin")
+        fun next(now: String) = nextTimeAt(9, LocalDateTime.parse(now).atZone(berlin))
+            .toInstant().toString()
+
+        // Summer time starts on the 28th of March and ends on the 31st of October
+        next("2027-03-27T09:00") shouldBe "2027-03-28T07:00:00Z"
+        next("2027-10-30T22:00") shouldBe "2027-10-31T08:00:00Z"
+        next("2027-10-31T00:30") shouldBe "2027-10-31T08:00:00Z"
+    }
 }

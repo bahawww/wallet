@@ -18,6 +18,7 @@ import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.R
 import com.ivy.wallet.android.notification.IvyNotificationChannel
 import com.ivy.wallet.android.notification.NotificationService
+import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -39,12 +40,22 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
     private val appStarter: AppStarter,
     private val timeProvider: TimeProvider,
     private val features: Features,
+    private val transactionReminderLogic: TransactionReminderLogic,
 ) : CoroutineWorker(appContext, params) {
 
+    @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        if (sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)) {
-            remind()
+        try {
+            if (sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)) {
+                remind()
+            }
+        } catch (e: CancellationException) {
+            // A stopped run is run again by WorkManager, so it must not move to tomorrow
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Cannot remind of the bills")
         }
+        transactionReminderLogic.moveBillReminderToNextMorning()
         Result.success()
     }
 
