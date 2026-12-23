@@ -275,6 +275,8 @@ class BackupDataUseCase @Inject constructor(
             ).forEach { key ->
                 completeData.sharedPrefs[key]?.let { sharedPrefs.putBoolean(key, it.toBoolean()) }
             }
+            // The budgets that came with the backup are recorded by the next check, not announced
+            sharedPrefs.remove(SharedPrefs.BUDGET_ALERTS_SEEN)
 
             onProgress(0.9)
         }

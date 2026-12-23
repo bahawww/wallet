@@ -283,6 +283,15 @@ class BackupDataUseCaseTest {
         accountRepository.findAll().single().name.value shouldBe "Cash"
     }
 
+    @Test
+    fun `an imported backup forgets which budget alerts were seen`() = runTest {
+        val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+
+        newBackupDataUseCase(sharedPrefs = sharedPrefs).importJson(backupWithOneAccount())
+
+        verify { sharedPrefs.remove(SharedPrefs.BUDGET_ALERTS_SEEN) }
+    }
+
     private fun backupWithOneAccount(): String = KotlinxSerializationModule.provideJson().encodeToString(
         IvyWalletCompleteData(
             accounts = listOf(AccountEntity(name = "Cash", currency = "USD", color = 0)),
