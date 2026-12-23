@@ -11,13 +11,19 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.model.Expense
+import com.ivy.data.model.Income
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.Transfer
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.LegalRepository
+import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
+import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
@@ -29,6 +35,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -42,10 +49,13 @@ class RootViewModel @Inject constructor(
     private val legalRepo: LegalRepository,
     private val currencyRepository: CurrencyRepository,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
 
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
+        const val EXTRA_TRANSACTION_ID = "transaction_id"
+        const val EXTRA_OPEN_BUDGETS = "open_budgets"
 
         const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
 
@@ -105,20 +115,18 @@ class RootViewModel @Inject constructor(
         _appLocked.value = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
     }
 
-    private fun navigateOnboardedUser(intent: Intent) {
+    private suspend fun navigateOnboardedUser(intent: Intent) {
         if (!handleSpecialStart(intent)) {
             nav.navigateTo(MainScreen)
             transactionReminderLogic.scheduleReminder()
+            openFromNotification(intent)
         }
     }
 
-    @Suppress("SwallowedException")
     private fun handleSpecialStart(intent: Intent): Boolean {
-        val addTrnType: TransactionType? = try {
-            intent.getSerializableExtra(EXTRA_ADD_TRANSACTION_TYPE) as? TransactionType
-                ?: TransactionType.valueOf(intent.getStringExtra(EXTRA_ADD_TRANSACTION_TYPE) ?: "")
-        } catch (e: IllegalArgumentException) {
-            null
+        val addTrnType: TransactionType? = intent.readExtra {
+            getSerializableExtra(EXTRA_ADD_TRANSACTION_TYPE) as? TransactionType
+                ?: getStringExtra(EXTRA_ADD_TRANSACTION_TYPE)?.let(TransactionType::valueOf)
         }
 
         if (addTrnType != null) {
@@ -133,6 +141,35 @@ class RootViewModel @Inject constructor(
         }
 
         return false
+    }
+
+    private suspend fun openFromNotification(intent: Intent) {
+        val transactionId = intent.readExtra {
+            getStringExtra(EXTRA_TRANSACTION_ID)?.let(UUID::fromString)
+        }
+        if (transactionId != null) {
+            openTransaction(transactionId)
+        } else if (intent.readExtra { getBooleanExtra(EXTRA_OPEN_BUDGETS, false) } == true) {
+            nav.navigateTo(BudgetScreen)
+        }
+    }
+
+    private suspend fun openTransaction(id: UUID) {
+        val type = when (transactionRepository.findById(TransactionId(id))) {
+            is Expense -> TransactionType.EXPENSE
+            is Income -> TransactionType.INCOME
+            is Transfer -> TransactionType.TRANSFER
+            null -> return
+        }
+        nav.navigateTo(EditTransactionScreen(initialTransactionId = id, type = type))
+    }
+
+    // The activity is exported: another app can send extras that fail to parse or to unparcel
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private fun <T> Intent.readExtra(read: Intent.() -> T): T? = try {
+        read()
+    } catch (e: RuntimeException) {
+        null
     }
 
     @Suppress("EmptyFunctionBlock")

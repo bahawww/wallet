@@ -152,11 +152,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
-    /** The task keeps the intent of the widget, but only a tap on the widget opens a new entry. */
+    /** The task keeps the intent, but only a new tap on a widget or notification opens its screen. */
     private fun dropUsedWidgetRequest(isRecreated: Boolean) {
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (isRecreated || fromHistory) {
             intent.removeExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE)
+            intent.removeExtra(RootViewModel.EXTRA_TRANSACTION_ID)
+            intent.removeExtra(RootViewModel.EXTRA_OPEN_BUDGETS)
         }
     }
 
