@@ -1,6 +1,7 @@
 package com.ivy.legacy.utils
 
 import com.ivy.wallet.ui.theme.modal.edit.calculate
+import com.ivy.wallet.ui.theme.modal.edit.formatExpression
 import com.ivy.wallet.ui.theme.modal.edit.formatNumber
 import io.kotest.matchers.shouldBe
 import java.util.Locale
@@ -82,6 +83,12 @@ class AmountFormattingTest {
         formatNumber("0.0000542512") shouldBe "0.0000542512"
         formatNumber("1,25") shouldBe "125"
         formatNumber("-") shouldBe null
+    }
+
+    @Test
+    fun `a number typed in the calculator does not change the other numbers`() {
+        formatExpression("105+05", currency = "USD") shouldBe "105+5"
+        formatExpression("1,000×1,0000", currency = "USD") shouldBe "1,000×10,000"
     }
 
     @Test

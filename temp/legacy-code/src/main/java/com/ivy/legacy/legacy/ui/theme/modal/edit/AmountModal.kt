@@ -81,7 +81,8 @@ fun BoxWithConstraintsScope.AmountModal(
     amountSpacerTop: Dp = 24.dp,
     onAmountChanged: (Double) -> Unit,
 ) {
-    var amount by remember(id) {
+    // Not the number that was typed and cancelled before
+    var amount by remember(id, visible) {
         mutableStateOf(
             initialAmount?.takeIf { it != 0.0 }?.formatForInput(currency).orEmpty()
         )
