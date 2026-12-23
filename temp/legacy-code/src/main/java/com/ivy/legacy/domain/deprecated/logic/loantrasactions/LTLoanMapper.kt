@@ -45,6 +45,10 @@ class LTLoanMapper @Inject constructor(
         transaction: Transaction?
     ) {
         computationThread {
+            if (ltCore.fetchLoan(loan.id)?.type != loan.type) {
+                updateRecordTransactions(loanId = loan.id, loanType = loan.type)
+            }
+
             ltCore.updateAssociatedTransaction(
                 createTransaction = createLoanTransaction,
                 loanId = loan.id,
@@ -120,9 +124,31 @@ class LTLoanMapper @Inject constructor(
                 accountId = transaction.accountId
             )
 
+            if (modifiedLoan.type != loan.type) {
+                updateRecordTransactions(loanId = loan.id, loanType = modifiedLoan.type)
+            }
+
             ltCore.saveLoan(modifiedLoan.toLegacyDomain())
         }
         onBackgroundProcessingEnd()
+    }
+
+    /** The payments of a loan move the money the other way when its type changes. */
+    private suspend fun updateRecordTransactions(loanId: UUID, loanType: LoanType) {
+        ltCore.fetchAllLoanRecords(loanId).forEach { record ->
+            val transaction = ltCore.fetchLoanRecordTransaction(record.id) ?: return@forEach
+            ltCore.updateAssociatedTransaction(
+                createTransaction = true,
+                loanRecordId = record.id,
+                loanId = loanId,
+                amount = transaction.amount.toDouble(),
+                loanType = loanType,
+                selectedAccountId = transaction.accountId,
+                isLoanRecord = true,
+                transaction = transaction,
+                loanRecordType = record.loanRecordType
+            )
+        }
     }
 
     private suspend fun calculateLoanRecords(
