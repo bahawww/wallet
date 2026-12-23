@@ -1,36 +1,61 @@
 package com.ivy.legacy
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import com.ivy.data.DataObserver
+import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
+import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.wallet.android.notification.NotificationService
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.util.UUID
 
 class LogoutLogicTest {
+    private val goals = FakeSavingsGoalDao()
+    private val notificationService = mockk<NotificationService>(relaxed = true)
+    private val dataStore = mockk<DataStore<Preferences>> {
+        coEvery { updateData(any()) } returns mockk()
+    }
+
+    @Suppress("DEPRECATION")
+    private val logoutLogic = LogoutLogic(
+        sharedPrefs = mockk(relaxed = true),
+        ivyContext = mockk(relaxed = true),
+        navigation = mockk(relaxed = true),
+        dataObserver = DataObserver(),
+        dataStore = dataStore,
+        accountRepository = mockk(relaxed = true),
+        transactionRepository = mockk(relaxed = true),
+        categoryRepository = mockk(relaxed = true),
+        tagRepository = mockk(relaxed = true),
+        userDao = mockk(relaxed = true),
+        writeSettingsDao = mockk(relaxed = true),
+        writePlannedPaymentRuleDao = mockk(relaxed = true),
+        writeBudgetDao = mockk(relaxed = true),
+        writeSavingsGoalDao = goals,
+        writeLoanDao = mockk(relaxed = true),
+        writeLoanRecordDao = mockk(relaxed = true),
+        exchangeRatesRepository = mockk(relaxed = true),
+        notificationService = notificationService,
+    )
+
     @Test
     fun `deleting all data cancels the notifications`() = runTest {
-        val notificationService = mockk<NotificationService>(relaxed = true)
-
-        LogoutLogic(
-            sharedPrefs = mockk(relaxed = true),
-            ivyContext = mockk(relaxed = true),
-            navigation = mockk(relaxed = true),
-            dataObserver = mockk(relaxed = true),
-            dataStore = mockk(relaxed = true),
-            accountRepository = mockk(relaxed = true),
-            transactionRepository = mockk(relaxed = true),
-            categoryRepository = mockk(relaxed = true),
-            tagRepository = mockk(relaxed = true),
-            userDao = mockk(relaxed = true),
-            writeSettingsDao = mockk(relaxed = true),
-            writePlannedPaymentRuleDao = mockk(relaxed = true),
-            writeBudgetDao = mockk(relaxed = true),
-            writeLoanDao = mockk(relaxed = true),
-            writeLoanRecordDao = mockk(relaxed = true),
-            exchangeRatesRepository = mockk(relaxed = true),
-            notificationService = notificationService,
-        ).logout()
+        logoutLogic.logout()
 
         verify { notificationService.dismissAll() }
+    }
+
+    @Test
+    fun `delete all data leaves no savings goal`() = runTest {
+        goals.save(SavingsGoalEntity("Holiday", 1_000.0, null, UUID.randomUUID()))
+
+        logoutLogic.logout()
+
+        goals.findAll().shouldBeEmpty()
     }
 }
