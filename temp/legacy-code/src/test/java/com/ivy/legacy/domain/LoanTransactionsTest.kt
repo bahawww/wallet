@@ -27,6 +27,7 @@ import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.domain.usecase.fee.TransactionFeeUseCase
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.deprecated.logic.loantrasactions.LoanTransactionsCore
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
@@ -36,6 +37,7 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -71,6 +73,7 @@ class LoanTransactionsTest {
     private val settingsDao = FakeSettingsDao()
     private val transactionDao = FakeTransactionDao()
     private val transactionRepo = mockk<TransactionRepository>(relaxed = true)
+    private val transactionFee = mockk<TransactionFeeUseCase>(relaxed = true)
     private val ratesDao = mockk<ExchangeRatesDao> {
         coEvery { findByBaseCurrencyAndCurrency(any(), any()) } returns null
         rate("USD", "EUR", 0.8)
@@ -104,6 +107,7 @@ class LoanTransactionsTest {
         writeLoanRecordDao = loanRecordDao,
         writeLoanDao = loanDao,
         timeProvider = timeProvider,
+        transactionFee = transactionFee,
     )
     private val mapper = LTLoanMapper(core, StandardTimeConverter(timeProvider))
 
@@ -191,6 +195,10 @@ class LoanTransactionsTest {
         saved.captured.id.value shouldBe payment.id
         (saved.captured is Expense) shouldBe true
         saved.captured.title?.value shouldBe "Rent"
+        coVerifyOrder {
+            transactionRepo.save(saved.captured)
+            transactionFee.follow(saved.captured)
+        }
     }
 
     @Test
