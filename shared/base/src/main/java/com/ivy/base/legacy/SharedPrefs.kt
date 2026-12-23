@@ -34,6 +34,7 @@ class SharedPrefs @Inject constructor(
         // ----------------------------- Others -----------------------------------------------
         const val CATEGORY_SORT_ORDER = "categorySortOrder"
         const val DATA_BACKUP_COMPLETED = "data_backup_completed"
+        const val BUDGET_ALERTS_SEEN = "budget_alerts_seen"
     }
 
     private val preferences = appContext.getSharedPreferences(PREFS_FILENAME, Context.MODE_PRIVATE)

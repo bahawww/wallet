@@ -425,6 +425,9 @@
     <string name="bill_due_tomorrow">Jatuh tempo besok: %1$s</string>
     <string name="bill_channel_name">Pengingat tagihan</string>
     <string name="bill_channel_description">Pembayaran terencana yang jatuh tempo hari ini atau besok</string>
+    <string name="budget_alert_near">Anggaran %1$s hampir habis</string>
+    <string name="budget_alert_exceeded">Anggaran %1$s terlampaui</string>
+    <string name="budget_alert_amount">%1$s dari %2$s</string>
     <string name="budget_channel_name">Peringatan anggaran</string>
     <string name="budget_channel_description">Saat anggaran mencapai 80% atau batasnya</string>
     <string name="feature_sort_categories">Urutkan kategori</string>

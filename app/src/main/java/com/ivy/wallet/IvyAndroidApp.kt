@@ -5,13 +5,16 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.ivy.base.legacy.appContext
 import com.ivy.domain.features.Features
+import com.ivy.legacy.notification.BudgetAlerts
 import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import timber.log.Timber.DebugTree
 import javax.inject.Inject
+import javax.inject.Provider
 
 /**
  * Created by iliyan on 24.02.18.
@@ -23,6 +26,10 @@ class IvyAndroidApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var features: Features
+
+    // A provider, so that the database and the rest are not built on the main thread
+    @Inject
+    lateinit var budgetAlerts: Provider<BudgetAlerts>
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -41,6 +48,9 @@ class IvyAndroidApp : Application(), Configuration.Provider {
             features.hideZeroDecimalsOfIdr.enabledFlow(this@IvyAndroidApp).collect {
                 hideZeroDecimalsOfIdr = it == true
             }
+        }
+        MainScope().launch(Dispatchers.Default) {
+            budgetAlerts.get().watch()
         }
     }
 }
