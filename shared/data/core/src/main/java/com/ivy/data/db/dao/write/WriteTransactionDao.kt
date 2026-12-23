@@ -20,6 +20,9 @@ interface WriteTransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: UUID)
 
+    @Query("DELETE FROM transactions WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<UUID>)
+
     // Only a transfer uses toAccountId, other types can hold a stale one
     @Query(
         "DELETE FROM transactions WHERE accountId = :accountId OR (type = 'TRANSFER' AND toAccountId = :accountId)"
