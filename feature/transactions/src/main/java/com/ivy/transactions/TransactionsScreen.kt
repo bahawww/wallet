@@ -245,7 +245,8 @@ private fun BoxWithConstraintsScope.UI(
                                 EditTransactionScreen(
                                     initialTransactionId = null,
                                     type = type,
-                                    accountId = screen.accountId,
+                                    accountId = screen.accountId
+                                        ?: screen.accountIdFilterList.singleOrNull(),
                                     categoryId = screen.categoryId
                                 )
                             )

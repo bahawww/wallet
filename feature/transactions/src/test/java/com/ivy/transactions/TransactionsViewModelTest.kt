@@ -365,6 +365,25 @@ class TransactionsViewModelTest {
     }
 
     @Test
+    fun `the screen of an account or a category deleted meanwhile closes`() {
+        coEvery { categoryRepository.findById(any()) } returns null
+        coEvery { accountDao.findById(any()) } returns null
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(CategoriesScreen)
+
+        viewModel.runAsyncTest {
+            listOf(
+                TransactionsScreen(categoryId = UUID.randomUUID()),
+                TransactionsScreen(accountId = accountId),
+            ).forEach { screen ->
+                navigation.navigateTo(screen)
+                viewModel.start(screen)
+                eventually(5.seconds) { navigation.currentScreen shouldBe CategoriesScreen }
+            }
+        }
+    }
+
+    @Test
     fun `a delete goes back only from its own screen`() {
         coEvery { categoryRepository.deleteById(any()) } coAnswers { delay(300) }
         val screen = TransactionsScreen(categoryId = UUID.randomUUID())

@@ -283,7 +283,11 @@ private fun RowScope.AmountTile(
 
 @Composable
 private fun transactionsCount(state: TransactionsState, type: TransactionType): String {
-    val count = state.history.count { it is Transaction && it.type == type }
+    // A list of transfers shows them as the income or the expense that they are for its accounts
+    val countTransfers = state.screen.accountId == null
+    val count = state.history.count {
+        it is Transaction && (it.type == type || countTransfers && it.type == TransactionType.TRANSFER)
+    }
     return pluralStringResource(R.plurals.transactions_count, count, count)
 }
 

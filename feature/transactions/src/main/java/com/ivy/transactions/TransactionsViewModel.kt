@@ -235,8 +235,8 @@ class TransactionsViewModel @Inject constructor(
         range: FromToTimeRange,
     ): TransactionsState {
         val legacyAccount = accountDao.findById(accountId)?.toLegacyDomain()
-            ?: error("account not found")
-        val account = accountRepository.findById(AccountId(accountId)) ?: error("account not found")
+            ?: throw DeletedException()
+        val account = accountRepository.findById(AccountId(accountId)) ?: throw DeletedException()
         val currency = legacyAccount.currency?.takeIf { it.isNotBlank() } ?: baseCurrency
 
         val balance = calcAccBalanceAct(CalcAccBalanceAct.Input(account = account)).balance
@@ -318,7 +318,7 @@ class TransactionsViewModel @Inject constructor(
     ).toImmutableList()
 
     private suspend fun findCategory(categoryId: UUID): Category =
-        categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
+        categoryRepository.findById(CategoryId(categoryId)) ?: throw DeletedException()
 
     private suspend fun TransactionsState.loadCategory(
         categoryId: UUID,
@@ -351,7 +351,6 @@ class TransactionsViewModel @Inject constructor(
 
     private suspend fun TransactionsState.loadCategoryWithTransactions(
         categoryId: UUID,
-        range: FromToTimeRange,
     ): TransactionsState {
         val category = findCategory(categoryId)
         return copy(category = category)
@@ -360,7 +359,6 @@ class TransactionsViewModel @Inject constructor(
                     it.type != TransactionType.TRANSFER && it.categoryId == categoryId
                 }
             )
-            .loadCategoryDuePayments(category, range)
     }
 
     private suspend fun TransactionsState.loadCategoryDuePayments(
@@ -486,9 +484,13 @@ class TransactionsViewModel @Inject constructor(
                     deleteCategory(screen.categoryId!!)
                 }
             }
-            // The user can leave while it is being deleted
-            if (nav.currentScreen == screen) nav.back()
+            goBackFrom(screen)
         }
+    }
+
+    /** The user can leave the [screen] while its account or category is being deleted. */
+    private fun goBackFrom(screen: TransactionsScreen) {
+        if (nav.currentScreen == screen) nav.back()
     }
 
     private suspend fun deleteAccount(accountId: UUID) {
@@ -565,7 +567,12 @@ class TransactionsViewModel @Inject constructor(
         // A slower load of another period or screen must not overwrite this one
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val loaded = ioThread { opening.load() }
+            val loaded = try {
+                ioThread { opening.load() }
+            } catch (_: DeletedException) {
+                goBackFrom(screen)
+                return@launch
+            }
             state = loaded.copy(
                 upcomingExpanded = state.upcomingExpanded,
                 overdueExpanded = state.overdueExpanded,
@@ -598,7 +605,7 @@ class TransactionsViewModel @Inject constructor(
                 accountId != null -> loadAccount(accountId, range)
                 screen.isAccountTransfers -> loadAccountTransfers()
                 categoryId != null && screen.transactions.isNotEmpty() ->
-                    loadCategoryWithTransactions(categoryId, range)
+                    loadCategoryWithTransactions(categoryId)
 
                 categoryId != null && screen.transactionType != null ->
                     loadCategoryOfOneType(categoryId, range)
@@ -612,6 +619,9 @@ class TransactionsViewModel @Inject constructor(
             }
         }
     }
+
+    /** The account or the category of the screen is not in the database any more. */
+    private class DeletedException : Exception()
 
     private companion object {
         /** SQLite of old Android versions takes at most 999 parameters. */
