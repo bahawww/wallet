@@ -13,6 +13,8 @@ import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.DataObserver
 import com.ivy.data.db.IvyRoomDatabase
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.data.file.FileSystem
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
@@ -26,11 +28,13 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class BackupDataUseCaseAndroidTest {
@@ -101,6 +105,8 @@ class BackupDataUseCaseAndroidTest {
             tagAssociationReader = db.tagAssociationDao,
             tagsWriter = db.writeTagDao,
             tagAssociationWriter = db.writeTagAssociationDao,
+            savingsGoalDao = db.savingsGoalDao,
+            savingsGoalWriter = db.writeSavingsGoalDao,
             databaseTransaction = { block -> db.withTransaction(block) },
         )
     }
@@ -128,6 +134,30 @@ class BackupDataUseCaseAndroidTest {
 
         res.accountsImported shouldBe 0
         useCase.generateJsonBackup() shouldBe before
+    }
+
+    @Test
+    fun savingsGoalsAreRestoredOnePerAccount(): Unit = runBlocking {
+        val laptop = AccountEntity(name = "Laptop", currency = "IDR", color = 0)
+        val travel = AccountEntity(name = "Travel", currency = "IDR", color = 0)
+        db.writeAccountDao.save(laptop.copy(id = UUID.randomUUID()))
+        val first = SavingsGoalEntity("First", 1.0, accountId = laptop.id)
+        val last = SavingsGoalEntity("trip", 9_000_000.0, deadlineEpochDay = 20_818, travel.id)
+        val backup = IvyWalletCompleteData(
+            accounts = listOf(laptop, travel),
+            savingsGoals = listOf(last, first, first.copy(name = "Zoom laptop", amount = 2.0)),
+        )
+
+        useCase.importJson(KotlinxSerializationModule.provideJson().encodeToString(backup))
+
+        val laptopId = db.accountDao.findAll().single { it.name == "Laptop" }.id
+        val goals = db.savingsGoalDao.findAll()
+        goals shouldBe listOf(last, SavingsGoalEntity("Zoom laptop", 2.0, accountId = laptopId))
+
+        db.writeSavingsGoalDao.deleteByAccountId(laptopId)
+        db.savingsGoalDao.findAll() shouldBe listOf(last)
+        db.writeSavingsGoalDao.deleteAll()
+        db.savingsGoalDao.findAll().shouldBeEmpty()
     }
 
     private suspend fun backupTestCase(version: String) {
