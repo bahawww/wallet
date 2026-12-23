@@ -213,23 +213,24 @@ class BudgetViewModel @Inject constructor(
             .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.getAccountId()) }
             .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category?.value) }
             // Not in Double, where 1.1 + 1.1 + 1.1 is over a budget of 3.3
-            .fold(BigDecimal.ZERO) { spent, it ->
-                when (it) {
+            .fold(BigDecimal.ZERO) { spent, transaction ->
+                when (transaction) {
                     is Income -> {
                         spent // ignore income
                     }
 
                     is Expense -> {
                         // increment spent amount
-                        spent + (exchangeAct(
+                        val expense = exchangeAct(
                             ExchangeAct.Input(
                                 data = ExchangeData(
                                     baseCurrency = baseCurrencyCode,
-                                    fromCurrency = trnCurrency(it, accounts, baseCurrencyCode)
+                                    fromCurrency = trnCurrency(transaction, accounts, baseCurrencyCode)
                                 ),
-                                amount = it.getValue()
+                                amount = transaction.getValue()
                             )
-                        ).orNull() ?: BigDecimal.ZERO)
+                        ).orNull() ?: BigDecimal.ZERO
+                        spent + expense
                     }
 
                     is Transfer -> {

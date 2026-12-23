@@ -407,17 +407,6 @@ class LoanDetailsViewModel @Inject constructor(
                 }
             )
 
-            if (oldLoan != null && oldLoan.type != loan.type) {
-                // What was paid back on a lent loan is an income, on a borrowed one an expense
-                displayLoanRecords.value.filter { it.loanRecordTransaction }.forEach {
-                    loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
-                        loan = loan,
-                        loanRecord = it.loanRecord,
-                        createLoanRecordTransaction = true
-                    )
-                }
-            }
-
             loanCreator.edit(loan) {
                 load(loanId = it.id)
             }

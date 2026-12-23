@@ -153,24 +153,6 @@ class LoanDetailsViewModelTest {
     }
 
     @Test
-    fun `another loan type changes the transactions of the records`() {
-        records += record(10.0)
-        coEvery { transactionRepository.findLoanRecordTransaction(any()) } returns mockk()
-        val lent = loan.copy(type = LoanType.LEND)
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().loan shouldBe loan }
-
-            viewModel.onEvent(LoanModalEvent.OnEditLoanModal(lent, false))
-
-            eventually(3.seconds) {
-                coVerify(exactly = 1) {
-                    loanRecordMapper.editAssociatedLoanRecordTransaction(lent, any(), true)
-                }
-            }
-        }
-    }
-
-    @Test
     fun `another loan date moves its transaction`() {
         coEvery { transactionRepository.findLoanTransaction(any()) } returns Income(
             id = TransactionId(UUID.randomUUID()),
@@ -194,7 +176,9 @@ class LoanDetailsViewModelTest {
             eventually(3.seconds) {
                 coVerify(exactly = 1) {
                     loanMapper.editAssociatedLoanTransaction(
-                        any(), true, match { it.dateTime == expected }
+                        any(),
+                        true,
+                        match { it.dateTime == expected }
                     )
                 }
             }

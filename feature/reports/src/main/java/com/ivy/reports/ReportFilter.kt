@@ -57,34 +57,6 @@ data class ReportFilter(
         )
     }
 
-    /**
-     * The same choice after the lists changed. With everything selected it stays that way, so it
-     * also has what was added since.
-     */
-    fun refreshed(
-        baseCurrency: String,
-        oldAccounts: List<Account>,
-        newAccounts: List<Account>,
-        oldCategories: List<Category>,
-        newCategories: List<Category>
-    ): ReportFilter = copy(
-        currency = baseCurrency,
-        accounts = refreshedChoice(accounts, oldAccounts, newAccounts) { it.id },
-        categories = refreshedChoice(categories, oldCategories, newCategories) { it.id }
-    )
-
-    private fun <T> refreshedChoice(
-        chosen: List<T>,
-        old: List<T>,
-        new: List<T>,
-        id: (T) -> Any
-    ): List<T> {
-        val ids = chosen.map(id).toSet()
-        if (old.all { id(it) in ids }) return new
-        // Everything again when all that was chosen is deleted
-        return new.filter { id(it) in ids }.ifEmpty { new }
-    }
-
     fun validate(): Boolean {
         if (trnTypes.isEmpty()) return false
 
@@ -101,4 +73,32 @@ data class ReportFilter(
 
         return true
     }
+}
+
+/**
+ * The same choice after the lists changed. With everything selected it stays that way, so it
+ * also has what was added since.
+ */
+internal fun ReportFilter.refreshed(
+    baseCurrency: String,
+    oldAccounts: List<Account>,
+    newAccounts: List<Account>,
+    oldCategories: List<Category>,
+    newCategories: List<Category>
+): ReportFilter = copy(
+    currency = baseCurrency,
+    accounts = refreshedChoice(accounts, oldAccounts, newAccounts) { it.id },
+    categories = refreshedChoice(categories, oldCategories, newCategories) { it.id }
+)
+
+private fun <T> refreshedChoice(
+    chosen: List<T>,
+    old: List<T>,
+    new: List<T>,
+    id: (T) -> Any
+): List<T> {
+    val ids = chosen.map(id).toSet()
+    if (old.all { id(it) in ids }) return new
+    // Everything again when all that was chosen is deleted
+    return new.filter { id(it) in ids }.ifEmpty { new }
 }
