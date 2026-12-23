@@ -3,6 +3,7 @@ package com.ivy.legacy.utils
 import com.ivy.wallet.ui.theme.modal.edit.calculate
 import com.ivy.wallet.ui.theme.modal.edit.formatExpression
 import com.ivy.wallet.ui.theme.modal.edit.formatNumber
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import java.util.Locale
 import org.junit.After
@@ -113,5 +114,19 @@ class AmountFormattingTest {
         calculate("5÷0") shouldBe null
         calculate("5+") shouldBe null
         calculate("") shouldBe null
+    }
+
+    @Test
+    fun `calculator starts from a negative amount in any locale`() {
+        listOf("en-US", "ar-EG", "ar-MA", "fa-IR", "he-IL", "sv-SE", "nb-NO", "fi-FI").forEach {
+            Locale.setDefault(Locale.forLanguageTag(it))
+            val initial = (-1250.5).formatForInput("USD")
+
+            withClue(it) {
+                calculate(initial) shouldBe -1250.5
+                calculate("$initial+1") shouldBe -1249.5
+                calculate(formatExpression("$initial×2", currency = "USD")) shouldBe -2501.0
+            }
+        }
     }
 }

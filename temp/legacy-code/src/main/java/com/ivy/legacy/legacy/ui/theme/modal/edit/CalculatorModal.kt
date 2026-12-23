@@ -218,7 +218,8 @@ internal fun calculate(expression: String): Double? {
                     '÷' -> this.append('/')
                     '×' -> this.append('*')
                     '−' -> this.append('-')
-                    else -> this.append(char)
+                    // Locales like he-IL put a hidden direction mark before the minus
+                    else -> if (char.category != CharCategory.FORMAT) this.append(char)
                 }
             }
         }
