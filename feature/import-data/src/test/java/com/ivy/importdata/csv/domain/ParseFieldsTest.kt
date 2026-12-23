@@ -1,5 +1,7 @@
 package com.ivy.importdata.csv.domain
 
+import com.ivy.base.model.TransactionType
+import com.ivy.importdata.csv.TrnTypeMetadata
 import com.ivy.importdata.csv.DateMetadata
 import io.kotest.matchers.shouldBe
 import org.junit.Test
@@ -45,5 +47,30 @@ class ParseFieldsTest {
     @Test
     fun `an unreadable date is not guessed`() {
         parseDate("someday", DateMetadata.DateFirst) shouldBe null
+    }
+
+    @Test
+    fun `an ISO date with a space before the time is read in either date order`() {
+        for (order in DateMetadata.entries) {
+            parseDate("2020-01-05 10:15:30", order) shouldBe
+                LocalDateTime.of(2020, 1, 5, 10, 15, 30)
+        }
+    }
+
+    @Test
+    fun `a transaction type label can have spaces and symbols`() {
+        val labels = TrnTypeMetadata(income = "Money in", expense = "(-) Out", transfer = " ")
+
+        parseTransactionType("Money in", labels) shouldBe TransactionType.INCOME
+        parseTransactionType("(-) Out", labels) shouldBe TransactionType.EXPENSE
+        parseTransactionType("Other", labels) shouldBe null
+    }
+
+    @Test
+    fun `every multiplier the screen can show is applied`() {
+        parseAmount("5000000", -100_000) shouldBe 50.0
+        parseAmount("5", 100_000) shouldBe 500_000.0
+        parseAmount("1250", -100) shouldBe 12.5
+        parseAmount("5", 1) shouldBe 5.0
     }
 }

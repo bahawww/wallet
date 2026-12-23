@@ -56,11 +56,15 @@ class ImportViewModel @Inject constructor(
     }
 
     fun start(screen: ImportScreen) {
-        if (screen.restoreBackup) setImportType(ImportType.IVY)
+        // Not when the screen is recreated while it restores or shows the result
+        if (screen.restoreBackup && (importStep.value ?: ImportStep.IMPORT_FROM) == ImportStep.IMPORT_FROM) {
+            setImportType(ImportType.IVY)
+        }
         nav.onBackPressed[screen] = {
             when (importStep.value) {
                 ImportStep.IMPORT_FROM -> false
                 ImportStep.INSTRUCTIONS -> if (screen.restoreBackup) {
+                    finished = true
                     false
                 } else {
                     _importStep.value = ImportStep.IMPORT_FROM
@@ -90,6 +94,7 @@ class ImportViewModel @Inject constructor(
             viewModelScope.launch {
                 TestIdlingResource.increment()
 
+                _importProgressPercent.value = 0
                 _importStep.value = ImportStep.LOADING
 
                 _importResult.value = if (isBackup(fileUri)) {

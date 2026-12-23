@@ -19,19 +19,8 @@ fun parseAmount(
     value: String,
     metadata: Int // a broken multiplier
 ): Double? = tryParse {
-    val multiplier = when (metadata) {
-        -10_000 -> 0.0001
-        -1_000 -> 0.001
-        -100 -> 0.01
-        -10 -> 0.1
-        10 -> 10.0
-        100 -> 100.0
-        1_000 -> 1_000.0
-        1_0000 -> 10_000.0
-        else -> 1.0
-    }
     val double = parsePositiveDouble(value) ?: return@tryParse null
-    abs(double * multiplier)
+    abs(if (metadata < 0) double / -metadata else double * metadata)
 }
 
 private fun parsePositiveDouble(string: String): Double? = string
@@ -44,13 +33,15 @@ fun parseTransactionType(
     value: String,
     metadata: TrnTypeMetadata
 ): TransactionType? {
+    fun String.clean() = filter { it.isLetterOrDigit() || it == '+' || it == '-' }
+
     fun String.tryMeta(metaContains: String): Boolean {
-        return metaContains.isNotBlank() &&
-            this.contains(metaContains.trim(), ignoreCase = true)
+        val meta = metaContains.clean()
+        return meta.isNotEmpty() && this.contains(meta, ignoreCase = true)
     }
 
     return tryParse {
-        val cleaned = value.filter { it.isLetterOrDigit() || it == '+' || it == '-' }
+        val cleaned = value.clean()
         with(cleaned) {
             when {
                 tryMeta(metadata.expense) -> TransactionType.EXPENSE
@@ -85,7 +76,7 @@ fun parseDate(
 
 /** ISO-8601, which includes what Wallet itself exports. */
 private fun parseIsoDate(value: String): LocalDateTime? =
-    tryParse { LocalDateTime.parse(value) }
+    tryParse { LocalDateTime.parse(value.replace(' ', 'T')) }
         ?: tryParse {
             OffsetDateTime.parse(value)
                 .atZoneSameInstant(ZoneId.systemDefault())
