@@ -35,12 +35,13 @@ class CategoriesViewModelTest {
     private val saved = mutableMapOf<CategoryId, Double>()
     private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
 
+    private val categoryRepository = mockk<CategoryRepository>()
+
     private lateinit var viewModel: CategoriesViewModel
 
     @Before
     fun setup() {
         appContext = mockk<Context>(relaxed = true)
-        val categoryRepository = mockk<CategoryRepository>()
         coEvery { categoryRepository.findAll() } returns listOf(food, bills, car)
         coEvery { categoryRepository.save(any<Category>()) } answers {
             firstArg<Category>().let { saved[it.id] = it.orderNum }
@@ -102,6 +103,15 @@ class CategoriesViewModelTest {
             viewModel.onEvent(CategoriesScreenEvent.OnSearchQueryUpdate(""))
 
             eventually(5.seconds) { state().names() shouldBe listOf("Food", "Bills", "Car") }
+        }
+    }
+
+    @Test
+    fun `sorting by name ignores the case`() {
+        coEvery { categoryRepository.findAll() } returns listOf(food, category("bus", 1.0), car)
+        every { sharedPrefs.getInt(any(), any()) } returns SortOrder.ALPHABETICAL.orderNum
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().names() shouldBe listOf("bus", "Car", "Food") }
         }
     }
 
