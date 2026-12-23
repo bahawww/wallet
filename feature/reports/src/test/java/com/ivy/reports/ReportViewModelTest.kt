@@ -8,12 +8,15 @@ import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.StandardTimeConverter
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
+import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Income
+import com.ivy.data.model.TagId
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.PositiveDouble
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
@@ -33,6 +36,7 @@ import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import java.math.BigDecimal
 import java.time.Instant
@@ -45,6 +49,9 @@ import org.junit.Test
 class ReportViewModelTest {
     private val cash = Account(name = "Cash", color = 0)
     private val bank = Account(name = "Bank", color = 0)
+    private val accountsAct = mockk<AccountsAct>()
+    private val categoryRepository = mockk<CategoryRepository>()
+    private val tagRepository = mockk<TagRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
     private val withDividersAct = mockk<TrnsWithDateDivsAct>()
     private val historyInputs = mutableListOf<List<Transaction>>()
@@ -58,9 +65,7 @@ class ReportViewModelTest {
         coEvery { appContext.getString(any(), *anyVararg()) } returns "text"
         val exchangeAct = mockk<ExchangeAct>()
         coEvery { exchangeAct(any()) } answers { Some(firstArg<ExchangeAct.Input>().amount) }
-        val accountsAct = mockk<AccountsAct>()
         coEvery { accountsAct(Unit) } returns persistentListOf(cash, bank)
-        val categoryRepository = mockk<CategoryRepository>()
         coEvery { categoryRepository.findAll() } returns emptyList()
         coEvery { withDividersAct(any()) } answers {
             historyInputs += firstArg<TrnsWithDateDivsAct.Input>().transactions
@@ -76,7 +81,6 @@ class ReportViewModelTest {
         }
         val baseCurrencyAct = mockk<BaseCurrencyAct>()
         coEvery { baseCurrencyAct(Unit) } returns "USD"
-        val tagRepository = mockk<TagRepository>()
         coEvery { tagRepository.findAll() } returns emptyList()
 
         viewModel = ReportViewModel(
@@ -172,6 +176,73 @@ class ReportViewModelTest {
 
         viewModel.runAsyncTest { state ->
             eventually(3.seconds) { state().income shouldBe 70.0 }
+        }
+    }
+
+    @Test
+    fun `a report of everything has an account that was added later`() {
+        coEvery { accountsAct(Unit) } returns persistentListOf(bank)
+        coEvery { transactionRepository.findAll() } returns listOf(income(100.0, settled = true))
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().filter?.accounts shouldBe listOf(bank) }
+        }
+        coEvery { accountsAct(Unit) } returns persistentListOf(cash, bank)
+
+        viewModel.runAsyncTest { state ->
+            eventually(3.seconds) { state().filter?.accounts shouldBe listOf(cash, bank) }
+        }
+    }
+
+    @Test
+    fun `a filter by one account stays when an account is added`() {
+        val filter = ReportFilter.everything("USD", TimePeriod(), listOf(cash), emptyList())
+
+        val refreshed = filter.refreshed(
+            baseCurrency = "USD",
+            oldAccounts = listOf(cash, bank),
+            newAccounts = listOf(cash, bank, Account(name = "New", color = 0)),
+            oldCategories = emptyList(),
+            newCategories = emptyList()
+        )
+
+        refreshed.accounts shouldBe listOf(cash)
+    }
+
+    @Test
+    fun `transactions of a deleted category count as unspecified`() {
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true).copy(category = CategoryId(UUID.randomUUID()))
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+        }
+    }
+
+    @Test
+    fun `only tagged transactions are in a report by tag`() {
+        val tagged = income(100.0, settled = true)
+        val tag = TagId(UUID.randomUUID())
+        coEvery { transactionRepository.findAll() } returns
+            listOf(tagged, income(50.0, settled = true))
+        coEvery { tagRepository.findByAllAssociatedIdForTagId(listOf(tag)) } returns mapOf(
+            tag to listOf(
+                mockk { every { associatedId } returns AssociationId(tagged.id.value) }
+            )
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            val filter = filter(state().categories)
+
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter.copy(includedTags = listOf(tag))))
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter.copy(excludedTags = listOf(tag))))
+            eventually(5.seconds) { state().income shouldBe 50.0 }
         }
     }
 
