@@ -116,9 +116,10 @@ class RootViewModel @Inject constructor(
     }
 
     private suspend fun navigateOnboardedUser(intent: Intent) {
+        // Also from a widget or the tile: some people never open the app another way
+        transactionReminderLogic.scheduleReminder()
         if (!handleSpecialStart(intent)) {
             nav.navigateTo(MainScreen)
-            transactionReminderLogic.scheduleReminder()
             openFromNotification(intent)
         }
     }

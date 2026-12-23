@@ -18,6 +18,7 @@ import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.SettingsScreen
+import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -42,6 +43,7 @@ class RootViewModelTest {
     private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
     private val syncExchangeRates = mockk<SyncExchangeRatesUseCase>()
     private val transactionRepository = mockk<TransactionRepository>()
+    private val transactionReminderLogic = mockk<TransactionReminderLogic>(relaxed = true)
     private lateinit var viewModel: RootViewModel
 
     @Before
@@ -60,7 +62,7 @@ class RootViewModelTest {
         nav = navigation,
         settingsDao = settingsDao,
         sharedPrefs = sharedPrefs,
-        transactionReminderLogic = mockk(relaxed = true),
+        transactionReminderLogic = transactionReminderLogic,
         legalRepo = mockk(relaxed = true),
         currencyRepository = mockk { coEvery { getBaseCurrency() } returns AssetCode.unsafe("IDR") },
         syncExchangeRatesUseCase = syncExchangeRates,
@@ -129,6 +131,16 @@ class RootViewModelTest {
 
         navigation.currentScreen shouldBe MainScreen
         navigation.back() shouldBe false
+    }
+
+    @Test
+    fun `a start from the widget also schedules the bill reminder`() {
+        val widget = notificationIntent()
+        every { widget.getSerializableExtra(any()) } returns TransactionType.EXPENSE
+
+        startWith(widget)
+
+        verify { transactionReminderLogic.scheduleReminder() }
     }
 
     @After
