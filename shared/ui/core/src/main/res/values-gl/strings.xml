@@ -257,7 +257,7 @@
     <string name="notification_3">Rexistraches as túas transaccións hoxe? 🏁</string>
     <string name="cash">Efectivo</string>
     <string name="bank">Banco</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Comida e Bebidas]]></string>
     <string name="bills_fees"><![CDATA[Facturas e Taxas]]></string>
     <string name="transport">Transporte</string>
@@ -406,6 +406,9 @@
     <string name="feature_decimals_description">Incluír a parte decimal nos importes</string>
     <string name="feature_keypad">Teclado de teléfono</string>
     <string name="feature_keypad_description">Ordenar os números como nun teléfono</string>
+    <string name="feature_hide_idr_decimals">Ocultar ,00 en rupias</string>
+    <string name="feature_hide_idr_decimals_description">Amosar 10.000 IDR no canto de 10.000,00 IDR</string>
+    <string name="exchange_rates_source">Os tipos veñen de bancos centrais a través de Frankfurter, e de currency-api para cripto. Actualízanse automaticamente.</string>
     <string name="feature_account_colors">Etiquetas de conta en cor</string>
     <string name="feature_account_colors_description">Amosar a cor da conta nas transaccións</string>
     <string name="csv_col_type">Tipo de transacción</string>

@@ -253,7 +253,7 @@
     <string name="notification_3">Та өнөөдрийн гүйлгээнүүдээ бүртгэсэн үү? 🏁</string>
     <string name="cash">Бэлэн мөнгө</string>
     <string name="bank">Банк</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Хоол унд]]></string>
     <string name="bills_fees"><![CDATA[Төлбөр тооцоо]]></string>
     <string name="transport">Тээвэр</string>
@@ -377,6 +377,9 @@
     <string name="feature_decimals_description">Дүнд бутархай хэсгийг оруулна</string>
     <string name="feature_keypad">Утасны товчлуурын байрлал</string>
     <string name="feature_keypad_description">Тоог утасны залгагч шиг байрлуулна</string>
+    <string name="feature_hide_idr_decimals">Рупигийн ,00-г нуух</string>
+    <string name="feature_hide_idr_decimals_description">10,000.00 IDR-ийн оронд 10,000 IDR харуулна</string>
+    <string name="exchange_rates_source">Ханшийг Frankfurter-ээр дамжуулан төв банкуудаас, криптог currency-api-аас авна. Автоматаар шинэчлэгдэнэ.</string>
     <string name="feature_account_colors">Өнгөт дансны шошго</string>
     <string name="feature_account_colors_description">Гүйлгээнд дансны өнгийг харуулна</string>
     <string name="csv_col_type">Гүйлгээний төрөл</string>

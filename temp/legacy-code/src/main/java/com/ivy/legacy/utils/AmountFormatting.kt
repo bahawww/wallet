@@ -1,5 +1,8 @@
 package com.ivy.legacy.utils
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.ivy.wallet.domain.data.IvyCurrency
 import java.math.BigDecimal
 import java.math.MathContext
@@ -16,6 +19,9 @@ const val BILLION = 1000000000
 const val TRILLION = 1_000_000_000_000
 const val N_100K = 100000
 const val THOUSAND = 1000
+
+/** The preference of the user, for every amount on the screen. The app keeps it up to date. */
+var hideZeroDecimalsOfIdr by mutableStateOf(false)
 
 fun String.amountToDoubleOrNull(): Double? {
     return this.normalizeAmount().toDoubleOrNull()
@@ -92,7 +98,8 @@ fun Double.format(currency: IvyCurrency?): String {
             else -> result
         }
     } else {
-        formatFIAT()
+        val result = formatFIAT()
+        if (hideZeroDecimalsOfIdr && currency?.code == "IDR") result.withoutZeroDecimals() else result
     }
 }
 
@@ -118,6 +125,11 @@ fun Double.formatCrypto(): String {
 }
 
 private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
+
+private fun String.withoutZeroDecimals(): String {
+    val symbols = DecimalFormatSymbols.getInstance()
+    return removeSuffix("${symbols.decimalSeparator}${symbols.zeroDigit}${symbols.zeroDigit}")
+}
 
 private data class ShortUnits(
     val trillion: String,

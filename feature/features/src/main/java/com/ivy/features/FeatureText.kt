@@ -46,4 +46,8 @@ internal val featureTexts: Map<String, FeatureText> = mapOf(
         R.string.feature_account_colors,
         R.string.feature_account_colors_description
     ),
+    "hide_zero_decimals_of_idr" to FeatureText(
+        R.string.feature_hide_idr_decimals,
+        R.string.feature_hide_idr_decimals_description
+    ),
 )

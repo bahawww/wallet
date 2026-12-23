@@ -262,7 +262,7 @@
     <string name="notification_3">Nie zapomij zapisywać swoich transakcji! 🏁</string>
     <string name="cash">Gotówka</string>
     <string name="bank">Bank</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Jedzenie i picie]]></string>
     <string name="bills_fees"><![CDATA[Opłaty i rachunki]]></string>
     <string name="transport">Transport</string>
@@ -386,6 +386,9 @@
     <string name="feature_decimals_description">Uwzględniaj część dziesiętną w kwotach</string>
     <string name="feature_keypad">Klawiatura jak w telefonie</string>
     <string name="feature_keypad_description">Układaj cyfry jak w telefonie</string>
+    <string name="feature_hide_idr_decimals">Ukryj ,00 w rupiach</string>
+    <string name="feature_hide_idr_decimals_description">Pokazuj 10 000 IDR zamiast 10 000,00 IDR</string>
+    <string name="exchange_rates_source">Kursy pochodzą z banków centralnych przez Frankfurter, a dla krypto z currency-api. Aktualizują się automatycznie.</string>
     <string name="feature_account_colors">Kolorowe etykiety kont</string>
     <string name="feature_account_colors_description">Pokazuj kolory kont przy transakcjach</string>
     <string name="csv_col_type">Typ transakcji</string>

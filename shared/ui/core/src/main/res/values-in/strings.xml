@@ -253,7 +253,7 @@
     <string name="notification_3">Cek pengeluaran Anda hari ini! 💳</string>
     <string name="cash">Tunai</string>
     <string name="bank">Bank</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Makanan & Minuman]]></string>
     <string name="bills_fees"><![CDATA[Tagihan & Biaya]]></string>
     <string name="transport">Transportasi</string>
@@ -437,6 +437,9 @@
     <string name="feature_decimals_description">Sertakan angka desimal pada jumlah</string>
     <string name="feature_keypad">Tata letak tombol telepon</string>
     <string name="feature_keypad_description">Susun tombol angka seperti di telepon</string>
+    <string name="feature_hide_idr_decimals">Hilangkan ,00 pada rupiah</string>
+    <string name="feature_hide_idr_decimals_description">Tampilkan 10.000 IDR, bukan 10.000,00 IDR</string>
+    <string name="exchange_rates_source">Kurs berasal dari bank sentral melalui Frankfurter, dan dari currency-api untuk kripto. Diperbarui otomatis.</string>
     <string name="feature_account_colors">Label akun berwarna</string>
     <string name="feature_account_colors_description">Tampilkan warna akun pada transaksi</string>
     <string name="csv_col_type">Jenis transaksi</string>

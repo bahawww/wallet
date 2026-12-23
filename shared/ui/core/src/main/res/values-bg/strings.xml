@@ -253,7 +253,7 @@
     <string name="notification_3">Въведохте ли разходите си днес? 🏁</string>
     <string name="cash">Кеш</string>
     <string name="bank">Банка</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Храна и напитки]]></string>
     <string name="bills_fees"><![CDATA[Сметки]]></string>
     <string name="transport">Транспорт</string>
@@ -377,6 +377,9 @@
     <string name="feature_decimals_description">Сумите включват десетичната част</string>
     <string name="feature_keypad">Телефонна клавиатура</string>
     <string name="feature_keypad_description">Цифрите са подредени като на телефон</string>
+    <string name="feature_hide_idr_decimals">Скриване на ,00 при рупии</string>
+    <string name="feature_hide_idr_decimals_description">Показва 10 000 IDR вместо 10 000,00 IDR</string>
+    <string name="exchange_rates_source">Курсовете са от централни банки чрез Frankfurter, а за крипто от currency-api. Обновяват се автоматично.</string>
     <string name="feature_account_colors">Цветни етикети на сметки</string>
     <string name="feature_account_colors_description">Цветовете на сметките при транзакциите</string>
     <string name="csv_col_type">Вид транзакция</string>

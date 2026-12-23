@@ -254,7 +254,7 @@
     <string name="notification_3">您今天的交易記錄了嗎? 🏁</string>
     <string name="cash">現金</string>
     <string name="bank">銀行</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[食品和飲料]]></string>
     <string name="bills_fees"><![CDATA[帳單和支出]]></string>
     <string name="transport">交通</string>
@@ -403,6 +403,9 @@
     <string name="feature_decimals_description">金額包含小數部分</string>
     <string name="feature_keypad">電話鍵盤配置</string>
     <string name="feature_keypad_description">數字鍵依電話撥號盤排列</string>
+    <string name="feature_hide_idr_decimals">隱藏印尼盾的 ,00</string>
+    <string name="feature_hide_idr_decimals_description">顯示 10,000 IDR，而不是 10,000.00 IDR</string>
+    <string name="exchange_rates_source">匯率來自各國央行（透過 Frankfurter），加密貨幣來自 currency-api，自動更新。</string>
     <string name="feature_account_colors">彩色帳戶標籤</string>
     <string name="feature_account_colors_description">在交易上顯示帳戶顏色</string>
     <string name="csv_col_type">交易類型</string>

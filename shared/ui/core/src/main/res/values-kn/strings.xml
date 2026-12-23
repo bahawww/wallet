@@ -253,7 +253,7 @@
     <string name="notification_3">ನೀವು ಇಂದು ನಿಮ್ಮ ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಿದ್ದೀರಾ? 🏁</string>
     <string name="cash">ನಗದು</string>
     <string name="bank">ಬ್ಯಾಂಕ್</string>
-    <string name="revoult">Revolut</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[ಆಹಾರ ಮತ್ತು ಪಾನೀಯಗಳು]]></string>
     <string name="bills_fees"><![CDATA[ಬಿಲ್‌ಗಳು ಮತ್ತು ಶುಲ್ಕಗಳು]]></string>
     <string name="transport">ಸಾರಿಗೆ</string>
@@ -377,6 +377,9 @@
     <string name="feature_decimals_description">ಮೊತ್ತಗಳಲ್ಲಿ ದಶಮಾಂಶ ಭಾಗ ಸೇರಿಸಿ</string>
     <string name="feature_keypad">ಫೋನ್ ಕೀಪ್ಯಾಡ್ ವಿನ್ಯಾಸ</string>
     <string name="feature_keypad_description">ಸಂಖ್ಯೆಗಳನ್ನು ಫೋನ್ ಡಯಲರ್‌ನಂತೆ ಜೋಡಿಸಿ</string>
+    <string name="feature_hide_idr_decimals">ರುಪಿಯಾದಲ್ಲಿ ,00 ಮರೆಮಾಡಿ</string>
+    <string name="feature_hide_idr_decimals_description">10,000.00 IDR ಬದಲು 10,000 IDR ತೋರಿಸಿ</string>
+    <string name="exchange_rates_source">ದರಗಳು Frankfurter ಮೂಲಕ ಕೇಂದ್ರ ಬ್ಯಾಂಕ್‌ಗಳಿಂದ ಮತ್ತು ಕ್ರಿಪ್ಟೋಗೆ currency-api ಯಿಂದ ಬರುತ್ತವೆ. ಅವು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನವೀಕರಣಗೊಳ್ಳುತ್ತವೆ.</string>
     <string name="feature_account_colors">ಬಣ್ಣದ ಖಾತೆ ಲೇಬಲ್‌ಗಳು</string>
     <string name="feature_account_colors_description">ವಹಿವಾಟುಗಳಲ್ಲಿ ಖಾತೆ ಬಣ್ಣ ತೋರಿಸಿ</string>
     <string name="csv_col_type">ವಹಿವಾಟಿನ ಪ್ರಕಾರ</string>

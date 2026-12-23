@@ -60,6 +60,12 @@ class IvyFeatures @Inject constructor() : Features {
         defaultValue = false
     )
 
+    override val hideZeroDecimalsOfIdr = BoolFeature(
+        key = "hide_zero_decimals_of_idr",
+        group = FeatureGroup.Other,
+        defaultValue = false
+    )
+
     override val allFeatures: List<BoolFeature>
         get() = listOf(
             sortCategoriesAscending,
@@ -69,7 +75,8 @@ class IvyFeatures @Inject constructor() : Features {
             showCategorySearchBar,
             hideTotalBalance,
             standardKeypadLayout,
-            showAccountColorsInTransactions
+            showAccountColorsInTransactions,
+            hideZeroDecimalsOfIdr
             /* will be uncommented when this functionality
              * will be available across the application in up-coming PRs
             showDecimalNumber

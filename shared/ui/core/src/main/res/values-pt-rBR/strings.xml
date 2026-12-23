@@ -259,7 +259,7 @@
     <string name="notification_3">Você registrou suas transações hoje? 🏁</string>
     <string name="cash">Dinheiro</string>
     <string name="bank">Banco</string>
-    <string name="revoult">Revolução</string>
+    <string name="e_wallet">E-Wallet</string>
     <string name="food_drinks"><![CDATA[Comidas e Bebidas]]></string>
     <string name="bills_fees"><![CDATA[Contas e taxas]]></string>
     <string name="transport">Transporte</string>
@@ -407,6 +407,9 @@
     <string name="feature_decimals_description">Incluir a parte decimal nos valores</string>
     <string name="feature_keypad">Teclado de telefone</string>
     <string name="feature_keypad_description">Organizar os números como em um telefone</string>
+    <string name="feature_hide_idr_decimals">Ocultar ,00 em rupias</string>
+    <string name="feature_hide_idr_decimals_description">Mostrar 10.000 IDR em vez de 10.000,00 IDR</string>
+    <string name="exchange_rates_source">As taxas vêm de bancos centrais pelo Frankfurter e, para cripto, da currency-api. Elas são atualizadas automaticamente.</string>
     <string name="feature_account_colors">Rótulos de conta coloridos</string>
     <string name="feature_account_colors_description">Mostrar a cor da conta nas transações</string>
     <string name="csv_col_type">Tipo de transação</string>
