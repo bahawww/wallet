@@ -123,7 +123,7 @@ class TransactionsViewModelTest {
             categoryLogic = categoryLogic,
             categoryCreator = mockk(),
             accountCreator = mockk(),
-            plannedPaymentsLogic = mockk(),
+            plannedPaymentsLogic = mockk(relaxed = true),
             sharedPrefs = mockk<SharedPrefs>(relaxed = true),
             accountsAct = accountsAct,
             accTrnsAct = accTrnsAct,

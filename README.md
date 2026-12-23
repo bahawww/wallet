@@ -28,6 +28,7 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 - **Planned payments** for rent, subscriptions and salary
 - **Budgets** for all spending or for the categories you choose
 - **Reminders** for bills due today or tomorrow, and alerts when a budget is almost used up or exceeded
+- **Savings goals** linked to an account, with what to put aside each month
 - **Loans**, both lent and borrowed, with a record of each payment
 - **Reports and charts**, with filters and CSV export
 - **Home screen widgets** for your balance and for quick entry

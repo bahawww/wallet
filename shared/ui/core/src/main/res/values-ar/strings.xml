@@ -211,7 +211,6 @@
     <string name="export_to_csv">CSV التصدير لملف</string>
     <string name="left_to_spend">المتبقي للإنفاق</string>
     <string name="budget_exceeded_by">تجاوزت عن الميزانية ب</string>
-    <string name="buffer_exceeded_by">أقل من الهدف بـ</string>
     <string name="transfer">تحويل</string>
     <string name="search_currency">(USD, EUR, GBP, BTC, الخ) ابحث </string>
     <string name="crypto">عملة رقمية</string>

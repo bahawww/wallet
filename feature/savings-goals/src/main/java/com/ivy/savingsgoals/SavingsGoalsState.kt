@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.ImmutableList
 import java.time.LocalDate
 import java.util.UUID
 
+@Suppress("DataClassTypedIDs") // the ids of the legacy account
 @Immutable
 data class SavingsGoalItem(
     val accountId: UUID,
@@ -26,8 +27,14 @@ data class SavingsGoalsState(
     val hideBalance: Boolean,
     /** Null when the sheet is closed. */
     val editing: SavingsGoalEdit?,
+    val baseCurrency: String,
 )
 
 /** The goal in the sheet, null for a new one. */
+@Suppress("DataClassDefaultValues", "DataClassTypedIDs")
 @Immutable
-data class SavingsGoalEdit(val goal: SavingsGoalItem?)
+data class SavingsGoalEdit(
+    val goal: SavingsGoalItem?,
+    /** Tells two visits to the sheet apart, so the second one does not show what the first typed. */
+    val id: UUID = UUID.randomUUID(),
+)

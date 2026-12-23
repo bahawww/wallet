@@ -154,3 +154,6 @@ com.ivy.legacy.ui.component.pressScale
 com.ivy.legacy.ui.component.edit.rememberAmountEntry
 com.ivy.legacy.ui.component.edit.staysAboveKeyboard
 com.ivy.legacy.ui.component.transaction.transactionContainerKey
+com.ivy.savingsgoals.rememberOfferedAccounts
+com.ivy.savingsgoals.statusOf
+com.ivy.savingsgoals.formatDeadline

@@ -199,7 +199,6 @@
     <string name="export_to_csv">Ekspor ke CSV</string>
     <string name="left_to_spend">Sisa anggaran</string>
     <string name="budget_exceeded_by">Melebihi anggaran sebesar</string>
-    <string name="buffer_exceeded_by">Di bawah target sebesar</string>
     <string name="transfer">Transfer</string>
     <string name="search_currency">Cari (USD, EUR, GBP, BTC, dll)</string>
     <string name="crypto">Kripto</string>
@@ -548,4 +547,15 @@
     <string name="bill_paid">Tagihan Anda untuk %1$s %2$s sudah dibayar</string>
     <string name="advanced_features">Fitur lanjutan</string>
     <string name="ivy_export_backup_hint">Pengaturan > \"Cadangkan data\", bukan \"Ekspor ke CSV\"</string>
+    <string name="reserve_balance">Saldo cadangan</string>
+    <string name="edit_reserve_balance">Ubah saldo cadangan</string>
+    <string name="below_reserve_by">Di bawah cadangan sebesar</string>
+    <string name="add_savings_goal">Tambah target tabungan</string>
+    <string name="no_savings_goals">Belum ada target tabungan</string>
+    <string name="no_savings_goals_text">Hubungkan target ke sebuah akun. Saldonya menjadi progres kamu.</string>
+    <string name="goal_per_month">%1$s per bulan sampai %2$s</string>
+    <string name="goal_reached">Target tercapai</string>
+    <string name="goal_deadline_passed">Tenggat lewat, kurang %1$s</string>
+    <string name="goal_left">Kurang %1$s</string>
+    <string name="goal_deadline">Tenggat (opsional)</string>
 </resources>

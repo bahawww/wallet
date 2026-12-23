@@ -251,7 +251,6 @@
     <string name="search_currency">खोजें (USD, EUR, GBP, BTC, आदि)</string>
     <string name="transfer">ट्रांसफर</string>
     <string name="budget_exceeded_by">बजट इतने से अधिक हो गया</string>
-    <string name="buffer_exceeded_by">लक्ष्य से कम</string>
     <string name="left_to_spend">खर्च करने के लिए छोड़ दिया गया</string>
     <string name="export_to_csv">CSV को एक्सपोर्ट करें</string>
     <string name="anonymous">अनाम</string>

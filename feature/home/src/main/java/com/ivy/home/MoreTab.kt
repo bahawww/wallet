@@ -46,6 +46,7 @@ import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.PlannedPaymentsScreen
 import com.ivy.navigation.ReportScreen
+import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.navigation
@@ -130,6 +131,7 @@ private fun BoxWithConstraintsScope.MoreUi(
                     PlannedPaymentsScreen
                 ),
                 Link(R.string.loans, R.drawable.home_more_menu_loans, LoansScreen),
+                Link(R.string.savings_goal, R.drawable.ic_custom_safe_s, SavingsGoalsScreen),
             )
         )
         LinkGroup(
@@ -229,7 +231,7 @@ private fun SavingsGoal(
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
             Text(
-                text = stringResource(R.string.savings_goal),
+                text = stringResource(R.string.reserve_balance),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

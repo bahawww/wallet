@@ -16,9 +16,12 @@ import com.ivy.data.db.dao.write.WriteSavingsGoalDao
 import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.data.repository.AccountRepository
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
+import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
+import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -41,6 +44,8 @@ class SavingsGoalsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val calcAccBalanceAct: CalcAccBalanceAct,
     private val shouldHideBalanceAct: ShouldHideBalanceAct,
+    private val baseCurrencyAct: BaseCurrencyAct,
+    private val accountCreator: AccountCreator,
     private val timeProvider: TimeProvider,
     private val dataObserver: DataObserver,
 ) : ComposeViewModel<SavingsGoalsState, SavingsGoalsEvent>() {
@@ -48,6 +53,7 @@ class SavingsGoalsViewModel @Inject constructor(
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var hideBalance by mutableStateOf(false)
     private var editing by mutableStateOf<SavingsGoalEdit?>(null)
+    private var baseCurrency by mutableStateOf("")
     private var loadJob: Job? = null
 
     init {
@@ -77,6 +83,7 @@ class SavingsGoalsViewModel @Inject constructor(
             accounts = accounts,
             hideBalance = hideBalance,
             editing = editing,
+            baseCurrency = baseCurrency,
         )
     }
 
@@ -86,6 +93,7 @@ class SavingsGoalsViewModel @Inject constructor(
             SavingsGoalsEvent.Dismiss -> editing = null
             is SavingsGoalsEvent.Save -> save(event.previousAccountId, event.goal)
             is SavingsGoalsEvent.Delete -> delete(event.accountId)
+            is SavingsGoalsEvent.CreateAccount -> createAccount(event.data)
         }
     }
 
@@ -107,6 +115,12 @@ class SavingsGoalsViewModel @Inject constructor(
         }
     }
 
+    private fun createAccount(data: CreateAccountData) {
+        viewModelScope.launch {
+            accountCreator.createAccount(data) { load() }
+        }
+    }
+
     private fun load() {
         // A slower earlier load must not overwrite this one
         loadJob?.cancel()
@@ -114,6 +128,7 @@ class SavingsGoalsViewModel @Inject constructor(
             val domainAccounts = accountRepository.findAll()
             val items = withContext(Dispatchers.Default) { items(domainAccounts) }
             hideBalance = shouldHideBalanceAct(Unit)
+            baseCurrency = baseCurrencyAct(Unit)
             accounts = domainAccounts.map { it.toStripAccount() }.toImmutableList()
             goals = items
         }
@@ -148,7 +163,7 @@ class SavingsGoalsViewModel @Inject constructor(
         )
     }
 
-    private fun DomainAccount.toStripAccount() = Account(
+    private fun DomainAccount.toStripAccount(): Account = Account(
         name = name.value,
         color = color.value,
         currency = asset.code,

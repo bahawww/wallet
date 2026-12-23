@@ -199,7 +199,6 @@
     <string name="export_to_csv">Xuất ra CSV</string>
     <string name="left_to_spend">Số dư còn lại</string>
     <string name="budget_exceeded_by">Vượt quá ngân sách</string>
-    <string name="buffer_exceeded_by">Thấp hơn mục tiêu</string>
     <string name="transfer">Chuyển tài khoản</string>
     <string name="search_currency">Tìm kiếm (USD, EUR, GBP, BTC, etc.)</string>
     <string name="crypto">Tiền mã hóa</string>

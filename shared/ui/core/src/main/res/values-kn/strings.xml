@@ -199,7 +199,6 @@
     <string name="export_to_csv">CSV ಗೆ ರಫ್ತು ಮಾಡಿ</string>
     <string name="left_to_spend">ಖರ್ಚು ಮಾಡಲು ಉಳಿದಿರುವ ಮೊತ್ತ</string>
     <string name="budget_exceeded_by">ಬಜೆಟ್ ಈ ಮೊತ್ತವನ್ನು ಮೀರಿದೆ</string>
-    <string name="buffer_exceeded_by">ಗುರಿಗಿಂತ ಕಡಿಮೆ</string>
     <string name="transfer">ವರ್ಗಾವಣೆ</string>
     <string name="search_currency">ಹುಡುಕಿ (USD, EUR, GBP, BTC, ಇತ್ಯಾದಿ)</string>
     <string name="crypto">ಕ್ರಿಪ್ಟೋ</string>

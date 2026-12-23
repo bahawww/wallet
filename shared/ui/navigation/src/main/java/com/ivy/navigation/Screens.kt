@@ -121,6 +121,11 @@ data object BudgetScreen : Screen {
         get() = true
 }
 
+data object SavingsGoalsScreen : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data object LoansScreen : Screen {
     override val isLegacy: Boolean
         get() = true

@@ -18,7 +18,10 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.setMain
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
@@ -26,6 +29,7 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SavingsGoalsViewModelTest {
     private val dao = FakeSavingsGoalDao()
     private val bank = account("Bank")
@@ -34,6 +38,9 @@ class SavingsGoalsViewModelTest {
 
     @Before
     fun setup() {
+        // The viewModel opens its scope when it is created. Without this it can take the Android
+        // main looper that a screenshot test left behind, where nothing ever runs
+        Dispatchers.setMain(Dispatchers.Unconfined)
         val accountRepository = mockk<AccountRepository>()
         coEvery { accountRepository.findAll() } returns listOf(bank, wallet)
         val balanceAct = mockk<CalcAccBalanceAct>()
@@ -51,6 +58,8 @@ class SavingsGoalsViewModelTest {
             accountRepository = accountRepository,
             calcAccBalanceAct = balanceAct,
             shouldHideBalanceAct = hideBalanceAct,
+            baseCurrencyAct = mockk { coEvery { this@mockk.invoke(Unit) } returns "IDR" },
+            accountCreator = mockk(),
             timeProvider = timeProvider,
             dataObserver = DataObserver(),
         )

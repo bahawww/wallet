@@ -98,7 +98,7 @@ internal fun ItemPreviewAndName(
 
 /** Keeps the last data of a sheet, so its content does not reset while the sheet closes. */
 @Composable
-internal fun <T : Any> rememberLastShown(data: T?): T? {
+fun <T : Any> rememberLastShown(data: T?): T? {
     val holder = remember { LastShown(data) }
     if (data != null) holder.data = data
     return holder.data

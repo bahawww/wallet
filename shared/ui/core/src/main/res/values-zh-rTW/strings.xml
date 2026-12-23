@@ -200,7 +200,6 @@
     <string name="export_to_csv">匯出為 CSV</string>
     <string name="left_to_spend">剩餘費用</string>
     <string name="budget_exceeded_by">超出預算</string>
-    <string name="buffer_exceeded_by">低於目標</string>
     <string name="transfer">傳輸</string>
     <string name="search_currency">搜尋 (美元、歐元、英鎊、比特幣等)</string>
     <string name="crypto">加密</string>
