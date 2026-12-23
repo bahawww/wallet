@@ -255,7 +255,9 @@ class TransactionRepository @Inject constructor(
             val tagMap = async { findTagsForTransactionIds(ids) }
             retrieveTrns(
                 dbCall = {
-                    transactionDao.findByIds(ids.map { it.value })
+                    ids.chunked(TagRepository.MAX_SQL_LITE_QUERY_SIZE).flatMap { chunk ->
+                        transactionDao.findByIds(chunk.map { it.value })
+                    }
                 },
                 retrieveTags = {
                     tagMap.await()[it.id] ?: emptyList()
