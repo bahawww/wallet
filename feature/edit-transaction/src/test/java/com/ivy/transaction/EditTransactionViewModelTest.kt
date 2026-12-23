@@ -138,7 +138,7 @@ class EditTransactionViewModelTest {
             saved += firstArg<DomainTransaction>()
             writes += "transaction"
         }
-        coEvery { transactionRepository.skipById(any()) } answers { writes += "delete" }
+        coEvery { plannedPaymentsLogic.skip(any()) } answers { writes += "delete" }
         coEvery { transactionFee.find(any()) } returns null
         coEvery { transactionFee.set(any(), any(), any()) } answers {
             storedFees += StoredFee(firstArg(), secondArg<PositiveDouble?>()?.value)
@@ -933,7 +933,7 @@ class EditTransactionViewModelTest {
         coEvery { categoryRepository.findMaxOrderNum() } returns 0.0
         coEvery { categoryRepository.save(any()) } returns Unit
         coEvery { transactionRepository.save(any()) } coAnswers { database.save(firstArg()) }
-        coEvery { transactionRepository.skipById(any()) } coAnswers {
+        coEvery { plannedPaymentsLogic.skip(any()) } coAnswers {
             database.skipById(TransactionId(firstArg<UUID>()))
         }
         coEvery { transactionFee.find(any()) } coAnswers {
