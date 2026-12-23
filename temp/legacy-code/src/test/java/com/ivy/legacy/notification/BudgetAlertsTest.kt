@@ -8,6 +8,7 @@ import com.ivy.legacy.datamodel.Budget
 import com.ivy.legacy.domain.action.budget.BudgetSpent
 import com.ivy.legacy.domain.action.budget.CurrentBudgets
 import com.ivy.legacy.domain.action.budget.CurrentBudgetsAct
+import com.ivy.wallet.android.notification.NotificationService
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -85,6 +86,56 @@ class BudgetAlertsTest {
     }
 
     @Test
+    fun `the first expense after a restore in the onboarding is announced`() = runTest {
+        var onboarded = false
+        var seen: String? = null
+        var budgets = emptyList<BudgetSpent>()
+        val db = mockk<IvyRoomDatabase> {
+            every { invalidationTracker.createFlow("transactions", "budgets") } returns flow {
+                emit(emptySet())
+                delay(5_000)
+                budgets = listOf(BudgetSpent(budget, 70.0))
+                emit(setOf("budgets"))
+                delay(5_000)
+                onboarded = true
+                budgets = listOf(BudgetSpent(budget, 85.0))
+                emit(setOf("transactions"))
+            }
+        }
+        val sharedPrefs = mockk<SharedPrefs> {
+            every { getBoolean(any(), any()) } returns true
+            every { getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false) } answers { onboarded }
+            every { getString(SharedPrefs.BUDGET_ALERTS_SEEN, null) } answers { seen }
+            every { putString(SharedPrefs.BUDGET_ALERTS_SEEN, any()) } answers { seen = secondArg() }
+        }
+        val notificationService = mockk<NotificationService>(relaxed = true)
+
+        BudgetAlerts(
+            context = mockk(relaxed = true),
+            db = db,
+            currentBudgetsAct = mockk {
+                coEvery { this@mockk.invoke() } answers { currentBudgets(budgets) }
+            },
+            notificationService = notificationService,
+            sharedPrefs = sharedPrefs,
+            appStarter = mockk(relaxed = true),
+            timeProvider = mockk { every { getZoneId() } returns ZoneId.of("UTC") },
+            features = mockk {
+                every { hideZeroDecimalsOfIdr } returns mockk { coEvery { isEnabled(any()) } returns false }
+            },
+        ).watch()
+
+        verify(exactly = 1) { notificationService.notifyMoney(any(), any(), any(), any(), any()) }
+    }
+
+    private fun currentBudgets(budgets: List<BudgetSpent>) = CurrentBudgets(
+        budgets = budgets,
+        range = FromToTimeRange(from = Instant.EPOCH, to = null),
+        baseCurrency = "USD",
+        accounts = persistentListOf(),
+    )
+
+    @Test
     fun `a failed check or a broken database does not stop the app`() = runTest {
         val db = mockk<IvyRoomDatabase> {
             every { invalidationTracker.createFlow("transactions", "budgets") } returns flow {
@@ -101,12 +152,7 @@ class BudgetAlertsTest {
         }
         val currentBudgets = mockk<CurrentBudgetsAct> {
             coEvery { this@mockk.invoke() } throws IllegalStateException("no settings") andThen
-                CurrentBudgets(
-                    budgets = emptyList(),
-                    range = FromToTimeRange(from = Instant.EPOCH, to = null),
-                    baseCurrency = "USD",
-                    accounts = persistentListOf(),
-                )
+                currentBudgets(emptyList())
         }
         val timeProvider = mockk<TimeProvider> {
             every { getZoneId() } returns ZoneId.of("UTC")

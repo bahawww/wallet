@@ -77,9 +77,7 @@ class BudgetAlerts @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun check() {
         try {
-            if (sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)) {
-                alert()
-            }
+            alert()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -88,6 +86,8 @@ class BudgetAlerts @Inject constructor(
     }
 
     private suspend fun alert() {
+        // A restore in the onboarding brings budgets: they are recorded, never announced
+        val onboarded = sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)
         val current = currentBudgetsAct()
         val periodStart = requireNotNull(current.range.from)
             .atZone(timeProvider.getZoneId())
@@ -95,14 +95,20 @@ class BudgetAlerts @Inject constructor(
         val decision = decideBudgetAlerts(
             budgets = current.budgets,
             periodStart = periodStart,
-            seen = sharedPrefs.getString(SharedPrefs.BUDGET_ALERTS_SEEN, null)?.split("\n")?.toSet(),
+            seen = sharedPrefs.getString(SharedPrefs.BUDGET_ALERTS_SEEN, null)
+                ?.takeIf { onboarded }
+                ?.split("\n")?.toSet(),
         )
 
         if (sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)) {
             decision.notify.forEach { notify(it, current.baseCurrency) }
         }
-        // Recorded even when they are off, so that turning them on doesn't bring up old alerts
-        sharedPrefs.putString(SharedPrefs.BUDGET_ALERTS_SEEN, decision.seen.joinToString("\n"))
+        // Recorded even when they are off, so that turning them on doesn't bring up old alerts.
+        // Not in an onboarding without budgets: it can finish before the restored ones are checked,
+        // and that check must still be the first one
+        if (onboarded || current.budgets.isNotEmpty()) {
+            sharedPrefs.putString(SharedPrefs.BUDGET_ALERTS_SEEN, decision.seen.joinToString("\n"))
+        }
     }
 
     private suspend fun notify(budgetSpent: BudgetSpent, currency: String) {
