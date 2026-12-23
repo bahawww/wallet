@@ -149,6 +149,7 @@ class LoanViewModel @Inject constructor(
                 loanModalData = LoanModalData(
                     loan = null,
                     baseCurrency = baseCurrencyCode,
+                    appBaseCurrency = defaultCurrencyCode,
                     selectedAccount = selectedAccount,
                     newLoanType = event.type
                 )

@@ -114,4 +114,19 @@ class LoanViewModelTest {
             state().selectedAccount shouldBe dollar
         }
     }
+
+    @Test
+    fun `the new loan sheet knows the base currency apart from the account currency`() {
+        every { sharedPrefs.getString(any(), any()) } returns euro.id.toString()
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().pendingLoans.size shouldBe 2 }
+
+            viewModel.onEvent(LoanScreenEvent.OnAddLoan(LoanType.LEND))
+
+            eventually(3.seconds) {
+                state().loanModalData?.baseCurrency shouldBe "EUR"
+                state().loanModalData?.appBaseCurrency shouldBe "USD"
+            }
+        }
+    }
 }
