@@ -12,8 +12,9 @@ class AndroidResourceProvider @Inject constructor(
 ) : ResourceProvider {
     override fun getString(@StringRes resId: Int): String = context.getString(resId)
 
+    @Suppress("SpreadOperator")
     override fun getString(
         @StringRes resId: Int,
         vararg args: Any
-    ): String = context.getString(resId, args)
+    ): String = context.getString(resId, *args)
 }
