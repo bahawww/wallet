@@ -64,6 +64,8 @@ class CSVImporter @Inject constructor(
 
     private var newCategoryColorIndex = 0
     private var newAccountColorIndex = 0
+    private var dateTimePatterns = supportedDateTimePatterns
+    private var dateOnlyPatterns = supportedDateOnlyPatterns
 
     suspend fun import(
         csv: String,
@@ -97,6 +99,11 @@ class CSVImporter @Inject constructor(
         val rows = csvReader.readAll()
             .map { it.toList() }
         val rowsCount = rows.size
+
+        // 01/05 is ambiguous alone, but 01/13 in the same file tells the order of day and month
+        val dates = rows.mapNotNull { it.dateString(rowMapping)?.takeIf(String::isNotBlank) }
+        dateTimePatterns = supportedDateTimePatterns.fittingFirst(dates) { parseDateTime(it) }
+        dateOnlyPatterns = supportedDateOnlyPatterns.fittingFirst(dates) { parseDateOnly(it) }
 
         newCategoryColorIndex = 0
         newAccountColorIndex = 0
@@ -222,12 +229,7 @@ class CSVImporter @Inject constructor(
 
         val dateTime = mapDate(
             rowMapping = rowMapping,
-            dateString = if (rowMapping.timeOnly != null) {
-                // date and time are separated in csv, join them with space
-                row.extract(rowMapping.date) + " " + row.extract(rowMapping.timeOnly)
-            } else {
-                row.extract(rowMapping.date)
-            }
+            dateString = row.dateString(rowMapping)
         )
         val dueDate = mapDate(
             rowMapping = rowMapping,
@@ -290,12 +292,10 @@ class CSVImporter @Inject constructor(
         // default is expense as some apps only declare transfers
         if (type.isBlank()) return TransactionType.EXPENSE
 
-        val normalizedType = type.toLowerCaseLocal()
-
         return when {
-            normalizedType.contains("income") -> TransactionType.INCOME
-            normalizedType.contains("expense") -> TransactionType.EXPENSE
-            normalizedType.contains("transfer") -> TransactionType.TRANSFER
+            type.contains("income", ignoreCase = true) -> TransactionType.INCOME
+            type.contains("expense", ignoreCase = true) -> TransactionType.EXPENSE
+            type.contains("transfer", ignoreCase = true) -> TransactionType.TRANSFER
             else -> {
                 // Default to Expense because Financisto messed up its CSV Export
                 // and mixes it with another (ignored) column
@@ -332,80 +332,14 @@ class CSVImporter @Inject constructor(
             }
         }
 
-        val supportedPatterns = listOf(
-            "dd/MM/yyyy HH:mm",
-            "dd/MM/yyyy HH:mm:ss",
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-dd-MM HH:mm:ss",
-            "yyyy/MM/dd HH:mm:ss",
-            "MM/dd/yyyy HH:mm:ss",
-            "dd/MM/yyyy h:mm a",
-
-            // Fortune City Date variations with 24-h
-            "d/M/yyyy HH:mm",
-            "d/MM/yyyy HH:mm",
-            "dd/M/yyyy HH:mm",
-            "dd/MM/yyyy HH:mm",
-            "M/d/yyyy HH:mm",
-            "M/dd/yyyy HH:mm",
-            "MM/d/yyyy HH:mm",
-            "MM/dd/yyyy HH:mm",
-
-            // Fortune City Date variations with 12-h (am/pm)
-            "d/M/yyyy h:mm a",
-            "d/MM/yyyy h:mm a",
-            "dd/M/yyyy h:mm a",
-            "dd/MM/yyyy h:mm a",
-            "M/d/yyyy h:mm a",
-            "M/dd/yyyy h:mm a",
-            "MM/d/yyyy h:mm a",
-            "MM/dd/yyyy h:mm a",
-
-            // Fortune City Date with "-" variations with 24-h
-            "d-M-yyyy HH:mm",
-            "d-MM-yyyy HH:mm",
-            "dd-M-yyyy HH:mm",
-            "dd-MM-yyyy HH:mm",
-            "M-d-yyyy HH:mm",
-            "M-dd-yyyy HH:mm",
-            "MM-d-yyyy HH:mm",
-            "MM-dd-yyyy HH:mm",
-
-            // Fortune City Date with "-" variations with 12-h (am/pm)
-            "d-M-yyyy h:mm a",
-            "d-MM-yyyy h:mm a",
-            "dd-M-yyyy h:mm a",
-            "dd-MM-yyyy h:mm a",
-            "M-d-yyyy h:mm a",
-            "M-dd-yyyy h:mm a",
-            "MM-d-yyyy h:mm a",
-            "MM-dd-yyyy h:mm a",
-
-            // More Fortune City Date formats
-            "dd-MM-yy H:mm",
-            "dd-MM-yy HH:mm",
-            "MM-dd-yy H:mm",
-            "MM-dd-yy HH:mm",
-        )
-
-        for (pattern in supportedPatterns) {
+        for (pattern in dateTimePatterns) {
             try {
                 return dateString.parseDateTime(dateTimeFormat = pattern)
             } catch (e: Exception) {
             }
         }
 
-        val supportedDateOnlyPatterns = listOf(
-            "MM/dd/yyyy",
-            "yyyy-MM-dd",
-            "yyyy/MM/dd",
-            "dd/MM/yyyy",
-            "d/M/yyyy",
-            "M/d/yyyy",
-            "d-M-yyyy",
-        )
-
-        for (pattern in supportedDateOnlyPatterns) {
+        for (pattern in dateOnlyPatterns) {
             try {
                 return dateString.parseDateOnly(dateFormat = pattern)
             } catch (e: Exception) {
@@ -433,6 +367,24 @@ class CSVImporter @Inject constructor(
 
         Timber.e("Import: Cannot parse $dateString")
         return null
+    }
+
+    private fun List<String>.dateString(rowMapping: RowMapping): String? =
+        if (rowMapping.timeOnly != null) {
+            // date and time are separated in csv, join them with space
+            extract(rowMapping.date) + " " + extract(rowMapping.timeOnly)
+        } else {
+            extract(rowMapping.date)
+        }
+
+    private fun List<String>.fittingFirst(
+        dates: List<String>,
+        parse: String.(pattern: String) -> LocalDateTime
+    ): List<String> {
+        val (fitting, others) = partition { pattern ->
+            dates.all { date -> runCatching { date.parse(pattern) }.isSuccess }
+        }
+        return fitting + others
     }
 
     private fun String.parseDateOnly(
@@ -511,7 +463,7 @@ class CSVImporter @Inject constructor(
     ): String {
         return try {
             if (currencyCode != null && currencyCode.isNotBlank()) {
-                IvyCurrency.fromCode(currencyCode)?.code ?: baseCurrency
+                IvyCurrency.fromCode(currencyCode.trim().uppercase())?.code ?: baseCurrency
             } else {
                 baseCurrency
             }
@@ -567,4 +519,72 @@ class CSVImporter @Inject constructor(
 
     private fun List<String>.extract(index: Int?): String? =
         index?.let { this.getOrNull(index) }
+
+    private companion object {
+        val supportedDateTimePatterns = listOf(
+            "dd/MM/yyyy HH:mm",
+            "dd/MM/yyyy HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-dd-MM HH:mm:ss",
+            "yyyy/MM/dd HH:mm:ss",
+            "MM/dd/yyyy HH:mm:ss",
+            "dd/MM/yyyy h:mm a",
+
+            // Fortune City Date variations with 24-h
+            "d/M/yyyy HH:mm",
+            "d/MM/yyyy HH:mm",
+            "dd/M/yyyy HH:mm",
+            "dd/MM/yyyy HH:mm",
+            "M/d/yyyy HH:mm",
+            "M/dd/yyyy HH:mm",
+            "MM/d/yyyy HH:mm",
+            "MM/dd/yyyy HH:mm",
+
+            // Fortune City Date variations with 12-h (am/pm)
+            "d/M/yyyy h:mm a",
+            "d/MM/yyyy h:mm a",
+            "dd/M/yyyy h:mm a",
+            "dd/MM/yyyy h:mm a",
+            "M/d/yyyy h:mm a",
+            "M/dd/yyyy h:mm a",
+            "MM/d/yyyy h:mm a",
+            "MM/dd/yyyy h:mm a",
+
+            // Fortune City Date with "-" variations with 24-h
+            "d-M-yyyy HH:mm",
+            "d-MM-yyyy HH:mm",
+            "dd-M-yyyy HH:mm",
+            "dd-MM-yyyy HH:mm",
+            "M-d-yyyy HH:mm",
+            "M-dd-yyyy HH:mm",
+            "MM-d-yyyy HH:mm",
+            "MM-dd-yyyy HH:mm",
+
+            // Fortune City Date with "-" variations with 12-h (am/pm)
+            "d-M-yyyy h:mm a",
+            "d-MM-yyyy h:mm a",
+            "dd-M-yyyy h:mm a",
+            "dd-MM-yyyy h:mm a",
+            "M-d-yyyy h:mm a",
+            "M-dd-yyyy h:mm a",
+            "MM-d-yyyy h:mm a",
+            "MM-dd-yyyy h:mm a",
+
+            // More Fortune City Date formats
+            "dd-MM-yy H:mm",
+            "dd-MM-yy HH:mm",
+            "MM-dd-yy H:mm",
+            "MM-dd-yy HH:mm",
+        )
+
+        val supportedDateOnlyPatterns = listOf(
+            "MM/dd/yyyy",
+            "yyyy-MM-dd",
+            "yyyy/MM/dd",
+            "dd/MM/yyyy",
+            "d/M/yyyy",
+            "M/d/yyyy",
+            "d-M-yyyy",
+        )
+    }
 }
