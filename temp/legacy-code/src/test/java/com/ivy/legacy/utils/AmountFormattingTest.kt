@@ -68,6 +68,22 @@ class AmountFormattingTest {
     }
 
     @Test
+    fun `a negative amount can be read back in a locale with its own minus`() {
+        listOf("sv-SE", "he-IL").forEach {
+            Locale.setDefault(Locale.forLanguageTag(it))
+
+            (-1250.5).format("SEK").amountToDouble() shouldBe -1250.5
+        }
+    }
+
+    @Test
+    fun `a locale without a country has a default currency`() {
+        Locale.setDefault(Locale.forLanguageTag("es-419"))
+
+        getDefaultFIATCurrency().currencyCode shouldBe "USD"
+    }
+
+    @Test
     fun `short amounts below one thousand have at most two decimals`() {
         shortenAmount(312.508123) shouldBe "312.51"
         shortenAmount(500.0) shouldBe "500"

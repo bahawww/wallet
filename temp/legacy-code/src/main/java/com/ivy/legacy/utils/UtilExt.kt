@@ -19,7 +19,8 @@ fun numberBetween(min: Double, max: Double): Double {
 }
 
 fun getDefaultFIATCurrency(): Currency =
-    Currency.getInstance(Locale.getDefault()) ?: Currency.getInstance("USD")
+    // Throws for a locale without a country, such as "es" or "es-419"
+    runCatching { Currency.getInstance(Locale.getDefault()) }.getOrNull() ?: Currency.getInstance("USD")
         ?: Currency.getInstance("usd") ?: Currency.getAvailableCurrencies().firstOrNull()
         ?: Currency.getInstance("EUR")
 
