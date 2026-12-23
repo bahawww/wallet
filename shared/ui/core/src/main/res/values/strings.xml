@@ -462,7 +462,7 @@
     <string name="budget_alert_exceeded">Budget %1$s is exceeded</string>
     <string name="budget_alert_amount">%1$s of %2$s</string>
     <string name="budget_channel_name">Budget alerts</string>
-    <string name="budget_channel_description">When a budget reaches 80% or its limit</string>
+    <string name="budget_channel_description">When a budget reaches 80% or goes over its limit</string>
     <string name="feature_sort_categories">Sort categories</string>
     <string name="feature_sort_categories_description">Show categories from A to Z when you add a transaction</string>
     <string name="feature_compact_accounts">Compact account cards</string>
