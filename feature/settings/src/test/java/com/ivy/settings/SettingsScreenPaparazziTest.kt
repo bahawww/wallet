@@ -18,4 +18,11 @@ class SettingsScreenPaparazziTest(
             SettingsUiTest(theme == PaparazziTheme.Dark)
         }
     }
+
+    @Test
+    fun `snapshot Settings Screen with the automatic backup on`() {
+        snapshot(theme) {
+            SettingsUiTest(theme == PaparazziTheme.Dark, firstVisibleItem = 3)
+        }
+    }
 }

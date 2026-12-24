@@ -563,4 +563,22 @@
     <string name="goal_left">%1$s to go</string>
     <string name="goal_deadline">Deadline (optional)</string>
     <string name="goal_target">Target: %1$s</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_description">Saves a ZIP file to a folder you choose and keeps the last 7</string>
+    <string name="auto_backup_frequency">How often</string>
+    <string name="auto_backup_daily">Daily</string>
+    <string name="auto_backup_weekly">Weekly</string>
+    <string name="auto_backup_folder">Backup folder</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_last">Last backup: %1$s</string>
+    <string name="auto_backup_never">No backup yet</string>
+    <string name="auto_backup_running">Backing up…</string>
+    <string name="auto_backup_waiting">Waiting: the battery or the storage is low</string>
+    <string name="auto_backup_nothing">Nothing to back up yet. Add an account first.</string>
+    <string name="auto_backup_folder_lost">The folder can\'t be opened anymore. Choose it again.</string>
+    <string name="auto_backup_error">The backup couldn\'t be saved. Check the free space of the folder. Wallet will try again.</string>
+    <string name="auto_backup_failed_title">Automatic backup failed</string>
+    <string name="auto_backup_channel_description">Tells you when an automatic backup fails</string>
+    <string name="auto_backup_folder_refused">This folder can\'t be used. Choose another one.</string>
+    <string name="auto_backup_no_picker">This phone has no app to choose a folder with</string>
 </resources>

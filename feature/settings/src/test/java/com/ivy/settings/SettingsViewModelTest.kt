@@ -1,8 +1,14 @@
 package com.ivy.settings
 
+import android.net.Uri
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.legacy.LogoutLogic
+import com.ivy.legacy.backup.AutoBackup
+import com.ivy.ui.R
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
@@ -34,9 +40,8 @@ class SettingsViewModelTest {
         unmockkAll()
     }
 
-    @Test
-    fun `the balance widget is refreshed after all data is deleted`() {
-        val viewModel = SettingsViewModel(
+    private fun viewModel(autoBackup: AutoBackup = mockk(), toaster: Toaster = mockk()) =
+        SettingsViewModel(
             settingsDao = mockk(),
             ivyContext = mockk(),
             logoutLogic = logoutLogic,
@@ -49,10 +54,16 @@ class SettingsViewModelTest {
             updateSettingsAct = mockk(),
             settingsWriter = mockk(),
             exportCsvUseCase = mockk(),
-            toaster = mockk(),
+            toaster = toaster,
             transactionReminderLogic = mockk(),
+            autoBackup = autoBackup,
+            timeFormatter = mockk(),
             context = mockk()
         )
+
+    @Test
+    fun `the balance widget is refreshed after all data is deleted`() {
+        val viewModel = viewModel()
 
         viewModel.onEvent(SettingsEvent.DeleteAllUserData)
 
@@ -60,5 +71,25 @@ class SettingsViewModelTest {
             logoutLogic.logout()
             refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
+    }
+
+    @Test
+    fun `a cancelled folder picker leaves the automatic backup off`() {
+        val autoBackup = mockk<AutoBackup>(relaxed = true)
+
+        viewModel(autoBackup).onEvent(SettingsEvent.AutoBackupFolderPicked(null))
+
+        coVerify(exactly = 0) { autoBackup.chooseFolder(any()) }
+    }
+
+    @Test
+    fun `a folder that cannot be used is reported`() {
+        val folder = mockk<Uri>()
+        val autoBackup = mockk<AutoBackup> { coEvery { chooseFolder(folder) } returns false }
+        val toaster = mockk<Toaster>(relaxed = true)
+
+        viewModel(autoBackup, toaster).onEvent(SettingsEvent.AutoBackupFolderPicked(folder))
+
+        coVerify { toaster.show(R.string.auto_backup_folder_refused, any()) }
     }
 }

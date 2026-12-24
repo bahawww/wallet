@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import com.ivy.legacy.backup.AutoBackupWorker
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderWorker
 import javax.inject.Inject
 
@@ -11,6 +12,7 @@ import javax.inject.Inject
 class ReminderWorkerFactory @Inject constructor(
     private val plannedPayments: PlannedPaymentReminderWorker.Factory,
     private val transactions: TransactionReminderWorker.Factory,
+    private val autoBackup: AutoBackupWorker.Factory,
 ) : WorkerFactory() {
     override fun createWorker(
         appContext: Context,
@@ -22,6 +24,9 @@ class ReminderWorkerFactory @Inject constructor(
 
         TransactionReminderWorker::class.java.name ->
             transactions.create(appContext, workerParameters)
+
+        AutoBackupWorker::class.java.name ->
+            autoBackup.create(appContext, workerParameters)
 
         else -> null
     }
