@@ -21,3 +21,7 @@
 # R8 full mode strips generic signatures from return types if not kept.
 -if interface * { @retrofit2.http.* public *** *(...); }
 -keep,allowoptimization,allowshrinking,allowobfuscation class <3>
+
+# The rule of WorkManager keeps the class only, and since AGP 9 that no longer includes the
+# constructor. Without it no one-time work can start.
+-keep class * extends androidx.work.InputMerger { <init>(); }
