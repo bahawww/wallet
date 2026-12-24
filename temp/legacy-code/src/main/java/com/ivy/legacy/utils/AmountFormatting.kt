@@ -79,11 +79,7 @@ fun Double.formatForInput(currencyCode: String): String =
     if (currencyCode.isEmpty()) formatRate() else format(currencyCode)
 
 fun Double.format(currencyCode: String): String {
-    return this.format(IvyCurrency.fromCode(currencyCode))
-}
-
-fun Double.format(currency: IvyCurrency?): String {
-    return if (currency?.isCrypto == true) {
+    return if (IvyCurrency.isCrypto(currencyCode)) {
         val result = this.formatCrypto()
         return when {
             result.lastOrNull() == localDecimalSeparator().firstOrNull() -> {
@@ -99,7 +95,7 @@ fun Double.format(currency: IvyCurrency?): String {
         }
     } else {
         val result = formatFIAT()
-        if (hideZeroDecimalsOfIdr && currency?.code == "IDR") result.withoutZeroDecimals() else result
+        if (hideZeroDecimalsOfIdr && currencyCode == "IDR") result.withoutZeroDecimals() else result
     }
 }
 
@@ -124,7 +120,17 @@ fun Double.formatCrypto(): String {
     }
 }
 
-private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
+private fun Double.formatFIAT(): String = fiatFormat().format(this)
+
+// A new format costs much more than its use, and lists and running amounts need one all the time.
+// It is not thread safe.
+private val fiatFormats = ThreadLocal<Pair<Locale, DecimalFormat>>()
+
+private fun fiatFormat(): DecimalFormat {
+    val locale = Locale.getDefault(Locale.Category.FORMAT)
+    fiatFormats.get()?.let { (formatLocale, format) -> if (formatLocale == locale) return format }
+    return DecimalFormat("#,##0.00").also { fiatFormats.set(locale to it) }
+}
 
 private fun String.withoutZeroDecimals(): String {
     val symbols = DecimalFormatSymbols.getInstance()
