@@ -559,4 +559,21 @@
     <string name="goal_left">Kurang %1$s</string>
     <string name="goal_deadline">Tenggat (opsional)</string>
     <string name="goal_target">Target: %1$s</string>
+    <string name="templates">Template</string>
+    <string name="save_as_template">Simpan sebagai template</string>
+    <string name="template_saved">Disimpan sebagai template</string>
+    <string name="template_saved_without_fee">Disimpan sebagai template, tanpa biaya admin</string>
+    <string name="template_exists">Template ini sudah ada</string>
+    <string name="template_save_failed">Template tidak tersimpan. Coba lagi.</string>
+    <string name="from_template">Dari template</string>
+    <string name="no_templates">Belum ada template</string>
+    <string name="no_templates_text">Isi transaksi lalu ketuk \"Simpan sebagai template\". Setelah itu, cukup sekali ketuk untuk mencatatnya lagi.</string>
+    <string name="edit_template">Ubah template</string>
+    <string name="template_recorded">%1$s tercatat</string>
+    <string name="undo">Urungkan</string>
+    <string name="template_not_recorded">%1$s tidak tercatat. Periksa akun dan jumlahnya.</string>
+    <string name="template_undo_failed">Gagal mengurungkan. Transaksinya masih ada.</string>
+    <string name="template_amount_received">Jumlah diterima</string>
+    <string name="templates_widget_description">Catat transaksi rutin dengan sekali ketuk</string>
+    <string name="templates_widget_empty">Belum ada template. Ketuk untuk membuka aplikasi.</string>
 </resources>

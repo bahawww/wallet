@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntSize
@@ -229,6 +230,9 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             onDuplicate = {
                 viewModel.onEvent(EditTransactionViewEvent.Duplicate)
             },
+            onSaveAsTemplate = {
+                viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(it))
+            },
             onCreateAccount = {
                 viewModel.onEvent(EditTransactionViewEvent.CreateAccount(it))
             },
@@ -303,6 +307,7 @@ private fun BoxWithConstraintsScope.UI(
     onSetHasChanges: (hasChanges: Boolean) -> Unit,
     onDelete: () -> Unit,
     onDuplicate: () -> Unit,
+    onSaveAsTemplate: (amount: Double) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
     onExchangeRateChange: (Double?) -> Unit = { },
     onTagOperation: (EditTransactionViewEvent.TagEvent) -> Unit = {},
@@ -421,6 +426,18 @@ private fun BoxWithConstraintsScope.UI(
             null
         } else {
             {
+                val enteredAmount = entry.value(amount)
+                IconButton(
+                    modifier = Modifier.testTag("save_as_template_button"),
+                    shapes = IconButtonDefaults.shapes(),
+                    enabled = enteredAmount > 0,
+                    onClick = { onSaveAsTemplate(enteredAmount) }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_vue_main_flash),
+                        contentDescription = stringResource(R.string.save_as_template)
+                    )
+                }
                 IconButton(
                     modifier = Modifier.testTag("duplicate_button"),
                     shapes = IconButtonDefaults.shapes(),
@@ -615,6 +632,19 @@ private fun BoxWithConstraintsScope.UI(
                                     )
                                 )
                             }
+                        )
+                    }
+                }
+                val enteredAmount = entry.value(amount)
+                if (isNew && enteredAmount > 0 && account != null) {
+                    add { index, count ->
+                        DetailRow(
+                            index = index,
+                            count = count,
+                            icon = R.drawable.ic_vue_main_flash,
+                            text = null,
+                            placeholder = stringResource(R.string.save_as_template),
+                            onClick = { onSaveAsTemplate(enteredAmount) }
                         )
                     }
                 }
@@ -861,6 +891,7 @@ private fun BoxWithConstraintsScope.PreviewUi(
         onSetHasChanges = {},
         onDelete = {},
         onDuplicate = {},
+        onSaveAsTemplate = {},
         onCreateAccount = { },
         onSetDate = {},
         onSetTime = {},
