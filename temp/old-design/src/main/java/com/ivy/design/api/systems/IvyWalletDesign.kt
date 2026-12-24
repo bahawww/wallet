@@ -45,7 +45,7 @@ abstract class IvyWalletDesign : IvyDesign {
             Theme.DARK, Theme.AMOLED_DARK -> true
             Theme.AUTO -> isDarkModeEnabled
         }
-        val scheme = ivyColorScheme(dark = dark, isTrueBlack = theme == Theme.AMOLED_DARK)
+        val scheme = ivyColorScheme(dark = dark, isTrueBlack = context().amoledDark)
         return object : IvyColors {
             override val pure = scheme.surface
             override val pureInverse = scheme.onSurface

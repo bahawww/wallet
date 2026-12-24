@@ -1,6 +1,7 @@
 package com.ivy.home
 
 import android.content.Context
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.appContext
 import com.ivy.base.time.impl.DeviceTimeProvider
@@ -30,6 +31,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
@@ -47,12 +49,15 @@ class HomeViewModelTest {
     private val balanceAct = mockk<CalcWalletBalanceAct>()
     private val rates = MutableStateFlow<List<ExchangeRate>>(emptyList())
     private val historyAct = mockk<HistoryWithDateDivsAct>()
+    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+    private lateinit var ivyContext: IvyWalletCtx
 
     private lateinit var viewModel: HomeViewModel
 
     @Before
     fun setup() {
         appContext = mockk<Context>(relaxed = true)
+        ivyContext = IvyWalletCtx()
         val zero = IncomeExpensePair.zero()
         coEvery { hideBalanceAct(Unit) } returns true
         coEvery { hideIncomeAct(Unit) } returns true
@@ -81,7 +86,7 @@ class HomeViewModelTest {
         coEvery { journey.loadCards() } returns emptyList()
 
         viewModel = HomeViewModel(
-            ivyContext = IvyWalletCtx(),
+            ivyContext = ivyContext,
             nav = mockk(),
             plannedPaymentsLogic = mockk(),
             customerJourneyLogic = journey,
@@ -107,6 +112,7 @@ class HomeViewModelTest {
             timeProvider = DeviceTimeProvider(),
             timeConverter = TestTimeConverter(),
             features = mockk(relaxed = true),
+            sharedPrefs = sharedPrefs,
         )
     }
 
@@ -138,6 +144,20 @@ class HomeViewModelTest {
 
             state().hideBalance shouldBe false
             state().hideIncome shouldBe false
+        }
+    }
+
+    @Test
+    fun `the AMOLED switch is loaded with the theme, then stored and applied on change`() {
+        every { sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false) } returns true
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().amoledDark shouldBe true }
+
+            viewModel.onEvent(HomeEvent.SetAmoledDark(false))
+
+            eventually(5.seconds) { state().amoledDark shouldBe false }
+            ivyContext.amoledDark shouldBe false
+            verify { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, false) }
         }
     }
 

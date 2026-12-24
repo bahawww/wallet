@@ -4,6 +4,7 @@ import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -16,6 +17,14 @@ class SettingsScreenPaparazziTest(
     fun `snapshot Settings Screen`() {
         snapshot(theme) {
             SettingsUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun `snapshot Settings Screen with pure black`() {
+        assumeTrue(theme == PaparazziTheme.Dark)
+        snapshot(theme) {
+            SettingsUiTest(isDark = true, amoledDark = true)
         }
     }
 }

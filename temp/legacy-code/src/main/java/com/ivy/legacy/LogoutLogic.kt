@@ -63,6 +63,7 @@ class LogoutLogic @Inject constructor(
         // The old choices stay in memory after the data is gone
         ivyContext.reset()
         ivyContext.switchTheme(Theme.AUTO)
+        ivyContext.switchAmoledDark(false)
 
         dataObserver.post(DataWriteEvent.AllDataChange)
         navigation.resetBackStack()

@@ -2,6 +2,8 @@ package com.ivy.legacy
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.ivy.base.legacy.Theme
+import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
@@ -10,6 +12,7 @@ import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.wallet.android.notification.NotificationService
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.verify
@@ -18,6 +21,11 @@ import org.junit.Test
 import java.util.UUID
 
 class LogoutLogicTest {
+    // The context reads the month names when it is created
+    private val ivyContext = run {
+        appContext = mockk(relaxed = true)
+        IvyWalletCtx()
+    }
     private val goals = FakeSavingsGoalDao()
     private val templates = FakeTransactionTemplateDao()
     private val notificationService = mockk<NotificationService>(relaxed = true)
@@ -28,7 +36,7 @@ class LogoutLogicTest {
     @Suppress("DEPRECATION")
     private val logoutLogic = LogoutLogic(
         sharedPrefs = mockk(relaxed = true),
-        ivyContext = mockk(relaxed = true),
+        ivyContext = ivyContext,
         navigation = mockk(relaxed = true),
         dataObserver = DataObserver(),
         dataStore = dataStore,
@@ -53,6 +61,17 @@ class LogoutLogicTest {
         logoutLogic.logout()
 
         verify { notificationService.dismissAll() }
+    }
+
+    @Test
+    fun `deleting all data turns AMOLED off and forgets the theme`() = runTest {
+        ivyContext.switchTheme(Theme.DARK)
+        ivyContext.switchAmoledDark(true)
+
+        logoutLogic.logout()
+
+        ivyContext.theme shouldBe Theme.AUTO
+        ivyContext.amoledDark shouldBe false
     }
 
     @Test
