@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -53,10 +54,17 @@ private val HiddenOffset = 56.dp
 private enum class AddMenuItem(
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
-    val action: (AddActions) -> () -> Unit,
+    val action: (AddActions) -> (() -> Unit)?,
     val containerColor: (ColorScheme) -> Color,
     val contentColor: (ColorScheme) -> Color,
 ) {
+    FromTemplate(
+        label = R.string.from_template,
+        icon = R.drawable.ic_vue_edu_bookmark,
+        action = { it.fromTemplate },
+        containerColor = { it.tertiaryContainer },
+        contentColor = { it.onTertiaryContainer }
+    ),
     PlannedPayment(
         label = R.string.add_planned_payment,
         icon = R.drawable.ic_planned_payments,
@@ -87,39 +95,46 @@ private enum class AddMenuItem(
     ),
 }
 
-/** The actions spring up from the dock, the closest one first, and go back in reverse. */
+/**
+ * The actions spring up from the dock, the closest one first, and go back in reverse. When they are
+ * [prepared] they already exist while the menu is closed, so opening it takes less time.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddMenu(
     expanded: Boolean,
+    prepared: Boolean,
     actions: AddActions,
     close: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val items = AddMenuItem.entries
-    val progress = remember { items.map { Animatable(if (expanded) 1f else 0f) } }
+    val items = remember(actions) { AddMenuItem.entries.filter { it.action(actions) != null } }
+    val progress = remember(items) { items.map { Animatable(if (expanded) 1f else 0f) } }
     val open = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val dismiss = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    LaunchedEffect(expanded) {
+    LaunchedEffect(expanded, items) {
         progress.forEachIndexed { index, itemProgress ->
             launch {
                 delay(StaggerMillis * if (expanded) items.lastIndex - index else index)
-                itemProgress.animateTo(
-                    targetValue = if (expanded) 1f else 0f,
-                    animationSpec = if (expanded) open else dismiss
-                )
+                val target = if (expanded) 1f else 0f
+                // An animation to the same place would show the closed menu while the screen comes in
+                if (itemProgress.value != target) {
+                    itemProgress.animateTo(target, if (expanded) open else dismiss)
+                }
             }
         }
     }
-    val moving by remember {
+    val moving by remember(items) {
         derivedStateOf { progress.any { it.isRunning || it.value != 0f } }
     }
-    if (!expanded && !moving) return
+    val shown = expanded || moving
+    if (!shown && !prepared) return
 
     val latestClose by rememberUpdatedState(close)
     Column(
         modifier = modifier
             .fillMaxSize()
+            .placedOnlyIf(shown)
             .pointerInput(Unit) { detectTapGestures { latestClose() } }
             .verticalScroll(rememberScrollState(), reverseScrolling = true)
             .systemBarsPadding()
@@ -139,12 +154,18 @@ fun AddMenu(
                     enabled = expanded,
                     onClick = {
                         close()
-                        item.action(actions)()
+                        item.action(actions)?.invoke()
                     }
                 )
             }
         }
     }
+}
+
+/** What is not placed is measured, but it is not drawn, touched or read by a screen reader. */
+private fun Modifier.placedOnlyIf(shown: Boolean): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { if (shown) placeable.place(0, 0) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

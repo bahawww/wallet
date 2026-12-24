@@ -78,7 +78,10 @@ class AccountsViewModel @Inject constructor(
         // there are no settings to load the base currency from
         LaunchedEffect(Unit) {
             dataObserver.writeEvents.collect { event ->
-                if (event is DataWriteEvent.AccountChange) onStart()
+                when (event) {
+                    is DataWriteEvent.AccountChange, DataWriteEvent.TransactionsChange -> onStart()
+                    else -> Unit
+                }
             }
         }
 
@@ -111,6 +114,10 @@ class AccountsViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    fun preload() {
+        if (loadJob == null) onStart()
     }
 
     private fun onStart() {

@@ -22,6 +22,7 @@ class SharedPrefs @Inject constructor(
         const val APP_LOCK_ENABLED = "lock_app"
         const val START_DATE_OF_MONTH = "start_date_of_month"
         const val SHOW_NOTIFICATIONS = "show_notifications"
+        const val AMOLED_DARK_MODE = "amoled_dark_mode"
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val HIDE_INCOME = "hide_income"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"
@@ -35,6 +36,17 @@ class SharedPrefs @Inject constructor(
         const val CATEGORY_SORT_ORDER = "categorySortOrder"
         const val DATA_BACKUP_COMPLETED = "data_backup_completed"
         const val BUDGET_ALERTS_SEEN = "budget_alerts_seen"
+        const val TEMPLATES_WIDGET_RECORDED = "templates_widget_recorded"
+
+        // The folder belongs to this phone: never put it into a backup. It is set while the
+        // automatic backup is on.
+        const val AUTO_BACKUP_FOLDER = "auto_backup_folder"
+        const val AUTO_BACKUP_FOLDER_NAME = "auto_backup_folder_name"
+        const val AUTO_BACKUP_SINCE = "auto_backup_since"
+        const val AUTO_BACKUP_FREQUENCY = "auto_backup_frequency"
+        const val AUTO_BACKUP_LAST_SUCCESS = "auto_backup_last_success"
+        const val AUTO_BACKUP_LAST_RESULT = "auto_backup_last_result"
+        const val AUTO_BACKUP_FAILURE_ANNOUNCED = "auto_backup_failure_announced"
     }
 
     private val preferences = appContext.getSharedPreferences(PREFS_FILENAME, Context.MODE_PRIVATE)

@@ -35,6 +35,13 @@ enum class IvyNotificationChannel(
         description = R.string.budget_channel_description,
         importance = NotificationManager.IMPORTANCE_HIGH,
         bypassDnd = false
+    ),
+    AUTO_BACKUP(
+        channelId = "auto_backup",
+        channelName = R.string.auto_backup,
+        description = R.string.auto_backup_channel_description,
+        importance = NotificationManager.IMPORTANCE_DEFAULT,
+        bypassDnd = false
     );
 
     @SuppressLint("WrongConstant")

@@ -4,6 +4,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.data.db.dao.read.TransactionTemplateDao
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.test.TestIdlingResource
@@ -31,10 +32,14 @@ class MainViewModel @Inject constructor(
     private val currencyRepository: CurrencyRepository,
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
+    private val templateDao: TransactionTemplateDao,
 ) : ViewModel() {
 
     private val _currency = MutableLiveData<String>()
     val currency = _currency.asLiveData()
+
+    private val _hasTemplates = MutableLiveData<Boolean>()
+    val hasTemplates = _hasTemplates.asLiveData()
 
     fun start(screen: MainScreen) {
         nav.onBackPressed[screen] = {
@@ -52,6 +57,7 @@ class MainViewModel @Inject constructor(
 
             val baseCurrency = currencyRepository.getBaseCurrency()
             _currency.value = baseCurrency.code
+            _hasTemplates.value = templateDao.findAll().isNotEmpty()
 
             ivyContext.dataBackupCompleted =
                 sharedPrefs.getBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, false)

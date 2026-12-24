@@ -2,6 +2,7 @@ package com.ivy.transaction
 
 import android.content.Context
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
@@ -10,6 +11,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.StandardTimeConverter
 import com.ivy.data.db.dao.fake.FakeTransactionDao
+import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.SettingsEntity
@@ -34,6 +36,7 @@ import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.domain.usecase.fee.TransactionFeeUseCase
+import com.ivy.domain.usecase.template.TemplatesUseCase
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
@@ -106,6 +109,8 @@ class EditTransactionViewModelTest {
     private val timeConverter = StandardTimeConverter(DeviceTimeProvider())
     private val accountRepository = mockk<AccountRepository>()
     private val dao = FakeTransactionDao()
+    private val templateDao = FakeTransactionTemplateDao()
+    private val toaster = mockk<Toaster>(relaxed = true)
     private val database = TransactionRepository(
         mapper = TransactionMapper(accountRepository),
         transactionDao = dao,
@@ -153,7 +158,7 @@ class EditTransactionViewModelTest {
             context = mockk<Context> {
                 every { getString(R.string.admin_fee) } returns "Biaya admin"
             },
-            toaster = mockk(relaxed = true),
+            toaster = toaster,
             loanDao = loanDao,
             settingsDao = settingsDao,
             nav = nav,
@@ -171,6 +176,12 @@ class EditTransactionViewModelTest {
             transactionRepo = transactionRepository,
             transactionMapper = TransactionMapper(accountRepository),
             transactionFee = transactionFee,
+            templates = TemplatesUseCase(
+                templateDao = templateDao,
+                templateWriter = templateDao,
+                accountRepository = accountRepository,
+                categoryRepository = categoryRepository,
+            ),
             tagRepository = tagRepository,
             tagMapper = mockk(),
             features = mockk(relaxed = true),
@@ -927,6 +938,101 @@ class EditTransactionViewModelTest {
     }
 
     /** The form on a database, to see what is left there. */
+    @Test
+    fun `save as template keeps the entry open and does not save it`() {
+        val original = expense("10.0").copy(
+            title = " Kopi ",
+            description = "",
+            loanId = UUID.randomUUID(),
+            recurringRuleId = UUID.randomUUID(),
+        )
+        viewModel.runAsyncTest { state ->
+            open(original)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            val screen = nav.currentScreen
+
+            viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(12.5))
+
+            eventually(5.seconds) { coVerify { toaster.show(R.string.template_saved) } }
+            with(templateDao.findAll().single()) {
+                title shouldBe "Kopi"
+                description shouldBe null
+                type shouldBe TransactionType.EXPENSE
+                amount shouldBe 12.5
+                accountId shouldBe dollar.id
+                toAccountId shouldBe null
+                toAmount shouldBe null
+            }
+            saved.size shouldBe 0
+            nav.currentScreen shouldBe screen
+        }
+    }
+
+    @Test
+    fun `the same template is not saved twice`() = viewModel.runAsyncTest { state ->
+        open(expense("10.0"))
+        eventually(5.seconds) { state().isLoading shouldBe false }
+
+        viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(10.0))
+        viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(10.0))
+
+        eventually(5.seconds) { coVerify { toaster.show(R.string.template_exists) } }
+        templateDao.findAll().size shouldBe 1
+    }
+
+    @Test
+    fun `a new entry can become a template`() = viewModel.runAsyncTest { state ->
+        openNew(TransactionType.INCOME)
+        eventually(5.seconds) { state().isLoading shouldBe false }
+
+        viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(0.0))
+        viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(50.0))
+
+        eventually(5.seconds) { coVerify { toaster.show(R.string.template_saved) } }
+        with(templateDao.findAll().single()) {
+            type shouldBe TransactionType.INCOME
+            amount shouldBe 50.0
+        }
+        saved.size shouldBe 0
+    }
+
+    @Test
+    fun `a template of a transfer keeps the rate for the amount that was typed`() =
+        viewModel.runAsyncTest { state ->
+            open(transferToDollar())
+            eventually(5.seconds) { state().customExchangeRateState.showCard shouldBe true }
+
+            viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(200_000.0))
+
+            eventually(5.seconds) { templateDao.findAll().size shouldBe 1 }
+            with(templateDao.findAll().single()) {
+                toAccountId shouldBe dollar.id
+                toAmount!! shouldBe (13.0 plusOrMinus 1e-9)
+            }
+        }
+
+    @Test
+    fun `the user is told that a template has no fee`() {
+        val transfer = expense("100000.0").copy(
+            type = TransactionType.TRANSFER,
+            accountId = rupiah.id,
+            toAccountId = bank.id,
+            toAmount = BigDecimal("100000.0"),
+        )
+        coEvery { transactionFee.find(TransactionId(transfer.id)) } returns fee(2_500.0)
+        viewModel.runAsyncTest { state ->
+            open(transfer)
+            eventually(5.seconds) { state().fee shouldBe 2_500.0 }
+
+            viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(100_000.0))
+
+            eventually(5.seconds) {
+                coVerify { toaster.show(R.string.template_saved_without_fee) }
+            }
+            templateDao.findAll().single().toAmount shouldBe null
+        }
+    }
+
     private fun useDatabase() {
         val fees = TransactionFeeUseCase(database, categoryRepository)
         coEvery { categoryRepository.findById(any()) } returns null

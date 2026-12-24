@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.unzip
 import com.ivy.base.legacy.zip
 import com.ivy.base.threading.DispatchersProvider
@@ -21,6 +22,7 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
 import com.ivy.data.db.dao.read.TagDao
 import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.dao.read.TransactionTemplateDao
 import com.ivy.data.db.dao.write.WriteAccountDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
@@ -32,6 +34,7 @@ import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
+import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
 import com.ivy.data.file.FileSystem
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
@@ -85,15 +88,22 @@ class BackupDataUseCase @Inject constructor(
     private val tagAssociationWriter: WriteTagAssociationDao,
     private val savingsGoalDao: SavingsGoalDao,
     private val savingsGoalWriter: WriteSavingsGoalDao,
+    private val transactionTemplateDao: TransactionTemplateDao,
+    private val transactionTemplateWriter: WriteTransactionTemplateDao,
     private val databaseTransaction: DatabaseTransaction,
 ) {
+    /** Returns the size of the JSON in the ZIP file. */
     suspend fun exportToFile(
         zipFileUri: Uri
-    ) {
+    ): Long {
         val jsonString = generateJsonBackup()
         val file = createJsonDataFile(jsonString)
-        zip(context = context, zipFileUri, listOf(file))
-        clearCacheDir()
+        return try {
+            zip(context = context, zipFileUri, listOf(file))
+            file.length()
+        } finally {
+            file.delete()
+        }
     }
 
     private fun createJsonDataFile(jsonString: String): File {
@@ -126,6 +136,7 @@ class BackupDataUseCase @Inject constructor(
             val tags = async { tagsReader.findAll() }
             val tagAssociations = async { tagAssociationReader.findAll() }
             val savingsGoals = async { savingsGoalDao.findAll() }
+            val transactionTemplates = async { transactionTemplateDao.findAll() }
 
             val completeData = IvyWalletCompleteData(
                 accounts = accounts.await(),
@@ -139,7 +150,8 @@ class BackupDataUseCase @Inject constructor(
                 sharedPrefs = sharedPrefs.await(),
                 tags = tags.await(),
                 tagAssociations = tagAssociations.await(),
-                savingsGoals = savingsGoals.await()
+                savingsGoals = savingsGoals.await(),
+                transactionTemplates = transactionTemplates.await()
             )
 
             json.encodeToString(completeData)
@@ -160,6 +172,9 @@ class BackupDataUseCase @Inject constructor(
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false).toString()
 
+        hashmap[SharedPrefs.AMOLED_DARK_MODE] =
+            sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false).toString()
+
         return hashmap
     }
 
@@ -174,7 +189,7 @@ class BackupDataUseCase @Inject constructor(
                 fileSystem.read(backupFileUri, Charsets.UTF_16).getOrNull()
             } ?: ""
 
-            importJson(jsonString, onProgress, clearCacheDir = true)
+            importJson(jsonString, onProgress)
         } catch (e: Exception) {
             Timber.e("Import error: $e")
             ImportResult(
@@ -196,33 +211,36 @@ class BackupDataUseCase @Inject constructor(
         val folderName = "backup" + System.currentTimeMillis()
         val cacheFolderPath = File(context.cacheDir, folderName)
 
-        unzip(context, backupFileUri, cacheFolderPath)
+        try {
+            unzip(context, backupFileUri, cacheFolderPath)
 
-        val filesArray = cacheFolderPath.listFiles()
+            val filesArray = cacheFolderPath.listFiles()
 
-        onProgress(0.05)
+            onProgress(0.05)
 
-        if (filesArray == null || filesArray.isEmpty()) {
-            error("Couldn't unzip")
+            if (filesArray == null || filesArray.isEmpty()) {
+                error("Couldn't unzip")
+            }
+
+            val filesList = filesArray.toList().filter {
+                hasJsonExtension(it)
+            }
+
+            onProgress(0.1)
+
+            if (filesList.size != 1) {
+                error("Didn't unzip exactly one file.")
+            }
+
+            return fileSystem.read(filesList[0].toUri(), Charsets.UTF_16).getOrNull()
+        } finally {
+            cacheFolderPath.deleteRecursively()
         }
-
-        val filesList = filesArray.toList().filter {
-            hasJsonExtension(it)
-        }
-
-        onProgress(0.1)
-
-        if (filesList.size != 1) {
-            error("Didn't unzip exactly one file.")
-        }
-
-        return fileSystem.read(filesList[0].toUri(), Charsets.UTF_16).getOrNull()
     }
 
     suspend fun importJson(
         jsonString: String,
         onProgress: suspend (Double) -> Unit = {},
-        clearCacheDir: Boolean = false,
     ): ImportResult {
         val modifiedJsonString = accommodateExistingAccountsAndCategories(jsonString)
         val ivyWalletCompleteData = modifiedJsonString?.let {
@@ -232,10 +250,6 @@ class BackupDataUseCase @Inject constructor(
         onProgress(0.4)
         insertDataToDb(completeData = ivyWalletCompleteData, onProgress = onProgress)
         onProgress(1.0)
-
-        if (clearCacheDir) {
-            clearCacheDir()
-        }
 
         val transactionsCount = ivyWalletCompleteData.transactions.count { !it.isDeleted }
         return ImportResult(
@@ -278,8 +292,13 @@ class BackupDataUseCase @Inject constructor(
                 SharedPrefs.APP_LOCK_ENABLED,
                 SharedPrefs.HIDE_CURRENT_BALANCE,
                 SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.AMOLED_DARK_MODE,
             ).forEach { key ->
                 completeData.sharedPrefs[key]?.let { sharedPrefs.putBoolean(key, it.toBoolean()) }
+            }
+            // An older backup has AMOLED as a theme, which saveToDb stores as dark
+            if (completeData.settings.any { it.theme == Theme.AMOLED_DARK }) {
+                sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true)
             }
             // The budgets that came with the backup are recorded by the next check, not announced
             sharedPrefs.remove(SharedPrefs.BUDGET_ALERTS_SEEN)
@@ -299,7 +318,11 @@ class BackupDataUseCase @Inject constructor(
         // An account without a currency takes the base currency, which must be the restored one
         if (completeData.settings.isNotEmpty()) {
             settingsWriter.deleteAll()
-            settingsWriter.saveMany(completeData.settings)
+            settingsWriter.saveMany(
+                completeData.settings.map {
+                    if (it.theme == Theme.AMOLED_DARK) it.copy(theme = Theme.DARK) else it
+                }
+            )
         }
 
         transactionWriter.saveMany(completeData.transactions)
@@ -314,6 +337,12 @@ class BackupDataUseCase @Inject constructor(
         // A goal without its account has no balance and no currency
         val accountIds = accountDao.findAll().map { it.id }.toSet()
         savingsGoalWriter.saveMany(completeData.savingsGoals.filter { it.accountId in accountIds })
+        // And a template would record an entry on an account that does not exist
+        transactionTemplateWriter.saveMany(
+            completeData.transactionTemplates.filter {
+                it.accountId in accountIds && (it.toAccountId == null || it.toAccountId in accountIds)
+            }
+        )
         budgetWriter.saveMany(completeData.budgets)
         categoryWriter.saveMany(completeData.categories)
         onProgress(0.7)
@@ -381,9 +410,5 @@ class BackupDataUseCase @Inject constructor(
         }
 
         return (name.substring(lastIndexOf).equals(".json", true))
-    }
-
-    private fun clearCacheDir() {
-        context.cacheDir.deleteRecursively()
     }
 }

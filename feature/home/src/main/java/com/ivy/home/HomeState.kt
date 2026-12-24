@@ -17,6 +17,7 @@ data class HomeState(
     /** Nothing is known yet: an amount of 0 would look like lost money. */
     val isLoading: Boolean = false,
     val theme: Theme,
+    val amoledDark: Boolean,
     val name: String,
 
     val period: TimePeriod,

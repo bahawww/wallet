@@ -25,6 +25,9 @@ class DataObserver @Inject constructor() {
 sealed interface DataWriteEvent {
     data object AllDataChange : AccountChange, CategoryChange
 
+    /** Entries were written while another screen can be open, as by a widget. */
+    data object TransactionsChange : DataWriteEvent
+
     sealed interface AccountChange : DataWriteEvent
     data class SaveAccounts(val accounts: List<Account>) : AccountChange
     data class DeleteAccounts(val operation: DeleteOperation<AccountId>) : AccountChange

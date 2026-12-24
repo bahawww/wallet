@@ -30,6 +30,7 @@ class FakeBudgetDao : BudgetDao, WriteBudgetDao {
     }
 
     override suspend fun save(value: BudgetEntity) {
+        items.removeIf { it.id == value.id }
         items.add(value)
     }
 

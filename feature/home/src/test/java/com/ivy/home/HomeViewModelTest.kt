@@ -1,10 +1,13 @@
 package com.ivy.home
 
 import android.content.Context
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.appContext
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.TestTimeConverter
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.ExchangeRate
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.home.customerjourney.CustomerJourneyCardsProvider
@@ -30,6 +33,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.math.BigDecimal
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
@@ -47,12 +51,16 @@ class HomeViewModelTest {
     private val balanceAct = mockk<CalcWalletBalanceAct>()
     private val rates = MutableStateFlow<List<ExchangeRate>>(emptyList())
     private val historyAct = mockk<HistoryWithDateDivsAct>()
+    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+    private lateinit var ivyContext: IvyWalletCtx
+    private val dataObserver = DataObserver()
 
     private lateinit var viewModel: HomeViewModel
 
     @Before
     fun setup() {
         appContext = mockk<Context>(relaxed = true)
+        ivyContext = IvyWalletCtx()
         val zero = IncomeExpensePair.zero()
         coEvery { hideBalanceAct(Unit) } returns true
         coEvery { hideIncomeAct(Unit) } returns true
@@ -81,7 +89,7 @@ class HomeViewModelTest {
         coEvery { journey.loadCards() } returns emptyList()
 
         viewModel = HomeViewModel(
-            ivyContext = IvyWalletCtx(),
+            ivyContext = ivyContext,
             nav = mockk(),
             plannedPaymentsLogic = mockk(),
             customerJourneyLogic = journey,
@@ -103,10 +111,12 @@ class HomeViewModelTest {
             updateCategoriesCacheAct = categoryCacheAct,
             syncExchangeRatesUseCase = mockk(),
             exchangeRatesRepository = mockk { every { findAll() } returns rates },
+            dataObserver = dataObserver,
             transactionMapper = mockk(),
             timeProvider = DeviceTimeProvider(),
             timeConverter = TestTimeConverter(),
             features = mockk(relaxed = true),
+            sharedPrefs = sharedPrefs,
         )
     }
 
@@ -118,6 +128,18 @@ class HomeViewModelTest {
             coEvery { balanceAct(any()) } returns BigDecimal.TEN
 
             rates.value = listOf(mockk())
+
+            eventually(5.seconds) { state().balance shouldBe BigDecimal.TEN }
+        }
+    }
+
+    @Test
+    fun `an entry that a widget records is in the balance at once`() {
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().baseData.baseCurrency shouldBe "USD" }
+            coEvery { balanceAct(any()) } returns BigDecimal.TEN
+
+            dataObserver.post(DataWriteEvent.TransactionsChange)
 
             eventually(5.seconds) { state().balance shouldBe BigDecimal.TEN }
         }
@@ -138,6 +160,20 @@ class HomeViewModelTest {
 
             state().hideBalance shouldBe false
             state().hideIncome shouldBe false
+        }
+    }
+
+    @Test
+    fun `the AMOLED switch is loaded with the theme, then stored and applied on change`() {
+        every { sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false) } returns true
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().amoledDark shouldBe true }
+
+            viewModel.onEvent(HomeEvent.SetAmoledDark(false))
+
+            eventually(5.seconds) { state().amoledDark shouldBe false }
+            ivyContext.amoledDark shouldBe false
+            verify { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, false) }
         }
     }
 

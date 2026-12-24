@@ -12,6 +12,7 @@ import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.db.entity.TagAssociationEntity
 import com.ivy.data.db.entity.TagEntity
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.db.entity.TransactionTemplateEntity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -42,5 +43,7 @@ data class IvyWalletCompleteData(
     @SerialName("tagAssociations")
     val tagAssociations: List<TagAssociationEntity> = emptyList(),
     @SerialName("savingsGoals")
-    val savingsGoals: List<SavingsGoalEntity> = emptyList()
+    val savingsGoals: List<SavingsGoalEntity> = emptyList(),
+    @SerialName("transactionTemplates")
+    val transactionTemplates: List<TransactionTemplateEntity> = emptyList()
 )

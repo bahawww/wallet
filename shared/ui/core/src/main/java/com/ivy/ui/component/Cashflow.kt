@@ -112,11 +112,14 @@ fun CashflowBar(
     }
 }
 
-/** One side of the [CashflowBar]. [barColor] is the color of its part of the bar. */
+/**
+ * One side of the [CashflowBar]. [barColor] is the color of its part of the bar. Only the text of
+ * the tile reads the [amount], so it can change on every frame.
+ */
 @Composable
 fun CashflowTile(
     label: String,
-    amount: String,
+    amount: () -> String,
     barColor: Color,
     modifier: Modifier = Modifier,
     supporting: String? = null,
@@ -125,7 +128,7 @@ fun CashflowTile(
     Tile(label, barColor, supporting, onClick, modifier) {
         FitAmountText(
             modifier = Modifier.testTag("amount_currency_b1"),
-            text = amount,
+            text = amount(),
             style = amountStyle()
         )
     }

@@ -16,6 +16,7 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
 import com.ivy.data.db.dao.read.TagDao
 import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.dao.read.TransactionTemplateDao
 import com.ivy.data.db.dao.read.UserDao
 import com.ivy.data.db.dao.write.WriteAccountDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
@@ -29,6 +30,7 @@ import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
+import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -179,5 +181,15 @@ object RoomDbModule {
     @Provides
     fun provideWriteSavingsGoalDao(db: IvyRoomDatabase): WriteSavingsGoalDao {
         return db.writeSavingsGoalDao
+    }
+
+    @Provides
+    fun provideTransactionTemplateDao(db: IvyRoomDatabase): TransactionTemplateDao {
+        return db.transactionTemplateDao
+    }
+
+    @Provides
+    fun provideWriteTransactionTemplateDao(db: IvyRoomDatabase): WriteTransactionTemplateDao {
+        return db.writeTransactionTemplateDao
     }
 }

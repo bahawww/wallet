@@ -15,8 +15,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -24,7 +27,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /** Vertical arrangement of rows that belong to one group. */
@@ -78,6 +83,7 @@ fun GroupedSwitchItem(
     modifier: Modifier = Modifier,
     leading: @Composable (() -> Unit)? = null,
     supporting: @Composable (() -> Unit)? = null,
+    colors: ListItemColors = groupedListItemColors(),
     headline: @Composable () -> Unit,
 ) {
     GroupedListItem(
@@ -91,6 +97,7 @@ fun GroupedSwitchItem(
         leading = leading,
         trailing = { Switch(checked = checked, onCheckedChange = null) },
         supporting = supporting,
+        colors = colors,
         headline = headline
     )
 }
@@ -123,10 +130,20 @@ fun GroupTitle(
 @Composable
 fun pressMorphShape(interactionSource: InteractionSource, resting: Dp, pressed: Dp): Shape {
     val isPressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
+    val corner = animateDpAsState(
         targetValue = if (isPressed) pressed else resting,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "Press corner"
     )
-    return RoundedCornerShape(corner.coerceAtLeast(0.dp))
+    return remember(corner) {
+        // Reads the corner while drawing, so a press does not recompose the surface on every frame
+        object : Shape {
+            override fun createOutline(
+                size: Size,
+                layoutDirection: LayoutDirection,
+                density: Density
+            ): Outline = RoundedCornerShape(corner.value.coerceAtLeast(0.dp))
+                .createOutline(size, layoutDirection, density)
+        }
+    }
 }

@@ -29,9 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
 import com.ivy.design.system.FitAmountText
 import com.ivy.home.Constants.SWIPE_HORIZONTAL_THRESHOLD
+import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.ThemePicker
@@ -49,6 +51,8 @@ import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
+import com.ivy.navigation.TemplatesScreen
+import com.ivy.navigation.TrendsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -132,11 +136,13 @@ private fun BoxWithConstraintsScope.MoreUi(
                 ),
                 Link(R.string.loans, R.drawable.home_more_menu_loans, LoansScreen),
                 Link(R.string.savings_goal, R.drawable.ic_custom_safe_s, SavingsGoalsScreen),
+                Link(R.string.templates, R.drawable.ic_vue_edu_bookmark, TemplatesScreen),
             )
         )
         LinkGroup(
             title = stringResource(R.string.insights),
             links = listOf(
+                Link(R.string.trends, R.drawable.ic_vue_chart_trend_up, TrendsScreen),
                 Link(R.string.reports, R.drawable.home_more_menu_reports, ReportScreen),
                 Link(
                     R.string.expenses,
@@ -167,7 +173,9 @@ private fun BoxWithConstraintsScope.MoreUi(
         GroupTitle(stringResource(R.string.appearance))
         ThemePicker(
             theme = uiState.theme,
-            onSelect = { onEvent(HomeEvent.SetTheme(it)) }
+            amoledDark = uiState.amoledDark,
+            onSelect = { onEvent(HomeEvent.SetTheme(it)) },
+            onAmoledDarkChange = { onEvent(HomeEvent.SetAmoledDark(it)) },
         )
     }
 
@@ -248,5 +256,13 @@ private fun SavingsGoal(
                 )
             }
         }
+    }
+}
+
+/** For screenshot testing */
+@Composable
+fun MoreTabUiTest(isDark: Boolean) {
+    IvyWalletPreview(if (isDark) Theme.DARK else Theme.LIGHT) {
+        MoreUi(uiState = previewHomeState(), onEvent = {})
     }
 }

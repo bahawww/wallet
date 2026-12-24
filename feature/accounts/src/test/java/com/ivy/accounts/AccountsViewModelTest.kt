@@ -87,4 +87,16 @@ class AccountsViewModelTest {
 
         loads.get() shouldBe 0
     }
+
+    @Test
+    fun `the accounts are loaded once before the tab is shown`() {
+        runBlocking {
+            viewModel.preload()
+            viewModel.preload()
+            eventually(5.seconds) { loads.get() shouldBe 1 }
+            delay(300.milliseconds)
+        }
+
+        loads.get() shouldBe 1
+    }
 }

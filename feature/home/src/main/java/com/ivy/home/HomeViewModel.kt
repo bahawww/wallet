@@ -8,11 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.ExchangeRatesRepository
@@ -93,10 +96,12 @@ class HomeViewModel @Inject constructor(
     private val updateCategoriesCacheAct: UpdateCategoriesCacheAct,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val exchangeRatesRepository: ExchangeRatesRepository,
+    private val dataObserver: DataObserver,
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val sharedPrefs: SharedPrefs,
 ) : ComposeViewModel<HomeState, HomeEvent>() {
     private var currentTheme by mutableStateOf(Theme.AUTO)
     private var name by mutableStateOf("")
@@ -154,9 +159,16 @@ class HomeViewModel @Inject constructor(
             }
         }
 
+        LaunchedEffect(Unit) {
+            dataObserver.writeEvents.collect { event ->
+                if (event is DataWriteEvent.TransactionsChange) viewModelScope.launch { reload() }
+            }
+        }
+
         return HomeState(
             isLoading = isLoading,
             theme = getTheme(),
+            amoledDark = ivyContext.amoledDark,
             name = getName(),
             period = getPeriod(),
             baseData = getBaseData(),
@@ -266,6 +278,7 @@ class HomeViewModel @Inject constructor(
                 is HomeEvent.SetBuffer -> setBuffer(event.buffer)
                 is HomeEvent.SetCurrency -> setCurrency(event.currency).fixUnit()
                 is HomeEvent.SetTheme -> setTheme(event.theme)
+                is HomeEvent.SetAmoledDark -> setAmoledDark(event.enabled)
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
                 is HomeEvent.SetExpanded -> setExpanded(event.expanded)
             }
@@ -295,6 +308,7 @@ class HomeViewModel @Inject constructor(
 
         // This method is used to restore the theme when user imports locally backed up data
         ivyContext.switchTheme(theme = settings.theme)
+        ivyContext.switchAmoledDark(sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false))
 
         val timeRange = timePeriod.toRange(
             startDateOfMonth = ivyContext.startDayOfMonth,
@@ -414,6 +428,11 @@ class HomeViewModel @Inject constructor(
         updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
         ivyContext.switchTheme(theme)
         currentTheme = theme
+    }
+
+    private fun setAmoledDark(enabled: Boolean) {
+        sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, enabled)
+        ivyContext.switchAmoledDark(enabled)
     }
 
     private fun setBuffer(newBuffer: Double) {

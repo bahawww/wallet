@@ -3,6 +3,7 @@ package com.ivy.transaction
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntSize
@@ -70,6 +73,7 @@ import com.ivy.legacy.ui.component.edit.DueDateRow
 import com.ivy.legacy.ui.component.edit.EditAction
 import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
 import com.ivy.legacy.ui.component.edit.EditRows
+import com.ivy.legacy.ui.component.edit.EntryContent
 import com.ivy.legacy.ui.component.edit.EntryForm
 import com.ivy.legacy.ui.component.edit.EntryFrame
 import com.ivy.legacy.ui.component.edit.ExchangeRateRow
@@ -87,7 +91,9 @@ import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.motion.OpeningPart
 import com.ivy.ui.motion.isScreenCurrent
+import com.ivy.ui.motion.rememberOpeningParts
 import com.ivy.wallet.domain.data.CustomExchangeRateState
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
@@ -152,7 +158,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             }
         )
     ) { shown, entry ->
-        UI(
+        entryContent(
             screen = screen,
             transactionType = shown.transactionType,
             baseCurrency = shown.currency,
@@ -229,6 +235,9 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             onDuplicate = {
                 viewModel.onEvent(EditTransactionViewEvent.Duplicate)
             },
+            onSaveAsTemplate = {
+                viewModel.onEvent(EditTransactionViewEvent.SaveAsTemplate(it))
+            },
             onCreateAccount = {
                 viewModel.onEvent(EditTransactionViewEvent.CreateAccount(it))
             },
@@ -263,7 +272,7 @@ private fun Navigation.leaveEntry() {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalFoundationApi
 @Composable
-private fun BoxWithConstraintsScope.UI(
+private fun BoxWithConstraintsScope.entryContent(
     screen: EditTransactionScreen,
     transactionType: TransactionType,
     baseCurrency: String,
@@ -303,6 +312,7 @@ private fun BoxWithConstraintsScope.UI(
     onSetHasChanges: (hasChanges: Boolean) -> Unit,
     onDelete: () -> Unit,
     onDuplicate: () -> Unit,
+    onSaveAsTemplate: (amount: Double) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
     onExchangeRateChange: (Double?) -> Unit = { },
     onTagOperation: (EditTransactionViewEvent.TagEvent) -> Unit = {},
@@ -310,7 +320,14 @@ private fun BoxWithConstraintsScope.UI(
     backgroundProcessing: Boolean = false,
     hasChanges: Boolean = false,
 
-    ) {
+    ): EntryContent {
+    val parts = rememberOpeningParts(afterMovement = true)
+    val hasFields by remember(parts) { derivedStateOf { parts.intValue > 1 } }
+    val fieldsAlpha = animateFloatAsState(
+        targetValue = if (hasFields) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "fields"
+    )
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
     var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
@@ -357,7 +374,7 @@ private fun BoxWithConstraintsScope.UI(
         onBack = leave
     )
 
-    EditMoneyScaffold(
+    val content = EntryContent(
         type = transactionType,
         types = if (loanData.isLoanRecord || screen.isFee) {
             emptyList()
@@ -421,6 +438,18 @@ private fun BoxWithConstraintsScope.UI(
             null
         } else {
             {
+                val enteredAmount = entry.value(amount)
+                IconButton(
+                    modifier = Modifier.testTag("save_as_template_button"),
+                    shapes = IconButtonDefaults.shapes(),
+                    enabled = enteredAmount > 0,
+                    onClick = { onSaveAsTemplate(enteredAmount) }
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_vue_edu_bookmark),
+                        contentDescription = stringResource(R.string.save_as_template)
+                    )
+                }
                 IconButton(
                     modifier = Modifier.testTag("duplicate_button"),
                     shapes = IconButtonDefaults.shapes(),
@@ -436,7 +465,8 @@ private fun BoxWithConstraintsScope.UI(
                 }
                 DeleteButton { deleteTrnModalVisible = true }
             }
-        }
+        },
+        contentAlpha = { fieldsAlpha.value }
     ) {
         loanData.loanCaption?.let { caption ->
             Text(
@@ -463,60 +493,70 @@ private fun BoxWithConstraintsScope.UI(
         }
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        AnimatedContent(
-            targetState = transactionType == TransactionType.TRANSFER,
-            transitionSpec = {
-                fadeIn(effects) togetherWith fadeOut(effects) using SizeTransform { _, _ -> spatial }
-            },
-            label = "transfer fields"
-        ) { isTransfer ->
-            if (isTransfer) {
-                Column {
-                    Spacer(Modifier.height(8.dp))
-                    AccountStrip(
-                        label = stringResource(R.string.from),
-                        accounts = accounts,
-                        selected = account,
-                        testTag = "from_account",
-                        onSelect = onSelectAccount,
-                        onAdd = onAddAccount
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    AccountStrip(
-                        label = stringResource(R.string.to),
-                        accounts = accounts,
-                        selected = toAccount,
-                        testTag = "to_account",
-                        onSelect = onToAccountChange,
-                        onAdd = onAddAccount,
-                        onOther = if (screen.isFee) {
-                            null
-                        } else {
-                            { onSetTransactionType(TransactionType.EXPENSE) }
+        OpeningPart(parts, part = 2) {
+            AnimatedContent(
+                targetState = transactionType == TransactionType.TRANSFER,
+                transitionSpec = {
+                    fadeIn(effects) togetherWith fadeOut(effects) using SizeTransform { _, _ -> spatial }
+                },
+                label = "transfer fields"
+            ) { isTransfer ->
+                if (isTransfer) {
+                    Column {
+                        Spacer(Modifier.height(8.dp))
+                        AccountStrip(
+                            label = stringResource(R.string.from),
+                            accounts = accounts,
+                            selected = account,
+                            testTag = "from_account",
+                            onSelect = onSelectAccount,
+                            onAdd = onAddAccount
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OpeningPart(parts, part = 3) {
+                            AccountStrip(
+                                label = stringResource(R.string.to),
+                                accounts = accounts,
+                                selected = toAccount,
+                                testTag = "to_account",
+                                onSelect = onToAccountChange,
+                                onAdd = onAddAccount,
+                                onOther = if (screen.isFee) {
+                                    null
+                                } else {
+                                    { onSetTransactionType(TransactionType.EXPENSE) }
+                                }
+                            )
                         }
-                    )
-                }
-            } else {
-                Column {
-                    CategoryStrip(
-                        categories = categories,
-                        selected = category,
-                        onSelect = onCategoryChange,
-                        onEdit = { categoryModalData = CategoryModalData(it) },
-                        onAdd = { categoryModalData = CategoryModalData(null) },
-                        onShowAll = { chooseCategoryModalVisible = true }
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    AccountStrip(
-                        label = stringResource(
-                            if (transactionType == TransactionType.INCOME) R.string.add_money_to else R.string.pay_with
-                        ),
-                        accounts = accounts,
-                        selected = account,
-                        testTag = "account",
-                        onSelect = onSelectAccount,
-                        onAdd = onAddAccount
-                    )
+                    }
+                } else {
+                    Column {
+                        CategoryStrip(
+                            categories = categories,
+                            selected = category,
+                            onSelect = onCategoryChange,
+                            onEdit = { categoryModalData = CategoryModalData(it) },
+                            onAdd = { categoryModalData = CategoryModalData(null) },
+                            onShowAll = { chooseCategoryModalVisible = true }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OpeningPart(parts, part = 3) {
+                            AccountStrip(
+                                label = stringResource(
+                                    if (transactionType == TransactionType.INCOME) {
+                                        R.string.add_money_to
+                                    } else {
+                                        R.string.pay_with
+                                    }
+                                ),
+                                accounts = accounts,
+                                selected = account,
+                                testTag = "account",
+                                onSelect = onSelectAccount,
+                                onAdd = onAddAccount
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -524,6 +564,7 @@ private fun BoxWithConstraintsScope.UI(
         Spacer(Modifier.height(16.dp))
 
         EditRows(
+            shownRows = { parts.intValue - 3 },
             rows = buildList {
                 add { index, count ->
                     TitleRow(
@@ -618,145 +659,160 @@ private fun BoxWithConstraintsScope.UI(
                         )
                     }
                 }
+                val enteredAmount = entry.value(amount)
+                if (isNew && enteredAmount > 0 && account != null) {
+                    add { index, count ->
+                        DetailRow(
+                            index = index,
+                            count = count,
+                            icon = R.drawable.ic_vue_edu_bookmark,
+                            text = null,
+                            placeholder = stringResource(R.string.save_as_template),
+                            onClick = { onSaveAsTemplate(enteredAmount) }
+                        )
+                    }
+                }
             }
         )
     }
 
-    // Modals
-    ChooseCategoryModal(
-        visible = chooseCategoryModalVisible,
-        initialCategory = category,
-        categories = categories,
-        showCategoryModal = { categoryModalData = CategoryModalData(it) },
-        onCategoryChanged = onCategoryChange,
-        dismiss = {
-            chooseCategoryModalVisible = false
-        }
-    )
-
-    CategoryModal(modal = categoryModalData, onCreateCategory = { createData ->
-        onCreateCategory(createData)
-        chooseCategoryModalVisible = false
-    }, onEditCategory = onEditCategory, dismiss = {
-        categoryModalData = null
-    })
-
-    AccountModal(
-        modal = accountModalData,
-        onCreateAccount = onCreateAccount,
-        onEditAccount = { _, _ -> },
-        dismiss = {
-            accountModalData = null
-        }
-    )
-
-    DescriptionModal(
-        visible = descriptionModalVisible,
-        description = description,
-        onDescriptionChanged = onDescriptionChange,
-        dismiss = {
-            descriptionModalVisible = false
-        }
-    )
-
-    DeleteModal(
-        visible = deleteTrnModalVisible,
-        title = stringResource(R.string.confirm_deletion),
-        description = stringResource(R.string.transaction_confirm_deletion_description),
-        dismiss = { deleteTrnModalVisible = false }
-    ) {
-        onDelete()
-    }
-
-    DeleteModal(
-        visible = discardModalVisible,
-        title = stringResource(R.string.discard_entry_title),
-        description = stringResource(R.string.discard_entry_description),
-        buttonText = stringResource(R.string.discard),
-        dismiss = { discardModalVisible = false }
-    ) {
-        discardModalVisible = false
-        nav.leaveEntry()
-    }
-
-    DeleteModal(
-        visible = newLoanAccount != null,
-        title = stringResource(R.string.confirm_account_change),
-        description = stringResource(R.string.confirm_account_change_description),
-        buttonText = stringResource(R.string.confirm),
-        iconStart = R.drawable.ic_agreed,
-        dismiss = { newLoanAccount = null }
-    ) {
-        newLoanAccount?.let(onAccountChange)
-        newLoanAccount = null
-    }
-
-    ProgressModal(
-        title = stringResource(R.string.confirm_account_change),
-        description = stringResource(R.string.confirm_account_loan_change),
-        visible = backgroundProcessing
-    )
-
-    AmountModal(
-        id = exchangeRateModalId,
-        visible = exchangeRateAmountModalShown,
-        currency = "",
-        initialAmount = customExchangeRateState.exchangeRate,
-        dismiss = { exchangeRateAmountModalShown = false },
-        decimalCountMax = 12,
-        onAmountChanged = {
-            if (it > 0) onExchangeRateChange(it)
-        }
-    )
-
-    AmountModal(
-        id = feeModalId,
-        visible = feeModalShown,
-        currency = baseCurrency,
-        initialAmount = fee,
-        dismiss = { feeModalShown = false },
-        Header = if (baseCurrency == QuickFeeCurrency) {
-            {
-                QuickFees {
-                    onFeeChange(it)
-                    feeModalShown = false
-                }
+    OpeningPart(parts, part = Int.MAX_VALUE) {
+        ChooseCategoryModal(
+            visible = chooseCategoryModalVisible,
+            initialCategory = category,
+            categories = categories,
+            showCategoryModal = { categoryModalData = CategoryModalData(it) },
+            onCategoryChanged = onCategoryChange,
+            dismiss = {
+                chooseCategoryModalVisible = false
             }
-        } else {
-            null
-        },
-        isEmptyZero = true,
-        onAmountChanged = onFeeChange
-    )
+        )
 
-    ShowTagModal(
-        visible = tagModelVisible,
-        onDismiss = {
-            tagModelVisible = false
-            // Reset TagList, avoids showing incorrect tag list when user has searched for a tag
-            onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSearch(""))
-        },
-        allTagList = tags,
-        selectedTagList = transactionAssociatedTags,
-        onTagAdd = {
-            onTagOperation(EditTransactionViewEvent.TagEvent.SaveTag(name = it))
-        },
-        onTagEdit = { oldTag, newTag ->
-            onTagOperation(EditTransactionViewEvent.TagEvent.OnTagEdit(oldTag, newTag))
-        },
-        onTagDelete = {
-            onTagOperation(EditTransactionViewEvent.TagEvent.OnTagDelete(it))
-        },
-        onTagSelected = {
-            onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSelect(it))
-        },
-        onTagDeSelected = {
-            onTagOperation(EditTransactionViewEvent.TagEvent.OnTagDeSelect(it))
-        },
-        onTagSearch = {
-            onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSearch(it))
+        CategoryModal(modal = categoryModalData, onCreateCategory = { createData ->
+            onCreateCategory(createData)
+            chooseCategoryModalVisible = false
+        }, onEditCategory = onEditCategory, dismiss = {
+            categoryModalData = null
+        })
+
+        AccountModal(
+            modal = accountModalData,
+            onCreateAccount = onCreateAccount,
+            onEditAccount = { _, _ -> },
+            dismiss = {
+                accountModalData = null
+            }
+        )
+
+        DescriptionModal(
+            visible = descriptionModalVisible,
+            description = description,
+            onDescriptionChanged = onDescriptionChange,
+            dismiss = {
+                descriptionModalVisible = false
+            }
+        )
+
+        DeleteModal(
+            visible = deleteTrnModalVisible,
+            title = stringResource(R.string.confirm_deletion),
+            description = stringResource(R.string.transaction_confirm_deletion_description),
+            dismiss = { deleteTrnModalVisible = false }
+        ) {
+            onDelete()
         }
-    )
+
+        DeleteModal(
+            visible = discardModalVisible,
+            title = stringResource(R.string.discard_entry_title),
+            description = stringResource(R.string.discard_entry_description),
+            buttonText = stringResource(R.string.discard),
+            dismiss = { discardModalVisible = false }
+        ) {
+            discardModalVisible = false
+            nav.leaveEntry()
+        }
+
+        DeleteModal(
+            visible = newLoanAccount != null,
+            title = stringResource(R.string.confirm_account_change),
+            description = stringResource(R.string.confirm_account_change_description),
+            buttonText = stringResource(R.string.confirm),
+            iconStart = R.drawable.ic_agreed,
+            dismiss = { newLoanAccount = null }
+        ) {
+            newLoanAccount?.let(onAccountChange)
+            newLoanAccount = null
+        }
+
+        ProgressModal(
+            title = stringResource(R.string.confirm_account_change),
+            description = stringResource(R.string.confirm_account_loan_change),
+            visible = backgroundProcessing
+        )
+
+        AmountModal(
+            id = exchangeRateModalId,
+            visible = exchangeRateAmountModalShown,
+            currency = "",
+            initialAmount = customExchangeRateState.exchangeRate,
+            dismiss = { exchangeRateAmountModalShown = false },
+            decimalCountMax = 12,
+            onAmountChanged = {
+                if (it > 0) onExchangeRateChange(it)
+            }
+        )
+
+        AmountModal(
+            id = feeModalId,
+            visible = feeModalShown,
+            currency = baseCurrency,
+            initialAmount = fee,
+            dismiss = { feeModalShown = false },
+            Header = if (baseCurrency == QuickFeeCurrency) {
+                {
+                    QuickFees {
+                        onFeeChange(it)
+                        feeModalShown = false
+                    }
+                }
+            } else {
+                null
+            },
+            isEmptyZero = true,
+            onAmountChanged = onFeeChange
+        )
+
+        ShowTagModal(
+            visible = tagModelVisible,
+            onDismiss = {
+                tagModelVisible = false
+                // Reset TagList, avoids showing incorrect tag list when user has searched for a tag
+                onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSearch(""))
+            },
+            allTagList = tags,
+            selectedTagList = transactionAssociatedTags,
+            onTagAdd = {
+                onTagOperation(EditTransactionViewEvent.TagEvent.SaveTag(name = it))
+            },
+            onTagEdit = { oldTag, newTag ->
+                onTagOperation(EditTransactionViewEvent.TagEvent.OnTagEdit(oldTag, newTag))
+            },
+            onTagDelete = {
+                onTagOperation(EditTransactionViewEvent.TagEvent.OnTagDelete(it))
+            },
+            onTagSelected = {
+                onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSelect(it))
+            },
+            onTagDeSelected = {
+                onTagOperation(EditTransactionViewEvent.TagEvent.OnTagDeSelect(it))
+            },
+            onTagSearch = {
+                onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSearch(it))
+            }
+        )
+    }
+    return content
 }
 
 /** What Indonesian banks charge for BI-FAST and for an online transfer. */
@@ -814,7 +870,7 @@ private fun BoxWithConstraintsScope.PreviewUi(
         Account(name = "Savings", color = 0xFFFFB74D.toInt(), currency = "IDR"),
     )
     val isTransfer = type == TransactionType.TRANSFER
-    UI(
+    val content = entryContent(
         screen = EditTransactionScreen(
             initialTransactionId = (if (isFee) id.feeId() else id).value.takeUnless { isNew },
             type = type
@@ -861,11 +917,13 @@ private fun BoxWithConstraintsScope.PreviewUi(
         onSetHasChanges = {},
         onDelete = {},
         onDuplicate = {},
+        onSaveAsTemplate = {},
         onCreateAccount = { },
         onSetDate = {},
         onSetTime = {},
         onSetTransactionType = {}
     )
+    EditMoneyScaffold(content)
 }
 
 /** For screenshot testing */

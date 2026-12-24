@@ -15,13 +15,16 @@ private const val ModeWrite = "wt"
 private const val MODE_READ = "r"
 
 fun zip(context: Context, zipFile: Uri, files: List<File>) {
-    context.contentResolver.openFileDescriptor(zipFile, ModeWrite).use { descriptor ->
-        descriptor?.fileDescriptor?.let {
-            ZipOutputStream(BufferedOutputStream(FileOutputStream(it))).use { outStream ->
-                zip(outStream, files)
-            }
-        }
+    val opened = checkNotNull(context.contentResolver.openFileDescriptor(zipFile, ModeWrite)) {
+        "Cannot open the file to write"
     }
+    opened.use { descriptor ->
+        zip(FileOutputStream(descriptor.fileDescriptor), files)
+    }
+}
+
+fun zip(fileOutputStream: FileOutputStream, files: List<File>) {
+    ZipOutputStream(BufferedOutputStream(fileOutputStream)).use { zip(it, files) }
 }
 
 private fun zip(

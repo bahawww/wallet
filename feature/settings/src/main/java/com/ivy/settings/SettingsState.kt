@@ -6,6 +6,7 @@ data class SettingsState(
     val currencyCode: String,
     val name: String,
     val currentTheme: Theme,
+    val amoledDark: Boolean,
     val lockApp: Boolean,
     val showNotifications: Boolean,
     val hideCurrentBalance: Boolean,
@@ -13,5 +14,6 @@ data class SettingsState(
     val treatTransfersAsIncomeExpense: Boolean,
     val startDateOfMonth: String,
     val progressState: Boolean,
-    val languageOptionVisible: Boolean
+    val languageOptionVisible: Boolean,
+    val autoBackup: AutoBackupState?, // null when it is off
 )

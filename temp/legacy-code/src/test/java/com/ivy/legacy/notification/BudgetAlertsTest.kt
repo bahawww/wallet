@@ -1,10 +1,11 @@
 package com.ivy.legacy.notification
 
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.IvyRoomDatabase
+import com.ivy.data.model.IntervalType
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.datamodel.Budget
+import com.ivy.legacy.domain.action.budget.BudgetPeriod
 import com.ivy.legacy.domain.action.budget.BudgetSpent
 import com.ivy.legacy.domain.action.budget.CurrentBudgets
 import com.ivy.legacy.domain.action.budget.CurrentBudgetsAct
@@ -20,9 +21,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.util.UUID
 
 class BudgetAlertsTest {
     private val january = LocalDate.parse("2027-01-01")
@@ -32,6 +32,9 @@ class BudgetAlertsTest {
         categoryIdsSerialized = null,
         accountIdsSerialized = null,
         orderId = 0.0,
+        period = IntervalType.MONTH,
+        rolloverSince = null,
+        rolloverBase = 0.0,
     )
 
     private fun check(
@@ -39,7 +42,20 @@ class BudgetAlertsTest {
         seen: Set<String>?,
         limit: Double = 100.0,
         period: LocalDate = january,
-    ) = decideBudgetAlerts(listOf(BudgetSpent(budget.copy(amount = limit), spent)), period, seen)
+    ) = decideBudgetAlerts(listOf(spent(spent, limit, start = period)), setOf(period), seen)
+
+    private fun spent(
+        spent: Double,
+        amount: Double = 100.0,
+        carried: Double = 0.0,
+        start: LocalDate = january,
+        budget: Budget = this.budget,
+    ) = BudgetSpent(
+        budget = budget.copy(amount = amount),
+        spent = spent,
+        period = BudgetPeriod(start, start.plusMonths(1), limit = amount + carried, carried = carried),
+        range = FromToTimeRange(from = null, to = null),
+    )
 
     @Test
     fun `the first check only records`() {
@@ -86,6 +102,65 @@ class BudgetAlertsTest {
     }
 
     @Test
+    fun `the limit includes what is carried over`() {
+        fun notified(spent: Double) = decideBudgetAlerts(
+            budgets = listOf(spent(spent, carried = 50.0)),
+            periodStarts = setOf(january),
+            seen = emptySet(),
+        ).notify.size
+
+        listOf(119.0, 120.0).map(::notified) shouldBe listOf(0, 1)
+    }
+
+    @Test
+    fun `a late entry that changes the carried rest does not repeat an alert`() {
+        fun check(spent: Double, carried: Double, seen: Set<String>) = decideBudgetAlerts(
+            budgets = listOf(spent(spent, carried = carried)),
+            periodStarts = setOf(january),
+            seen = seen,
+        )
+        val near = check(130.0, carried = 50.0, seen = emptySet())
+        val stillNear = check(130.0, carried = 45.0, seen = near.seen)
+        val exceeded = check(130.0, carried = 20.0, seen = stillNear.seen)
+
+        listOf(near, stillNear, exceeded).map { it.notify.size } shouldBe listOf(1, 0, 1)
+    }
+
+    @Test
+    fun `weekly and monthly budgets are remembered side by side`() {
+        val weekly = budget.copy(id = UUID.randomUUID(), period = IntervalType.WEEK)
+        val week = LocalDate.parse("2027-01-04")
+        fun check(weekSpent: Double, week: LocalDate, seen: Set<String>) = decideBudgetAlerts(
+            budgets = listOf(spent(120.0), spent(weekSpent, start = week, budget = weekly)),
+            periodStarts = setOf(january, week),
+            seen = seen,
+        )
+        val first = check(120.0, week, emptySet())
+        val again = check(130.0, week, first.seen)
+        val nextWeek = check(10.0, week.plusWeeks(1), again.seen)
+        val nextWeekExceeded = check(110.0, week.plusWeeks(1), nextWeek.seen)
+
+        listOf(first, again, nextWeek, nextWeekExceeded).map { it.notify.size } shouldBe
+            listOf(2, 0, 0, 1)
+        nextWeek.seen.none { it.startsWith("$week") } shouldBe true
+        nextWeek.seen.any { it.startsWith("$january") } shouldBe true
+    }
+
+    @Test
+    fun `what the version before stored still counts`() {
+        val stored = setOf("2027-01-01/${budget.id}/100.0/EXCEEDED", "2027-01-01/${budget.id}/100.0/NEAR")
+
+        val decision = decideBudgetAlerts(
+            budgets = listOf(spent(120.0)),
+            periodStarts = setOf(january, LocalDate.parse("2027-01-11")),
+            seen = stored,
+        )
+
+        decision.notify shouldBe emptyList()
+        decision.seen shouldBe stored
+    }
+
+    @Test
     fun `the first expense after a restore in the onboarding is announced`() = runTest {
         var onboarded = false
         var seen: String? = null
@@ -94,11 +169,11 @@ class BudgetAlertsTest {
             every { invalidationTracker.createFlow("transactions", "budgets") } returns flow {
                 emit(emptySet())
                 delay(5_000)
-                budgets = listOf(BudgetSpent(budget, 70.0))
+                budgets = listOf(spent(70.0))
                 emit(setOf("budgets"))
                 delay(5_000)
                 onboarded = true
-                budgets = listOf(BudgetSpent(budget, 85.0))
+                budgets = listOf(spent(85.0))
                 emit(setOf("transactions"))
             }
         }
@@ -119,7 +194,6 @@ class BudgetAlertsTest {
             notificationService = notificationService,
             sharedPrefs = sharedPrefs,
             appStarter = mockk(relaxed = true),
-            timeProvider = mockk { every { getZoneId() } returns ZoneId.of("UTC") },
             features = mockk {
                 every { hideZeroDecimalsOfIdr } returns mockk { coEvery { isEnabled(any()) } returns false }
             },
@@ -130,7 +204,9 @@ class BudgetAlertsTest {
 
     private fun currentBudgets(budgets: List<BudgetSpent>) = CurrentBudgets(
         budgets = budgets,
-        range = FromToTimeRange(from = Instant.EPOCH, to = null),
+        month = FromToTimeRange(from = null, to = null),
+        week = FromToTimeRange(from = null, to = null),
+        periodStarts = setOf(january),
         baseCurrency = "USD",
         accounts = persistentListOf(),
     )
@@ -154,9 +230,6 @@ class BudgetAlertsTest {
             coEvery { this@mockk.invoke() } throws IllegalStateException("no settings") andThen
                 currentBudgets(emptyList())
         }
-        val timeProvider = mockk<TimeProvider> {
-            every { getZoneId() } returns ZoneId.of("UTC")
-        }
 
         BudgetAlerts(
             context = mockk(),
@@ -165,7 +238,6 @@ class BudgetAlertsTest {
             notificationService = mockk(),
             sharedPrefs = sharedPrefs,
             appStarter = mockk(),
-            timeProvider = timeProvider,
             features = mockk(),
         ).watch()
 

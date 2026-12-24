@@ -5,8 +5,11 @@ import arrow.core.left
 import arrow.core.right
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
+import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.write.WriteSettingsDao
+import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.model.Expense
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
@@ -43,6 +46,7 @@ class RootViewModelTest {
     private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
     private val syncExchangeRates = mockk<SyncExchangeRatesUseCase>()
     private val transactionRepository = mockk<TransactionRepository>()
+    private val settingsWriter = mockk<WriteSettingsDao>(relaxed = true)
     private val transactionReminderLogic = mockk<TransactionReminderLogic>(relaxed = true)
     private lateinit var viewModel: RootViewModel
 
@@ -61,6 +65,7 @@ class RootViewModelTest {
         ivyContext = ivyContext,
         nav = navigation,
         settingsDao = settingsDao,
+        settingsWriter = settingsWriter,
         sharedPrefs = sharedPrefs,
         transactionReminderLogic = transactionReminderLogic,
         legalRepo = mockk(relaxed = true),
@@ -188,6 +193,44 @@ class RootViewModelTest {
         runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
         verify { ivyContext.switchTheme(Theme.DARK) }
         viewModel.appLocked.value shouldBe false
+    }
+
+    /** Starts the app with the stored theme and waits for the first frame. */
+    private fun startWithTheme(stored: Theme): IvyWalletCtx {
+        appContext = mockk(relaxed = true)
+        val ivyContext = IvyWalletCtx()
+        val settings = SettingsEntity(stored, "IDR", 0.0, "me")
+        val settingsDao = mockk<SettingsDao> { coEvery { findAll() } returns listOf(settings) }
+        val viewModel = createViewModel(ivyContext, settingsDao)
+
+        viewModel.start(systemDarkMode = false, intent = mockk(relaxed = true))
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+        return ivyContext
+    }
+
+    @Test
+    fun `the old AMOLED theme becomes dark with the switch on, before the first frame`() {
+        var stored = false
+        every { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) } answers { stored = true }
+        every { sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false) } answers { stored }
+
+        val ivyContext = startWithTheme(Theme.AMOLED_DARK)
+
+        ivyContext.theme shouldBe Theme.DARK
+        ivyContext.amoledDark shouldBe true
+        coVerify(exactly = 1) { settingsWriter.save(match { it.theme == Theme.DARK }) }
+        verify { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) }
+    }
+
+    @Test
+    fun `other themes are loaded as they are, with the switch`() {
+        every { sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false) } returns true
+
+        val ivyContext = startWithTheme(Theme.AUTO)
+
+        ivyContext.theme shouldBe Theme.AUTO
+        ivyContext.amoledDark shouldBe true
+        coVerify(exactly = 0) { settingsWriter.save(any()) }
     }
 
     @Test

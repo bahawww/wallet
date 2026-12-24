@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.view.Display
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -50,6 +51,7 @@ import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.ui.applocked.AppLockedScreen
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
+import com.ivy.widget.templates.TemplatesWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
@@ -104,7 +106,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     ivyDesign = appDesign(ivyContext),
                     systemDarkTheme = isSystemInDarkTheme
                 ),
-                isTrueBlack = appDesign(ivyContext).context().theme == Theme.AMOLED_DARK
+                isTrueBlack = ivyContext.amoledDark
             ) {
                 when (appLocked) {
                     null -> Unit // display nothing
@@ -169,6 +171,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupActivityForResultLaunchers()
         setupBackNavigation()
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        requestHighestRefreshRate()
         ivyContext.onShowDatePicker = { minDate, maxDate, initialDate, onDatePicked ->
             dateTimePicker.pickLocalDate(initialDate, minDate, maxDate, onDatePicked)
         }
@@ -176,6 +179,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+        TemplatesWidgetReceiver.updateBroadcast(this)
+    }
+
+    /** Many phones run an app at 60 Hz until its window asks for more. */
+    private fun requestHighestRefreshRate() {
+        val display = ContextCompat.getDisplayOrDefault(this)
+        val fastest = fastestMode(display.mode, display.supportedModes.asList())
+        window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
 
     // Android 13+ drops the daily reminder unless the permission was granted at runtime.
@@ -214,8 +225,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
     private fun isDarkThemeEnabled(ivyDesign: IvyDesign, systemDarkTheme: Boolean): Boolean {
         return when (ivyDesign.context().theme) {
             Theme.LIGHT -> false
-            Theme.DARK -> true
-            Theme.AMOLED_DARK -> true
+            Theme.DARK, Theme.AMOLED_DARK -> true
             else -> systemDarkTheme
         }
     }
@@ -304,8 +314,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     override fun onStop() {
         super.onStop()
-        // The balance widget only recalculates when asked to
+        // These widgets only reload when asked to
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+        TemplatesWidgetReceiver.updateBroadcast(this)
     }
 
     private fun authenticateWithOSBiometricsModal(
@@ -411,3 +422,11 @@ class RootActivity : AppCompatActivity(), RootScreen {
  */
 internal fun Intent.isLauncherStartAboveAnother(isTaskRoot: Boolean): Boolean =
     !isTaskRoot && action == Intent.ACTION_MAIN && hasCategory(Intent.CATEGORY_LAUNCHER)
+
+/** Never another resolution: that would restart the display and scale the app. */
+internal fun fastestMode(current: Display.Mode, supported: List<Display.Mode>): Display.Mode =
+    (supported + current)
+        .filter {
+            it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+        }
+        .maxBy { it.refreshRate }

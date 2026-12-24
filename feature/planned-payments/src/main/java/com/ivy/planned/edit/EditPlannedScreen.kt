@@ -31,6 +31,7 @@ import com.ivy.legacy.ui.component.edit.DescriptionRow
 import com.ivy.legacy.ui.component.edit.EditAction
 import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
 import com.ivy.legacy.ui.component.edit.EditRows
+import com.ivy.legacy.ui.component.edit.EntryContent
 import com.ivy.legacy.ui.component.edit.EntryForm
 import com.ivy.legacy.ui.component.edit.EntryFrame
 import com.ivy.legacy.ui.component.edit.TitleRow
@@ -100,7 +101,7 @@ fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
             }
         )
     ) { shown, entry ->
-        UI(
+        entryContent(
             screen = screen,
             state = shown,
             entry = entry,
@@ -114,12 +115,12 @@ private val PlannedTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOM
 @Suppress("LongMethod")
 @ExperimentalFoundationApi
 @Composable
-private fun BoxWithConstraintsScope.UI(
+private fun BoxWithConstraintsScope.entryContent(
     screen: EditPlannedScreen,
     state: EditPlannedScreenState,
     entry: AmountEntry,
     onEvent: (EditPlannedScreenEvent) -> Unit,
-) {
+): EntryContent {
     var title by rememberSaveable(state.initialTitle, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(selectEndTextFieldValue(state.initialTitle))
     }
@@ -170,7 +171,7 @@ private fun BoxWithConstraintsScope.UI(
         onBack = leave
     )
 
-    EditMoneyScaffold(
+    val content = EntryContent(
         type = state.transactionType,
         types = PlannedTypes,
         onTypeChange = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
@@ -360,6 +361,7 @@ private fun BoxWithConstraintsScope.UI(
             onEvent(EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(null))
         }
     )
+    return content
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -368,7 +370,7 @@ private fun BoxWithConstraintsScope.UI(
 private fun PreviewUi(theme: Theme, isNew: Boolean) {
     IvyWalletPreview(theme) {
         val account = Account(name = "Cash", color = 0xFF14CC9E.toInt(), icon = "cash")
-        UI(
+        val content = entryContent(
             screen = EditPlannedScreen(
                 plannedPaymentRuleId = if (isNew) null else UUID.randomUUID(),
                 type = TransactionType.EXPENSE
@@ -398,6 +400,7 @@ private fun PreviewUi(theme: Theme, isNew: Boolean) {
             entry = rememberAmountEntry(isNew = isNew, onAmountChange = {}),
             onEvent = {}
         )
+        EditMoneyScaffold(content)
     }
 }
 

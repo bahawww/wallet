@@ -38,6 +38,8 @@ class AddActions(
     val income: () -> Unit,
     val transfer: () -> Unit,
     val plannedPayment: () -> Unit,
+    /** Null while there is no template. */
+    val fromTemplate: (() -> Unit)?,
 )
 
 /** The floating tabs with the add button beside them, and the add menu above. */
@@ -46,6 +48,7 @@ fun BoxScope.BottomBar(
     tab: MainTab,
     backdrop: Backdrop,
     menuExpanded: Boolean,
+    menuPrepared: Boolean,
     setMenuExpanded: (Boolean) -> Unit,
     selectTab: (MainTab) -> Unit,
     addActions: AddActions,
@@ -61,6 +64,7 @@ fun BoxScope.BottomBar(
 
     AddMenu(
         expanded = menuExpanded,
+        prepared = menuPrepared,
         actions = addActions,
         close = { setMenuExpanded(false) }
     )

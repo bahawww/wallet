@@ -11,6 +11,14 @@ abstract class IvyContext {
     var theme: Theme by mutableStateOf(Theme.LIGHT)
         private set
 
+    /** Whether dark means pure black. */
+    var amoledDark: Boolean by mutableStateOf(false)
+        private set
+
+    fun switchAmoledDark(enabled: Boolean) {
+        amoledDark = enabled
+    }
+
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
     var screenWidth: Int = -1
         get() {

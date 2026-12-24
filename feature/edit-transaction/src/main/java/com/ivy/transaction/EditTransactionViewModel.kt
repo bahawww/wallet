@@ -19,6 +19,7 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
@@ -34,6 +35,7 @@ import com.ivy.data.repository.mapper.TagMapper
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.domain.features.Features
 import com.ivy.domain.usecase.fee.TransactionFeeUseCase
+import com.ivy.domain.usecase.template.TemplatesUseCase
 import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toDomain
@@ -73,6 +75,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -80,6 +83,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import com.ivy.data.model.Transaction as DomainTransaction
 
 @Suppress("LargeClass")
@@ -107,6 +111,7 @@ class EditTransactionViewModel @Inject constructor(
     private val transactionRepo: TransactionRepository,
     private val transactionMapper: TransactionMapper,
     private val transactionFee: TransactionFeeUseCase,
+    private val templates: TemplatesUseCase,
     private val tagRepository: TagRepository,
     private val tagMapper: TagMapper,
     private val features: Features,
@@ -385,6 +390,7 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.CreateCategory -> createCategory(event.data)
             EditTransactionViewEvent.Delete -> closeOnce(::delete)
             EditTransactionViewEvent.Duplicate -> closeIfValid(::duplicate)
+            is EditTransactionViewEvent.SaveAsTemplate -> saveAsTemplate(event.amount)
             is EditTransactionViewEvent.EditCategory -> editCategory(event.updatedCategory)
             is EditTransactionViewEvent.OnAccountChanged -> onAccountChanged(event.newAccount)
             is EditTransactionViewEvent.OnAmountChanged -> onAmountChanged(event.newAmount)
@@ -783,6 +789,56 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
+    /** The template holds what is entered again each time: no date, loan, planned payment or fee. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun saveAsTemplate(amount: Double) {
+        val accountId = account?.id
+        if (!validTransaction(amount) || accountId == null) return
+        val isTransfer = transactionType == TransactionType.TRANSFER
+        val received = receivedAmount(amount)?.takeIf { isTransfer }
+        if (isTransfer && currencyOf(account) != currencyOf(toAccount) && (received ?: 0.0) <= 0.0) {
+            // The rate of accounts that were just chosen is still being looked up
+            viewModelScope.launch { toaster.show(R.string.template_save_failed) }
+            return
+        }
+        val template = TransactionTemplateEntity(
+            title = title?.trim()?.takeIf { it.isNotEmpty() },
+            type = transactionType,
+            amount = amount,
+            accountId = accountId,
+            toAccountId = toAccount?.id?.takeIf { isTransfer },
+            toAmount = received,
+            categoryId = category?.id?.value,
+            description = description?.trim()?.takeIf { it.isNotEmpty() },
+            id = UUID.randomUUID(),
+        )
+        val savedMessage = if (canHaveFee() && shownFee() != null) {
+            R.string.template_saved_without_fee
+        } else {
+            R.string.template_saved
+        }
+        viewModelScope.launch {
+            val message = try {
+                if (templates.add(template)) savedMessage else R.string.template_exists
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Cannot save a template")
+                R.string.template_save_failed
+            }
+            toaster.show(message)
+        }
+    }
+
+    /** Null in one currency, where a transfer arrives in full. */
+    private fun receivedAmount(sent: Double): Double? = with(customExchangeRateState) {
+        when {
+            !showCard -> null
+            sent == amount -> convertedAmount
+            else -> exchangeRate * sent
+        }
+    }
+
     private fun createCategory(data: CreateCategoryData) {
         viewModelScope.launch {
             categoryCreator.createCategory(data) {
@@ -969,7 +1025,7 @@ class EditTransactionViewModel @Inject constructor(
 
     // Comment for push
     @Suppress("ReturnCount")
-    private fun validTransaction(): Boolean {
+    private fun validTransaction(amount: Double = this.amount): Boolean {
         if (hasChosenSameSourceAndDestinationAccountToTransfer()) {
             viewModelScope.launch {
                 toaster.show(R.string.msg_source_account_destination_account_same_for_transfer)

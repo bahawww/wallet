@@ -45,11 +45,21 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
-        <!-- It fixes HiltWorker injection for newer WorkManager versions -->
+        <!-- IvyAndroidApp configures WorkManager. ProfileInstaller must stay: without it Android
+             does not compile an app that was installed from an APK, and animations stutter. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
-            tools:node="remove" />
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+            <!-- The app has no emoji input that needs a downloaded font -->
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
 
         <receiver
             android:name="com.ivy.widget.transaction.AddTransactionWidget"
@@ -86,6 +96,23 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/wallet_balance_widget_info" />
         </receiver>
+
+        <receiver
+            android:name="com.ivy.widget.templates.TemplatesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/templates"
+            tools:ignore="instantiatable">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/templates_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.ivy.widget.templates.TemplateActionReceiver"
+            android:exported="false" />
 
         <service
             android:name=".PaymentTileService"

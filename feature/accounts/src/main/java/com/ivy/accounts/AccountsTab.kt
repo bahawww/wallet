@@ -25,6 +25,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -85,6 +86,13 @@ fun BoxWithConstraintsScope.AccountsTab() {
         state = uiState,
         onEvent = viewModel::onEvent
     )
+}
+
+/** Loads the accounts before their tab opens, so the rows do not arrive while it slides in. */
+@Composable
+fun PreloadAccounts() {
+    val viewModel: AccountsViewModel = screenScopedViewModel()
+    LaunchedEffect(viewModel) { viewModel.preload() }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -174,7 +182,8 @@ private fun BoxWithConstraintsScope.UI(
 
         itemsIndexed(
             items = state.accountsData,
-            key = { _, accountData -> accountData.account.id.value }
+            key = { _, accountData -> accountData.account.id.value },
+            contentType = { _, _ -> "account" }
         ) { index, accountData ->
             AccountRow(
                 modifier = animateRow()

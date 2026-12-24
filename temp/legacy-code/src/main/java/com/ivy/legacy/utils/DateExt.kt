@@ -15,6 +15,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 @Deprecated("Use the TimeProvider interface via DI")
 fun timeNowLocal(): LocalDateTime = LocalDateTime.now()
@@ -96,16 +97,23 @@ fun LocalDate.closeDay(): String? {
     }
 }
 
+// Reading a pattern costs more than its use, and every day in a list needs two
+private val localFormatters = ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
+
+private fun localFormatter(pattern: String): DateTimeFormatter {
+    val locale = Locale.getDefault()
+    return localFormatters.getOrPut(pattern to locale) {
+        DateTimeFormatter.ofPattern(pattern.inLocalOrder(locale)).withLocale(locale)
+    }
+}
+
 fun LocalDateTime.formatLocal(
     pattern: String = "dd MMM yyyy, HH:mm",
     zone: ZoneId = ZoneOffset.systemDefault()
 ): String {
     val localDateTime = this.convertUTCtoLocal(zone)
     return localDateTime.atZone(zone).format(
-        DateTimeFormatter
-            .ofPattern(pattern.inLocalOrder(Locale.getDefault()))
-            .withLocale(Locale.getDefault())
-            .withZone(zone) // this is if you want to display the Zone in the pattern
+        localFormatter(pattern).withZone(zone) // this is if you want to display the Zone in the pattern
     )
 }
 
@@ -132,10 +140,7 @@ fun LocalDate.formatLocal(
     zone: ZoneId = ZoneOffset.systemDefault()
 ): String {
     return this.format(
-        DateTimeFormatter
-            .ofPattern(pattern.inLocalOrder(Locale.getDefault()))
-            .withLocale(Locale.getDefault())
-            .withZone(zone) // this is if you want to display the Zone in the pattern
+        localFormatter(pattern).withZone(zone) // this is if you want to display the Zone in the pattern
     )
 }
 

@@ -25,15 +25,18 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 
 - **Accounts in any currency**, with one total in your main currency
 - **Income, expenses and transfers**, with admin fees, organized with categories and tags
+- **Templates** that record a frequent entry with one tap, in the app or from a widget
 - **Planned payments** for rent, subscriptions and salary
-- **Budgets** for all spending or for the categories you choose
+- **Budgets** per month or per week, for all spending or for the categories you choose. What is left can carry over to the next period
 - **Reminders** for bills due today or tomorrow, and alerts when a budget is almost used up or exceeded
 - **Savings goals** linked to an account, with what to put aside each month
 - **Loans**, both lent and borrowed, with a record of each payment
-- **Reports and charts**, with filters and CSV export
+- **Reports and charts**, with filters, CSV export and a comparison with the month before
+- **Trends** of your income, expenses and total balance, month by month
 - **Home screen widgets** for your balance and for quick entry
 - **App lock** with your fingerprint, face or screen lock
 - **Backup and restore** as a ZIP file, and CSV import from other money apps
+- **Automatic backup**, daily or weekly, to a folder you choose
 - **Light, dark and pure black themes**
 - **English and Indonesian**, plus 15 partly translated languages
 

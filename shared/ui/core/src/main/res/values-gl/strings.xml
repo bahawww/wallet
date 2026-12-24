@@ -85,8 +85,6 @@
     <string name="settings">Axustes</string>
     <string name="light_mode">Modo claro</string>
     <string name="dark_mode">Modo escuro</string>
-    <string name="amoled_mode">Modo AMOLED escuro</string>
-    <string name="auto_mode">Modo automático</string>
     <string name="planned_payments">Pagos planificados</string>
     <string name="reports">Informes</string>
     <string name="loans">Préstamos</string>

@@ -1,36 +1,53 @@
 package com.ivy.legacy.domain.action.budget
 
+import arrow.core.Option
+import arrow.core.toOption
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.dao.read.ExchangeRatesDao
+import com.ivy.data.model.AccountId
+import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
-import com.ivy.data.model.Income
-import com.ivy.data.model.Transaction
-import com.ivy.data.model.Transfer
-import com.ivy.data.temp.migration.getAccountId
+import com.ivy.data.model.IntervalType
 import com.ivy.data.temp.migration.getValue
 import com.ivy.legacy.data.model.FromToTimeRange
-import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
+import com.ivy.legacy.datamodel.ExchangeRate
+import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.utils.ioThread
+import com.ivy.ui.time.DevicePreferences
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.budget.BudgetsAct
-import com.ivy.wallet.domain.action.exchange.ExchangeAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.transaction.HistoryTrnsAct
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
+import com.ivy.wallet.domain.pure.exchange.exchange
 import com.ivy.wallet.domain.pure.transaction.trnCurrency
 import kotlinx.collections.immutable.ImmutableList
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.temporal.WeekFields
+import java.util.NavigableMap
+import java.util.TreeMap
 import javax.inject.Inject
 
-data class BudgetSpent(val budget: Budget, val spent: Double)
+/** [range] are the days of the [period]. */
+data class BudgetSpent(
+    val budget: Budget,
+    val spent: Double,
+    val period: BudgetPeriod,
+    val range: FromToTimeRange,
+)
 
 data class CurrentBudgets(
     val budgets: List<BudgetSpent>,
-    val range: FromToTimeRange,
+    val month: FromToTimeRange,
+    val week: FromToTimeRange,
+    /** The first days of all current periods, also of those that no budget has. */
+    val periodStarts: Set<LocalDate>,
     val baseCurrency: String,
     val accounts: ImmutableList<Account>,
 )
@@ -48,7 +65,14 @@ fun budgetLevel(spent: Double, limit: Double): BudgetLevel? = when {
     else -> null
 }
 
-/** The budgets with what was spent of them in the current period. */
+private data class DayExpense(
+    val day: LocalDate,
+    val account: AccountId,
+    val category: CategoryId?,
+    val amount: BigDecimal,
+)
+
+/** The budgets with what was spent of them in their current period. */
 @Suppress("LongParameterList")
 class CurrentBudgetsAct @Inject constructor(
     private val sharedPrefs: SharedPrefs,
@@ -56,60 +80,132 @@ class CurrentBudgetsAct @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val budgetsAct: BudgetsAct,
     private val historyTrnsAct: HistoryTrnsAct,
-    private val exchangeAct: ExchangeAct,
+    private val exchangeRatesDao: ExchangeRatesDao,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val devicePreferences: DevicePreferences,
 ) {
     suspend operator fun invoke(): CurrentBudgets {
         val accounts = accountsAct(Unit)
         val baseCurrency = baseCurrencyAct(Unit)
-        // Not from IvyWalletCtx: it isn't loaded when this runs in the background
-        val startDayOfMonth = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
-        val range = TimePeriod.currentMonth(startDayOfMonth)
-            .toRange(startDayOfMonth, timeConverter, timeProvider)
-        val budgets = budgetsAct(Unit)
+        val calendar = calendar()
+        val today = timeProvider.localDateNow()
+        val budgets = spentOf(budgetsAct(Unit), accounts, baseCurrency, calendar, today)
 
-        val spent = ioThread {
-            val transactions = historyTrnsAct(range.toCloseTimeRange())
-            budgets.map {
-                BudgetSpent(it, spentAmount(it, transactions, accounts, baseCurrency))
-            }
-        }
-        return CurrentBudgets(spent, range, baseCurrency, accounts)
+        fun start(period: IntervalType) = calendar.start(today, period)
+        fun range(period: IntervalType) = range(start(period), calendar.next(today, period))
+        return CurrentBudgets(
+            budgets = budgets,
+            month = range(IntervalType.MONTH),
+            week = range(IntervalType.WEEK),
+            periodStarts = budgets.map { it.period.start }.toSet() +
+                start(IntervalType.MONTH) + start(IntervalType.WEEK),
+            baseCurrency = baseCurrency,
+            accounts = accounts,
+        )
     }
 
-    private suspend fun spentAmount(
-        budget: Budget,
-        transactions: List<Transaction>,
+    /** The current period of a [budget] that can differ from the saved one. */
+    suspend fun currentPeriod(budget: Budget): BudgetPeriod = spentOf(
+        budgets = listOf(budget),
+        accounts = accountsAct(Unit),
+        baseCurrency = baseCurrencyAct(Unit),
+        calendar = calendar(),
+        today = timeProvider.localDateNow(),
+    ).single().period
+
+    fun currentStart(period: IntervalType): LocalDate =
+        calendar().start(timeProvider.localDateNow(), period)
+
+    private fun calendar(): BudgetCalendar = BudgetCalendar(
+        // Not from IvyWalletCtx: it isn't loaded when this runs in the background
+        startDayOfMonth = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1),
+        firstDayOfWeek = WeekFields.of(devicePreferences.locale()).firstDayOfWeek,
+    )
+
+    private suspend fun spentOf(
+        budgets: List<Budget>,
         accounts: List<Account>,
-        baseCurrencyCode: String,
-    ): Double {
-        val accountsFilter = budget.parseAccountIds()
-        val categoryFilter = budget.parseCategoryIds()
+        baseCurrency: String,
+        calendar: BudgetCalendar,
+        today: LocalDate,
+    ): List<BudgetSpent> = ioThread {
+        if (budgets.isEmpty()) return@ioThread emptyList()
 
-        return transactions
-            .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.getAccountId()) }
-            .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category?.value) }
-            // Not in Double, where 1.1 + 1.1 + 1.1 is over a budget of 3.3
-            .fold(BigDecimal.ZERO) { spent, transaction ->
-                when (transaction) {
-                    is Income -> spent
-                    is Expense -> {
-                        val expense = exchangeAct(
-                            ExchangeAct.Input(
-                                data = ExchangeData(
-                                    baseCurrency = baseCurrencyCode,
-                                    fromCurrency = trnCurrency(transaction, accounts, baseCurrencyCode)
-                                ),
-                                amount = transaction.getValue()
-                            )
-                        ).orNull() ?: BigDecimal.ZERO
-                        spent + expense
-                    }
+        // Loaded once for all budgets and periods
+        val range = range(
+            start = budgets.minOf { it.firstCountedDay(today, calendar) },
+            end = budgets.maxOf { calendar.next(today, it.period) },
+        )
+        val expenses = expenses(range, accounts, baseCurrency)
+        budgets.map { budget ->
+            val byDay = expensesByDay(budget, expenses)
+            val spent = { from: LocalDate, until: LocalDate ->
+                // Not in Double, where 1.1 + 1.1 + 1.1 is over a budget of 3.3
+                byDay.subMap(from, until).values.fold(BigDecimal.ZERO, BigDecimal::add)
+            }
+            val period = budget.currentPeriod(today, calendar, spent)
+            BudgetSpent(
+                budget = budget,
+                spent = spent(period.start, period.end).toDouble(),
+                period = period,
+                range = range(period.start, period.end),
+            )
+        }
+    }
 
-                    // Transfers are ignored for simplicity
-                    is Transfer -> spent
-                }
-            }.toDouble()
+    private fun range(start: LocalDate, end: LocalDate): FromToTimeRange = with(timeConverter) {
+        FromToTimeRange(
+            from = start.atStartOfDay().toUTC(),
+            to = end.atStartOfDay().toUTC().minusNanos(1),
+        )
+    }
+
+    private fun expensesByDay(
+        budget: Budget,
+        expenses: List<DayExpense>,
+    ): NavigableMap<LocalDate, BigDecimal> {
+        val accountsFilter = budget.parseAccountIds().map(::AccountId).toSet()
+        val categoryFilter = budget.parseCategoryIds().map(::CategoryId).toSet()
+
+        val byDay = TreeMap<LocalDate, BigDecimal>()
+        expenses
+            .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.account) }
+            .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category) }
+            .forEach { byDay.merge(it.day, it.amount, BigDecimal::add) }
+        return byDay
+    }
+
+    /** Without transfers, for simplicity. */
+    private suspend fun expenses(
+        range: FromToTimeRange,
+        accounts: List<Account>,
+        baseCurrency: String,
+    ): List<DayExpense> {
+        // One query per currency and not per transaction
+        val rates = mutableMapOf<Pair<String, String>, Option<ExchangeRate>>()
+        return historyTrnsAct(range.toCloseTimeRange())
+            .filterIsInstance<Expense>()
+            .map { expense ->
+                val amount = exchange(
+                    data = ExchangeData(
+                        baseCurrency = baseCurrency,
+                        fromCurrency = trnCurrency(expense, accounts, baseCurrency),
+                    ),
+                    amount = expense.getValue(),
+                    getExchangeRate = { from, to ->
+                        rates.getOrPut(from to to) {
+                            exchangeRatesDao.findByBaseCurrencyAndCurrency(from, to)
+                                ?.toLegacyDomain().toOption()
+                        }.orNull()
+                    },
+                ).orNull() ?: BigDecimal.ZERO
+                DayExpense(
+                    day = with(timeConverter) { expense.time.toLocalDate() },
+                    account = expense.account,
+                    category = expense.category,
+                    amount = amount,
+                )
+            }
     }
 }

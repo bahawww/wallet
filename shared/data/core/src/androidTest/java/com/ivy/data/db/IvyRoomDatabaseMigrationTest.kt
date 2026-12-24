@@ -10,6 +10,7 @@ import com.ivy.data.db.migration.Migration124to125_LoanEditDateTime
 import com.ivy.data.db.migration.Migration126to127_LoanRecordType
 import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
 import com.ivy.data.db.migration.Migration130to131_SavingsGoals
+import com.ivy.data.db.migration.Migration131to132_TemplatesAndBudgetPeriod
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -27,6 +28,59 @@ class IvyRoomDatabaseMigrationTest {
         listOf(IvyRoomDatabase.DeleteSEMigration()),
         FrameworkSQLiteOpenHelperFactory()
     )
+
+    @Test
+    fun migrate131to132_TemplatesAndBudgetPeriod() {
+        // given
+        val budgetId = UUID.randomUUID().toString()
+        val accountId = UUID.randomUUID().toString()
+        val templateId = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 131).apply {
+            execSQL(
+                "INSERT INTO budgets (name, amount, categoryIdsSerialized, accountIdsSerialized, " +
+                    "isSynced, isDeleted, orderId, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                arrayOf<Any?>("Makan", 1_500_000.5, null, accountId, 0, 0, 3.0, budgetId)
+            )
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(
+            TestDb,
+            132,
+            true,
+            Migration131to132_TemplatesAndBudgetPeriod()
+        )
+
+        // then
+        newDb.query(
+            "SELECT name, amount, accountIdsSerialized, orderId, id, period, rolloverSince, rolloverBase FROM budgets"
+        ).use {
+            it.count shouldBe 1
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Makan"
+            it.getDouble(1) shouldBe 1_500_000.5
+            it.getString(2) shouldBe accountId
+            it.getDouble(3) shouldBe 3.0
+            it.getString(4) shouldBe budgetId
+            it.getString(5) shouldBe "MONTH"
+            it.isNull(6) shouldBe true
+            it.getDouble(7) shouldBe 0.0
+        }
+        newDb.execSQL(
+            "INSERT INTO transaction_templates (title, type, amount, accountId, orderNum, id) " +
+                "VALUES (?, ?, ?, ?, ?, ?)",
+            arrayOf<Any?>("Kopi", "EXPENSE", 18_000.0, accountId, 0.0, templateId)
+        )
+        newDb.query("SELECT title, amount, toAccountId, id FROM transaction_templates").use {
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Kopi"
+            it.getDouble(1) shouldBe 18_000.0
+            it.isNull(2) shouldBe true
+            it.getString(3) shouldBe templateId
+        }
+        newDb.close()
+    }
 
     @Test
     fun migrate130to131_SavingsGoals() {

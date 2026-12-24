@@ -8,9 +8,11 @@ import com.ivy.base.model.TransactionType
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
+import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.SavingsGoalEntity
+import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
@@ -72,6 +74,7 @@ class TransactionsViewModelTest {
     private val transactionRepository = mockk<TransactionRepository>()
     private val tagRepository = mockk<TagRepository>()
     private val savingsGoalDao = FakeSavingsGoalDao()
+    private val templateDao = FakeTransactionTemplateDao()
     private val transactionMapper = TransactionMapper(accountRepository)
     private val accountLogic = mockk<WalletAccountLogic>()
     private val accTrnsAct = mockk<AccTrnsAct>()
@@ -136,6 +139,7 @@ class TransactionsViewModelTest {
             transactionRepository = transactionRepository,
             plannedPaymentRuleWriter = mockk(relaxed = true),
             savingsGoalWriter = savingsGoalDao,
+            transactionTemplateWriter = templateDao,
             transactionMapper = transactionMapper,
             tagRepository = tagRepository,
             timeProvider = DeviceTimeProvider(),
@@ -412,21 +416,34 @@ class TransactionsViewModelTest {
     }
 
     @Test
-    fun `deleting an account deletes its savings goal`() {
+    fun `deleting an account deletes its savings goal and its templates`() {
         coEvery { transactionRepository.deleteAllByAccountId(any()) } just runs
         coEvery { accountRepository.deleteById(any()) } just runs
         val goal = SavingsGoalEntity(name = "Laptop", amount = 12_000_000.0, accountId = accountId)
         val otherGoal = goal.copy(name = "Holiday", accountId = UUID.randomUUID())
+        val otherTemplate = TransactionTemplateEntity(
+            type = TransactionType.EXPENSE,
+            amount = 18_000.0,
+            accountId = UUID.randomUUID(),
+            id = UUID.randomUUID(),
+        )
+        val templates = listOf(
+            otherTemplate,
+            otherTemplate.copy(accountId = accountId, id = UUID.randomUUID()),
+            otherTemplate.copy(toAccountId = accountId, id = UUID.randomUUID()),
+        )
         val screen = TransactionsScreen(accountId = accountId)
         navigation.navigateTo(MainScreen)
         navigation.navigateTo(screen)
 
         viewModel.runAsyncTest {
             savingsGoalDao.saveMany(listOf(goal, otherGoal))
+            templateDao.saveMany(templates)
             viewModel.onEvent(TransactionsEvent.Delete(screen))
 
             eventually(5.seconds) { navigation.currentScreen shouldBe MainScreen }
             savingsGoalDao.findAll() shouldBe listOf(otherGoal)
+            templateDao.findAll() shouldBe listOf(otherTemplate)
         }
     }
 

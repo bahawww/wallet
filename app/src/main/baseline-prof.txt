@@ -1,0 +1,17 @@
+# What Android compiles while it installs the app, next to the rules that the libraries bring.
+# All code of the app, and the libraries that every frame goes through. The rules that some of them
+# bring leave out methods that run on each frame, and those are slow while they are interpreted.
+HSPLcom/ivy/**->**(**)**
+Lcom/ivy/**;
+HSPLandroidx/compose/**->**(**)**
+Landroidx/compose/**;
+HSPLandroidx/collection/**->**(**)**
+Landroidx/collection/**;
+HSPLandroidx/graphics/shapes/**->**(**)**
+Landroidx/graphics/shapes/**;
+HSPLkotlin/**->**(**)**
+Lkotlin/**;
+HSPLkotlinx/collections/immutable/**->**(**)**
+Lkotlinx/collections/immutable/**;
+HSPLkotlinx/coroutines/**->**(**)**
+Lkotlinx/coroutines/**;

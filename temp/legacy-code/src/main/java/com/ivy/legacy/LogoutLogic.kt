@@ -14,11 +14,13 @@ import com.ivy.data.db.dao.write.WriteLoanRecordDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.db.dao.write.WriteSavingsGoalDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
+import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.ExchangeRatesRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.legacy.backup.AutoBackup
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
@@ -42,12 +44,16 @@ class LogoutLogic @Inject constructor(
     private val writePlannedPaymentRuleDao: WritePlannedPaymentRuleDao,
     private val writeBudgetDao: WriteBudgetDao,
     private val writeSavingsGoalDao: WriteSavingsGoalDao,
+    private val writeTransactionTemplateDao: WriteTransactionTemplateDao,
     private val writeLoanDao: WriteLoanDao,
     private val writeLoanRecordDao: WriteLoanRecordDao,
     private val exchangeRatesRepository: ExchangeRatesRepository,
     private val notificationService: NotificationService,
+    private val autoBackup: AutoBackup,
 ) {
     suspend fun logout() {
+        // First, so that no backup of half-deleted data is made
+        autoBackup.turnOff()
         ioThread {
             deleteAllData()
             dataStore.edit {
@@ -61,6 +67,7 @@ class LogoutLogic @Inject constructor(
         // The old choices stay in memory after the data is gone
         ivyContext.reset()
         ivyContext.switchTheme(Theme.AUTO)
+        ivyContext.switchAmoledDark(false)
 
         dataObserver.post(DataWriteEvent.AllDataChange)
         navigation.resetBackStack()
@@ -77,6 +84,7 @@ class LogoutLogic @Inject constructor(
         userDao.deleteAll()
         writeBudgetDao.deleteAll()
         writeSavingsGoalDao.deleteAll()
+        writeTransactionTemplateDao.deleteAll()
         writeLoanDao.deleteAll()
         writeLoanRecordDao.deleteAll()
         exchangeRatesRepository.deleteAll()

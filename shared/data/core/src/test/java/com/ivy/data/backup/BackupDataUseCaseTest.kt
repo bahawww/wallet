@@ -1,5 +1,7 @@
 package com.ivy.data.backup
 
+import android.content.Context
+import com.ivy.data.file.FileSystem
 import java.util.UUID
 import java.time.Instant
 import com.ivy.data.db.entity.TransactionEntity
@@ -11,6 +13,7 @@ import com.ivy.base.legacy.Theme
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.SavingsGoalEntity
+import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.data.db.entity.SettingsEntity
 import kotlinx.serialization.encodeToString
 import com.ivy.data.DataObserver
@@ -26,6 +29,9 @@ import com.ivy.data.db.dao.fake.FakeSettingsDao
 import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTagDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
+import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
+import com.ivy.data.db.entity.BudgetEntity
+import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
@@ -39,13 +45,14 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class BackupDataUseCaseTest {
-    private fun newBackupDataUseCase(
+    internal fun newBackupDataUseCase(
         accountDao: FakeAccountDao = FakeAccountDao(),
         categoryDao: FakeCategoryDao = FakeCategoryDao(),
         transactionDao: FakeTransactionDao = FakeTransactionDao(),
@@ -57,9 +64,12 @@ class BackupDataUseCaseTest {
         tagDao: FakeTagDao = FakeTagDao(),
         tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao(),
         savingsGoalDao: FakeSavingsGoalDao = FakeSavingsGoalDao(),
+        transactionTemplateDao: FakeTransactionTemplateDao = FakeTransactionTemplateDao(),
         accountRepository: AccountRepository = accountRepository(accountDao, settingsDao),
         sharedPrefs: SharedPrefs = mockk(relaxed = true),
         databaseTransaction: DatabaseTransaction = DatabaseTransaction { it() },
+        context: Context = mockk(relaxed = true),
+        fileSystem: FileSystem = mockk(relaxed = true),
     ): BackupDataUseCase {
         return BackupDataUseCase(
             accountDao = accountDao,
@@ -97,11 +107,11 @@ class BackupDataUseCaseTest {
             loanRecordWriter = loanRecordDao,
             plannedPaymentRuleWriter = plannedPaymentDao,
 
-            context = mockk(relaxed = true),
+            context = context,
             sharedPrefs = sharedPrefs,
             json = KotlinxSerializationModule.provideJson(),
             dispatchersProvider = TestDispatchersProvider,
-            fileSystem = mockk(relaxed = true),
+            fileSystem = fileSystem,
             dataObserver = DataObserver(),
             tagsReader = tagDao,
             tagsWriter = tagDao,
@@ -109,6 +119,8 @@ class BackupDataUseCaseTest {
             tagAssociationWriter = tagAssociationDao,
             savingsGoalDao = savingsGoalDao,
             savingsGoalWriter = savingsGoalDao,
+            transactionTemplateDao = transactionTemplateDao,
+            transactionTemplateWriter = transactionTemplateDao,
             databaseTransaction = databaseTransaction,
         )
     }
@@ -185,6 +197,33 @@ class BackupDataUseCaseTest {
     }
 
     @Test
+    fun `an old backup with the AMOLED theme restores dark with the switch on`() = runTest {
+        val settingsDao = FakeSettingsDao()
+        val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+        val backup = IvyWalletCompleteData(
+            settings = listOf(SettingsEntity(Theme.AMOLED_DARK, "EUR", 0.0, "me")),
+        )
+
+        newBackupDataUseCase(settingsDao = settingsDao, sharedPrefs = sharedPrefs)
+            .importJson(KotlinxSerializationModule.provideJson().encodeToString(backup))
+
+        settingsDao.findAll().single().theme shouldBe Theme.DARK
+        verify { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) }
+    }
+
+    @Test
+    fun `the AMOLED switch is part of the backup`() = runTest {
+        val original = mockk<SharedPrefs>(relaxed = true)
+        every { original.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false) } returns true
+        val json = newBackupDataUseCase(sharedPrefs = original).generateJsonBackup()
+        val restored = mockk<SharedPrefs>(relaxed = true)
+
+        newBackupDataUseCase(sharedPrefs = restored).importJson(json)
+
+        verify { restored.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) }
+    }
+
+    @Test
     fun `a JSON without settings keeps the current settings`() = runTest {
         val settingsDao = FakeSettingsDao()
         settingsDao.save(SettingsEntity(Theme.DARK, "EUR", 0.0, "me"))
@@ -254,7 +293,7 @@ class BackupDataUseCaseTest {
 
         transactions shouldBe 1
         useCase.generateJsonBackup() shouldBe emptyJson
-        verify(exactly = 4) { sharedPrefs.putBoolean(any(), any()) }
+        verify(exactly = 5) { sharedPrefs.putBoolean(any(), any()) }
     }
 
     @Test
@@ -320,6 +359,73 @@ class BackupDataUseCaseTest {
         newBackupDataUseCase(savingsGoalDao = restored).importJson(json)
 
         restored.findAll() shouldBe goals
+    }
+
+    @Test
+    fun `budgets of an older backup are monthly and carry nothing over`() = runTest {
+        val budgetDao = FakeBudgetDao()
+        val budget = BudgetEntity(
+            name = "Food",
+            amount = 100.0,
+            categoryIdsSerialized = null,
+            accountIdsSerialized = null,
+            orderId = 0.0,
+            period = IntervalType.WEEK,
+            rolloverSince = 20_000,
+            rolloverBase = 7.5,
+        )
+        budgetDao.save(budget)
+        val json = newBackupDataUseCase(budgetDao = budgetDao).generateJsonBackup()
+        val newFields = Regex(""","(period|rolloverSince|rolloverBase)":("WEEK"|[0-9.]+)""")
+        newFields.findAll(json).count() shouldBe 3
+
+        val restored = FakeBudgetDao()
+        newBackupDataUseCase(budgetDao = restored).importJson(json.replace(newFields, ""))
+
+        restored.findAll() shouldBe listOf(
+            budget.copy(period = IntervalType.MONTH, rolloverSince = null, rolloverBase = 0.0)
+        )
+    }
+
+    @Test
+    fun `templates are restored only when their accounts exist`() = runTest {
+        val accountDao = FakeAccountDao()
+        val cash = AccountEntity(name = "Cash", currency = "IDR", color = 0)
+        val wallet = AccountEntity(name = "GoPay", currency = "IDR", color = 0)
+        accountDao.saveMany(listOf(cash, wallet))
+        val coffee = TransactionTemplateEntity(
+            title = "Kopi",
+            type = TransactionType.EXPENSE,
+            amount = 18_000.0,
+            accountId = wallet.id,
+            categoryId = UUID.randomUUID(),
+            id = UUID.randomUUID(),
+        )
+        val topUp = coffee.copy(
+            title = null,
+            type = TransactionType.TRANSFER,
+            accountId = cash.id,
+            toAccountId = wallet.id,
+            toAmount = 100_000.0,
+            orderNum = 1.0,
+            id = UUID.randomUUID(),
+        )
+        val templates = FakeTransactionTemplateDao()
+        templates.saveMany(
+            listOf(
+                coffee,
+                topUp,
+                coffee.copy(accountId = UUID.randomUUID(), id = UUID.randomUUID()),
+                topUp.copy(toAccountId = UUID.randomUUID(), id = UUID.randomUUID()),
+            )
+        )
+        val json = newBackupDataUseCase(accountDao = accountDao, transactionTemplateDao = templates)
+            .generateJsonBackup()
+
+        val restored = FakeTransactionTemplateDao()
+        newBackupDataUseCase(transactionTemplateDao = restored).importJson(json)
+
+        restored.findAll() shouldBe listOf(coffee, topUp)
     }
 
     @Test

@@ -49,12 +49,17 @@ class MainBottomBarPaparazziTest(
     fun `open menu`() = dock(MainTab.HOME, menuExpanded = true)
 
     @Test
+    fun `open menu with templates`() =
+        dock(MainTab.HOME, menuExpanded = true, hasTemplates = true)
+
+    @Test
     fun `narrow screen with large font`() =
         dock(MainTab.ACCOUNTS, menuExpanded = false, width = 320.dp, fontScale = 1.3f)
 
     private fun dock(
         tab: MainTab,
         menuExpanded: Boolean = false,
+        hasTemplates: Boolean = false,
         width: Dp = Dp.Unspecified,
         fontScale: Float = 1f,
     ) = snapshot(theme) {
@@ -68,7 +73,7 @@ class MainBottomBarPaparazziTest(
                         modifier = Modifier
                             .fillMaxSize()
                             .backdropSource(backdrop)
-                            .behindMenu(menuProgress, MaterialTheme.colorScheme.scrim)
+                            .behindMenu(menuProgress)
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
@@ -87,9 +92,11 @@ class MainBottomBarPaparazziTest(
                         tab = tab,
                         backdrop = backdrop,
                         menuExpanded = menuExpanded,
+                        // Must not be seen while the menu is closed
+                        menuPrepared = true,
                         setMenuExpanded = {},
                         selectTab = {},
-                        addActions = AddActions({}, {}, {}, {}),
+                        addActions = AddActions({}, {}, {}, {}, {}.takeIf { hasTemplates }),
                         showAddAccountModal = {}
                     )
                 }

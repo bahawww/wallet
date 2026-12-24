@@ -144,9 +144,10 @@ internal fun AmountHero(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "amount color"
     )
-    // A small kick for every new number. The first one is just shown
-    val kick = remember { Animatable(1f) }
-    var shownNumber by remember { mutableStateOf(number) }
+    // A small kick for every new number. The first one is just shown, also when it was still loading:
+    // the currency comes with it
+    val kick = remember(currency) { Animatable(1f) }
+    var shownNumber by remember(currency) { mutableStateOf(number) }
     val kickSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     LaunchedEffect(number) {
         if (number != shownNumber) {

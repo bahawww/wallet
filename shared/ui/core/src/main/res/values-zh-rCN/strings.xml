@@ -82,7 +82,6 @@
     <string name="settings">设置</string>
     <string name="light_mode">亮色模式</string>
     <string name="dark_mode">暗色模式</string>
-    <string name="auto_mode">自动模式</string>
     <string name="planned_payments">计划支付</string>
     <string name="reports">报告</string>
     <string name="loans">贷款</string>
