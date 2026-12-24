@@ -68,7 +68,7 @@ fun FitAmountText(
 
 /**
  * [TextAutoSize.StepBased] lays the text out four to seven times to find its size. Most amounts fit
- * at the [full] size, so that is tried first.
+ * at the largest size that it can return, so that is tried first.
  */
 private data class FullSizeFirst(val full: TextUnit) : TextAutoSize {
     private val smaller = TextAutoSize.StepBased(
@@ -81,9 +81,12 @@ private data class FullSizeFirst(val full: TextUnit) : TextAutoSize {
         constraints: Constraints,
         text: AnnotatedString
     ): TextUnit {
-        val layout = performLayout(constraints, text, full)
+        val min = MinSize.sp.toPx()
+        val step = 1.sp.toPx()
+        val largest = (min + floor((full.toPx() - min) / step) * step).toSp()
+        val layout = performLayout(constraints, text, largest)
         val fits = layout.lineCount == 0 || !layout.isLineEllipsized(layout.lineCount - 1)
-        return if (fits) full else with(smaller) { getFontSize(constraints, text) }
+        return if (fits) largest else with(smaller) { getFontSize(constraints, text) }
     }
 }
 

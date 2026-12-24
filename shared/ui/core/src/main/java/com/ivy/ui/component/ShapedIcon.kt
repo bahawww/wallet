@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -27,7 +26,9 @@ object IconShapes {
         @Composable get() = MaterialShapes.Cookie4Sided.toShape()
 
     /** Categories: what money is spent on. */
-    val category: Shape = CircleShape
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    val category: Shape
+        @Composable get() = MaterialShapes.Circle.toShape()
 
     /** Features, settings, empty states. */
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
