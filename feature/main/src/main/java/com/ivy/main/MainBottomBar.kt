@@ -48,6 +48,7 @@ fun BoxScope.BottomBar(
     tab: MainTab,
     backdrop: Backdrop,
     menuExpanded: Boolean,
+    menuPrepared: Boolean,
     setMenuExpanded: (Boolean) -> Unit,
     selectTab: (MainTab) -> Unit,
     addActions: AddActions,
@@ -63,6 +64,7 @@ fun BoxScope.BottomBar(
 
     AddMenu(
         expanded = menuExpanded,
+        prepared = menuPrepared,
         actions = addActions,
         close = { setMenuExpanded(false) }
     )

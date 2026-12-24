@@ -92,6 +92,8 @@ class MainBottomBarPaparazziTest(
                         tab = tab,
                         backdrop = backdrop,
                         menuExpanded = menuExpanded,
+                        // Must not be seen while the menu is closed
+                        menuPrepared = true,
                         setMenuExpanded = {},
                         selectTab = {},
                         addActions = AddActions({}, {}, {}, {}, {}.takeIf { hasTemplates }),

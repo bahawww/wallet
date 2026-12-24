@@ -116,6 +116,10 @@ class AccountsViewModel @Inject constructor(
         }
     }
 
+    fun preload() {
+        if (loadJob == null) onStart()
+    }
+
     private fun onStart() {
         // A slower earlier load must not overwrite this one
         loadJob?.cancel()

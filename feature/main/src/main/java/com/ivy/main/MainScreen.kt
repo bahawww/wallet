@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.accounts.AccountsTab
+import com.ivy.accounts.PreloadAccounts
 import com.ivy.base.model.TransactionType
 import com.ivy.home.HomeTab
 import com.ivy.home.MoreTab
@@ -46,6 +48,7 @@ import com.ivy.ui.motion.rememberBackdrop
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
+import kotlinx.coroutines.delay
 
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
@@ -60,11 +63,20 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
         viewModel.start(screen)
     }
 
+    // What the next taps need is made ready after the first screen is done and before they come
+    var idle by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(IdleDelayMillis)
+        idle = true
+    }
+    if (idle) PreloadAccounts()
+
     val ivyContext = ivyWalletCtx()
     UI(
         tab = ivyContext.mainTab,
         baseCurrency = currency,
         hasTemplates = hasTemplates,
+        menuPrepared = idle,
         selectTab = viewModel::selectTab,
         onCreateAccount = viewModel::createAccount
     )
@@ -79,6 +91,7 @@ private fun BoxWithConstraintsScope.UI(
 
     baseCurrency: String,
     hasTemplates: Boolean,
+    menuPrepared: Boolean,
 
     selectTab: (MainTab) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
@@ -128,6 +141,7 @@ private fun BoxWithConstraintsScope.UI(
         tab = tab,
         backdrop = backdrop,
         menuExpanded = menuExpanded,
+        menuPrepared = menuPrepared,
         setMenuExpanded = { menuExpanded = it },
         selectTab = selectTab,
         addActions = rememberAddActions(hasTemplates),
@@ -191,6 +205,7 @@ internal fun Modifier.behindMenu(progress: State<Float>): Modifier {
         .fadingBlur({ progress.value }, background = colors.surface, radius = MenuBlur)
 }
 
+private const val IdleDelayMillis = 800L
 private const val ScrimAlpha = 0.32f
 private const val TabSlidePart = 8
 
@@ -210,6 +225,7 @@ private fun PreviewMainScreen() {
             tab = MainTab.HOME,
             baseCurrency = "BGN",
             hasTemplates = false,
+            menuPrepared = false,
             selectTab = {},
             onCreateAccount = { }
         )

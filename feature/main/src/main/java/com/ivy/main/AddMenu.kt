@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -94,11 +95,15 @@ private enum class AddMenuItem(
     ),
 }
 
-/** The actions spring up from the dock, the closest one first, and go back in reverse. */
+/**
+ * The actions spring up from the dock, the closest one first, and go back in reverse. When they are
+ * [prepared] they already exist while the menu is closed, so opening it takes less time.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddMenu(
     expanded: Boolean,
+    prepared: Boolean,
     actions: AddActions,
     close: () -> Unit,
     modifier: Modifier = Modifier,
@@ -111,22 +116,25 @@ fun AddMenu(
         progress.forEachIndexed { index, itemProgress ->
             launch {
                 delay(StaggerMillis * if (expanded) items.lastIndex - index else index)
-                itemProgress.animateTo(
-                    targetValue = if (expanded) 1f else 0f,
-                    animationSpec = if (expanded) open else dismiss
-                )
+                val target = if (expanded) 1f else 0f
+                // An animation to the same place would show the closed menu while the screen comes in
+                if (itemProgress.value != target) {
+                    itemProgress.animateTo(target, if (expanded) open else dismiss)
+                }
             }
         }
     }
     val moving by remember(items) {
         derivedStateOf { progress.any { it.isRunning || it.value != 0f } }
     }
-    if (!expanded && !moving) return
+    val shown = expanded || moving
+    if (!shown && !prepared) return
 
     val latestClose by rememberUpdatedState(close)
     Column(
         modifier = modifier
             .fillMaxSize()
+            .placedOnlyIf(shown)
             .pointerInput(Unit) { detectTapGestures { latestClose() } }
             .verticalScroll(rememberScrollState(), reverseScrolling = true)
             .systemBarsPadding()
@@ -152,6 +160,12 @@ fun AddMenu(
             }
         }
     }
+}
+
+/** What is not placed is measured, but it is not drawn, touched or read by a screen reader. */
+private fun Modifier.placedOnlyIf(shown: Boolean): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { if (shown) placeable.place(0, 0) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
