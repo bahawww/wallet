@@ -91,13 +91,18 @@ class BackupDataUseCase @Inject constructor(
     private val transactionTemplateWriter: WriteTransactionTemplateDao,
     private val databaseTransaction: DatabaseTransaction,
 ) {
+    /** Returns the size of the JSON in the ZIP file. */
     suspend fun exportToFile(
         zipFileUri: Uri
-    ) {
+    ): Long {
         val jsonString = generateJsonBackup()
         val file = createJsonDataFile(jsonString)
-        zip(context = context, zipFileUri, listOf(file))
-        clearCacheDir()
+        return try {
+            zip(context = context, zipFileUri, listOf(file))
+            file.length()
+        } finally {
+            file.delete()
+        }
     }
 
     private fun createJsonDataFile(jsonString: String): File {
@@ -180,7 +185,7 @@ class BackupDataUseCase @Inject constructor(
                 fileSystem.read(backupFileUri, Charsets.UTF_16).getOrNull()
             } ?: ""
 
-            importJson(jsonString, onProgress, clearCacheDir = true)
+            importJson(jsonString, onProgress)
         } catch (e: Exception) {
             Timber.e("Import error: $e")
             ImportResult(
@@ -202,33 +207,36 @@ class BackupDataUseCase @Inject constructor(
         val folderName = "backup" + System.currentTimeMillis()
         val cacheFolderPath = File(context.cacheDir, folderName)
 
-        unzip(context, backupFileUri, cacheFolderPath)
+        try {
+            unzip(context, backupFileUri, cacheFolderPath)
 
-        val filesArray = cacheFolderPath.listFiles()
+            val filesArray = cacheFolderPath.listFiles()
 
-        onProgress(0.05)
+            onProgress(0.05)
 
-        if (filesArray == null || filesArray.isEmpty()) {
-            error("Couldn't unzip")
+            if (filesArray == null || filesArray.isEmpty()) {
+                error("Couldn't unzip")
+            }
+
+            val filesList = filesArray.toList().filter {
+                hasJsonExtension(it)
+            }
+
+            onProgress(0.1)
+
+            if (filesList.size != 1) {
+                error("Didn't unzip exactly one file.")
+            }
+
+            return fileSystem.read(filesList[0].toUri(), Charsets.UTF_16).getOrNull()
+        } finally {
+            cacheFolderPath.deleteRecursively()
         }
-
-        val filesList = filesArray.toList().filter {
-            hasJsonExtension(it)
-        }
-
-        onProgress(0.1)
-
-        if (filesList.size != 1) {
-            error("Didn't unzip exactly one file.")
-        }
-
-        return fileSystem.read(filesList[0].toUri(), Charsets.UTF_16).getOrNull()
     }
 
     suspend fun importJson(
         jsonString: String,
         onProgress: suspend (Double) -> Unit = {},
-        clearCacheDir: Boolean = false,
     ): ImportResult {
         val modifiedJsonString = accommodateExistingAccountsAndCategories(jsonString)
         val ivyWalletCompleteData = modifiedJsonString?.let {
@@ -238,10 +246,6 @@ class BackupDataUseCase @Inject constructor(
         onProgress(0.4)
         insertDataToDb(completeData = ivyWalletCompleteData, onProgress = onProgress)
         onProgress(1.0)
-
-        if (clearCacheDir) {
-            clearCacheDir()
-        }
 
         val transactionsCount = ivyWalletCompleteData.transactions.count { !it.isDeleted }
         return ImportResult(
@@ -393,9 +397,5 @@ class BackupDataUseCase @Inject constructor(
         }
 
         return (name.substring(lastIndexOf).equals(".json", true))
-    }
-
-    private fun clearCacheDir() {
-        context.cacheDir.deleteRecursively()
     }
 }
