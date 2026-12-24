@@ -62,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -522,7 +523,7 @@ private fun TotalComparison(
             )
         },
         type = type,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
         // The sentence is long: its room is kept so that the rows do not move when it comes.
         // Beside two centered lines the icon would float on its own.
         minLines = 2,
