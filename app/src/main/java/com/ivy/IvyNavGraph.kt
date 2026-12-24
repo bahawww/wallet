@@ -38,7 +38,9 @@ import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SearchScreen
 import com.ivy.navigation.SettingsScreen
+import com.ivy.navigation.TemplatesScreen
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.TrendsScreen
 import com.ivy.onboarding.OnboardingScreen
 import com.ivy.piechart.PieChartStatisticScreen
 import com.ivy.planned.edit.EditPlannedScreen
@@ -47,8 +49,10 @@ import com.ivy.reports.ReportScreen
 import com.ivy.savingsgoals.SavingsGoalsScreen
 import com.ivy.search.SearchScreen
 import com.ivy.settings.SettingsScreen
+import com.ivy.templates.TemplatesScreenImpl
 import com.ivy.transaction.EditTransactionScreen
 import com.ivy.transactions.TransactionsScreen
+import com.ivy.trends.TrendsScreenImpl
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -79,6 +83,8 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         is LoanDetailsScreen -> LoanDetailsScreen(screen = screen)
         is SearchScreen -> SearchScreen(screen = screen)
         is CSVScreen -> CSVScreen(screen = screen)
+        TrendsScreen -> TrendsScreenImpl()
+        TemplatesScreen -> TemplatesScreenImpl()
         FeaturesScreen -> FeaturesScreenImpl()
         AttributionsScreen -> AttributionsScreenImpl()
         DisclaimerScreen -> DisclaimerScreenImpl()

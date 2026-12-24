@@ -2,9 +2,12 @@ package com.ivy.legacy
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.ivy.base.model.TransactionType
 import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
+import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
 import com.ivy.data.db.entity.SavingsGoalEntity
+import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.wallet.android.notification.NotificationService
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.mockk.coEvery
@@ -16,6 +19,7 @@ import java.util.UUID
 
 class LogoutLogicTest {
     private val goals = FakeSavingsGoalDao()
+    private val templates = FakeTransactionTemplateDao()
     private val notificationService = mockk<NotificationService>(relaxed = true)
     private val dataStore = mockk<DataStore<Preferences>> {
         coEvery { updateData(any()) } returns mockk()
@@ -37,6 +41,7 @@ class LogoutLogicTest {
         writePlannedPaymentRuleDao = mockk(relaxed = true),
         writeBudgetDao = mockk(relaxed = true),
         writeSavingsGoalDao = goals,
+        writeTransactionTemplateDao = templates,
         writeLoanDao = mockk(relaxed = true),
         writeLoanRecordDao = mockk(relaxed = true),
         exchangeRatesRepository = mockk(relaxed = true),
@@ -51,11 +56,20 @@ class LogoutLogicTest {
     }
 
     @Test
-    fun `delete all data leaves no savings goal`() = runTest {
+    fun `delete all data leaves no savings goal and no template`() = runTest {
         goals.save(SavingsGoalEntity("Holiday", 1_000.0, null, UUID.randomUUID()))
+        templates.save(
+            TransactionTemplateEntity(
+                type = TransactionType.EXPENSE,
+                amount = 18_000.0,
+                accountId = UUID.randomUUID(),
+                id = UUID.randomUUID(),
+            )
+        )
 
         logoutLogic.logout()
 
         goals.findAll().shouldBeEmpty()
+        templates.findAll().shouldBeEmpty()
     }
 }

@@ -21,6 +21,7 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
 import com.ivy.data.db.dao.read.TagDao
 import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.dao.read.TransactionTemplateDao
 import com.ivy.data.db.dao.write.WriteAccountDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
@@ -32,6 +33,7 @@ import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
+import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
 import com.ivy.data.file.FileSystem
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
@@ -85,6 +87,8 @@ class BackupDataUseCase @Inject constructor(
     private val tagAssociationWriter: WriteTagAssociationDao,
     private val savingsGoalDao: SavingsGoalDao,
     private val savingsGoalWriter: WriteSavingsGoalDao,
+    private val transactionTemplateDao: TransactionTemplateDao,
+    private val transactionTemplateWriter: WriteTransactionTemplateDao,
     private val databaseTransaction: DatabaseTransaction,
 ) {
     suspend fun exportToFile(
@@ -126,6 +130,7 @@ class BackupDataUseCase @Inject constructor(
             val tags = async { tagsReader.findAll() }
             val tagAssociations = async { tagAssociationReader.findAll() }
             val savingsGoals = async { savingsGoalDao.findAll() }
+            val transactionTemplates = async { transactionTemplateDao.findAll() }
 
             val completeData = IvyWalletCompleteData(
                 accounts = accounts.await(),
@@ -139,7 +144,8 @@ class BackupDataUseCase @Inject constructor(
                 sharedPrefs = sharedPrefs.await(),
                 tags = tags.await(),
                 tagAssociations = tagAssociations.await(),
-                savingsGoals = savingsGoals.await()
+                savingsGoals = savingsGoals.await(),
+                transactionTemplates = transactionTemplates.await()
             )
 
             json.encodeToString(completeData)
@@ -314,6 +320,12 @@ class BackupDataUseCase @Inject constructor(
         // A goal without its account has no balance and no currency
         val accountIds = accountDao.findAll().map { it.id }.toSet()
         savingsGoalWriter.saveMany(completeData.savingsGoals.filter { it.accountId in accountIds })
+        // And a template would record an entry on an account that does not exist
+        transactionTemplateWriter.saveMany(
+            completeData.transactionTemplates.filter {
+                it.accountId in accountIds && (it.toAccountId == null || it.toAccountId in accountIds)
+            }
+        )
         budgetWriter.saveMany(completeData.budgets)
         categoryWriter.saveMany(completeData.categories)
         onProgress(0.7)

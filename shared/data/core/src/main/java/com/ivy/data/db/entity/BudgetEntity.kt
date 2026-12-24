@@ -1,9 +1,11 @@
 package com.ivy.data.db.entity
 
 import androidx.annotation.Keep
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.ivy.base.kotlinxserilzation.KSerializerUUID
+import com.ivy.data.model.IntervalType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.*
@@ -32,6 +34,19 @@ data class BudgetEntity(
 
     @SerialName("orderId")
     val orderId: Double,
+
+    /** [IntervalType.WEEK] or [IntervalType.MONTH]. */
+    @SerialName("period")
+    @ColumnInfo(defaultValue = "MONTH")
+    val period: IntervalType = IntervalType.MONTH,
+    /** The first day of the period from which the unspent rest is carried over. Null when it is off. */
+    @SerialName("rolloverSince")
+    val rolloverSince: Long? = null,
+    /** What was already carried into the period that starts at [rolloverSince]. */
+    @SerialName("rolloverBase")
+    @ColumnInfo(defaultValue = "0")
+    val rolloverBase: Double = 0.0,
+
     @PrimaryKey
     @SerialName("id")
     @Serializable(with = KSerializerUUID::class)

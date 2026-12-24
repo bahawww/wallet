@@ -11,6 +11,7 @@ import com.ivy.base.legacy.Theme
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.SavingsGoalEntity
+import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.data.db.entity.SettingsEntity
 import kotlinx.serialization.encodeToString
 import com.ivy.data.DataObserver
@@ -26,6 +27,7 @@ import com.ivy.data.db.dao.fake.FakeSettingsDao
 import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTagDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
+import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
@@ -57,6 +59,7 @@ class BackupDataUseCaseTest {
         tagDao: FakeTagDao = FakeTagDao(),
         tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao(),
         savingsGoalDao: FakeSavingsGoalDao = FakeSavingsGoalDao(),
+        transactionTemplateDao: FakeTransactionTemplateDao = FakeTransactionTemplateDao(),
         accountRepository: AccountRepository = accountRepository(accountDao, settingsDao),
         sharedPrefs: SharedPrefs = mockk(relaxed = true),
         databaseTransaction: DatabaseTransaction = DatabaseTransaction { it() },
@@ -109,6 +112,8 @@ class BackupDataUseCaseTest {
             tagAssociationWriter = tagAssociationDao,
             savingsGoalDao = savingsGoalDao,
             savingsGoalWriter = savingsGoalDao,
+            transactionTemplateDao = transactionTemplateDao,
+            transactionTemplateWriter = transactionTemplateDao,
             databaseTransaction = databaseTransaction,
         )
     }
@@ -320,6 +325,47 @@ class BackupDataUseCaseTest {
         newBackupDataUseCase(savingsGoalDao = restored).importJson(json)
 
         restored.findAll() shouldBe goals
+    }
+
+    @Test
+    fun `templates are restored only when their accounts exist`() = runTest {
+        val accountDao = FakeAccountDao()
+        val cash = AccountEntity(name = "Cash", currency = "IDR", color = 0)
+        val wallet = AccountEntity(name = "GoPay", currency = "IDR", color = 0)
+        accountDao.saveMany(listOf(cash, wallet))
+        val coffee = TransactionTemplateEntity(
+            title = "Kopi",
+            type = TransactionType.EXPENSE,
+            amount = 18_000.0,
+            accountId = wallet.id,
+            categoryId = UUID.randomUUID(),
+            id = UUID.randomUUID(),
+        )
+        val topUp = coffee.copy(
+            title = null,
+            type = TransactionType.TRANSFER,
+            accountId = cash.id,
+            toAccountId = wallet.id,
+            toAmount = 100_000.0,
+            orderNum = 1.0,
+            id = UUID.randomUUID(),
+        )
+        val templates = FakeTransactionTemplateDao()
+        templates.saveMany(
+            listOf(
+                coffee,
+                topUp,
+                coffee.copy(accountId = UUID.randomUUID(), id = UUID.randomUUID()),
+                topUp.copy(toAccountId = UUID.randomUUID(), id = UUID.randomUUID()),
+            )
+        )
+        val json = newBackupDataUseCase(accountDao = accountDao, transactionTemplateDao = templates)
+            .generateJsonBackup()
+
+        val restored = FakeTransactionTemplateDao()
+        newBackupDataUseCase(transactionTemplateDao = restored).importJson(json)
+
+        restored.findAll() shouldBe listOf(coffee, topUp)
     }
 
     @Test

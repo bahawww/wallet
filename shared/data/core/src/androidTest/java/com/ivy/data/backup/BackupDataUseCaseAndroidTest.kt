@@ -107,6 +107,8 @@ class BackupDataUseCaseAndroidTest {
             tagAssociationWriter = db.writeTagAssociationDao,
             savingsGoalDao = db.savingsGoalDao,
             savingsGoalWriter = db.writeSavingsGoalDao,
+            transactionTemplateDao = db.transactionTemplateDao,
+            transactionTemplateWriter = db.writeTransactionTemplateDao,
             databaseTransaction = { block -> db.withTransaction(block) },
         )
     }

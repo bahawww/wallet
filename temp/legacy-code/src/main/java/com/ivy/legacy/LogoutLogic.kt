@@ -14,6 +14,7 @@ import com.ivy.data.db.dao.write.WriteLoanRecordDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.db.dao.write.WriteSavingsGoalDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
+import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.ExchangeRatesRepository
@@ -42,6 +43,7 @@ class LogoutLogic @Inject constructor(
     private val writePlannedPaymentRuleDao: WritePlannedPaymentRuleDao,
     private val writeBudgetDao: WriteBudgetDao,
     private val writeSavingsGoalDao: WriteSavingsGoalDao,
+    private val writeTransactionTemplateDao: WriteTransactionTemplateDao,
     private val writeLoanDao: WriteLoanDao,
     private val writeLoanRecordDao: WriteLoanRecordDao,
     private val exchangeRatesRepository: ExchangeRatesRepository,
@@ -77,6 +79,7 @@ class LogoutLogic @Inject constructor(
         userDao.deleteAll()
         writeBudgetDao.deleteAll()
         writeSavingsGoalDao.deleteAll()
+        writeTransactionTemplateDao.deleteAll()
         writeLoanDao.deleteAll()
         writeLoanRecordDao.deleteAll()
         exchangeRatesRepository.deleteAll()

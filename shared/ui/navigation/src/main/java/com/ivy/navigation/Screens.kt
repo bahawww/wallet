@@ -152,6 +152,10 @@ data object ExchangeRatesScreen : Screen {
         get() = true
 }
 
+data object TrendsScreen : Screen
+
+data object TemplatesScreen : Screen
+
 data object FeaturesScreen : Screen
 
 data object AttributionsScreen : Screen

@@ -2,6 +2,7 @@ package com.ivy.legacy.datamodel
 
 import androidx.compose.runtime.Immutable
 import com.ivy.data.db.entity.BudgetEntity
+import com.ivy.data.model.IntervalType
 import java.util.UUID
 
 @Deprecated("Legacy data model. Will be deleted")
@@ -17,6 +18,9 @@ data class Budget(
     val isDeleted: Boolean = false,
 
     val orderId: Double,
+    val period: IntervalType = IntervalType.MONTH,
+    val rolloverSince: Long? = null,
+    val rolloverBase: Double = 0.0,
     val id: UUID = UUID.randomUUID()
 ) {
     fun toEntity(): BudgetEntity = BudgetEntity(
@@ -27,6 +31,9 @@ data class Budget(
         isSynced = isSynced,
         isDeleted = isDeleted,
         orderId = orderId,
+        period = period,
+        rolloverSince = rolloverSince,
+        rolloverBase = rolloverBase,
         id = id,
     )
 
