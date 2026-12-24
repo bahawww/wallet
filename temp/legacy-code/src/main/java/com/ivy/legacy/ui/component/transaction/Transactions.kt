@@ -13,9 +13,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -236,7 +234,7 @@ private fun LazyListScope.trnItems(
         val nav = navigation()
         TransactionCard(
             modifier = listItemMotion().groupGap(isFirst = index == 0),
-            containerKey = transactionContainerKey(nav, transaction.id, rowKeys[index]),
+            containerKey = transactionContainerKey(transaction.id, rowKeys[index]),
             baseData = baseData,
             index = index,
             count = transactions.size,
@@ -285,7 +283,7 @@ private fun LazyListScope.historySection(
                 val nav = navigation()
                 TransactionCard(
                     modifier = listItemMotion().groupGap(isFirst = row.index == 0),
-                    containerKey = transactionContainerKey(nav, item.id, rowKeys[position]),
+                    containerKey = transactionContainerKey(item.id, rowKeys[position]),
                     baseData = baseData,
                     index = row.index,
                     count = row.count,
@@ -326,18 +324,9 @@ internal class ItemKeys {
     }
 }
 
-/**
- * Only the first row of a transaction can grow into its editor, and only on the screen of the row.
- * Without that the row of one list would fly to the row of the next screen.
- */
-@Composable
-private fun transactionContainerKey(nav: Navigation, id: UUID, rowKey: String): String? {
-    val host = remember { nav.currentScreen }
-    val current = nav.currentScreen
-    val isEditorOfRow = current is EditTransactionScreen && current.initialTransactionId == id
-    return ContainerKeys.transaction(id)
-        .takeIf { rowKey == id.toString() && (current == host || isEditorOfRow) }
-}
+/** A key must be on the screen only once, so only the first row of a transaction can grow. */
+private fun transactionContainerKey(id: UUID, rowKey: String): String? =
+    ContainerKeys.transaction(id).takeIf { rowKey == id.toString() }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun Modifier.groupGap(isFirst: Boolean): Modifier =
