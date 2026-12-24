@@ -23,10 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -44,6 +40,7 @@ import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.motion.backdropSource
+import com.ivy.ui.motion.fadingBlur
 import com.ivy.ui.motion.rememberBackdrop
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
@@ -94,7 +91,7 @@ private fun BoxWithConstraintsScope.UI(
         modifier = Modifier
             .fillMaxSize()
             .backdropSource(backdrop)
-            .behindMenu(menuProgress, MaterialTheme.colorScheme.scrim),
+            .behindMenu(menuProgress),
         targetState = tab,
         transitionSpec = {
             val towards = if (targetState > initialState) {
@@ -173,15 +170,16 @@ private fun rememberAddActions(): AddActions {
 }
 
 /** Dims and, from Android 12, blurs the content while the add menu is open. */
-internal fun Modifier.behindMenu(progress: State<Float>, scrim: Color): Modifier = this
-    .drawWithContent {
-        drawContent()
-        drawRect(scrim, alpha = ScrimAlpha * progress.value.coerceIn(0f, 1f))
-    }
-    .graphicsLayer {
-        val radius = MenuBlur.toPx() * progress.value
-        renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
-    }
+@Composable
+internal fun Modifier.behindMenu(progress: State<Float>): Modifier {
+    val colors = MaterialTheme.colorScheme
+    return this
+        .drawWithContent {
+            drawContent()
+            drawRect(colors.scrim, alpha = ScrimAlpha * progress.value.coerceIn(0f, 1f))
+        }
+        .fadingBlur({ progress.value }, background = colors.surface, radius = MenuBlur)
+}
 
 private const val ScrimAlpha = 0.32f
 private const val TabSlidePart = 8

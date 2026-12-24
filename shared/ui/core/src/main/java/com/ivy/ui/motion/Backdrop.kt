@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -101,6 +102,37 @@ fun Modifier.backdropBlur(
                 }
                 drawContent()
             }
+        }
+}
+
+/**
+ * Fades the content into its own blur as [progress] goes from 0 to 1. The blur is made once and only
+ * its alpha changes. [background] is the page color behind the content. Before Android 12 the
+ * content stays sharp.
+ */
+@Suppress("ModifierComposable")
+@Composable
+fun Modifier.fadingBlur(progress: () -> Float, background: Color, radius: Dp): Modifier {
+    if (!canBlur()) return this
+    val content = rememberGraphicsLayer()
+    val blurred = rememberGraphicsLayer()
+    return this
+        .drawWithCache {
+            recordBlurred(blurred, content, Offset.Zero, background, radius)
+            onDrawWithContent {
+                drawContent()
+                val alpha = progress().coerceIn(0f, 1f)
+                if (alpha > 0f) {
+                    blurred.alpha = alpha
+                    drawBlurred(blurred)
+                }
+            }
+        }
+        // A layer of its own, so a new progress does not record the content again
+        .graphicsLayer {}
+        .drawWithContent {
+            content.record { this@drawWithContent.drawContent() }
+            drawLayer(content)
         }
 }
 
