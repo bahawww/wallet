@@ -563,4 +563,14 @@
     <string name="goal_left">%1$s to go</string>
     <string name="goal_deadline">Deadline (optional)</string>
     <string name="goal_target">Target: %1$s</string>
+    <string name="change_new">New this month</string>
+    <string name="change_same">Same as %1$s</string>
+    <string name="change_up">Up %1$d%% from %2$s</string>
+    <string name="change_up_tenfold">Up more than 10× from %1$s</string>
+    <string name="change_down">Down %1$d%% from %2$s</string>
+    <string name="same_days_of">the same days of %1$s</string>
+    <string name="total_change_new">Nothing to compare in %1$s</string>
+    <string name="total_change_up">Up %1$d%%: %2$s more than %3$s</string>
+    <string name="total_change_up_tenfold">Up more than 10×: %1$s more than %2$s</string>
+    <string name="total_change_down">Down %1$d%%: %2$s less than %3$s</string>
 </resources>

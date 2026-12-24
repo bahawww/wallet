@@ -21,5 +21,7 @@ data class PieChartStatisticState(
     val filterExcluded: Boolean,
     val transactions: ImmutableList<Transaction>,
     val choosePeriodModal: ChoosePeriodModalData?,
+    /** Null when the period has no month before to compare with. */
+    val comparison: ComparisonState?,
     val loading: Boolean
 )

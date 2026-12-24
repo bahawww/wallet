@@ -559,4 +559,14 @@
     <string name="goal_left">Kurang %1$s</string>
     <string name="goal_deadline">Tenggat (opsional)</string>
     <string name="goal_target">Target: %1$s</string>
+    <string name="change_new">Baru bulan ini</string>
+    <string name="change_same">Sama dengan %1$s</string>
+    <string name="change_up">Naik %1$d%% dari %2$s</string>
+    <string name="change_up_tenfold">Naik lebih dari 10× dari %1$s</string>
+    <string name="change_down">Turun %1$d%% dari %2$s</string>
+    <string name="same_days_of">tanggal yang sama di %1$s</string>
+    <string name="total_change_new">Belum ada pembanding di %1$s</string>
+    <string name="total_change_up">Naik %1$d%%: %2$s lebih banyak dibanding %3$s</string>
+    <string name="total_change_up_tenfold">Naik lebih dari 10×: %1$s lebih banyak dibanding %2$s</string>
+    <string name="total_change_down">Turun %1$d%%: %2$s lebih sedikit dibanding %3$s</string>
 </resources>
