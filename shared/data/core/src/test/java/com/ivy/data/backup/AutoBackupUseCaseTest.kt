@@ -17,6 +17,7 @@ import com.ivy.data.file.FileSystem
 import com.ivy.data.file.decodeText
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -111,14 +112,14 @@ class AutoBackupUseCaseTest {
         fileSystem = fileSystem,
     )
 
-    private suspend fun backUp(at: String = NOW) = AutoBackupUseCase(
+    private suspend fun backUp(at: String = NOW, since: String = "2026-12-01T00:00:00") = AutoBackupUseCase(
         backupDataUseCase = backupDataUseCase(),
         backupFolder = folder,
         accountDao = accountDao,
         transactionDao = transactionDao,
         timeProvider = mockk<TimeProvider> { every { localNow() } returns LocalDateTime.parse(at) },
         dispatchers = TestDispatchersProvider,
-    ).backUp(folderUri)
+    ).backUp(folderUri, LocalDateTime.parse(since))
 
     private fun existing(vararg names: String) =
         names.forEach { File(directory, it).writeText("old") }
@@ -178,6 +179,16 @@ class AutoBackupUseCaseTest {
     }
 
     @Test
+    fun `the backups of an earlier installation stay`() = runTest {
+        val old = olderBackups(9)
+        existing(*old)
+
+        backUp(since = "2026-12-10T00:00:00")
+
+        names() shouldContainAll old.toList()
+    }
+
+    @Test
     fun `backups with a date in the future do not push out the new one`() = runTest {
         accountDao.save(account)
         existing(*Array(7) { "WalletAutoBackup_2031-01-0${it + 1}_08-00-00.zip" })
@@ -194,7 +205,7 @@ class AutoBackupUseCaseTest {
     fun `nothing is deleted when the folder does not list the new backup`() {
         val old = olderBackups(count = 9).map { BackupFile(folderUri, it) }
 
-        outdatedFiles(old, newest = NEW_BACKUP).shouldBeEmpty()
+        outdatedFiles(old, newest = NEW_BACKUP, oldest = old.first().name).shouldBeEmpty()
     }
 
     @Test

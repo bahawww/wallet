@@ -41,6 +41,7 @@ class SharedPrefs @Inject constructor(
         // automatic backup is on.
         const val AUTO_BACKUP_FOLDER = "auto_backup_folder"
         const val AUTO_BACKUP_FOLDER_NAME = "auto_backup_folder_name"
+        const val AUTO_BACKUP_SINCE = "auto_backup_since"
         const val AUTO_BACKUP_FREQUENCY = "auto_backup_frequency"
         const val AUTO_BACKUP_LAST_SUCCESS = "auto_backup_last_success"
         const val AUTO_BACKUP_LAST_RESULT = "auto_backup_last_result"

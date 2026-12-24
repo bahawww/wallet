@@ -35,12 +35,17 @@ internal fun autoBackupName(time: LocalDateTime): String =
 
 /**
  * The files that are no longer needed once [newest] is saved: the older automatic backups and what
- * an interrupted run left. None if [newest] is not there.
+ * an interrupted run left. None if [newest] is not there. The backups from before [oldest] stay: they
+ * can be all that is left of an earlier installation.
  */
-internal fun outdatedFiles(files: List<BackupFile>, newest: String): List<BackupFile> {
+internal fun outdatedFiles(
+    files: List<BackupFile>,
+    newest: String,
+    oldest: String,
+): List<BackupFile> {
     if (files.none { it.name == newest }) return emptyList()
     // A name after the newest one comes from a wrong clock. It must not crowd out the new backups
-    val backups = files.filter { BackupName.matches(it.name) }
+    val backups = files.filter { BackupName.matches(it.name) && it.name >= oldest }
         .sortedWith(
             compareByDescending<BackupFile> { it.name <= newest }.thenByDescending { it.name }
         )
@@ -68,15 +73,19 @@ class AutoBackupUseCase @Inject constructor(
     private val timeProvider: TimeProvider,
     private val dispatchers: DispatchersProvider,
 ) {
+    /** Only the backups [since] the folder was chosen make room for new ones. */
     @Suppress("TooGenericExceptionCaught")
-    suspend fun backUp(folder: Uri): AutoBackupResult = withContext(dispatchers.io) {
+    suspend fun backUp(
+        folder: Uri,
+        since: LocalDateTime,
+    ): AutoBackupResult = withContext(dispatchers.io) {
         try {
             when {
                 !backupFolder.isAccessible(folder) -> AutoBackupResult.FOLDER_LOST
                 isAppEmpty() -> AutoBackupResult.NOTHING_TO_BACK_UP
                 else -> {
                     val name = save(folder)
-                    deleteOutdated(folder, newest = name)
+                    deleteOutdated(folder, newest = name, oldest = autoBackupName(since))
                     AutoBackupResult.SAVED
                 }
             }
@@ -131,9 +140,10 @@ class AutoBackupUseCase @Inject constructor(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun deleteOutdated(folder: Uri, newest: String) {
+    private fun deleteOutdated(folder: Uri, newest: String, oldest: String) {
         try {
-            outdatedFiles(backupFolder.files(folder), newest).forEach { backupFolder.delete(it.uri) }
+            outdatedFiles(backupFolder.files(folder), newest, oldest)
+                .forEach { backupFolder.delete(it.uri) }
         } catch (e: Exception) {
             // The new backup is safe, and the next run cleans up
             Timber.w(e, "Cannot list the backup folder")

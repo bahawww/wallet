@@ -35,6 +35,8 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 
 class AutoBackupTest {
@@ -61,7 +63,7 @@ class AutoBackupTest {
         mockkStatic(WorkManager::class, PendingIntent::class)
         every { PendingIntent.getActivity(any(), any(), any(), any()) } returns mockk()
         every { WorkManager.getInstance(any()) } returns workManager
-        coEvery { useCase.backUp(any()) } returns AutoBackupResult.SAVED
+        coEvery { useCase.backUp(any(), any()) } returns AutoBackupResult.SAVED
     }
 
     @After
@@ -72,7 +74,10 @@ class AutoBackupTest {
         sharedPrefs = sharedPrefs,
         backupFolder = backupFolder,
         autoBackupUseCase = useCase,
-        timeProvider = mockk<TimeProvider> { every { utcNow() } returns NOW },
+        timeProvider = mockk<TimeProvider> {
+            every { utcNow() } returns NOW
+            every { localNow() } returns LocalDateTime.ofInstant(NOW, ZoneOffset.UTC)
+        },
         dispatchers = TestDispatchersProvider,
     )
 
@@ -97,7 +102,7 @@ class AutoBackupTest {
         autoBackup.run().shouldBeNull()
 
         verify(exactly = 0) { workManager.enqueueUniquePeriodicWork(any(), any(), any()) }
-        coVerify(exactly = 0) { useCase.backUp(any()) }
+        coVerify(exactly = 0) { useCase.backUp(any(), any()) }
     }
 
     @Test
@@ -178,7 +183,7 @@ class AutoBackupTest {
         val autoBackup = autoBackup()
         autoBackup.chooseFolder(folder)
         val writing = CompletableDeferred<AutoBackupResult>()
-        coEvery { useCase.backUp(folder) } coAnswers { writing.await() }
+        coEvery { useCase.backUp(folder, any()) } coAnswers { writing.await() }
         val run = async(start = CoroutineStart.UNDISPATCHED) { autoBackup.run() }
 
         val turnOff = async(start = CoroutineStart.UNDISPATCHED) { autoBackup.turnOff() }
@@ -209,7 +214,7 @@ class AutoBackupTest {
         val autoBackup = autoBackup()
         autoBackup.chooseFolder(folder)
         suspend fun runWith(result: AutoBackupResult): Result {
-            coEvery { useCase.backUp(any()) } returns result
+            coEvery { useCase.backUp(any(), any()) } returns result
             return worker(autoBackup).doWork()
         }
 
@@ -228,7 +233,7 @@ class AutoBackupTest {
         saved[SharedPrefs.SHOW_NOTIFICATIONS] = false
         val autoBackup = autoBackup()
         autoBackup.chooseFolder(folder)
-        coEvery { useCase.backUp(any()) } returns AutoBackupResult.FOLDER_LOST
+        coEvery { useCase.backUp(any(), any()) } returns AutoBackupResult.FOLDER_LOST
 
         worker(autoBackup).doWork()
 
@@ -239,7 +244,7 @@ class AutoBackupTest {
     fun `an error is retried and announced when the retries are used up`() = runTest {
         val autoBackup = autoBackup()
         autoBackup.chooseFolder(folder)
-        coEvery { useCase.backUp(any()) } returns AutoBackupResult.FAILED
+        coEvery { useCase.backUp(any(), any()) } returns AutoBackupResult.FAILED
 
         worker(autoBackup, attempt = 0).doWork() shouldBe Result.retry()
         announcedTimes(0)

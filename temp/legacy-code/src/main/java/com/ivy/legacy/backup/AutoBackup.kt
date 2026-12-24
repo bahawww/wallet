@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.Instant
+import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -48,6 +49,7 @@ enum class AutoBackupProgress { WAITING, RUNNING }
 data class AutoBackupSettings(
     val folder: Uri,
     val folderName: String,
+    val since: LocalDateTime,
     val frequency: AutoBackupFrequency,
     val lastSuccess: Instant?,
     val lastResult: AutoBackupResult?,
@@ -97,6 +99,7 @@ class AutoBackup @Inject constructor(
     suspend fun turnOff(): Unit = withContext(dispatchers.io + NonCancellable) {
         val folder = settings.value?.folder ?: return@withContext
         sharedPrefs.remove(SharedPrefs.AUTO_BACKUP_FOLDER)
+        sharedPrefs.remove(SharedPrefs.AUTO_BACKUP_SINCE)
         forgetStatus()
         workManager.cancelUniqueWork(NOW_WORK)
         workManager.cancelUniqueWork(PERIODIC_WORK)
@@ -125,8 +128,8 @@ class AutoBackup @Inject constructor(
 
     /** One backup, for the worker. Null if the automatic backup was turned off. */
     suspend fun run(): AutoBackupResult? = mutex.withLock {
-        val folder = settings.value?.folder ?: return null
-        val result = autoBackupUseCase.backUp(folder)
+        val (folder, _, since) = settings.value ?: return null
+        val result = autoBackupUseCase.backUp(folder, since)
         // Turned off or moved to another folder in the meantime
         if (settings.value?.folder != folder) return null
 
@@ -149,6 +152,12 @@ class AutoBackup @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Cannot use the chosen folder")
             return false
+        }
+        if (previous != folder) {
+            sharedPrefs.putString(
+                SharedPrefs.AUTO_BACKUP_SINCE,
+                timeProvider.localNow().toString()
+            )
         }
         sharedPrefs.putString(SharedPrefs.AUTO_BACKUP_FOLDER, folder.toString())
         sharedPrefs.putString(SharedPrefs.AUTO_BACKUP_FOLDER_NAME, name)
@@ -177,11 +186,13 @@ class AutoBackup @Inject constructor(
 
     private fun readSettings(): AutoBackupSettings? {
         val folder = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_FOLDER, null) ?: return null
+        val since = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_SINCE, null) ?: return null
         val frequency = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_FREQUENCY, null)
         val lastResult = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_LAST_RESULT, null)
         return AutoBackupSettings(
             folder = folder.toUri(),
             folderName = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_FOLDER_NAME, null).orEmpty(),
+            since = LocalDateTime.parse(since),
             frequency = AutoBackupFrequency.entries.find { it.name == frequency }
                 ?: AutoBackupFrequency.DAILY,
             lastSuccess = sharedPrefs.getLong(SharedPrefs.AUTO_BACKUP_LAST_SUCCESS, 0)
