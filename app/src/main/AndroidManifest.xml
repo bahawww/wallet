@@ -87,6 +87,24 @@
                 android:resource="@xml/wallet_balance_widget_info" />
         </receiver>
 
+        <receiver
+            android:name="com.ivy.widget.templates.TemplatesWidgetReceiver"
+            android:enabled="@bool/glance_appwidget_available"
+            android:exported="true"
+            android:label="@string/templates"
+            tools:ignore="instantiatable">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/templates_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.ivy.widget.templates.TemplateActionReceiver"
+            android:exported="false" />
+
         <service
             android:name=".PaymentTileService"
             android:exported="true"
