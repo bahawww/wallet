@@ -58,15 +58,32 @@ fun FitAmountText(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = if (fitText == text) {
-            TextAutoSize.StepBased(
-                minFontSize = MinSize.sp,
-                maxFontSize = style.fontSize,
-                stepSize = 1.sp
-            )
+            FullSizeFirst(style.fontSize)
         } else {
             FitOtherText(measurer, fitText, tabular)
         }
     )
+}
+
+/**
+ * [TextAutoSize.StepBased] lays the text out four to seven times to find its size. Most amounts fit
+ * at the [full] size, so that is tried first.
+ */
+private data class FullSizeFirst(val full: TextUnit) : TextAutoSize {
+    private val smaller = TextAutoSize.StepBased(
+        minFontSize = MinSize.sp,
+        maxFontSize = full,
+        stepSize = 1.sp
+    )
+
+    override fun TextAutoSizeLayoutScope.getFontSize(
+        constraints: Constraints,
+        text: AnnotatedString
+    ): TextUnit {
+        val layout = performLayout(constraints, text, full)
+        val fits = layout.lineCount == 0 || !layout.isLineEllipsized(layout.lineCount - 1)
+        return if (fits) full else with(smaller) { getFontSize(constraints, text) }
+    }
 }
 
 /**
