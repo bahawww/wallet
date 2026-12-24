@@ -61,7 +61,7 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
 /**
  * Glass over the [backdrop]. [background] is the page color behind the backdrop and [tint] goes on
  * top of the blur, so text on the glass stays readable. Before Android 12 there is no blur and
- * the glass is solid.
+ * the glass is solid. Return false from [visible] while something opaque covers the glass.
  */
 @Suppress("ModifierComposable")
 @Composable
@@ -71,6 +71,7 @@ fun Modifier.backdropBlur(
     background: Color,
     tint: Color,
     radius: Dp = 24.dp,
+    visible: () -> Boolean = { true },
 ): Modifier {
     val blurred = rememberGraphicsLayer()
     var coordinates by remember {
@@ -93,7 +94,7 @@ fun Modifier.backdropBlur(
             if (canBlur()) recordBlurred(blurred, backdrop.layer, offset, background, radius)
             onDrawWithContent {
                 if (canBlur()) {
-                    drawBlurred(blurred)
+                    if (visible()) drawBlurred(blurred)
                     drawRect(tint)
                 } else {
                     drawRect(tint.copy(alpha = 1f))
