@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -157,7 +158,11 @@ fun AnimatedAmountText(
         alpha.animateTo(1f, fade)
     }
 
-    val target = hidden ?: format(to)
+    // Formatted again only when the amounts change, not on every frame of the run
+    val target by remember(format, hidden) { derivedStateOf { hidden ?: format(to) } }
+    val widest by remember(format, hidden) {
+        derivedStateOf { hidden ?: maxOf(format(from), target, compareBy { it.length }) }
+    }
     val text = hidden ?: format(amountBetween(from, to, progress.value))
     FitAmountText(
         modifier = modifier
@@ -167,7 +172,7 @@ fun AnimatedAmountText(
         style = style,
         color = color,
         textAlign = textAlign,
-        fitText = hidden ?: maxOf(format(from), target, compareBy { it.length })
+        fitText = widest
     )
 }
 
