@@ -523,8 +523,10 @@ private fun TotalComparison(
         },
         type = type,
         style = MaterialTheme.typography.bodyMedium,
-        // The sentence is long: its room is kept so that the rows do not move when it comes
-        minLines = 2
+        // The sentence is long: its room is kept so that the rows do not move when it comes.
+        // Beside two centered lines the icon would float on its own.
+        minLines = 2,
+        showIcon = false
     )
 }
 
@@ -538,6 +540,7 @@ private fun ChangeLine(
     style: TextStyle,
     modifier: Modifier = Modifier,
     minLines: Int = 1,
+    showIcon: Boolean = true,
 ) {
     val alpha by animateFloatAsState(
         targetValue = if (text == null) 0f else 1f,
@@ -564,7 +567,7 @@ private fun ChangeLine(
             is AmountChange.Down -> Icons.Rounded.KeyboardArrowDown
             else -> null
         }
-        if (icon != null) {
+        if (icon != null && showIcon) {
             Icon(
                 modifier = Modifier.size(18.dp),
                 imageVector = icon,
