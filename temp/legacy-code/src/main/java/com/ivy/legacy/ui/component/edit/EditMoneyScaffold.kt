@@ -89,6 +89,7 @@ data class EditAction(
  * @param types an empty list hides the type switch.
  * @param actions icon buttons of an existing entry. A new entry has the type switch in their place.
  * @param isAmountKnown false while an existing entry loads. Its action does not look disabled then.
+ * @param contentAlpha of a [content] that comes later than the rest.
  */
 @Suppress("LongParameterList")
 class EntryContent(
@@ -103,6 +104,7 @@ class EntryContent(
     val actions: (@Composable RowScope.() -> Unit)?,
     val convertedAmount: String? = null,
     val isAmountKnown: Boolean = true,
+    val contentAlpha: () -> Float = { 1f },
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -134,6 +136,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
     val actions = shown.actions
     val convertedAmount = shown.convertedAmount
     val isAmountKnown = shown.isAmountKnown
+    val contentAlpha = shown.contentAlpha
     val content = shown.content
     val latestOnTypeChange = rememberUpdatedState(shown.onTypeChange)
     val onTypeChange: (TransactionType) -> Unit = { latestOnTypeChange.value(it) }
@@ -251,7 +254,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                     }
                 )
                 Column(
-                    modifier = Modifier.graphicsLayer { alpha = loadedAlpha() },
+                    modifier = Modifier.graphicsLayer { alpha = loadedAlpha() * contentAlpha() },
                     content = content
                 )
             }

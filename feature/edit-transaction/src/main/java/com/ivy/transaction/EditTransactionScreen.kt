@@ -3,6 +3,7 @@ package com.ivy.transaction
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -320,6 +322,12 @@ private fun BoxWithConstraintsScope.entryContent(
 
     ): EntryContent {
     val parts = rememberOpeningParts(afterMovement = true)
+    val hasFields by remember(parts) { derivedStateOf { parts.intValue > 1 } }
+    val fieldsAlpha = animateFloatAsState(
+        targetValue = if (hasFields) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "fields"
+    )
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
     var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
@@ -457,7 +465,8 @@ private fun BoxWithConstraintsScope.entryContent(
                 }
                 DeleteButton { deleteTrnModalVisible = true }
             }
-        }
+        },
+        contentAlpha = { fieldsAlpha.value }
     ) {
         loanData.loanCaption?.let { caption ->
             Text(
