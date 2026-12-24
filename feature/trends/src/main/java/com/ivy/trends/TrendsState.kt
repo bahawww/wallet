@@ -31,7 +31,8 @@ sealed interface TrendsContent {
         /** An index of [months]. The last one is the current month. */
         val selected: Int,
         /** Over the months with history that are over, or the current one if there is no other. */
-        val averageExpense: Double,
+        /** Null while no month with data is over. */
+        val averageExpense: Double?,
         val currency: String,
         val hideBalance: Boolean,
         val hideIncome: Boolean,

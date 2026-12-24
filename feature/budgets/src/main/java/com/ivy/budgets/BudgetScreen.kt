@@ -480,8 +480,8 @@ private fun previewBudget(
     ),
     spent = spent,
     period = BudgetPeriod(
-        start = LocalDate.EPOCH,
-        end = LocalDate.EPOCH,
+        start = LocalDate.ofEpochDay(0),
+        end = LocalDate.ofEpochDay(0),
         limit = amount + carried,
         carried = carried
     ),

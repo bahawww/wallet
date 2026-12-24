@@ -335,7 +335,9 @@ private fun MonthChart(
                                                 colors.onSurfaceVariant
                                             },
                                             topLeft = Offset(
-                                                plot.x(index) - label.size.width / 2f,
+                                                (plot.x(index) - label.size.width / 2f)
+                                                    .coerceAtMost(size.width - label.size.width)
+                                                    .coerceAtLeast(0f),
                                                 plot.bottom + LabelGap.toPx()
                                             )
                                         )

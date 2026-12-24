@@ -178,10 +178,9 @@ private fun ColumnScope.Charts(range: TrendsRange, data: TrendsContent.Chart, on
         hidden = data.hideIncome || data.hideBalance,
         sign = if (net > 0) "+" else if (net < 0) "-" else ""
     )
-    val average = stringResource(
-        R.string.trends_average_spending,
-        money(data.averageExpense, hidden = false)
-    )
+    val average = data.averageExpense?.let {
+        stringResource(R.string.trends_average_spending, money(it, hidden = false))
+    }
     val flowTitle = stringResource(R.string.trends_income_and_expenses)
     ChartCard(title = flowTitle, period = period) {
         AmountRow(
@@ -198,13 +197,15 @@ private fun ColumnScope.Charts(range: TrendsRange, data: TrendsContent.Chart, on
             scale = flowScale,
             hideIncome = data.hideIncome,
             description = "$flowTitle. $period. $income: $incomeAmount. " +
-                "$expenses: $expenseAmount. $difference: $netAmount. $average"
+                "$expenses: $expenseAmount. $difference: $netAmount. ${average.orEmpty()}"
         )
-        Text(
-            text = average,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (average != null) {
+            Text(
+                text = average,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 
     val balanceTitle = stringResource(R.string.total_balance)

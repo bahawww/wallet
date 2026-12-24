@@ -23,6 +23,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.util.UUID
 
 @RunWith(TestParameterInjector::class)
@@ -84,7 +85,14 @@ class PieChartPaparazziTest(
             AmountChange.Up(3),
         )
         return ComparisonState(
-            range = ComparisonRange(2, sameDays, FromToTimeRange(null, null)),
+            range = ComparisonRange(
+                monthValue = 2,
+                sameDays = sameDays,
+                range = FromToTimeRange(
+                    from = Instant.parse("2020-02-01T12:00:00Z"),
+                    to = Instant.parse("2020-02-20T12:00:00Z")
+                )
+            ),
             monthName = "February",
             result = Comparison(
                 total = AmountChange.Up(23),

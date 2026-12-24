@@ -36,12 +36,13 @@ internal data class TemplateRow(
     val categoryColor: Int?,
 )
 
-internal fun templateRow(template: Template, name: String, hideAmount: Boolean): TemplateRow =
-    TemplateRow(
+internal fun templateRow(template: Template, name: String, hideAmount: Boolean): TemplateRow {
+    val sign = if (template.entity.type == TransactionType.INCOME) "+" else ""
+    return TemplateRow(
         id = template.entity.id,
         name = name,
         detail = listOfNotNull(
-            template.formatAmounts().takeUnless { hideAmount },
+            "$sign${template.formatAmounts()}".takeUnless { hideAmount },
             listOfNotNull(template.account, template.toAccount)
                 .joinToString(separator = " \u2192 ") { it.name.value }
                 .takeIf { it.isNotEmpty() }
@@ -50,3 +51,4 @@ internal fun templateRow(template: Template, name: String, hideAmount: Boolean):
         categoryIcon = template.category?.icon?.id,
         categoryColor = template.category?.color?.value,
     )
+}

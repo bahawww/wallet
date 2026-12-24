@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
+import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.tabularNumbers
 import com.ivy.design.system.warning
@@ -463,7 +464,7 @@ private fun CategoryRow(
                     ChangeLine(
                         modifier = Modifier.padding(top = 4.dp),
                         change = change,
-                        text = change?.let { categoryChangeText(it, comparison.monthName) },
+                        text = change?.let { categoryChangeText(it, comparison.name()) },
                         type = type,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -517,8 +518,7 @@ private fun TotalComparison(
             totalChangeText(
                 change = it.total,
                 difference = "${it.difference.format(currency)} $currency",
-                month = comparison.monthName,
-                sameDays = comparison.range.sameDays
+                than = comparison.name()
             )
         },
         type = type,
@@ -586,39 +586,40 @@ private fun ChangeLine(
     }
 }
 
+/** The month, or the days of it that count while the shown month is still running. */
 @Composable
-private fun categoryChangeText(change: AmountChange, month: String): String = when (change) {
+private fun ComparisonState.name(): String =
+    if (range.sameDays) range.range.toDisplay(LocalTimeFormatter.current) else monthName
+
+@Composable
+private fun categoryChangeText(change: AmountChange, than: String): String = when (change) {
     AmountChange.New -> stringResource(R.string.change_new)
-    AmountChange.Same -> stringResource(R.string.change_same, month)
+    AmountChange.Same -> stringResource(R.string.change_same, than)
     is AmountChange.Up -> if (change.moreThanTenfold) {
-        stringResource(R.string.change_up_tenfold, month)
+        stringResource(R.string.change_up_tenfold, than)
     } else {
-        stringResource(R.string.change_up, change.percent, month)
+        stringResource(R.string.change_up, change.percent, than)
     }
 
-    is AmountChange.Down -> stringResource(R.string.change_down, change.percent, month)
+    is AmountChange.Down -> stringResource(R.string.change_down, change.percent, than)
 }
 
 @Composable
 private fun totalChangeText(
     change: AmountChange,
     difference: String,
-    month: String,
-    sameDays: Boolean
-): String {
-    val than = if (sameDays) stringResource(R.string.same_days_of, month) else month
-    return when (change) {
-        AmountChange.New -> stringResource(R.string.total_change_new, than)
-        AmountChange.Same -> stringResource(R.string.change_same, than)
-        is AmountChange.Up -> if (change.moreThanTenfold) {
-            stringResource(R.string.total_change_up_tenfold, difference, than)
-        } else {
-            stringResource(R.string.total_change_up, change.percent, difference, than)
-        }
-
-        is AmountChange.Down ->
-            stringResource(R.string.total_change_down, change.percent, difference, than)
+    than: String,
+): String = when (change) {
+    AmountChange.New -> stringResource(R.string.total_change_new, than)
+    AmountChange.Same -> stringResource(R.string.change_same, than)
+    is AmountChange.Up -> if (change.moreThanTenfold) {
+        stringResource(R.string.total_change_up_tenfold, difference, than)
+    } else {
+        stringResource(R.string.total_change_up, change.percent, difference, than)
     }
+
+    is AmountChange.Down ->
+        stringResource(R.string.total_change_down, change.percent, difference, than)
 }
 
 @Composable

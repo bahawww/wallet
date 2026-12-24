@@ -94,6 +94,15 @@ class TrendsViewModelTest {
     }
 
     @Test
+    fun `there is no average before the first month is over`() {
+        transactions(expense(bank.id, 40.0, time.at("2026-12-06T10:00")))
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().chart().averageExpense shouldBe null }
+        }
+    }
+
+    @Test
     fun `another range and month come from what is loaded`() {
         transactions(expense(bank.id, 10.0, time.at("2025-01-06T10:00")))
 

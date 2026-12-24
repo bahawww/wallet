@@ -42,6 +42,16 @@ class TemplateRowTest {
         detail(hideAmount = true) shouldBe "Bank → Wise"
     }
 
+    @Test
+    fun `income has a plus, because a category hides its icon`() {
+        val salary = template.copy(
+            entity = template.entity.copy(type = TransactionType.INCOME, toAmount = null),
+            toAccount = null
+        )
+        templateRow(salary, "Salary", hideAmount = false).detail shouldBe
+                "+100,000.00 IDR · Bank"
+    }
+
     private fun detail(hideAmount: Boolean) = templateRow(template, "Top up", hideAmount).detail
 
     private fun account(name: String, currency: String) = Account(

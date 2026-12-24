@@ -196,7 +196,7 @@
     <string name="start_date_of_month">Pilih tanggal awal bulan</string>
     <string name="anonymous">Anonim</string>
     <string name="export_to_csv">Ekspor ke CSV</string>
-    <string name="left_to_spend">Sisa anggaran</string>
+    <string name="left_to_spend">Masih bisa dipakai</string>
     <string name="budget_exceeded_by">Melebihi anggaran sebesar</string>
     <string name="transfer">Transfer</string>
     <string name="search_currency">Cari (USD, EUR, GBP, BTC, dll)</string>
@@ -550,7 +550,7 @@
     <string name="below_reserve_by">Di bawah cadangan sebesar</string>
     <string name="add_savings_goal">Tambah target tabungan</string>
     <string name="no_savings_goals">Belum ada target tabungan</string>
-    <string name="no_savings_goals_text">Hubungkan target ke sebuah akun. Saldonya menjadi progres kamu.</string>
+    <string name="no_savings_goals_text">Hubungkan target ke sebuah akun. Saldonya menjadi progres Anda.</string>
     <string name="goal_per_month">%1$s per bulan sampai %2$s</string>
     <string name="goal_reached">Target tercapai</string>
     <string name="goal_deadline_passed">Tenggat lewat, kurang %1$s</string>
@@ -566,7 +566,7 @@
     <string name="trends_all">Semua</string>
     <string name="trends_income_and_expenses">Pemasukan dan pengeluaran</string>
     <string name="trends_difference">Selisih</string>
-    <string name="trends_average_spending">Rata-rata pengeluaran per bulan: %1$s</string>
+    <string name="trends_average_spending">Rata-rata pengeluaran per bulan, tanpa bulan ini: %1$s</string>
     <string name="trends_now">Saat ini</string>
     <string name="trends_end_of">Akhir %1$s</string>
     <string name="trends_previous_month">Bulan sebelumnya</string>
@@ -598,13 +598,12 @@
     <string name="change_up">Naik %1$d%% dari %2$s</string>
     <string name="change_up_tenfold">Naik lebih dari 10× dari %1$s</string>
     <string name="change_down">Turun %1$d%% dari %2$s</string>
-    <string name="same_days_of">tanggal yang sama di %1$s</string>
-    <string name="total_change_new">Belum ada pembanding di %1$s</string>
+    <string name="total_change_new">Belum ada pembanding pada %1$s</string>
     <string name="total_change_up">Naik %1$d%%: %2$s lebih banyak dibanding %3$s</string>
     <string name="total_change_up_tenfold">Naik lebih dari 10×: %1$s lebih banyak dibanding %2$s</string>
     <string name="total_change_down">Turun %1$d%%: %2$s lebih sedikit dibanding %3$s</string>
     <string name="auto_backup">Pencadangan otomatis</string>
-    <string name="auto_backup_description">Menyimpan file ZIP ke folder pilihan Anda dan mempertahankan 7 cadangan terakhir</string>
+    <string name="auto_backup_description">Menyimpan file ZIP ke folder pilihan Anda. Hanya 7 cadangan terakhir yang disimpan.</string>
     <string name="auto_backup_frequency">Seberapa sering</string>
     <string name="auto_backup_daily">Harian</string>
     <string name="auto_backup_weekly">Mingguan</string>

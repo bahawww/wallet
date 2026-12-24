@@ -145,12 +145,12 @@ class TrendsViewModel @Inject constructor(
         val months = all.takeLast(count)
         val withHistory = months.drop((firstWithData - (all.size - months.size)).coerceAtLeast(0))
         // The current month is not over, so it would lower the average
-        val averaged = withHistory.dropLast(1).ifEmpty { withHistory }
+        val averaged = withHistory.dropLast(1)
         return TrendsContent.Chart(
             months = months.toImmutableList(),
             selected = months.indexOfFirst { it.month == selected }
                 .takeIf { it >= 0 } ?: months.lastIndex,
-            averageExpense = averaged.map { it.expense }.average(),
+            averageExpense = averaged.takeIf { it.isNotEmpty() }?.map { it.expense }?.average(),
             currency = data.currency,
             hideBalance = data.hideBalance,
             hideIncome = data.hideIncome,
