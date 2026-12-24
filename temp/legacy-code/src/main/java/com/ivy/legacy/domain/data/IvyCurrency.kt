@@ -194,6 +194,8 @@ data class IvyCurrency(
                 .plus(CRYPTO)
         }
 
+        fun isCrypto(code: String): Boolean = CRYPTO.any { it.code == code }
+
         fun fromCode(code: String): IvyCurrency? {
             if (code.isBlank()) return null
 

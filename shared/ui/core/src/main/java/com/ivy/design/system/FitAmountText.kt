@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,15 +59,32 @@ fun FitAmountText(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = if (fitText == text) {
-            TextAutoSize.StepBased(
-                minFontSize = MinSize.sp,
-                maxFontSize = style.fontSize,
-                stepSize = 1.sp
-            )
+            FullSizeFirst(style.fontSize)
         } else {
             FitOtherText(measurer, fitText, tabular)
         }
     )
+}
+
+/**
+ * [TextAutoSize.StepBased] lays the text out four to seven times to find its size. Most amounts fit
+ * at the [full] size, so that is tried first.
+ */
+private data class FullSizeFirst(val full: TextUnit) : TextAutoSize {
+    private val smaller = TextAutoSize.StepBased(
+        minFontSize = MinSize.sp,
+        maxFontSize = full,
+        stepSize = 1.sp
+    )
+
+    override fun TextAutoSizeLayoutScope.getFontSize(
+        constraints: Constraints,
+        text: AnnotatedString
+    ): TextUnit {
+        val layout = performLayout(constraints, text, full)
+        val fits = layout.lineCount == 0 || !layout.isLineEllipsized(layout.lineCount - 1)
+        return if (fits) full else with(smaller) { getFontSize(constraints, text) }
+    }
 }
 
 /**
@@ -140,7 +158,11 @@ fun AnimatedAmountText(
         alpha.animateTo(1f, fade)
     }
 
-    val target = hidden ?: format(to)
+    // Formatted again only when the amounts change, not on every frame of the run
+    val target by remember(format, hidden) { derivedStateOf { hidden ?: format(to) } }
+    val widest by remember(format, hidden) {
+        derivedStateOf { hidden ?: maxOf(format(from), target, compareBy { it.length }) }
+    }
     val text = hidden ?: format(amountBetween(from, to, progress.value))
     FitAmountText(
         modifier = modifier
@@ -150,7 +172,7 @@ fun AnimatedAmountText(
         style = style,
         color = color,
         textAlign = textAlign,
-        fitText = hidden ?: maxOf(format(from), target, compareBy { it.length })
+        fitText = widest
     )
 }
 

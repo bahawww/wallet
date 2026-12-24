@@ -1,7 +1,9 @@
 package com.ivy.navigation
 
 import com.ivy.base.model.TransactionType
+import com.ivy.ui.motion.ContainerKeys
 import io.kotest.matchers.shouldBe
+import java.util.UUID
 import org.junit.Test
 
 class NavigationTest {
@@ -101,5 +103,28 @@ class NavigationTest {
 
         (navigation.change.to == first) shouldBe false
         navigation.change.isMoving(first) shouldBe false
+    }
+
+    @Test
+    fun `only the screen right below grows a container into the opened one`() {
+        val transaction = UUID.randomUUID()
+        val key = ContainerKeys.transaction(transaction)
+        navigation.navigateTo(MainScreen)
+        val main = navigation.change.to
+        navigation.navigateTo(SearchScreen)
+        val search = navigation.change.to
+        navigation.change.openedFrom(main) shouldBe ContainerKeys.Search
+
+        navigation.navigateTo(EditTransactionScreen(transaction, TransactionType.EXPENSE))
+        val editor = navigation.change.to
+
+        navigation.change.openedFrom(search) shouldBe key
+        navigation.change.openedFrom(editor) shouldBe null
+        navigation.change.openedFrom(main) shouldBe null
+
+        navigation.back()
+
+        navigation.change.openedFrom(search) shouldBe key
+        navigation.change.openedFrom(editor) shouldBe null
     }
 }

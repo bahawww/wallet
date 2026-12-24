@@ -79,11 +79,8 @@ fun NavigationRoot(
                 },
                 label = "screen"
             ) { entry ->
-                // Not for the rows on the opened screen itself, one of them can have the same key
                 val openedContainer: () -> String? = remember(navigation, entry) {
-                    {
-                        navigation.change.upper?.takeIf { it != entry }?.screen?.containerKey
-                    }
+                    { navigation.change.openedFrom(entry) }
                 }
                 CompositionLocalProvider(
                     LocalOpenedContainer provides openedContainer,

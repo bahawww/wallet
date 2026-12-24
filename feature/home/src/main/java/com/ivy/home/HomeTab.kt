@@ -20,13 +20,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,8 +37,6 @@ import com.ivy.base.legacy.stringRes
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
-import com.ivy.frp.forward
-import com.ivy.frp.then2
 import com.ivy.home.Constants.SWIPE_HORIZONTAL_THRESHOLD
 import com.ivy.home.customerjourney.CustomerJourney
 import com.ivy.home.customerjourney.CustomerJourneyCardModel
@@ -198,21 +194,11 @@ fun BoxWithConstraintsScope.HomeUi(
                 customerJourneyCards = uiState.customerJourneyCards,
                 shouldShowAccountSpecificColorInTransactions = uiState.shouldShowAccountSpecificColorInTransactions,
 
-                onPayOrGet = forward<Transaction>() then2 {
-                    HomeEvent.PayOrGetPlanned(it)
-                } then2 onEvent,
-                onDismiss = forward<CustomerJourneyCardModel>() then2 {
-                    HomeEvent.DismissCustomerJourneyCard(it)
-                } then2 onEvent,
-                onSkipTransaction = forward<Transaction>() then2 {
-                    HomeEvent.SkipPlanned(it)
-                } then2 onEvent,
-                setUpcomingExpanded = forward<Boolean>() then2 {
-                    HomeEvent.SetUpcomingExpanded(it)
-                } then2 onEvent,
-                setOverdueExpanded = forward<Boolean>() then2 {
-                    HomeEvent.SetOverdueExpanded(it)
-                } then2 onEvent,
+                onPayOrGet = { onEvent(HomeEvent.PayOrGetPlanned(it)) },
+                onDismiss = { onEvent(HomeEvent.DismissCustomerJourneyCard(it)) },
+                onSkipTransaction = { onEvent(HomeEvent.SkipPlanned(it)) },
+                setUpcomingExpanded = { onEvent(HomeEvent.SetUpcomingExpanded(it)) },
+                setOverdueExpanded = { onEvent(HomeEvent.SetOverdueExpanded(it)) },
                 onSkipAllTransactions = {
                     skipAllModalVisible = true
                 }
@@ -225,9 +211,7 @@ fun BoxWithConstraintsScope.HomeUi(
         dismiss = {
             choosePeriodModal = null
         },
-        onPeriodSelected = forward<TimePeriod>() then2 {
-            HomeEvent.SetPeriod(it)
-        } then2 onEvent
+        onPeriodSelected = { onEvent(HomeEvent.SetPeriod(it)) }
     )
 
     DeleteModal(
@@ -280,20 +264,12 @@ fun HomeLazyColumn(
     val ivyContext = ivyWalletCtx()
 
     val collapseOffset = with(LocalDensity.current) { CollapseOffset.roundToPx() }
-    val nestedScrollConnection = remember(collapseOffset) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                onSetExpand(
-                    listState.firstVisibleItemIndex == 0 &&
-                        listState.firstVisibleItemScrollOffset < collapseOffset
-                )
-                return super.onPostScroll(consumed, available, source)
-            }
-        }
+    val latestSetExpand by rememberUpdatedState(onSetExpand)
+    LaunchedEffect(listState, collapseOffset) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset < collapseOffset
+        }.collect { latestSetExpand(it) }
     }
 
     val timeProvider = LocalTimeProvider.current
@@ -302,7 +278,6 @@ fun HomeLazyColumn(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
             .testTag("home_lazy_column"),
         state = listState
     ) {

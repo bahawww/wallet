@@ -174,7 +174,8 @@ private fun BoxWithConstraintsScope.UI(
 
         itemsIndexed(
             items = state.accountsData,
-            key = { _, accountData -> accountData.account.id.value }
+            key = { _, accountData -> accountData.account.id.value },
+            contentType = { _, _ -> "account" }
         ) { index, accountData ->
             AccountRow(
                 modifier = animateRow()

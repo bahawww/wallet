@@ -54,7 +54,14 @@ fun WalletScaffold(
             MediumFlexibleTopAppBar(
                 modifier = Modifier
                     // The tint is drawn below, so a scroll does not recompose the bar
-                    .backdropBlur(backdrop, RectangleShape, surface, surface.copy(alpha = 0f))
+                    .backdropBlur(
+                        backdrop = backdrop,
+                        shape = RectangleShape,
+                        background = surface,
+                        tint = surface.copy(alpha = 0f),
+                        // At the top of the list the bar is opaque
+                        visible = { scrollBehavior.state.overlappedFraction > 0f }
+                    )
                     .drawBehind {
                         drawRect(lerp(surface, glassTint, scrollBehavior.state.overlappedFraction))
                     },

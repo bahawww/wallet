@@ -73,7 +73,7 @@ class MainBottomBarPaparazziTest(
                         modifier = Modifier
                             .fillMaxSize()
                             .backdropSource(backdrop)
-                            .behindMenu(menuProgress, MaterialTheme.colorScheme.scrim)
+                            .behindMenu(menuProgress)
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {

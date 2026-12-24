@@ -103,3 +103,10 @@ internal fun ScreenChange.isMoving(entry: ScreenEntry?): Boolean {
   if (entry == null || from == null || to == null) return false
   return if (entry == to) entry.depth > from.depth else entry.depth > to.depth
 }
+
+/**
+ * The key of the container on [entry] that opens or closes now. Null for the opened screen itself,
+ * because one of its rows can have the same key, and for an older screen that is still leaving.
+ */
+internal fun ScreenChange.openedFrom(entry: ScreenEntry?): String? =
+  upper?.takeIf { it != entry && (entry == from || entry == to) }?.screen?.containerKey

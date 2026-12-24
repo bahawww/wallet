@@ -11,21 +11,28 @@ import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 
 /** Content that the floating parts of the screen blur when it scrolls under them. */
 @Stable
@@ -55,7 +62,7 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
 /**
  * Glass over the [backdrop]. [background] is the page color behind the backdrop and [tint] goes on
  * top of the blur, so text on the glass stays readable. Before Android 12 there is no blur and
- * the glass is solid.
+ * the glass is solid. Return false from [visible] while something opaque covers the glass.
  */
 @Suppress("ModifierComposable")
 @Composable
@@ -65,12 +72,13 @@ fun Modifier.backdropBlur(
     background: Color,
     tint: Color,
     radius: Dp = 24.dp,
+    visible: () -> Boolean = { true },
 ): Modifier {
     val blurred = rememberGraphicsLayer()
     var coordinates by remember {
         mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy())
     }
-    // Either of the two can get its position first, and only a new offset draws the glass again
+    // Either of the two can get its position first, and only a new offset records the glass again
     val offset by remember(backdrop) {
         derivedStateOf {
             val source = backdrop.coordinates?.takeIf { it.isAttached }
@@ -81,22 +89,80 @@ fun Modifier.backdropBlur(
     return this
         .onGloballyPositioned { coordinates = it }
         .clip(shape)
-        .drawWithContent {
-            if (canBlur()) {
-                val blur = radius.toPx()
-                blurred.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
-                blurred.record {
-                    drawRect(background)
-                    translate(-offset.x, -offset.y) { drawLayer(backdrop.layer) }
+        .drawWithCache {
+            // The layer follows the backdrop by itself, so what is drawn over the glass can change
+            // without a new blur
+            if (canBlur()) recordBlurred(blurred, backdrop.layer, offset, background, radius)
+            onDrawWithContent {
+                if (canBlur()) {
+                    if (visible()) drawBlurred(blurred)
+                    drawRect(tint)
+                } else {
+                    drawRect(tint.copy(alpha = 1f))
                 }
-                drawLayer(blurred)
-                drawRect(tint)
-            } else {
-                drawRect(tint.copy(alpha = 1f))
+                drawContent()
             }
-            drawContent()
         }
 }
+
+/**
+ * Fades the content into its own blur as [progress] goes from 0 to 1. The blur is made once and only
+ * its alpha changes. [background] is the page color behind the content. Before Android 12 the
+ * content stays sharp.
+ */
+@Suppress("ModifierComposable")
+@Composable
+fun Modifier.fadingBlur(progress: () -> Float, background: Color, radius: Dp): Modifier {
+    if (!canBlur()) return this
+    val content = rememberGraphicsLayer()
+    val blurred = rememberGraphicsLayer()
+    return this
+        .drawWithCache {
+            recordBlurred(blurred, content, Offset.Zero, background, radius)
+            onDrawWithContent {
+                drawContent()
+                val alpha = progress().coerceIn(0f, 1f)
+                if (alpha > 0f) {
+                    blurred.alpha = alpha
+                    drawBlurred(blurred)
+                }
+            }
+        }
+        // A layer of its own, so a new progress does not record the content again
+        .graphicsLayer {}
+        .drawWithContent {
+            content.record { this@drawWithContent.drawContent() }
+            drawLayer(content)
+        }
+}
+
+private fun CacheDrawScope.recordBlurred(
+    blurred: GraphicsLayer,
+    source: GraphicsLayer,
+    offset: Offset,
+    background: Color,
+    radius: Dp,
+) {
+    val blur = radius.toPx() * BlurScale
+    blurred.renderEffect = BlurEffect(blur, blur, TileMode.Clamp)
+    val scaledSize = IntSize(
+        width = ceil(size.width * BlurScale).toInt(),
+        height = ceil(size.height * BlurScale).toInt()
+    )
+    blurred.record(size = scaledSize) {
+        drawRect(background)
+        scale(BlurScale, pivot = Offset.Zero) {
+            translate(-offset.x, -offset.y) { drawLayer(source) }
+        }
+    }
+}
+
+private fun DrawScope.drawBlurred(blurred: GraphicsLayer) {
+    scale(1 / BlurScale, pivot = Offset.Zero) { drawLayer(blurred) }
+}
+
+// The blur hides the lost detail, and it has a sixteenth of the pixels to work on
+private const val BlurScale = 0.25f
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
 private fun canBlur(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

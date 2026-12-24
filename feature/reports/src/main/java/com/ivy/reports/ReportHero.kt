@@ -80,7 +80,7 @@ internal fun ReportHero(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CashflowTile(
                     label = stringResource(R.string.income),
-                    amount = shortAmountText(income, currency),
+                    amount = { shortAmountText(income, currency) },
                     supporting = pluralStringResource(R.plurals.transactions_count, incomeCount, incomeCount),
                     modifier = Modifier.weight(1f),
                     barColor = MaterialTheme.colorScheme.onHero,
@@ -88,7 +88,7 @@ internal fun ReportHero(
                 )
                 CashflowTile(
                     label = stringResource(R.string.expenses),
-                    amount = shortAmountText(expenses, currency),
+                    amount = { shortAmountText(expenses, currency) },
                     supporting = pluralStringResource(R.plurals.transactions_count, expensesCount, expensesCount),
                     modifier = Modifier.weight(1f),
                     barColor = MaterialTheme.colorScheme.heroAccent,

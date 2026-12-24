@@ -268,13 +268,13 @@ private fun RowScope.AmountTile(
     onTypeClick: ((TransactionType) -> Unit)?,
 ) {
     // The amounts of an opening screen are not a start to count from
-    val shown by animateAmountAsState(amount, unit = state.currency to state.isLoading)
+    val shown = animateAmountAsState(amount, unit = state.currency to state.isLoading)
     CashflowTile(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight(),
         label = label,
-        amount = tileAmountText(shown, state.currency),
+        amount = { tileAmountText(shown.value, state.currency) },
         barColor = barColor,
         supporting = transactionsCount(state, type),
         onClick = onTypeClick?.let { { it(type) } }

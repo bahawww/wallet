@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.utils.thenWhen
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
+import java.util.concurrent.ConcurrentHashMap
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -193,8 +194,21 @@ fun getCustomIconIdS(
     )?.iconId ?: defaultIcon
 }
 
+/** The lookup of a resource by its name is slow, and the rows of a list repeat a few icons. */
+private val customIcons = ConcurrentHashMap<Pair<String?, String>, IconInfo>()
+
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun getCustomIconId(
+    context: Context,
+    iconName: String?,
+    size: String,
+): IconInfo? {
+    val key = iconName to size
+    return customIcons[key]
+        ?: findCustomIcon(context, iconName, size)?.also { customIcons[key] = it }
+}
+
+private fun findCustomIcon(
     context: Context,
     iconName: String?,
     size: String,
