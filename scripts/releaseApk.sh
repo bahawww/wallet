@@ -25,7 +25,7 @@ OUT=${1:-app/build/outputs/apk/release/Wallet.apk}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-${GRADLE:-./gradlew} assembleRelease
+${GRADLE:-./gradlew} :app:assembleRelease
 
 # The profile holds a checksum of the code, so it can only be made from the finished APK
 "$ANDROID_HOME/cmdline-tools/latest/bin/profgen" extractProfile \
