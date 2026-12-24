@@ -1,5 +1,6 @@
 package com.ivy.categories
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,10 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -78,6 +77,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.SearchField
+import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.component.groupedListItemColors
@@ -93,7 +93,6 @@ import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import java.util.UUID
-import kotlin.math.absoluteValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -131,6 +130,19 @@ private fun BoxWithConstraintsScope.UI(
     }
 
     var query by remember { mutableStateOf("") }
+    val groups = remember(state.categories, state.sortOrder) {
+        groupByUse(state.categories, state.sortOrder)
+    }
+    // A group title brings its own space above it
+    val titled = groups.expenses.isNotEmpty() || groups.income.isNotEmpty()
+    val openCategory: (CategoryData) -> Unit = {
+        nav.navigateTo(
+            TransactionsScreen(
+                accountId = null,
+                categoryId = it.category.id.value
+            )
+        )
+    }
 
     WalletScaffold(
         title = stringResource(R.string.categories),
@@ -187,10 +199,11 @@ private fun BoxWithConstraintsScope.UI(
                 PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = GroupedListArrangement
         ) {
-            if (query.isBlank()) {
+            if (query.isBlank() && groups.expenses.isNotEmpty()) {
                 item(key = "spent") {
                     SpentThisMonth(
-                        categories = state.categories,
+                        modifier = Modifier.padding(bottom = if (state.showCategorySearchBar) 24.dp else 0.dp),
+                        expenses = groups.expenses,
                         currency = state.baseCurrency
                     )
                 }
@@ -199,7 +212,7 @@ private fun BoxWithConstraintsScope.UI(
             if (state.showCategorySearchBar) {
                 item(key = "search_bar") {
                     SearchField(
-                        modifier = Modifier.padding(bottom = 16.dp),
+                        modifier = Modifier.padding(bottom = if (titled) 0.dp else 16.dp),
                         query = query,
                         placeholder = stringResource(R.string.search_categories),
                         onQueryChange = {
@@ -216,41 +229,39 @@ private fun BoxWithConstraintsScope.UI(
                 }
             }
 
-            itemsIndexed(
-                items = state.categories,
-                key = { _, it -> it.category.id.value }
-            ) { index, categoryData ->
-                CategoryRow(
-                    modifier = Modifier
-                        .animateItem()
-                        .containerTransform(
-                            key = ContainerKeys.category(categoryData.category.id.value),
-                            shape = ListItemDefaults.segmentedShapes(
-                                index,
-                                state.categories.size
-                            ).shape
-                        ),
-                    index = index,
-                    count = state.categories.size,
-                    categoryData = categoryData,
-                    currency = state.baseCurrency,
-                    compact = state.compactCategoriesModeEnabled,
-                    onClick = {
-                        nav.navigateTo(
-                            TransactionsScreen(
-                                accountId = null,
-                                categoryId = categoryData.category.id.value
-                            )
-                        )
-                    }
-                )
-            }
+            categoryGroup(
+                titleKey = "title_expenses",
+                title = R.string.expenses,
+                categories = groups.expenses,
+                currency = state.baseCurrency,
+                compact = state.compactCategoriesModeEnabled,
+                onClick = openCategory
+            )
+            categoryGroup(
+                titleKey = "title_income",
+                title = R.string.income,
+                categories = groups.income,
+                currency = state.baseCurrency,
+                compact = state.compactCategoriesModeEnabled,
+                onClick = openCategory
+            )
+            categoryGroup(
+                titleKey = "title_unused",
+                // Alone, the unused categories are simply the categories
+                title = R.string.categories_without_transactions.takeIf { titled },
+                categories = groups.unused,
+                currency = state.baseCurrency,
+                compact = state.compactCategoriesModeEnabled,
+                onClick = openCategory
+            )
         }
     }
 
     ReorderModalSingleType(
         visible = state.reorderModalVisible,
-        initialItems = state.categories,
+        initialItems = remember(groups, state.categories, state.sortOrder) {
+            groups.toReorder(state.categories, state.sortOrder)
+        },
         dismiss = {
             onEvent(CategoriesScreenEvent.OnReorderModalVisible(false))
         },
@@ -294,19 +305,53 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun LazyListScope.categoryGroup(
+    titleKey: String,
+    @StringRes title: Int?,
+    categories: ImmutableList<CategoryData>,
+    currency: String,
+    compact: Boolean,
+    onClick: (CategoryData) -> Unit,
+) {
+    if (categories.isEmpty()) return
+
+    if (title != null) {
+        item(key = titleKey) {
+            GroupTitle(modifier = Modifier.animateItem(), text = stringResource(title))
+        }
+    }
+    itemsIndexed(
+        items = categories,
+        key = { _, it -> it.category.id.value }
+    ) { index, categoryData ->
+        CategoryRow(
+            modifier = Modifier
+                .animateItem()
+                .containerTransform(
+                    key = ContainerKeys.category(categoryData.category.id.value),
+                    shape = ListItemDefaults.segmentedShapes(index, categories.size).shape
+                ),
+            index = index,
+            count = categories.size,
+            categoryData = categoryData,
+            currency = currency,
+            compact = compact,
+            onClick = { onClick(categoryData) }
+        )
+    }
+}
+
 /** What the categories cost this month, split by the colors of their icons. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SpentThisMonth(
-    categories: List<CategoryData>,
-    currency: String
+    expenses: ImmutableList<CategoryData>,
+    currency: String,
+    modifier: Modifier = Modifier,
 ) {
-    val shares = categories.filter { it.monthlyExpenses > 0 }
-        .sortedByDescending { it.monthlyExpenses }
-    if (shares.isEmpty()) return
-
-    val total = shares.sumOf { it.monthlyExpenses }
-    Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
+    val total = expenses.sumOf { it.monthlyExpenses }
+    Column(modifier = modifier.padding(start = 8.dp, end = 8.dp)) {
         Text(
             text = stringResource(R.string.spent_in_categories),
             style = MaterialTheme.typography.titleSmall,
@@ -316,7 +361,7 @@ private fun SpentThisMonth(
             text = "${total.format(currency)} $currency",
             style = MaterialTheme.typography.displaySmallEmphasized
         )
-        if (shares.size > 1) {
+        if (expenses.size > 1) {
             val grown = animatedLevel("categories-spent", 1f)
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             Row(
@@ -330,19 +375,13 @@ private fun SpentThisMonth(
                     .height(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                shares.take(MaxShares).forEach {
+                spendingShares(expenses, MaxShares).forEach { share ->
                     Share(
-                        amount = it.monthlyExpenses,
+                        amount = share.amount,
                         total = total,
-                        color = userColor(it.category.color.value.toComposeColor())
-                    )
-                }
-                val rest = shares.drop(MaxShares).sumOf { it.monthlyExpenses }
-                if (rest > 0) {
-                    Share(
-                        amount = rest,
-                        total = total,
-                        color = MaterialTheme.colorScheme.outlineVariant
+                        color = share.category
+                            ?.let { userColor(it.category.color.value.toComposeColor()) }
+                            ?: MaterialTheme.colorScheme.outlineVariant
                     )
                 }
             }
@@ -378,11 +417,31 @@ private fun CategoryRow(
     modifier: Modifier = Modifier,
 ) {
     val category = categoryData.category
-    val showBoth = !compact && categoryData.monthlyIncome > 0 && categoryData.monthlyExpenses > 0
-    val amountText = monthAmountText(categoryData.monthlyBalance, currency)
+    val spent = categoryData.monthlyExpenses > 0
+    val earned = categoryData.monthlyIncome > 0
+    // The amount of the group that the category is in
+    val amountText: String
+    val amountColor: Color
+    when {
+        spent -> {
+            amountText = "${categoryData.monthlyExpenses.format(currency)} $currency"
+            amountColor = MaterialTheme.colorScheme.onSurface
+        }
+
+        earned -> {
+            amountText = "+${categoryData.monthlyIncome.format(currency)} $currency"
+            amountColor = MaterialTheme.colorScheme.income
+        }
+
+        else -> {
+            amountText = "${0.0.format(currency)} $currency"
+            amountColor = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    }
+    val showIncome = !compact && spent && earned
     val longAmount = amountText.length * LocalDensity.current.fontScale > MaxTrailingChars
     val amount: @Composable () -> Unit = {
-        MonthAmount(text = amountText, amount = categoryData.monthlyBalance)
+        MonthAmount(text = amountText, color = amountColor)
     }
 
     GroupedListItem(
@@ -397,16 +456,12 @@ private fun CategoryRow(
                 size = if (compact) 40.dp else 48.dp
             )
         },
-        supporting = if (showBoth || longAmount) {
+        supporting = if (showIncome || longAmount) {
             {
                 Column {
                     if (longAmount) amount()
-                    if (showBoth) {
-                        IncomeAndExpenses(
-                            income = categoryData.monthlyIncome,
-                            expenses = categoryData.monthlyExpenses,
-                            currency = currency
-                        )
+                    if (showIncome) {
+                        AlsoIncome(income = categoryData.monthlyIncome, currency = currency)
                     }
                 }
             }
@@ -424,43 +479,32 @@ private fun CategoryRow(
     }
 }
 
-/** Money that came in has a plus and a color, money that was spent is plain. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 /** A longer amount goes below the name, or it leaves no space for the name. */
 private const val MaxTrailingChars = 16
 
-private fun monthAmountText(amount: Double, currency: String): String =
-    "${if (amount > 0) "+" else ""}${amount.absoluteValue.format(currency)} $currency"
-
 @Composable
-private fun MonthAmount(text: String, amount: Double) {
+private fun MonthAmount(text: String, color: Color) {
     FitAmountText(
         text = text,
         style = MaterialTheme.typography.titleMediumEmphasized,
-        color = when {
-            amount > 0 -> MaterialTheme.colorScheme.income
-            amount < 0 -> MaterialTheme.colorScheme.onSurface
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        color = color
     )
 }
 
+/** The income of a category that is listed with the expenses. */
 @Composable
-private fun IncomeAndExpenses(income: Double, expenses: Double, currency: String) {
-    val incomeColor = MaterialTheme.colorScheme.income
+private fun AlsoIncome(income: Double, currency: String) {
+    val amount = if (shouldShortAmount(income)) {
+        shortenAmount(income, currency)
+    } else {
+        income.format(currency)
+    }
     Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(color = incomeColor)) {
-                append("+${shortAmount(income, currency)}")
-            }
-            append("  \u2212${shortAmount(expenses, currency)}")
-        },
-        style = MaterialTheme.typography.bodySmall.tabularNumbers()
+        text = "+$amount $currency",
+        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+        color = MaterialTheme.colorScheme.income
     )
 }
-
-private fun shortAmount(amount: Double, currency: String): String =
-    if (shouldShortAmount(amount)) shortenAmount(amount) else amount.format(currency)
 
 @Composable
 private fun EmptyCategories(searching: Boolean) {
@@ -620,9 +664,9 @@ private fun previewCategories(): ImmutableList<CategoryData> = persistentListOf(
             icon = IconAsset.unsafe("groceries"),
             orderNum = 0.0,
         ),
-        monthlyBalance = 2125.0,
+        monthlyBalance = -920.0,
         monthlyExpenses = 920.0,
-        monthlyIncome = 3045.0
+        monthlyIncome = 0.0
     ),
     CategoryData(
         category = Category(
@@ -639,9 +683,9 @@ private fun previewCategories(): ImmutableList<CategoryData> = persistentListOf(
     CategoryData(
         category = Category(
             id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Ivy"),
+            name = NotBlankTrimmedString.unsafe("Salary"),
             color = ColorInt(MaterialTheme.colorScheme.secondary.toArgb()),
-            icon = IconAsset.unsafe("star"),
+            icon = IconAsset.unsafe("work"),
             orderNum = 0.0,
         ),
         monthlyBalance = 5000.0,
@@ -653,24 +697,36 @@ private fun previewCategories(): ImmutableList<CategoryData> = persistentListOf(
             id = CategoryId(UUID.randomUUID()),
             name = NotBlankTrimmedString.unsafe("Food"),
             color = ColorInt(MaterialTheme.colorScheme.error.toArgb()),
-            icon = IconAsset.unsafe("atom"),
+            icon = IconAsset.unsafe("restaurant"),
             orderNum = 0.0,
         ),
-        monthlyBalance = 6649.98,
-        monthlyExpenses = 1350.50,
-        monthlyIncome = 8000.48
+        monthlyBalance = -1350.5,
+        monthlyExpenses = 1350.5,
+        monthlyIncome = 0.0
     ),
     CategoryData(
         category = Category(
             id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Shisha"),
-            color = ColorInt(MaterialTheme.colorScheme.outline.toArgb()),
-            icon = IconAsset.unsafe("drink"),
+            name = NotBlankTrimmedString.unsafe("Gifts"),
+            color = ColorInt(MaterialTheme.colorScheme.inversePrimary.toArgb()),
+            icon = IconAsset.unsafe("gift"),
             orderNum = 0.0,
         ),
-        monthlyBalance = -940.0,
-        monthlyExpenses = 1340.0,
-        monthlyIncome = 400.0
+        monthlyBalance = 0.0,
+        monthlyExpenses = 0.0,
+        monthlyIncome = 0.0
+    ),
+    CategoryData(
+        category = Category(
+            id = CategoryId(UUID.randomUUID()),
+            name = NotBlankTrimmedString.unsafe("Friends"),
+            color = ColorInt(MaterialTheme.colorScheme.outline.toArgb()),
+            icon = IconAsset.unsafe("people"),
+            orderNum = 0.0,
+        ),
+        monthlyBalance = -250.0,
+        monthlyExpenses = 400.0,
+        monthlyIncome = 150.0
     ),
 )
 

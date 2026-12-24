@@ -50,16 +50,17 @@ Reference screens: `HomeTab`, `HomeHero`, `MoreTab`, `AccountsTab`, `Transaction
 | Sheets | `IvyModal` (it wraps `ModalBottomSheet`) |
 | Confirm | `AlertDialog` |
 | Level against a limit | `LinearWavyProgressIndicator` with `waveSpeed = 0.dp` |
-| Parts of a whole | row of 12dp round bars with 4dp gaps, as in `HomeHero` |
+| Parts of a whole | row of 12dp round bars with 4dp gaps, as in `HomeHero`. A ratio bar always has a text label (`SpentOfIncome`) |
 
 Expressive APIs need `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
 
 ## Type and layout
 
-- Big number `displayMediumEmphasized` / `displaySmallEmphasized`, tab title `headlineSmallEmphasized`, group title `titleSmall`, row title `bodyLargeEmphasized`, row amount `bodyLargeEmphasized` or `titleMediumEmphasized`, secondary text `bodyMedium`, labels `labelLarge`.
+- Big number: home tab `displayMediumEmphasized`, other hero blocks `headlineLargeEmphasized` (`AmountHero`), without a block `displaySmallEmphasized`. Tab title `headlineSmallEmphasized`, group title `titleSmall`, row title `bodyLargeEmphasized`, row amount `bodyLargeEmphasized` or `titleMediumEmphasized`, secondary text `bodyMedium`, labels `labelLarge`.
 - Weight comes from the emphasized styles. Do not set `fontWeight`. Sentence case only: no ALL CAPS, no emoji.
 - Amounts read "amount CURRENCY" and use `FitAmountText`: tabular digits, and it shrinks instead of cutting the number.
-- Side margin 16dp. Gaps 4, 8, 12, 16, 24dp. Corners come from `MaterialTheme.shapes`: hero `extraLargeIncreased`, card `extraLarge`, tile `largeIncreased`.
+- Short amounts come from `shortenAmount` with their currency. Rupiah reads `10 jt`, `460 rb`, `3 M`, `2 T` in every language.
+- Side margin 16dp. Gaps 4, 8, 12, 16, 24dp. Corners come from `MaterialTheme.shapes`: hero `extraLargeIncreased` on the home tab and `extraLarge` elsewhere, card `extraLarge`, tile `largeIncreased`.
 - Touch targets are at least 48dp. Every icon-only button has a `contentDescription` from `strings.xml`.
 - Long names use `maxLines` with `TextOverflow.Ellipsis`. An amount is never cut.
 - Content is at most 640dp wide on large screens. `IvyUI` does this for every screen.

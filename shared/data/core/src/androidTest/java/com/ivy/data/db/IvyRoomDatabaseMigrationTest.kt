@@ -11,6 +11,7 @@ import com.ivy.data.db.migration.Migration126to127_LoanRecordType
 import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
 import com.ivy.data.db.migration.Migration130to131_SavingsGoals
 import com.ivy.data.db.migration.Migration131to132_TemplatesAndBudgetPeriod
+import com.ivy.data.db.migration.Migration132to133_SavingsGoalLook
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -28,6 +29,49 @@ class IvyRoomDatabaseMigrationTest {
         listOf(IvyRoomDatabase.DeleteSEMigration()),
         FrameworkSQLiteOpenHelperFactory()
     )
+
+    @Test
+    fun migrate132to133_SavingsGoalLook() {
+        // given
+        val accountId = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 132).apply {
+            execSQL(
+                "INSERT INTO savings_goals (name, amount, deadlineEpochDay, accountId) VALUES (?, ?, ?, ?)",
+                arrayOf<Any?>("Laptop", 9_000_000.5, 20_818, accountId)
+            )
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(
+            TestDb,
+            133,
+            true,
+            Migration132to133_SavingsGoalLook()
+        )
+
+        // then
+        newDb.query("SELECT name, amount, deadlineEpochDay, accountId, color, icon FROM savings_goals").use {
+            it.count shouldBe 1
+            it.moveToFirst() shouldBe true
+            it.getString(0) shouldBe "Laptop"
+            it.getDouble(1) shouldBe 9_000_000.5
+            it.getLong(2) shouldBe 20_818L
+            it.getString(3) shouldBe accountId
+            it.isNull(4) shouldBe true
+            it.isNull(5) shouldBe true
+        }
+        newDb.execSQL(
+            "UPDATE savings_goals SET color = ?, icon = ? WHERE accountId = ?",
+            arrayOf<Any?>(-12_345_678, "programming", accountId)
+        )
+        newDb.query("SELECT color, icon FROM savings_goals").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe -12_345_678
+            it.getString(1) shouldBe "programming"
+        }
+        newDb.close()
+    }
 
     @Test
     fun migrate131to132_TemplatesAndBudgetPeriod() {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,8 +109,21 @@ class EntryContent(
     val content: @Composable ColumnScope.() -> Unit,
 )
 
-private val COMPACT_HEIGHT = 700.dp
+// Between the system bars. At the regular sizes the title and the date of a new entry end at 441dp and
+// the open keypad takes 352dp, so below 793dp it would cut them off. The compact sizes need 697dp.
+private val COMPACT_HEIGHT = 800.dp
 private val LANDSCAPE_HEIGHT = 480.dp
+
+private fun BoxWithConstraintsScope.isLandscapeEntry(): Boolean =
+    maxHeight < LANDSCAPE_HEIGHT && maxWidth > maxHeight
+
+/** Whether the first rows only fit above the keypad at the compact sizes. Never in landscape. */
+@Composable
+fun BoxWithConstraintsScope.isCompactEntry(): Boolean {
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val height = maxHeight - bars.calculateTopPadding() - bars.calculateBottomPadding()
+    return height < COMPACT_HEIGHT && !isLandscapeEntry()
+}
 
 /**
  * Frame of the screens that enter money: the amount on top, the choices below it, and the keypad
@@ -141,8 +155,8 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
     val latestOnTypeChange = rememberUpdatedState(shown.onTypeChange)
     val onTypeChange: (TransactionType) -> Unit = { latestOnTypeChange.value(it) }
 
-    val isLandscape = maxHeight < LANDSCAPE_HEIGHT && maxWidth > maxHeight
-    val isCompact = maxHeight < COMPACT_HEIGHT
+    val isLandscape = isLandscapeEntry()
+    val isCompact = isCompactEntry()
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
     var calculatorVisible by remember(entry) { mutableStateOf(false) }
@@ -180,6 +194,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
             contentWindowInsets = barInsets,
             topBar = {
                 TopAppBar(
+                    expandedHeight = if (isCompact) 56.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
                     windowInsets = barInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     title = {
                         if (actions == null && types.isNotEmpty()) {
@@ -243,7 +258,11 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                     currency = currency,
                     entry = entry,
                     convertedAmount = convertedAmount,
-                    minHeight = if (isCompact) 64.dp else 80.dp,
+                    minHeight = when {
+                        isLandscape -> 64.dp
+                        isCompact -> 56.dp
+                        else -> 80.dp
+                    },
                     onClick = {
                         focusManager.clearFocus()
                         entry.open()
@@ -317,6 +336,11 @@ private fun EntryPanel(
     action: EditAction,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = when {
+        isLandscape -> 12.dp
+        isCompact -> 8.dp
+        else -> 16.dp
+    }
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -341,15 +365,15 @@ private fun EntryPanel(
                         Modifier
                     }
                 )
-                .padding(vertical = if (isCompact) 12.dp else 16.dp)
+                .padding(vertical = spacing)
         ) {
             AnimatedVisibility(visible = entry.isOpen) {
                 AmountInput(
-                    modifier = Modifier.padding(bottom = if (isCompact) 12.dp else 16.dp),
+                    modifier = Modifier.padding(bottom = spacing),
                     currency = currency,
                     amount = entry.inputText(amount, currency),
                     isFirstInput = entry.isFirstKey,
-                    keyHeight = if (isCompact) 48.dp else 56.dp,
+                    keyHeight = if (isCompact || isLandscape) 48.dp else 56.dp,
                     setAmount = entry::type
                 )
             }

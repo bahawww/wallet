@@ -24,5 +24,11 @@ data class SavingsGoalEntity(
     @PrimaryKey
     @SerialName("accountId")
     @Serializable(with = KSerializerUUID::class)
-    val accountId: UUID
+    val accountId: UUID,
+
+    /** Null for a goal that was saved before goals had a color. */
+    @SerialName("color")
+    val color: Int? = null,
+    @SerialName("icon")
+    val icon: String? = null
 )

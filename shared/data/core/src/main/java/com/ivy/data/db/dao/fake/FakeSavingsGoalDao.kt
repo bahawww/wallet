@@ -22,6 +22,10 @@ class FakeSavingsGoalDao : SavingsGoalDao, WriteSavingsGoalDao {
         value.forEach { save(it) }
     }
 
+    override suspend fun saveMissingColor(accountId: UUID, color: Int) {
+        goals.computeIfPresent(accountId) { _, goal -> goal.copy(color = goal.color ?: color) }
+    }
+
     override suspend fun deleteByAccountId(accountId: UUID) {
         goals.remove(accountId)
     }

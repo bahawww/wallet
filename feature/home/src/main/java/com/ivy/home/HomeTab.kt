@@ -347,18 +347,18 @@ internal fun previewHomeState(): HomeState = HomeState(
     amoledDark = false,
     name = "",
     baseData = AppBaseData(
-        baseCurrency = "",
+        baseCurrency = "IDR",
         accounts = persistentListOf(),
         categories = persistentListOf()
     ),
-    balance = BigDecimal.ZERO,
+    balance = BigDecimal("12450000"),
     buffer = BufferInfo(
         amount = BigDecimal.ZERO,
         bufferDiff = BigDecimal.ZERO,
     ),
     customerJourneyCards = persistentListOf(),
     history = persistentListOf(),
-    stats = IncomeExpensePair.zero(),
+    stats = IncomeExpensePair(income = BigDecimal("10000000"), expense = BigDecimal("460000")),
     upcoming = LegacyDueSection(
         trns = persistentListOf(),
         stats = IncomeExpensePair.zero(),

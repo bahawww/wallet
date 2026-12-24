@@ -82,7 +82,7 @@ fun AmountCurrencyB1(
     shortenBigNumbers: Boolean = false
 ) {
     val shortAmount = shortenBigNumbers && shouldShortAmount(amount)
-    val text = if (shortAmount) shortenAmount(amount) else amount.format(currency)
+    val text = if (shortAmount) shortenAmount(amount, currency) else amount.format(currency)
     Text(
         modifier = Modifier.testTag("amount_currency_b1"),
         text = text,

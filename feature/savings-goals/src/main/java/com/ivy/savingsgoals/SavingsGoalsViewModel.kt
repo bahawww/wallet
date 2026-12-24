@@ -151,13 +151,20 @@ class SavingsGoalsViewModel @Inject constructor(
     private suspend fun items(accounts: List<DomainAccount>): ImmutableList<SavingsGoalItem> {
         val byId = accounts.associateBy { it.id.value }
         val today = timeProvider.localDateNow()
-        return goalDao.findAll().mapNotNull { goal ->
-            byId[goal.accountId]?.let { item(goal, it, today) }
+        val shown = goalDao.findAll().filter { it.accountId in byId }
+        val colors = goalColors(shown.map { it.color })
+        shown.zip(colors) { goal, color ->
+            // Or the color would change when another goal is added or deleted
+            if (goal.color == null) goalWriter.saveMissingColor(goal.accountId, color)
+        }
+        return shown.zip(colors) { goal, color ->
+            item(goal, color, byId.getValue(goal.accountId), today)
         }.toImmutableList()
     }
 
     private suspend fun item(
         goal: SavingsGoalEntity,
+        color: Int,
         account: DomainAccount,
         today: LocalDate,
     ): SavingsGoalItem {
@@ -166,6 +173,8 @@ class SavingsGoalsViewModel @Inject constructor(
         return SavingsGoalItem(
             accountId = goal.accountId,
             name = goal.name,
+            color = color,
+            icon = goal.icon,
             accountName = account.name.value,
             currency = account.asset.code,
             target = goal.amount,

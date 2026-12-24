@@ -144,33 +144,42 @@ private data class ShortUnits(
     val thousand: String,
 )
 
+/** A unit is 1000 of the next smaller one, which is shown in hundredths. */
+private const val SmallerHundredths = 100_000
+
 private val DefaultUnits = ShortUnits("t", "b", "m", "k")
 private val IndonesianUnits = ShortUnits(" T", " M", " jt", " rb")
 
-fun shortenAmount(amount: Double): String {
+/** Rupiah has its own units in every language: 10 jt and 460 rb. */
+fun shortenAmount(amount: Double, currencyCode: String): String {
     // "M" is a billion in Indonesian, so the English letters would be read wrong
-    val isIndonesian = Locale.getDefault().toLanguageTag().startsWith("id")
+    val isIndonesian = currencyCode == "IDR" ||
+            Locale.getDefault().toLanguageTag().startsWith("id")
     val units = if (isIndonesian) IndonesianUnits else DefaultUnits
     return when {
-        abs(amount) >= TRILLION -> {
+        (amount / TRILLION).reachesUnit() -> {
             formatShortenedNumber(amount / TRILLION, units.trillion)
         }
 
-        abs(amount) >= BILLION -> {
+        (amount / BILLION).reachesUnit() -> {
             formatShortenedNumber(amount / BILLION, units.billion)
         }
 
-        abs(amount) >= MILLION -> {
+        (amount / MILLION).reachesUnit() -> {
             formatShortenedNumber(amount / MILLION, units.million)
         }
 
-        abs(amount) >= THOUSAND -> {
+        (amount / THOUSAND).reachesUnit() -> {
             formatShortenedNumber(amount / THOUSAND, units.thousand)
         }
 
         else -> formatShortenedNumber(amount, "")
     }
 }
+
+/** Also when only the rounding to two decimals gets it there: 999,999 is 1m and not 1000k. */
+private fun Double.reachesUnit(): Boolean =
+    (abs(this) * SmallerHundredths).roundToLong() >= SmallerHundredths
 
 private fun formatShortenedNumber(
     number: Double,

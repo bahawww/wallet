@@ -642,7 +642,7 @@ private fun ShareBar(key: String, share: Double, color: Color, modifier: Modifie
 /** The hole of the ring is narrow, so a very long amount is shortened instead of cut. */
 private fun centerAmount(amount: Double, currency: String): String {
     val full = "${amount.format(currency)} $currency"
-    return if (full.length > MaxCenterLength) "${shortenAmount(amount)} $currency" else full
+    return if (full.length > MaxCenterLength) "${shortenAmount(amount, currency)} $currency" else full
 }
 
 @Composable

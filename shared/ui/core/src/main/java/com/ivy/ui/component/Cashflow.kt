@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -38,18 +39,53 @@ import com.ivy.design.system.AnimatedAmountText
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.heroAccent
 import com.ivy.design.system.onHero
+import com.ivy.ui.R
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private const val TileAlpha = 0.12f
 private const val TrackAlpha = 0.24f
 private const val MinBarPart = 0.03f
+private const val PERCENT = 100
 
 /** Amounts that a bar has shown, so that it does not grow in again when its screen comes back. */
 private val grownBars = mutableSetOf<Pair<Double, Double>>()
 
 /**
- * Income and expenses as parts of one bar on a `hero` block. The [CashflowTile]s below it are the
- * legend.
+ * How much of the [income] the [expenses] took, in words. It names the [CashflowBar] below it and
+ * keeps its place while there is nothing to say.
+ */
+@Composable
+fun SpentOfIncome(
+    income: Double,
+    expenses: Double,
+    modifier: Modifier = Modifier,
+) {
+    val percent = spentPercent(income, expenses)
+    Text(
+        modifier = modifier,
+        text = when {
+            income <= 0 && expenses <= 0 -> ""
+            percent == null -> stringResource(R.string.no_income_to_compare)
+            percent == 0 && expenses > 0 ->
+                stringResource(R.string.spent_under_one_percent_of_income)
+
+            else -> stringResource(R.string.spent_of_income, percent)
+        },
+        style = MaterialTheme.typography.bodyMedium
+    )
+}
+
+/** Null without income. It is 100 only when all of the income is spent. */
+internal fun spentPercent(income: Double, expenses: Double): Int? = when {
+    income <= 0 -> null
+    expenses < income -> (expenses / income * PERCENT).roundToInt().coerceIn(0, PERCENT - 1)
+    else -> (expenses / income * PERCENT).roundToInt()
+}
+
+/**
+ * The [income] as one bar on a `hero` block, filled from the start with the [expenses] that it paid
+ * for. [SpentOfIncome] is its label and the [CashflowTile]s below it are the legend.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,23 +95,23 @@ fun CashflowBar(
     modifier: Modifier = Modifier,
 ) {
     val total = income + expenses
-    val incomeShare = when {
-        total <= 0 || income <= 0 -> 0f
-        expenses <= 0 -> 1f
-        else -> (income / total).toFloat().coerceIn(MinBarPart, 1f - MinBarPart)
+    val spentShare = when {
+        expenses <= 0 -> 0f
+        expenses >= income -> 1f
+        else -> (expenses / income).toFloat().coerceIn(MinBarPart, 1f - MinBarPart)
     }
     val settled = LocalInspectionMode.current
     val grown = remember {
         Animatable(if (total > 0 && (settled || income to expenses in grownBars)) 1f else 0f)
     }
-    val share = remember { Animatable(incomeShare) }
+    val share = remember { Animatable(spentShare) }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     LaunchedEffect(income, expenses) {
         if (total > 0) {
             grownBars.add(income to expenses)
             // Nothing to move from: the parts grow in with their final proportions
-            if (grown.value == 0f) share.snapTo(incomeShare)
-            launch { share.animateTo(incomeShare, spec) }
+            if (grown.value == 0f) share.snapTo(spentShare)
+            launch { share.animateTo(spentShare, spec) }
         }
         grown.animateTo(if (total > 0) 1f else 0f, spec)
     }
@@ -91,7 +127,7 @@ fun CashflowBar(
         val part = share.value.coerceIn(0f, 1f)
         // The gap closes together with a part that goes away
         val gap = 4.dp.toPx() * (minOf(part, 1f - part) / MinBarPart).coerceIn(0f, 1f)
-        val incomeWidth = (size.width - gap) * part
+        val spentWidth = (size.width - gap) * part
         fun bar(start: Float, width: Float, color: Color) {
             if (width <= 0f) return
             val left = if (layoutDirection == LayoutDirection.Rtl) {
@@ -107,8 +143,8 @@ fun CashflowBar(
             )
         }
         if (growth < 1f) bar(0f, size.width, trackColor)
-        bar(0f, incomeWidth * growth, incomeColor)
-        bar((incomeWidth + gap) * growth, (size.width - gap - incomeWidth) * growth, expensesColor)
+        bar(0f, spentWidth * growth, expensesColor)
+        bar((spentWidth + gap) * growth, (size.width - gap - spentWidth) * growth, incomeColor)
     }
 }
 

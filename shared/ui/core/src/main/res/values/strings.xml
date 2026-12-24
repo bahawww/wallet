@@ -633,4 +633,10 @@
     <string name="budget_carried_month">Includes %1$s from last month</string>
     <string name="budget_carried_week">Includes %1$s from last week</string>
     <string name="budget_change_failed">The change to the budget was not saved. Try again.</string>
+    <string name="spent_of_income">Spent %1$d%% of income</string>
+    <string name="spent_under_one_percent_of_income" formatted="false">Spent less than 1% of income</string>
+    <string name="no_income_to_compare">No income to compare with</string>
+    <string name="fee_short">Fee</string>
+    <string name="add_admin_fee">Add admin fee</string>
+    <string name="categories_without_transactions">No transactions this month</string>
 </resources>

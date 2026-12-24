@@ -81,7 +81,7 @@ class WalletBalanceWidget(
         if (abs(amount) < THOUSAND && isCrypto(currency)) {
             amount.format(currency)
         } else {
-            shortenAmount(amount)
+            shortenAmount(amount, currency)
         }
 
     private fun isCrypto(currency: String): Boolean =

@@ -5,11 +5,15 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -46,6 +51,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -96,6 +103,7 @@ fun EditRows(
     }
 }
 
+/** @param trailing a small action at the end of the field, at most as high as the field. */
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -108,6 +116,7 @@ fun TitleRow(
     onTitleChange: (TextFieldValue) -> Unit,
     onFocus: () -> Unit,
     onDone: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -138,13 +147,16 @@ fun TitleRow(
                                 TransactionType.TRANSFER -> R.string.transfer_title
                             }
                         ),
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 leadingIcon = {
                     // Lines the icon up with those of the other rows
                     RowIcon(R.drawable.ic_edit, Modifier.padding(start = 4.dp))
                 },
+                trailingIcon = trailing,
                 textStyle = MaterialTheme.typography.bodyLargeEmphasized,
                 singleLine = true,
                 colors = TextFieldDefaults.colors(
@@ -268,6 +280,36 @@ fun FeeRow(
         },
         onClick = onClick
     )
+}
+
+/** Stands in for an empty [FeeRow] where a fee is rare. Made for the end of the [TitleRow]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AddFeeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(R.string.add_admin_fee)
+    FilledTonalButton(
+        modifier = modifier
+            .padding(start = 4.dp, end = 8.dp)
+            .testTag("add_fee"),
+        shapes = ButtonDefaults.shapes(),
+        contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
+        onClick = onClick
+    ) {
+        Icon(
+            modifier = Modifier.size(ButtonDefaults.IconSize),
+            painter = painterResource(R.drawable.ic_plus),
+            contentDescription = null
+        )
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(
+            modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+            text = stringResource(R.string.fee_short),
+            maxLines = 1
+        )
+    }
 }
 
 /** A transfer rarely has a category, so there it is a row and not the strip. */

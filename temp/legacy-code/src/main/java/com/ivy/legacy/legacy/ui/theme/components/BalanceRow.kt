@@ -82,7 +82,7 @@ fun BalanceRow(
     val balanceText = when {
         hiddenMode -> "****"
         shortenBigNumbers && shouldShortAmount(balance) ->
-            balanceAmountPrefix.orEmpty() + shortenAmount(balance)
+            balanceAmountPrefix.orEmpty() + shortenAmount(balance, currency)
 
         else -> balanceAmountPrefix.orEmpty() + balance.format(currency)
     }

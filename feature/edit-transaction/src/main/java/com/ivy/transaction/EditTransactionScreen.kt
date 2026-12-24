@@ -63,6 +63,7 @@ import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.edit.AccountStrip
+import com.ivy.legacy.ui.component.edit.AddFeeButton
 import com.ivy.legacy.ui.component.edit.AmountEntry
 import com.ivy.legacy.ui.component.edit.CategoryRow
 import com.ivy.legacy.ui.component.edit.CategoryStrip
@@ -80,6 +81,7 @@ import com.ivy.legacy.ui.component.edit.ExchangeRateRow
 import com.ivy.legacy.ui.component.edit.FeeRow
 import com.ivy.legacy.ui.component.edit.TagsRow
 import com.ivy.legacy.ui.component.edit.TitleRow
+import com.ivy.legacy.ui.component.edit.isCompactEntry
 import com.ivy.legacy.ui.component.edit.rememberAmountEntry
 import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.legacy.utils.format
@@ -374,6 +376,10 @@ private fun BoxWithConstraintsScope.entryContent(
         onBack = leave
     )
 
+    val isCompact = isCompactEntry()
+    // Banks charge for transfers. Elsewhere a fee is rare, and an empty row would push the date away.
+    val showsFeeRow = canHaveFee && (transactionType == TransactionType.TRANSFER || fee != null)
+
     val content = EntryContent(
         type = transactionType,
         types = if (loanData.isLoanRecord || screen.isFee) {
@@ -561,7 +567,7 @@ private fun BoxWithConstraintsScope.entryContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(if (isCompact) 8.dp else 16.dp))
 
         EditRows(
             shownRows = { parts.intValue - 3 },
@@ -579,10 +585,15 @@ private fun BoxWithConstraintsScope.entryContent(
                             if (isEdited) onTitleChange(it.text)
                         },
                         onFocus = entry::close,
-                        onDone = { if (amount > 0) onSave(true) else entry.open() }
+                        onDone = { if (amount > 0) onSave(true) else entry.open() },
+                        trailing = if (canHaveFee && !showsFeeRow) {
+                            { AddFeeButton(onClick = { feeModalShown = true }) }
+                        } else {
+                            null
+                        }
                     )
                 }
-                if (canHaveFee) {
+                if (showsFeeRow) {
                     add { index, count ->
                         FeeRow(
                             index = index,
@@ -870,6 +881,7 @@ private fun BoxWithConstraintsScope.PreviewUi(
         Account(name = "Savings", color = 0xFFFFB74D.toInt(), currency = "IDR"),
     )
     val isTransfer = type == TransactionType.TRANSFER
+    val exchangeRate = 0.00006
     val content = entryContent(
         screen = EditTransactionScreen(
             initialTransactionId = (if (isFee) id.feeId() else id).value.takeUnless { isNew },
@@ -898,8 +910,8 @@ private fun BoxWithConstraintsScope.PreviewUi(
         customExchangeRateState = CustomExchangeRateState(
             showCard = isTransfer && fee == null,
             toCurrencyCode = "USD",
-            exchangeRate = 0.00006,
-            convertedAmount = 195_027_000.0
+            exchangeRate = exchangeRate,
+            convertedAmount = amount * exchangeRate
         ),
         categories = categories,
         accounts = accounts,

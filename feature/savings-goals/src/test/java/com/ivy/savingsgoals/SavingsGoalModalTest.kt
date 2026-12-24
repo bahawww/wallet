@@ -43,6 +43,21 @@ class SavingsGoalModalTest {
         }
     }
 
+    @Test
+    fun `a new goal starts with a color that no other goal has`() {
+        val state = SavingsGoalsState(
+            goals = persistentListOf(),
+            accounts = persistentListOf(bank, wallet),
+            hideBalance = false,
+            editing = SavingsGoalEdit(null),
+            baseCurrency = "IDR",
+        )
+
+        newGoalColor(state) shouldBe GoalPalette[0]
+        val goals = persistentListOf(goal(bank, GoalPalette[1]), goal(wallet, GoalPalette[0]))
+        newGoalColor(state.copy(goals = goals)) shouldBe GoalPalette[2]
+    }
+
     private class Sheet(initial: SavingsGoalsState) : ComposeViewModel<List<Account>, Unit>() {
         var state by mutableStateOf(initial)
 
@@ -52,9 +67,11 @@ class SavingsGoalModalTest {
         override fun onEvent(event: Unit): Unit = Unit
     }
 
-    private fun goal(account: Account) = SavingsGoalItem(
+    private fun goal(account: Account, color: Int = GoalPalette[0]) = SavingsGoalItem(
         accountId = account.id,
         name = "Holiday",
+        color = color,
+        icon = null,
         accountName = account.name,
         currency = "USD",
         target = 1_000.0,

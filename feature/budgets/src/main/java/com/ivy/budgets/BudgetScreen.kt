@@ -275,7 +275,7 @@ private fun Header(group: BudgetGroup, currency: String, main: Boolean) {
                 color = colors.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.extraLarge
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
                     Text(text = label, style = MaterialTheme.typography.titleSmall)
                     FitAmountText(
                         modifier = Modifier.fillMaxWidth(),
@@ -309,7 +309,7 @@ private fun ColumnScope.TotalLevel(
         "budget-total-${group.period}",
         progressOf(total.spent, total.limit)
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
     LinearWavyProgressIndicator(
         progress = level,
         modifier = Modifier.fillMaxWidth(),

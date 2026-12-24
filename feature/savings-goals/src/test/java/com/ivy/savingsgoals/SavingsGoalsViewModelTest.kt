@@ -129,6 +129,58 @@ class SavingsGoalsViewModelTest {
     }
 
     @Test
+    fun `a goal keeps the color and the icon it was saved with`() {
+        val goal = goal(bank).copy(color = GoalPalette[4], icon = "travel")
+
+        viewModel.runAsyncTest { state ->
+            viewModel.onEvent(SavingsGoalsEvent.Save(previousAccountId = null, goal = goal))
+
+            eventually(5.seconds) {
+                val item = requireNotNull(state().goals).single()
+                item.color shouldBe GoalPalette[4]
+                item.icon shouldBe "travel"
+            }
+            dao.findAll() shouldBe listOf(goal)
+        }
+    }
+
+    @Test
+    fun `a goal without a color gets one that no other goal uses`() {
+        runBlocking {
+            dao.save(goal(bank).copy(name = "A"))
+            dao.save(goal(wallet).copy(name = "B", color = GoalPalette[0]))
+            // Not shown, so its color is free
+            dao.save(goal(account("Gone")).copy(name = "C", color = GoalPalette[1]))
+        }
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) {
+                state().goals?.map { it.color } shouldBe listOf(GoalPalette[1], GoalPalette[0])
+            }
+        }
+    }
+
+    @Test
+    fun `a goal keeps the color it got when another goal is deleted`() {
+        runBlocking {
+            dao.save(goal(bank).copy(name = "A"))
+            dao.save(goal(wallet).copy(name = "B"))
+        }
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) {
+                state().goals?.map { it.color } shouldBe listOf(GoalPalette[0], GoalPalette[1])
+            }
+
+            viewModel.onEvent(SavingsGoalsEvent.Delete(bank.id.value))
+
+            eventually(5.seconds) {
+                state().goals?.map { it.color } shouldBe listOf(GoalPalette[1])
+            }
+        }
+    }
+
+    @Test
     fun `a goal of an account that is gone is not shown`() {
         runBlocking { dao.save(goal(account("Gone"))) }
 

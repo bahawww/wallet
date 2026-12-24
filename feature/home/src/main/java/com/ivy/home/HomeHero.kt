@@ -29,6 +29,7 @@ import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.component.CashflowBar
 import com.ivy.ui.component.CashflowTile
+import com.ivy.ui.component.SpentOfIncome
 import kotlin.math.absoluteValue
 
 private const val HiddenAmount = "****"
@@ -87,11 +88,16 @@ internal fun HomeHero(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
-            CashflowBar(
-                income = if (hideIncome) 0.0 else monthlyIncome,
-                expenses = if (hideIncome) 0.0 else expenses
+            Spacer(Modifier.height(16.dp))
+            val shownIncome = if (hideIncome) 0.0 else monthlyIncome
+            val shownExpenses = if (hideIncome) 0.0 else expenses
+            SpentOfIncome(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                income = shownIncome,
+                expenses = shownExpenses
             )
+            Spacer(Modifier.height(8.dp))
+            CashflowBar(income = shownIncome, expenses = shownExpenses)
             Spacer(Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,6 +134,6 @@ internal fun HomeHero(
 }
 
 internal fun amountText(amount: Double, currency: String): String {
-    val number = if (shouldShortAmount(amount)) shortenAmount(amount) else amount.format(currency)
+    val number = if (shouldShortAmount(amount)) shortenAmount(amount, currency) else amount.format(currency)
     return "$number $currency"
 }
