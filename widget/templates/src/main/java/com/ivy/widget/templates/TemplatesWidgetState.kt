@@ -1,31 +1,34 @@
 package com.ivy.widget.templates
 
 import com.ivy.base.model.TransactionType
+import com.ivy.data.model.TransactionId
 import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.utils.formatAmounts
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
-/** What the widget shows, kept by Glance while the app does not run. */
-@Serializable
+@Suppress("DataClassTypedIDs") // it is typed
 internal data class TemplatesWidgetState(
     val rows: List<TemplateRow>,
     /** Null shows the title. */
     val message: String?,
     /** The entry that "Undo" next to the message removes. */
-    val undoId: String?,
-    val recorded: RecordedTemplate?,
+    val undoId: TransactionId?,
 )
 
-/** The template of the message, and how many times in a row it was recorded. */
+/**
+ * The template of the message, and how many times in a row it was recorded. Saved, because the app
+ * can stop between two taps.
+ */
 @Serializable
 internal data class RecordedTemplate(val templateId: String, val times: Int)
 
 internal fun RecordedTemplate?.andNow(templateId: String): RecordedTemplate =
     RecordedTemplate(templateId, times = if (this?.templateId == templateId) times + 1 else 1)
 
-@Serializable
+@Suppress("DataClassTypedIDs") // templates have no typed ID
 internal data class TemplateRow(
-    val id: String,
+    val id: UUID,
     val name: String,
     val detail: String,
     val type: TransactionType,
@@ -35,7 +38,7 @@ internal data class TemplateRow(
 
 internal fun templateRow(template: Template, name: String, hideAmount: Boolean): TemplateRow =
     TemplateRow(
-        id = template.entity.id.toString(),
+        id = template.entity.id,
         name = name,
         detail = listOfNotNull(
             template.formatAmounts().takeUnless { hideAmount },

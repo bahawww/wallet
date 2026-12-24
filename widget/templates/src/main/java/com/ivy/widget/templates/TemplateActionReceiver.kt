@@ -19,10 +19,7 @@ private const val ActionRecord = "com.ivy.widget.templates.RECORD"
 private const val ActionUndo = "com.ivy.widget.templates.UNDO"
 private const val ExtraId = "id"
 
-/**
- * Records and undoes without an activity. Not exported: another app must not write entries.
- * The rows of a Glance list can't be used for this, because their taps go through an activity.
- */
+/** Records and undoes without an activity. Not exported: another app must not write entries. */
 @AndroidEntryPoint
 class TemplateActionReceiver : BroadcastReceiver() {
     @Inject
@@ -58,10 +55,16 @@ class TemplateActionReceiver : BroadcastReceiver() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
         )
 
-        fun recordFillIn(templateId: String): Intent = Intent().putExtra(ExtraId, templateId)
+        fun recordFillIn(templateId: UUID): Intent =
+            Intent().putExtra(ExtraId, templateId.toString())
 
-        fun undoIntent(context: Context, transactionId: String): Intent =
-            intent(context, ActionUndo).putExtra(ExtraId, transactionId)
+        fun undoIntent(context: Context, id: TransactionId): PendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                intent(context, ActionUndo).putExtra(ExtraId, id.value.toString()),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
 
         private fun intent(context: Context, action: String): Intent =
             Intent(context, TemplateActionReceiver::class.java)

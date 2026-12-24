@@ -1,13 +1,10 @@
 package com.ivy.widget.templates
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.state.PreferencesGlanceStateDefinition
+import android.os.Build
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.TransactionId
@@ -25,8 +22,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
-
-internal val StateKey = stringPreferencesKey("templates")
+import com.ivy.widget.templates.R as TemplatesR
 
 /** Answers the taps on the widgets and writes what they show. */
 class TemplatesWidgetUpdater @Inject constructor(
@@ -76,38 +72,42 @@ class TemplatesWidgetUpdater @Inject constructor(
         undo: TransactionId? = null,
         recorded: RecordedTemplate? = null,
     ) {
-        val widgetIds = widgetIds()
+        if (recorded == null) {
+            sharedPrefs.remove(SharedPrefs.TEMPLATES_WIDGET_RECORDED)
+        } else {
+            sharedPrefs.putString(
+                SharedPrefs.TEMPLATES_WIDGET_RECORDED,
+                Json.encodeToString(recorded)
+            )
+        }
+        val manager = AppWidgetManager.getInstance(context)
+        val widgetIds =
+            manager.getAppWidgetIds(ComponentName(context, TemplatesWidgetReceiver::class.java))
         if (widgetIds.isEmpty()) return
 
-        val state = Json.encodeToString(
-            TemplatesWidgetState(
-                rows = rows(),
-                message = message,
-                undoId = undo?.value?.toString(),
-                recorded = recorded,
-            )
+        val state = TemplatesWidgetState(
+            rows = rows(),
+            message = message,
+            undoId = undo,
         )
-        val manager = GlanceAppWidgetManager(context)
-        val widget = TemplatesWidget(appStarter)
-        widgetIds.map(manager::getGlanceIdBy).forEach { id ->
-            updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
-                prefs.toMutablePreferences().apply { this[StateKey] = state }
-            }
-            widget.update(context, id)
+        val openApp = PendingIntent.getActivity(
+            context,
+            0,
+            appStarter.defaultStartIntent(),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        widgetIds.forEach { id ->
+            manager.updateAppWidget(id, templatesWidgetViews(context, id, state, openApp))
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            // There the rows come from a service, which is asked again only after this
+            manager.notifyAppWidgetViewDataChanged(widgetIds, TemplatesR.id.templates_list)
         }
     }
 
-    private fun widgetIds(): IntArray = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, TemplatesWidgetReceiver::class.java))
-
-    /** All widgets show the same. */
-    private suspend fun lastRecorded(): RecordedTemplate? {
-        val id = widgetIds().firstOrNull() ?: return null
-        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(id)
-        return getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)[StateKey]
-            ?.let { Json.decodeFromString<TemplatesWidgetState>(it) }
-            ?.recorded
-    }
+    private fun lastRecorded(): RecordedTemplate? =
+        sharedPrefs.getString(SharedPrefs.TEMPLATES_WIDGET_RECORDED, null)
+            ?.let { Json.decodeFromString<RecordedTemplate>(it) }
 
     private suspend fun rows(): List<TemplateRow> {
         // This process may have started for the widget alone

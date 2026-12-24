@@ -99,7 +99,6 @@
 
         <receiver
             android:name="com.ivy.widget.templates.TemplatesWidgetReceiver"
-            android:enabled="@bool/glance_appwidget_available"
             android:exported="true"
             android:label="@string/templates"
             tools:ignore="instantiatable">

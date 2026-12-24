@@ -36,6 +36,7 @@ class SharedPrefs @Inject constructor(
         const val CATEGORY_SORT_ORDER = "categorySortOrder"
         const val DATA_BACKUP_COMPLETED = "data_backup_completed"
         const val BUDGET_ALERTS_SEEN = "budget_alerts_seen"
+        const val TEMPLATES_WIDGET_RECORDED = "templates_widget_recorded"
 
         // The folder belongs to this phone: never put it into a backup. It is set while the
         // automatic backup is on.
