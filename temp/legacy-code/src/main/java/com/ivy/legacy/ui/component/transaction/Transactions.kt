@@ -229,7 +229,8 @@ private fun LazyListScope.trnItems(
     val rowKeys = transactions.map { keys.unique(it.id.toString()) }
     itemsIndexed(
         items = transactions,
-        key = { index, _ -> rowKeys[index] }
+        key = { index, _ -> rowKeys[index] },
+        contentType = { _, _ -> TransactionRow }
     ) { index, transaction ->
         val nav = navigation()
         TransactionCard(
@@ -276,7 +277,8 @@ private fun LazyListScope.historySection(
     }
     itemsIndexed(
         items = rows,
-        key = { index, _ -> rowKeys[index] }
+        key = { index, _ -> rowKeys[index] },
+        contentType = { _, row -> if (row.item is Transaction) TransactionRow else DateRow }
     ) { position, row ->
         when (val item = row.item) {
             is Transaction -> {
@@ -311,6 +313,10 @@ private fun LazyListScope.historySection(
         }
     }
 }
+
+// A row that scrolls in reuses one of the same type that scrolled out
+private const val TransactionRow = "transaction"
+private const val DateRow = "date"
 
 /** A lazy list crashes on a repeated key, so a second occurrence gets a suffix. */
 internal class ItemKeys {
