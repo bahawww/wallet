@@ -3,10 +3,14 @@ package com.ivy.trends
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 
-enum class TrendsRange {
-    SixMonths,
-    TwelveMonths,
-    All,
+internal const val ShortestRange = 6
+internal const val Year = 12
+
+/** [months] is null for the whole history. */
+enum class TrendsRange(val months: Int?) {
+    SixMonths(ShortestRange),
+    TwelveMonths(Year),
+    All(null),
 }
 
 @Immutable

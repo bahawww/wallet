@@ -52,13 +52,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import com.ivy.design.system.income
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.ui.R
 import com.ivy.ui.motion.animatedLevel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
@@ -197,19 +198,19 @@ internal fun BalanceChart(
 internal class Plot(val slot: Float, val height: Float, val top: Float) {
     val bottom = top + height
 
-    fun x(index: Int): Float = slot * (index + 0.5f)
+    fun x(index: Int): Float = slot * index + slot / 2
 
     fun y(part: Float): Float = bottom - height * part
 }
 
 /** The widest amount label of the two charts. */
 @Composable
-internal fun axisWidth(scales: List<ChartScale>): Dp {
+internal fun axisWidth(ticks: ImmutableList<Double>): Dp {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.tabularNumbers()
     val density = LocalDensity.current
-    return remember(scales, style, density) {
-        val widest = scales.flatMap { it.ticks }
+    return remember(ticks, style, density) {
+        val widest = ticks
             .maxOfOrNull { measurer.measure(shortenAmount(it), style).size.width } ?: 0
         with(density) { widest.toDp() }
     }
@@ -242,7 +243,7 @@ private fun MonthChart(
         }
     }
     val amounts = remember(scale, style, density) {
-        scale.ticks.map { it to measurer.measure(shortenAmount(it), style) }
+        scale.ticks.map { it to measurer.measure(shortenAmount(it), style) }.toImmutableList()
     }
     val labelHeight = with(density) { labels.maxOf { it.size.height }.toDp() }
     val height = TopPadding + PlotHeight + LabelGap + labelHeight
@@ -271,15 +272,21 @@ private fun MonthChart(
                 }
         ) {
             AmountAxis(
-                amounts = if (showAmounts) amounts else emptyList(),
+                amounts = if (showAmounts) amounts else persistentListOf(),
                 scale = scale,
                 modifier = Modifier.size(frame.axisWidth, height)
             )
             Spacer(Modifier.width(LabelGap))
             BoxWithConstraints(Modifier.weight(1f)) {
                 val viewport = maxWidth
-                val width = max(viewport, MinScrollSlot * months.size)
-                val scrolls = width > viewport
+                // Up to a year is seen at once, and a drag selects there
+                val scrolls = months.size > Year && MinScrollSlot * months.size > viewport
+                // Whole months, so the first one on the screen is not cut at the start
+                val width = if (scrolls) {
+                    viewport / (viewport / MinScrollSlot).toInt().coerceAtLeast(1) * months.size
+                } else {
+                    viewport
+                }
                 MonthSlots(
                     frame = frame,
                     draggable = !scrolls,
@@ -370,7 +377,7 @@ private fun MonthSlots(frame: ChartFrame, draggable: Boolean, modifier: Modifier
 
 @Composable
 private fun AmountAxis(
-    amounts: List<Pair<Double, TextLayoutResult>>,
+    amounts: ImmutableList<Pair<Double, TextLayoutResult>>,
     scale: ChartScale,
     modifier: Modifier = Modifier,
 ) {

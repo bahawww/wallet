@@ -6,7 +6,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 
 /** The vertical axis of a chart: a few round amounts, and zero is always one of them. */
-internal data class ChartScale(val ticks: List<Double>) {
+internal class ChartScale(val ticks: List<Double>) {
     val bottom = ticks.first()
     val top = ticks.last().takeIf { it > bottom } ?: (bottom + 1)
 

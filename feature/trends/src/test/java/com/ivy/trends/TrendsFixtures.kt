@@ -23,7 +23,7 @@ class FakeTime(
     private val zone: ZoneId = ZoneId.of("Asia/Jakarta"),
     private val now: LocalDateTime = LocalDateTime.of(2026, 12, 24, 12, 0),
 ) : TimeProvider, TimeConverter {
-    override fun getZoneId() = zone
+    override fun getZoneId(): ZoneId = zone
     override fun utcNow(): Instant = now.toUTC()
     override fun localNow(): LocalDateTime = now
     override fun localDateNow(): LocalDate = now.toLocalDate()
@@ -43,10 +43,10 @@ private val NoMetadata = TransactionMetadata(
     loanRecordId = null
 )
 
-private fun value(amount: Double) =
+private fun value(amount: Double): PositiveValue =
     PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe("USD"))
 
-private fun newId() = TransactionId(UUID.randomUUID())
+private fun newId(): TransactionId = TransactionId(UUID.randomUUID())
 
 fun income(account: UUID, amount: Double, time: Instant, settled: Boolean = true): Transaction =
     Income(

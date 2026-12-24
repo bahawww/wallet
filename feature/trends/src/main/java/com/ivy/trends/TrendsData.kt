@@ -3,8 +3,10 @@ package com.ivy.trends
 import androidx.compose.runtime.Immutable
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.model.AccountId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
+import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
 import com.ivy.legacy.data.model.Month
@@ -66,46 +68,16 @@ internal suspend fun historyOf(
     val starts = ranges.map { it.from() }
     val end = ranges.last().to()
 
-    val totals = HashMap<String, CurrencyTotals>()
-    fun totalsOf(currency: String) = totals.getOrPut(currency) { CurrencyTotals() }
-    var first: Int? = null
-
+    val ledger = Ledger(currencyOfAccount)
     for (transaction in transactions) {
         val time = transaction.time
         if (!transaction.settled || time > end) continue
         val found = starts.binarySearch(time)
         // -1 is a transaction from before the oldest month
         val month = if (found >= 0) found else -found - 2
-        val happened = time <= now
-
-        fun count(account: UUID, amount: Double, add: CurrencyTotals.(BigDecimal) -> Unit) {
-            val currency = currencyOfAccount[account] ?: return
-            totalsOf(currency).add(amount.toBigDecimal())
-            val shown = month.coerceAtLeast(0)
-            first = minOf(first ?: shown, shown)
-        }
-
-        when (transaction) {
-            is Income -> count(transaction.account.value, transaction.value.amount.value) {
-                if (month >= 0) income[month] += it
-                if (happened) change[month + 1] += it
-            }
-
-            is Expense -> count(transaction.account.value, transaction.value.amount.value) {
-                if (month >= 0) expense[month] += it
-                if (happened) change[month + 1] -= it
-            }
-
-            is Transfer -> if (happened) {
-                count(transaction.fromAccount.value, transaction.fromValue.amount.value) {
-                    change[month + 1] -= it
-                }
-                count(transaction.toAccount.value, transaction.toValue.amount.value) {
-                    change[month + 1] += it
-                }
-            }
-        }
+        ledger.add(transaction, month, happened = time <= now)
     }
+    val totals = ledger.totals
 
     val balances = totals.mapValues { (_, total) -> total.change[0] }.toMutableMap()
     suspend fun sum(amountOf: (currency: String, total: CurrencyTotals) -> BigDecimal): Double {
@@ -132,8 +104,50 @@ internal suspend fun historyOf(
                 )
             }
         },
-        firstWithData = first
+        firstWithData = ledger.first
     )
+}
+
+private class Ledger(private val currencyOfAccount: Map<UUID, String>) {
+    val totals = HashMap<String, CurrencyTotals>()
+    var first: Int? = null
+        private set
+
+    /** [month] is -1 before the oldest month. Only what [happened] changes the balance. */
+    fun add(transaction: Transaction, month: Int, happened: Boolean) {
+        when (transaction) {
+            is Income -> count(transaction.account, transaction.value, month) {
+                if (month >= 0) income[month] += it
+                if (happened) change[month + 1] += it
+            }
+
+            is Expense -> count(transaction.account, transaction.value, month) {
+                if (month >= 0) expense[month] += it
+                if (happened) change[month + 1] -= it
+            }
+
+            is Transfer -> if (happened) {
+                count(transaction.fromAccount, transaction.fromValue, month) {
+                    change[month + 1] -= it
+                }
+                count(transaction.toAccount, transaction.toValue, month) {
+                    change[month + 1] += it
+                }
+            }
+        }
+    }
+
+    private fun count(
+        account: AccountId,
+        value: PositiveValue,
+        month: Int,
+        add: CurrencyTotals.(BigDecimal) -> Unit,
+    ) {
+        val currency = currencyOfAccount[account.value] ?: return
+        totals.getOrPut(currency) { CurrencyTotals() }.add(value.amount.value.toBigDecimal())
+        val shown = month.coerceAtLeast(0)
+        first = minOf(first ?: shown, shown)
+    }
 }
 
 private class CurrencyTotals {

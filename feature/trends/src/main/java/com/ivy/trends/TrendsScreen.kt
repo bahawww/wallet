@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
+import kotlinx.collections.immutable.toImmutableList
 import kotlin.math.abs
 
 private const val HiddenAmount = "****"
@@ -114,6 +116,8 @@ private fun RangePicker(selected: TrendsRange, onSelect: (TrendsRange) -> Unit) 
                 modifier = Modifier
                     .weight(1f)
                     .semantics { role = Role.RadioButton },
+                // Room for the text of three buttons next to each other on a narrow screen
+                contentPadding = PaddingValues(horizontal = 8.dp),
                 shapes = when (range) {
                     TrendsRange.SixMonths -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     TrendsRange.TwelveMonths -> ButtonGroupDefaults.connectedMiddleButtonShapes()
@@ -121,14 +125,10 @@ private fun RangePicker(selected: TrendsRange, onSelect: (TrendsRange) -> Unit) 
                 }
             ) {
                 Text(
-                    text = when (range) {
-                        TrendsRange.SixMonths -> pluralStringResource(R.plurals.trends_months, 6, 6)
-                        TrendsRange.TwelveMonths ->
-                            pluralStringResource(R.plurals.trends_months, 12, 12)
-
-                        TrendsRange.All -> stringResource(R.string.trends_all)
-                    },
-                    maxLines = 1
+                    text = range.months?.let {
+                        pluralStringResource(R.plurals.trends_months, it, it)
+                    } ?: stringResource(R.string.trends_all),
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -137,7 +137,7 @@ private fun RangePicker(selected: TrendsRange, onSelect: (TrendsRange) -> Unit) 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Charts(range: TrendsRange, data: TrendsContent.Chart, onSelect: (Int) -> Unit) {
+private fun ColumnScope.Charts(range: TrendsRange, data: TrendsContent.Chart, onSelect: (Int) -> Unit) {
     val month = data.months[data.selected]
     val flowScale = remember(data.months, data.hideIncome) {
         chartScale(
@@ -153,7 +153,8 @@ private fun Charts(range: TrendsRange, data: TrendsContent.Chart, onSelect: (Int
         // A new range starts at the current month again
         scroll = key(range) { rememberScrollState() },
         axisWidth = axisWidth(
-            if (data.hideBalance) listOf(flowScale) else listOf(flowScale, balanceScale)
+            (flowScale.ticks + if (data.hideBalance) emptyList() else balanceScale.ticks)
+                .toImmutableList()
         ),
         onSelect = onSelect
     )

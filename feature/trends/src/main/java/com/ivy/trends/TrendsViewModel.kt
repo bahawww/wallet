@@ -130,17 +130,20 @@ class TrendsViewModel @Inject constructor(
     }
 
     private fun content(): TrendsContent {
-        error?.let { return TrendsContent.Failed(it) }
-        val data = loaded ?: return TrendsContent.Loading
-        val all = data.history.months
-        val first = data.history.firstWithData ?: return TrendsContent.Empty
-        val count = when (range) {
-            TrendsRange.SixMonths -> ShortRange
-            TrendsRange.TwelveMonths -> LongRange
-            TrendsRange.All -> (all.size - first).coerceAtLeast(ShortRange)
+        val failure = error
+        val data = loaded
+        return when {
+            failure != null -> TrendsContent.Failed(failure)
+            data == null -> TrendsContent.Loading
+            else -> data.history.firstWithData?.let { chart(data, it) } ?: TrendsContent.Empty
         }
+    }
+
+    private fun chart(data: Loaded, firstWithData: Int): TrendsContent.Chart {
+        val all = data.history.months
+        val count = range.months ?: (all.size - firstWithData).coerceAtLeast(ShortestRange)
         val months = all.takeLast(count)
-        val withHistory = months.drop((first - (all.size - months.size)).coerceAtLeast(0))
+        val withHistory = months.drop((firstWithData - (all.size - months.size)).coerceAtLeast(0))
         // The current month is not over, so it would lower the average
         val averaged = withHistory.dropLast(1).ifEmpty { withHistory }
         return TrendsContent.Chart(
@@ -160,9 +163,4 @@ class TrendsViewModel @Inject constructor(
         val hideBalance: Boolean,
         val hideIncome: Boolean,
     )
-
-    private companion object {
-        const val ShortRange = 6
-        const val LongRange = 12
-    }
 }
