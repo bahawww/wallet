@@ -13,7 +13,15 @@ internal data class TemplatesWidgetState(
     val message: String?,
     /** The entry that "Undo" next to the message removes. */
     val undoId: String?,
+    val recorded: RecordedTemplate?,
 )
+
+/** The template of the message, and how many times in a row it was recorded. */
+@Serializable
+internal data class RecordedTemplate(val templateId: String, val times: Int)
+
+internal fun RecordedTemplate?.andNow(templateId: String): RecordedTemplate =
+    RecordedTemplate(templateId, times = if (this?.templateId == templateId) times + 1 else 1)
 
 @Serializable
 internal data class TemplateRow(

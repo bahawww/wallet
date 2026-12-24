@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.ivy.base.legacy.SharedPrefs
@@ -38,11 +39,19 @@ class TemplatesWidgetUpdater @Inject constructor(
     private val appStarter: AppStarter,
 ) {
     suspend fun record(templateId: UUID) {
-        val name = templates.findAll().find { it.entity.id == templateId }?.let(::nameOf)
-            ?: context.getString(R.string.templates)
+        // A deleted template leaves the list, which says enough
+        val template = templates.findAll().find { it.entity.id == templateId } ?: return show()
+        val name = nameOf(template)
         when (val result = recordTemplate.record(templateId)) {
             is RecordResult.Recorded -> {
-                show(context.getString(R.string.template_recorded, name), undo = result.id)
+                // The same message again would hide that the second tap was recorded too
+                val recorded = lastRecorded().andNow(templateId.toString())
+                val message = if (recorded.times == 1) {
+                    context.getString(R.string.template_recorded, name)
+                } else {
+                    context.getString(R.string.template_recorded_times, name, recorded.times)
+                }
+                show(message, undo = result.id, recorded = recorded)
                 WalletBalanceWidgetReceiver.updateBroadcast(context)
             }
 
@@ -60,9 +69,14 @@ class TemplatesWidgetUpdater @Inject constructor(
         }
     }
 
-    suspend fun show(message: String? = null, undo: TransactionId? = null) {
-        val widgetIds = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, TemplatesWidgetReceiver::class.java))
+    suspend fun show() = show(message = null)
+
+    private suspend fun show(
+        message: String?,
+        undo: TransactionId? = null,
+        recorded: RecordedTemplate? = null,
+    ) {
+        val widgetIds = widgetIds()
         if (widgetIds.isEmpty()) return
 
         val state = Json.encodeToString(
@@ -70,6 +84,7 @@ class TemplatesWidgetUpdater @Inject constructor(
                 rows = rows(),
                 message = message,
                 undoId = undo?.value?.toString(),
+                recorded = recorded,
             )
         )
         val manager = GlanceAppWidgetManager(context)
@@ -80,6 +95,18 @@ class TemplatesWidgetUpdater @Inject constructor(
             }
             widget.update(context, id)
         }
+    }
+
+    private fun widgetIds(): IntArray = AppWidgetManager.getInstance(context)
+        .getAppWidgetIds(ComponentName(context, TemplatesWidgetReceiver::class.java))
+
+    /** All widgets show the same. */
+    private suspend fun lastRecorded(): RecordedTemplate? {
+        val id = widgetIds().firstOrNull() ?: return null
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(id)
+        return getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)[StateKey]
+            ?.let { Json.decodeFromString<TemplatesWidgetState>(it) }
+            ?.recorded
     }
 
     private suspend fun rows(): List<TemplateRow> {

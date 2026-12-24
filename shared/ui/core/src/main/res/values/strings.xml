@@ -591,6 +591,7 @@
     <string name="no_templates_text">Enter a transaction and tap \"Save as template\". After that, one tap records it again.</string>
     <string name="edit_template">Edit template</string>
     <string name="template_recorded">%1$s recorded</string>
+    <string name="template_recorded_times">%1$s recorded %2$d times</string>
     <string name="undo">Undo</string>
     <string name="template_not_recorded">%1$s was not recorded. Check its account and amount.</string>
     <string name="template_undo_failed">Could not undo. The entry is still there.</string>

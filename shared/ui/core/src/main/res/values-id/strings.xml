@@ -586,6 +586,7 @@
     <string name="no_templates_text">Isi transaksi lalu ketuk \"Simpan sebagai template\". Setelah itu, cukup sekali ketuk untuk mencatatnya lagi.</string>
     <string name="edit_template">Ubah template</string>
     <string name="template_recorded">%1$s tercatat</string>
+    <string name="template_recorded_times">%1$s tercatat %2$d kali</string>
     <string name="undo">Urungkan</string>
     <string name="template_not_recorded">%1$s tidak tercatat. Periksa akun dan jumlahnya.</string>
     <string name="template_undo_failed">Gagal mengurungkan. Transaksinya masih ada.</string>

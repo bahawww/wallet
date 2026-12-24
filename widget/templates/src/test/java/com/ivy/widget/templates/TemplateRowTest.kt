@@ -53,4 +53,12 @@ class TemplateRowTest {
         includeInBalance = true,
         orderNum = 0.0,
     )
+
+    @Test
+    fun `counts how many times in a row a template was recorded`() {
+        val coffee = null.andNow("coffee")
+        coffee shouldBe RecordedTemplate("coffee", times = 1)
+        coffee.andNow("coffee") shouldBe RecordedTemplate("coffee", times = 2)
+        coffee.andNow("lunch") shouldBe RecordedTemplate("lunch", times = 1)
+    }
 }
