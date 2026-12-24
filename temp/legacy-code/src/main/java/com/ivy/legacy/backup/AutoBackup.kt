@@ -185,8 +185,10 @@ class AutoBackup @Inject constructor(
     }
 
     private fun readSettings(): AutoBackupSettings? {
-        val folder = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_FOLDER, null) ?: return null
-        val since = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_SINCE, null) ?: return null
+        val folder = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_FOLDER, null)
+        val since = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_SINCE, null)
+        if (folder == null || since == null) return null
+
         val frequency = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_FREQUENCY, null)
         val lastResult = sharedPrefs.getString(SharedPrefs.AUTO_BACKUP_LAST_RESULT, null)
         return AutoBackupSettings(
