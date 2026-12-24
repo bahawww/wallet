@@ -59,7 +59,7 @@ private enum class AddMenuItem(
 ) {
     FromTemplate(
         label = R.string.from_template,
-        icon = R.drawable.ic_vue_main_flash,
+        icon = R.drawable.ic_vue_edu_bookmark,
         action = { it.fromTemplate },
         containerColor = { it.tertiaryContainer },
         contentColor = { it.onTertiaryContainer }

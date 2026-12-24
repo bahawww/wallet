@@ -434,7 +434,7 @@ private fun BoxWithConstraintsScope.UI(
                     onClick = { onSaveAsTemplate(enteredAmount) }
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_vue_main_flash),
+                        painter = painterResource(R.drawable.ic_vue_edu_bookmark),
                         contentDescription = stringResource(R.string.save_as_template)
                     )
                 }
@@ -641,7 +641,7 @@ private fun BoxWithConstraintsScope.UI(
                         DetailRow(
                             index = index,
                             count = count,
-                            icon = R.drawable.ic_vue_main_flash,
+                            icon = R.drawable.ic_vue_edu_bookmark,
                             text = null,
                             placeholder = stringResource(R.string.save_as_template),
                             onClick = { onSaveAsTemplate(enteredAmount) }

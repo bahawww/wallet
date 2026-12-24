@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -283,7 +284,8 @@ internal fun ColumnScope.TemplateForm(
     }
     Spacer(Modifier.height(16.dp))
 
-    val count = if (draft.arrivesInOtherCurrency) 3 else 2
+    val categoryIndex = if (draft.arrivesInOtherCurrency) 2 else 1
+    val count = categoryIndex + 1
     Column(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = GroupedListArrangement
@@ -305,7 +307,7 @@ internal fun ColumnScope.TemplateForm(
             )
         }
         GroupedListItem(
-            index = count - 1,
+            index = categoryIndex,
             count = count,
             onClick = onCategoryClick,
             colors = sheetRowColors(),
@@ -327,7 +329,8 @@ internal fun ColumnScope.TemplateForm(
 }
 
 @Composable
-private fun sheetRowColors() = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)
+private fun sheetRowColors(): ListItemColors =
+    groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

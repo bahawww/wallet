@@ -40,6 +40,7 @@ data class TemplateEdit(
 )
 
 sealed interface TemplatesMessage {
+    @Suppress("DataClassTypedIDs") // it is typed
     data class Recorded(val template: Template, val id: TransactionId) : TemplatesMessage
     data class NotRecorded(val template: Template) : TemplatesMessage
     data object UndoFailed : TemplatesMessage

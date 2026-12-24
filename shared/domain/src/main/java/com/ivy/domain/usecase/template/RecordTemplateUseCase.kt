@@ -26,6 +26,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 sealed interface RecordResult {
+    @Suppress("DataClassTypedIDs") // it is typed
     data class Recorded(val id: TransactionId) : RecordResult
 
     /** The second tap of a double tap. */
@@ -121,12 +122,12 @@ class RecordTemplateUseCase @Inject constructor(
 
     /** What arrives is what the user saved, never a rate that they did not see. */
     private suspend fun receivedAmount(template: TransactionTemplateEntity): Double? {
-        val from = accountRepository.findById(AccountId(template.accountId)) ?: return null
-        val to = template.toAccountId?.let { accountRepository.findById(AccountId(it)) } ?: return null
-        return if (from.asset == to.asset) {
-            template.amount
-        } else {
-            template.toAmount?.takeIf { it > 0 }
+        val from = accountRepository.findById(AccountId(template.accountId))
+        val to = template.toAccountId?.let { accountRepository.findById(AccountId(it)) }
+        return when {
+            from == null || to == null -> null
+            from.asset == to.asset -> template.amount
+            else -> template.toAmount?.takeIf { it > 0 }
         }
     }
 

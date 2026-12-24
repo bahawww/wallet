@@ -22,7 +22,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -120,7 +122,7 @@ private fun BoxWithConstraintsScope.UI(
                 if (templates.isEmpty()) {
                     item(key = "empty_state") {
                         EmptyState(
-                            icon = R.drawable.ic_vue_main_flash,
+                            icon = R.drawable.ic_vue_edu_bookmark,
                             title = stringResource(R.string.no_templates),
                             text = stringResource(R.string.no_templates_text)
                         )
@@ -181,6 +183,7 @@ private fun Message(
         null -> return
     }
     val undo = stringResource(R.string.undo)
+    val latestOnEvent by rememberUpdatedState(onEvent)
     // A newer message replaces the one that is shown
     LaunchedEffect(message) {
         val entry = (message as? TemplatesMessage.Recorded)?.id
@@ -189,9 +192,9 @@ private fun Message(
             actionLabel = undo.takeIf { entry != null },
             duration = SnackbarDuration.Long
         )
-        onEvent(TemplatesEvent.MessageShown(message))
+        latestOnEvent(TemplatesEvent.MessageShown(message))
         if (entry != null && result == SnackbarResult.ActionPerformed) {
-            onEvent(TemplatesEvent.Undo(entry))
+            latestOnEvent(TemplatesEvent.Undo(entry))
         }
     }
 }
@@ -226,7 +229,7 @@ private fun TemplateRow(
                 Text(
                     text = template.accountNames(),
                     style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 val isIncome = entity.type == TransactionType.INCOME
@@ -262,7 +265,7 @@ private fun Template.accountNames(): String {
     }
 }
 
-private fun previewAccount(name: String, currency: String) = Account(
+private fun previewAccount(name: String, currency: String): Account = Account(
     id = AccountId(UUID.randomUUID()),
     name = NotBlankTrimmedString.unsafe(name),
     asset = AssetCode.unsafe(currency),
@@ -280,7 +283,7 @@ private fun previewTemplate(
     category: Category? = null,
     toAccount: Account? = null,
     toAmount: Double? = null,
-) = TemplateItem(
+): TemplateItem = TemplateItem(
     Template(
         entity = TransactionTemplateEntity(
             title = title,

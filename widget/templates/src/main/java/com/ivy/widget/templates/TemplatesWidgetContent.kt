@@ -182,7 +182,7 @@ private fun textStyle(
     size: Int = 14,
     weight: FontWeight = FontWeight.Normal,
     textAlign: TextAlign = TextAlign.Start,
-) = TextStyle(
+): TextStyle = TextStyle(
     color = ColorProvider(color),
     fontSize = size.sp,
     fontWeight = weight,

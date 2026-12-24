@@ -136,7 +136,7 @@ private fun BoxWithConstraintsScope.MoreUi(
                 ),
                 Link(R.string.loans, R.drawable.home_more_menu_loans, LoansScreen),
                 Link(R.string.savings_goal, R.drawable.ic_custom_safe_s, SavingsGoalsScreen),
-                Link(R.string.templates, R.drawable.ic_vue_main_flash, TemplatesScreen),
+                Link(R.string.templates, R.drawable.ic_vue_edu_bookmark, TemplatesScreen),
             )
         )
         LinkGroup(

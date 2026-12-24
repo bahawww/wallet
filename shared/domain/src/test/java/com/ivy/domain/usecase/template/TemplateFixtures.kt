@@ -42,7 +42,7 @@ internal val coffee = TransactionTemplateEntity(
     id = UUID.randomUUID(),
 )
 
-private fun account(name: String, currency: String) = Account(
+private fun account(name: String, currency: String): Account = Account(
     id = AccountId(UUID.randomUUID()),
     name = NotBlankTrimmedString.unsafe(name),
     asset = AssetCode.unsafe(currency),
