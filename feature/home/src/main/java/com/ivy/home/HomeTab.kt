@@ -20,13 +20,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -266,20 +264,12 @@ fun HomeLazyColumn(
     val ivyContext = ivyWalletCtx()
 
     val collapseOffset = with(LocalDensity.current) { CollapseOffset.roundToPx() }
-    val nestedScrollConnection = remember(collapseOffset) {
-        object : NestedScrollConnection {
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                onSetExpand(
-                    listState.firstVisibleItemIndex == 0 &&
-                        listState.firstVisibleItemScrollOffset < collapseOffset
-                )
-                return super.onPostScroll(consumed, available, source)
-            }
-        }
+    val latestSetExpand by rememberUpdatedState(onSetExpand)
+    LaunchedEffect(listState, collapseOffset) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset < collapseOffset
+        }.collect { latestSetExpand(it) }
     }
 
     val timeProvider = LocalTimeProvider.current
@@ -288,7 +278,6 @@ fun HomeLazyColumn(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
             .testTag("home_lazy_column"),
         state = listState
     ) {
