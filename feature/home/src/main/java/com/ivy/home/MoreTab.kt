@@ -49,6 +49,7 @@ import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
+import com.ivy.navigation.TemplatesScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -132,6 +133,7 @@ private fun BoxWithConstraintsScope.MoreUi(
                 ),
                 Link(R.string.loans, R.drawable.home_more_menu_loans, LoansScreen),
                 Link(R.string.savings_goal, R.drawable.ic_custom_safe_s, SavingsGoalsScreen),
+                Link(R.string.templates, R.drawable.ic_vue_main_flash, TemplatesScreen),
             )
         )
         LinkGroup(
