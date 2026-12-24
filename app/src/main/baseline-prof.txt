@@ -1,0 +1,12 @@
+# What Android compiles while it installs the app, next to the rules that the libraries bring.
+# All code of the app, and the libraries that it draws with and that bring no rules for it.
+HSPLcom/ivy/**->**(**)**
+Lcom/ivy/**;
+HSPLandroidx/compose/material3/**->**(**)**
+Landroidx/compose/material3/**;
+HSPLandroidx/compose/animation/**->**(**)**
+Landroidx/compose/animation/**;
+HSPLandroidx/graphics/shapes/**->**(**)**
+Landroidx/graphics/shapes/**;
+HSPLkotlinx/collections/immutable/**->**(**)**
+Lkotlinx/collections/immutable/**;
