@@ -559,4 +559,20 @@
     <string name="goal_target">Target: %1$s</string>
     <string name="use_amoled_dark_mode">Pakai mode gelap AMOLED</string>
     <string name="use_amoled_dark_mode_description">Tema gelap jadi hitam pekat, lebih hemat baterai di layar OLED</string>
+    <string name="trends">Tren</string>
+    <plurals name="trends_months">
+        <item quantity="other">%1$d bulan</item>
+    </plurals>
+    <string name="trends_all">Semua</string>
+    <string name="trends_income_and_expenses">Pemasukan dan pengeluaran</string>
+    <string name="trends_difference">Selisih</string>
+    <string name="trends_average_spending">Rata-rata pengeluaran per bulan: %1$s</string>
+    <string name="trends_now">Saat ini</string>
+    <string name="trends_end_of">Akhir %1$s</string>
+    <string name="trends_previous_month">Bulan sebelumnya</string>
+    <string name="trends_next_month">Bulan berikutnya</string>
+    <string name="trends_empty">Belum ada tren</string>
+    <string name="trends_empty_text">Tambahkan transaksi untuk melihat perubahan uang Anda dari bulan ke bulan.</string>
+    <string name="trends_failed">Tren tidak dapat dimuat</string>
+    <string name="trends_retry">Coba lagi</string>
 </resources>

@@ -51,6 +51,7 @@ import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
+import com.ivy.navigation.TrendsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -139,6 +140,7 @@ private fun BoxWithConstraintsScope.MoreUi(
         LinkGroup(
             title = stringResource(R.string.insights),
             links = listOf(
+                Link(R.string.trends, R.drawable.ic_vue_chart_trend_up, TrendsScreen),
                 Link(R.string.reports, R.drawable.home_more_menu_reports, ReportScreen),
                 Link(
                     R.string.expenses,

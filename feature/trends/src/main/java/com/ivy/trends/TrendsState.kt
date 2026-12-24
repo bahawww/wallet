@@ -1,0 +1,41 @@
+package com.ivy.trends
+
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+
+enum class TrendsRange {
+    SixMonths,
+    TwelveMonths,
+    All,
+}
+
+@Immutable
+data class TrendsState(
+    val range: TrendsRange,
+    val content: TrendsContent,
+)
+
+@Immutable
+sealed interface TrendsContent {
+    data object Loading : TrendsContent
+    data object Empty : TrendsContent
+    data class Failed(val message: String) : TrendsContent
+
+    @Immutable
+    data class Chart(
+        val months: ImmutableList<MonthTrend>,
+        /** An index of [months]. The last one is the current month. */
+        val selected: Int,
+        /** Over the months with history that are over, or the current one if there is no other. */
+        val averageExpense: Double,
+        val currency: String,
+        val hideBalance: Boolean,
+        val hideIncome: Boolean,
+    ) : TrendsContent
+}
+
+sealed interface TrendsEvent {
+    data class SelectRange(val range: TrendsRange) : TrendsEvent
+    data class SelectMonth(val index: Int) : TrendsEvent
+    data object Retry : TrendsEvent
+}
