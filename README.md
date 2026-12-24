@@ -30,7 +30,7 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 - **Reminders** for bills due today or tomorrow, and alerts when a budget is almost used up or exceeded
 - **Savings goals** linked to an account, with what to put aside each month
 - **Loans**, both lent and borrowed, with a record of each payment
-- **Reports and charts**, with filters and CSV export
+- **Reports and charts**, with filters and CSV export, and monthly trends of income, expenses and your total balance
 - **Home screen widgets** for your balance and for quick entry
 - **App lock** with your fingerprint, face or screen lock
 - **Backup and restore** as a ZIP file, and CSV import from other money apps

@@ -563,4 +563,21 @@
     <string name="goal_left">%1$s to go</string>
     <string name="goal_deadline">Deadline (optional)</string>
     <string name="goal_target">Target: %1$s</string>
+    <string name="trends">Trends</string>
+    <plurals name="trends_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="trends_all">All</string>
+    <string name="trends_income_and_expenses">Income and expenses</string>
+    <string name="trends_difference">Difference</string>
+    <string name="trends_average_spending">Average spending per month: %1$s</string>
+    <string name="trends_now">Now</string>
+    <string name="trends_end_of">End of %1$s</string>
+    <string name="trends_previous_month">Previous month</string>
+    <string name="trends_next_month">Next month</string>
+    <string name="trends_empty">No trends yet</string>
+    <string name="trends_empty_text">Add transactions to see how your money changes from month to month.</string>
+    <string name="trends_failed">Trends could not be loaded</string>
+    <string name="trends_retry">Try again</string>
 </resources>
