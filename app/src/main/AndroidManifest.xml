@@ -45,11 +45,21 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
-        <!-- It fixes HiltWorker injection for newer WorkManager versions -->
+        <!-- IvyAndroidApp configures WorkManager. ProfileInstaller must stay: without it Android
+             does not compile an app that was installed from an APK, and animations stutter. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
-            tools:node="remove" />
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+            <!-- The app has no emoji input that needs a downloaded font -->
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
 
         <receiver
             android:name="com.ivy.widget.transaction.AddTransactionWidget"

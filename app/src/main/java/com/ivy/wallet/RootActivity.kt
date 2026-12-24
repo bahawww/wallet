@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.view.Display
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -169,6 +170,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupActivityForResultLaunchers()
         setupBackNavigation()
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        requestHighestRefreshRate()
         ivyContext.onShowDatePicker = { minDate, maxDate, initialDate, onDatePicked ->
             dateTimePicker.pickLocalDate(initialDate, minDate, maxDate, onDatePicked)
         }
@@ -176,6 +178,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+    }
+
+    /** Many phones run an app at 60 Hz until its window asks for more. */
+    private fun requestHighestRefreshRate() {
+        val display = ContextCompat.getDisplayOrDefault(this)
+        val fastest = fastestMode(display.mode, display.supportedModes.asList())
+        window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
     }
 
     // Android 13+ drops the daily reminder unless the permission was granted at runtime.
@@ -411,3 +420,11 @@ class RootActivity : AppCompatActivity(), RootScreen {
  */
 internal fun Intent.isLauncherStartAboveAnother(isTaskRoot: Boolean): Boolean =
     !isTaskRoot && action == Intent.ACTION_MAIN && hasCategory(Intent.CATEGORY_LAUNCHER)
+
+/** Never another resolution: that would restart the display and scale the app. */
+internal fun fastestMode(current: Display.Mode, supported: List<Display.Mode>): Display.Mode =
+    (supported + current)
+        .filter {
+            it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+        }
+        .maxBy { it.refreshRate }
