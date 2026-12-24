@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -51,14 +50,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
@@ -78,11 +76,34 @@ import com.ivy.wallet.ui.theme.modal.edit.AmountInput
 import com.ivy.wallet.ui.theme.modal.edit.CalculatorModal
 
 /** The one main action of an edit screen. */
-class EditAction(
+data class EditAction(
     val label: String,
     @param:DrawableRes val icon: Int,
     val testTag: String,
     val onClick: () -> Unit,
+)
+
+/**
+ * What [EditMoneyScaffold] shows.
+ *
+ * @param types an empty list hides the type switch.
+ * @param actions icon buttons of an existing entry. A new entry has the type switch in their place.
+ * @param isAmountKnown false while an existing entry loads. Its action does not look disabled then.
+ */
+@Suppress("LongParameterList")
+class EntryContent(
+    val type: TransactionType,
+    val types: List<TransactionType>,
+    val onTypeChange: (TransactionType) -> Unit,
+    val amount: Double,
+    val currency: String,
+    val entry: AmountEntry,
+    val action: EditAction,
+    val onBack: () -> Unit,
+    val actions: (@Composable RowScope.() -> Unit)?,
+    val convertedAmount: String? = null,
+    val isAmountKnown: Boolean = true,
+    val content: @Composable ColumnScope.() -> Unit,
 )
 
 private val COMPACT_HEIGHT = 700.dp
@@ -92,32 +113,36 @@ private val LANDSCAPE_HEIGHT = 480.dp
  * Frame of the screens that enter money: the amount on top, the choices below it, and the keypad
  * and the main action where the thumb is. In a low window the keypad moves to the side.
  *
- * @param types an empty list hides the type switch.
- * @param actions icon buttons of an existing entry. A new entry has the type switch in their place.
+ * @param loadedAlpha of the parts that are not there before the entry is loaded.
  */
-@Suppress("LongParameterList", "LongMethod")
+@Suppress("LongMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoxWithConstraintsScope.EditMoneyScaffold(
-    type: TransactionType,
-    types: List<TransactionType>,
-    onTypeChange: (TransactionType) -> Unit,
-    amount: Double,
-    currency: String,
-    entry: AmountEntry,
-    action: EditAction,
-    onBack: () -> Unit,
-    actions: (@Composable RowScope.() -> Unit)?,
+    shown: EntryContent,
     modifier: Modifier = Modifier,
-    convertedAmount: String? = null,
-    isAmountVisible: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit
+    loadedAlpha: () -> Float = { 1f },
 ) {
+    // The slots below capture these and not the whole content, so that only what changed recomposes
+    val type = shown.type
+    val types = shown.types
+    val amount = shown.amount
+    val currency = shown.currency
+    val entry = shown.entry
+    val action = shown.action
+    val onBack = shown.onBack
+    val actions = shown.actions
+    val convertedAmount = shown.convertedAmount
+    val isAmountKnown = shown.isAmountKnown
+    val content = shown.content
+    val latestOnTypeChange = rememberUpdatedState(shown.onTypeChange)
+    val onTypeChange: (TransactionType) -> Unit = { latestOnTypeChange.value(it) }
+
     val isLandscape = maxHeight < LANDSCAPE_HEIGHT && maxWidth > maxHeight
     val isCompact = maxHeight < COMPACT_HEIGHT
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
-    var calculatorVisible by remember { mutableStateOf(false) }
+    var calculatorVisible by remember(entry) { mutableStateOf(false) }
 
     LaunchedEffect(scrollState, entry) {
         scrollState.interactionSource.interactions.collect {
@@ -141,6 +166,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
             entry = entry,
             isCompact = isCompact,
             isLandscape = isLandscape,
+            isAmountKnown = isAmountKnown,
             action = action
         )
     }
@@ -168,7 +194,15 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                             onClick = onBack
                         )
                     },
-                    actions = { actions?.invoke(this) },
+                    actions = {
+                        if (actions != null) {
+                            Row(
+                                modifier = Modifier.graphicsLayer { alpha = loadedAlpha() },
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = actions
+                            )
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
                         scrolledContainerColor = MaterialTheme.colorScheme.surface
@@ -197,7 +231,10 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                     )
                 }
                 AmountHero(
-                    modifier = Modifier.alpha(if (isAmountVisible) 1f else 0f),
+                    modifier = Modifier.graphicsLayer {
+                        // The amount of a new entry is there from the start
+                        alpha = if (actions == null) 1f else loadedAlpha()
+                    },
                     type = type,
                     amount = amount,
                     currency = currency,
@@ -213,7 +250,10 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                         calculatorVisible = true
                     }
                 )
-                content()
+                Column(
+                    modifier = Modifier.graphicsLayer { alpha = loadedAlpha() },
+                    content = content
+                )
             }
         }
         if (isLandscape) {
@@ -270,6 +310,7 @@ private fun EntryPanel(
     entry: AmountEntry,
     isCompact: Boolean,
     isLandscape: Boolean,
+    isAmountKnown: Boolean,
     action: EditAction,
     modifier: Modifier = Modifier,
 ) {
@@ -317,7 +358,7 @@ private fun EntryPanel(
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .testTag(action.testTag),
-                enabled = entry.value(amount) > 0,
+                enabled = !isAmountKnown || entry.value(amount) > 0,
                 shapes = ButtonDefaults.shapes(),
                 interactionSource = interactionSource,
                 onClick = action.onClick
@@ -364,8 +405,10 @@ class EntryFrame(
 /**
  * The view models of the edit screens outlive them. [loaded] is null until the entry of this screen
  * is in the view model, and again once it holds another entry while this screen closes. Until then
- * the [frame] is there, so that the screen never opens empty. The form fades in over it, and a
- * closing screen keeps what it showed. The frame and the form of a new entry share the typed amount.
+ * the [frame] is there, so that the screen never opens empty. A closing screen keeps what it showed.
+ * The frame and the [form] fill the same scaffold: a second one takes longer to build than a frame of
+ * the opening movement. Only what the frame does not have fades in, and a new entry keeps what was
+ * typed. The [form] returns its content and shows its dialogs itself.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("ComposeModifierMissing")
@@ -374,7 +417,7 @@ class EntryFrame(
 fun <T : Any> BoxWithConstraintsScope.EntryForm(
     loaded: T?,
     frame: EntryFrame,
-    form: @Composable BoxWithConstraintsScope.(T, AmountEntry) -> Unit,
+    form: @Composable BoxWithConstraintsScope.(T, AmountEntry) -> EntryContent,
 ) {
     val last = remember { Ref<T>() }
     loaded?.let { last.value = it }
@@ -389,15 +432,15 @@ fun <T : Any> BoxWithConstraintsScope.EntryForm(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "form"
     )
-    val isFrameVisible by remember { derivedStateOf { alpha.value < 1f } }
-    if (isFrameVisible) {
-        EditMoneyScaffold(
-            modifier = Modifier.clearAndSetSemantics {},
+    val shown = if (state != null) {
+        form(state, entry)
+    } else {
+        EntryContent(
             type = frame.type,
             types = frame.types,
             onTypeChange = { if (frame.isNew) frame.onTypeChange(it) },
             amount = if (frame.isNew) frame.amount else 0.0,
-            isAmountVisible = frame.isNew,
+            isAmountKnown = frame.isNew,
             currency = "",
             // The amount of an existing entry is not known yet, so nothing typed here is kept
             entry = if (frame.isNew) entry else rememberAmountEntry(isNew = false, onAmountChange = {}),
@@ -408,13 +451,9 @@ fun <T : Any> BoxWithConstraintsScope.EntryForm(
             content = {}
         )
     }
-    if (state != null) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { this.alpha = alpha.value }
-        ) {
-            this@EntryForm.form(state, entry)
-        }
-    }
+    EditMoneyScaffold(
+        shown = shown,
+        modifier = if (state == null) Modifier.clearAndSetSemantics {} else Modifier,
+        loadedAlpha = { alpha.value }
+    )
 }

@@ -71,6 +71,7 @@ import com.ivy.legacy.ui.component.edit.DueDateRow
 import com.ivy.legacy.ui.component.edit.EditAction
 import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
 import com.ivy.legacy.ui.component.edit.EditRows
+import com.ivy.legacy.ui.component.edit.EntryContent
 import com.ivy.legacy.ui.component.edit.EntryForm
 import com.ivy.legacy.ui.component.edit.EntryFrame
 import com.ivy.legacy.ui.component.edit.ExchangeRateRow
@@ -155,7 +156,7 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             }
         )
     ) { shown, entry ->
-        UI(
+        entryContent(
             screen = screen,
             transactionType = shown.transactionType,
             baseCurrency = shown.currency,
@@ -269,7 +270,7 @@ private fun Navigation.leaveEntry() {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalFoundationApi
 @Composable
-private fun BoxWithConstraintsScope.UI(
+private fun BoxWithConstraintsScope.entryContent(
     screen: EditTransactionScreen,
     transactionType: TransactionType,
     baseCurrency: String,
@@ -317,7 +318,7 @@ private fun BoxWithConstraintsScope.UI(
     backgroundProcessing: Boolean = false,
     hasChanges: Boolean = false,
 
-    ) {
+    ): EntryContent {
     val parts = rememberOpeningParts()
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
@@ -365,7 +366,7 @@ private fun BoxWithConstraintsScope.UI(
         onBack = leave
     )
 
-    EditMoneyScaffold(
+    val content = EntryContent(
         type = transactionType,
         types = if (loanData.isLoanRecord || screen.isFee) {
             emptyList()
@@ -802,6 +803,7 @@ private fun BoxWithConstraintsScope.UI(
             }
         )
     }
+    return content
 }
 
 /** What Indonesian banks charge for BI-FAST and for an online transfer. */
@@ -859,7 +861,7 @@ private fun BoxWithConstraintsScope.PreviewUi(
         Account(name = "Savings", color = 0xFFFFB74D.toInt(), currency = "IDR"),
     )
     val isTransfer = type == TransactionType.TRANSFER
-    UI(
+    val content = entryContent(
         screen = EditTransactionScreen(
             initialTransactionId = (if (isFee) id.feeId() else id).value.takeUnless { isNew },
             type = type
@@ -912,6 +914,7 @@ private fun BoxWithConstraintsScope.PreviewUi(
         onSetTime = {},
         onSetTransactionType = {}
     )
+    EditMoneyScaffold(content)
 }
 
 /** For screenshot testing */
