@@ -78,6 +78,7 @@ fun GroupedSwitchItem(
     modifier: Modifier = Modifier,
     leading: @Composable (() -> Unit)? = null,
     supporting: @Composable (() -> Unit)? = null,
+    colors: ListItemColors = groupedListItemColors(),
     headline: @Composable () -> Unit,
 ) {
     GroupedListItem(
@@ -91,6 +92,7 @@ fun GroupedSwitchItem(
         leading = leading,
         trailing = { Switch(checked = checked, onCheckedChange = null) },
         supporting = supporting,
+        colors = colors,
         headline = headline
     )
 }

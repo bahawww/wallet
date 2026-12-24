@@ -559,4 +559,12 @@
     <string name="goal_left">Kurang %1$s</string>
     <string name="goal_deadline">Tenggat (opsional)</string>
     <string name="goal_target">Target: %1$s</string>
+    <string name="budget_monthly">Bulanan</string>
+    <string name="budget_weekly">Mingguan</string>
+    <string name="budget_rollover">Pindahkan sisa anggaran</string>
+    <string name="budget_rollover_month">Sisa bulan ini ditambahkan ke bulan berikutnya. Kelebihan pengeluaran tidak ikut dipindahkan.</string>
+    <string name="budget_rollover_week">Sisa minggu ini ditambahkan ke minggu berikutnya. Kelebihan pengeluaran tidak ikut dipindahkan.</string>
+    <string name="budget_carried_month">Termasuk %1$s dari bulan lalu</string>
+    <string name="budget_carried_week">Termasuk %1$s dari minggu lalu</string>
+    <string name="budget_change_failed">Perubahan anggaran tidak tersimpan. Coba lagi.</string>
 </resources>
