@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.unzip
 import com.ivy.base.legacy.zip
 import com.ivy.base.threading.DispatchersProvider
@@ -166,6 +167,9 @@ class BackupDataUseCase @Inject constructor(
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false).toString()
 
+        hashmap[SharedPrefs.AMOLED_DARK_MODE] =
+            sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false).toString()
+
         return hashmap
     }
 
@@ -284,8 +288,13 @@ class BackupDataUseCase @Inject constructor(
                 SharedPrefs.APP_LOCK_ENABLED,
                 SharedPrefs.HIDE_CURRENT_BALANCE,
                 SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.AMOLED_DARK_MODE,
             ).forEach { key ->
                 completeData.sharedPrefs[key]?.let { sharedPrefs.putBoolean(key, it.toBoolean()) }
+            }
+            // An older backup has AMOLED as a theme, which saveToDb stores as dark
+            if (completeData.settings.any { it.theme == Theme.AMOLED_DARK }) {
+                sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true)
             }
             // The budgets that came with the backup are recorded by the next check, not announced
             sharedPrefs.remove(SharedPrefs.BUDGET_ALERTS_SEEN)
@@ -305,7 +314,11 @@ class BackupDataUseCase @Inject constructor(
         // An account without a currency takes the base currency, which must be the restored one
         if (completeData.settings.isNotEmpty()) {
             settingsWriter.deleteAll()
-            settingsWriter.saveMany(completeData.settings)
+            settingsWriter.saveMany(
+                completeData.settings.map {
+                    if (it.theme == Theme.AMOLED_DARK) it.copy(theme = Theme.DARK) else it
+                }
+            )
         }
 
         transactionWriter.saveMany(completeData.transactions)

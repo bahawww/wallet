@@ -6,6 +6,7 @@ data class SettingsState(
     val currencyCode: String,
     val name: String,
     val currentTheme: Theme,
+    val amoledDark: Boolean,
     val lockApp: Boolean,
     val showNotifications: Boolean,
     val hideCurrentBalance: Boolean,

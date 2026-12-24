@@ -105,7 +105,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     ivyDesign = appDesign(ivyContext),
                     systemDarkTheme = isSystemInDarkTheme
                 ),
-                isTrueBlack = appDesign(ivyContext).context().theme == Theme.AMOLED_DARK
+                isTrueBlack = ivyContext.amoledDark
             ) {
                 when (appLocked) {
                     null -> Unit // display nothing
@@ -223,8 +223,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
     private fun isDarkThemeEnabled(ivyDesign: IvyDesign, systemDarkTheme: Boolean): Boolean {
         return when (ivyDesign.context().theme) {
             Theme.LIGHT -> false
-            Theme.DARK -> true
-            Theme.AMOLED_DARK -> true
+            Theme.DARK, Theme.AMOLED_DARK -> true
             else -> systemDarkTheme
         }
     }

@@ -29,9 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
 import com.ivy.design.system.FitAmountText
 import com.ivy.home.Constants.SWIPE_HORIZONTAL_THRESHOLD
+import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.ThemePicker
@@ -167,7 +169,9 @@ private fun BoxWithConstraintsScope.MoreUi(
         GroupTitle(stringResource(R.string.appearance))
         ThemePicker(
             theme = uiState.theme,
-            onSelect = { onEvent(HomeEvent.SetTheme(it)) }
+            amoledDark = uiState.amoledDark,
+            onSelect = { onEvent(HomeEvent.SetTheme(it)) },
+            onAmoledDarkChange = { onEvent(HomeEvent.SetAmoledDark(it)) },
         )
     }
 
@@ -248,5 +252,13 @@ private fun SavingsGoal(
                 )
             }
         }
+    }
+}
+
+/** For screenshot testing */
+@Composable
+fun MoreTabUiTest(isDark: Boolean) {
+    IvyWalletPreview(if (isDark) Theme.DARK else Theme.LIGHT) {
+        MoreUi(uiState = previewHomeState(), onEvent = {})
     }
 }

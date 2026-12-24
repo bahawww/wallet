@@ -67,11 +67,13 @@ fun IvyWalletComponentPreview(
 @Composable
 fun IvyWalletPreview(
     theme: Theme = Theme.LIGHT,
+    amoledDark: Boolean = false,
     content: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
     appContext = rootView().context
     IvyPreview(
         theme = theme,
+        amoledDark = amoledDark,
         design = appDesign(IvyWalletCtx()),
     ) {
         NavigationRoot(navigation = Navigation()) {

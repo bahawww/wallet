@@ -15,6 +15,7 @@ sealed interface HomeEvent {
     data class SetExpanded(val expanded: Boolean) : HomeEvent
 
     data class SetTheme(val theme: Theme) : HomeEvent
+    data class SetAmoledDark(val enabled: Boolean) : HomeEvent
 
     data class SetBuffer(val buffer: Double) : HomeEvent
 

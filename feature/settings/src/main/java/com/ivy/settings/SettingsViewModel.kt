@@ -86,6 +86,7 @@ class SettingsViewModel @Inject constructor(
             currencyCode = getCurrencyCode(),
             name = getName(),
             currentTheme = getCurrentTheme(),
+            amoledDark = ivyContext.amoledDark,
             lockApp = getLockApp(),
             showNotifications = getShowNotifications(),
             hideCurrentBalance = getHideCurrentBalance(),
@@ -219,6 +220,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
             is SettingsEvent.SetTheme -> setTheme(event.theme)
+            is SettingsEvent.SetAmoledDark -> setAmoledDark(event.enabled)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
             is SettingsEvent.SetHideCurrentBalance -> setHideCurrentBalance(
@@ -329,6 +331,11 @@ class SettingsViewModel @Inject constructor(
             ivyContext.switchTheme(theme)
             currentTheme.value = theme
         }
+    }
+
+    private fun setAmoledDark(enabled: Boolean) {
+        sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, enabled)
+        ivyContext.switchAmoledDark(enabled)
     }
 
     private fun setLockApp(lock: Boolean) {

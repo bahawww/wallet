@@ -49,9 +49,11 @@ fun IvyComponentPreview(
 fun IvyPreview(
     design: IvyDesign,
     theme: Theme = Theme.LIGHT,
+    amoledDark: Boolean = false,
     content: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
     design.context().switchTheme(theme = theme)
+    design.context().switchAmoledDark(amoledDark)
     val timeProvider = DeviceTimeProvider()
     val timeConverter = StandardTimeConverter(timeProvider)
     IvyUI(

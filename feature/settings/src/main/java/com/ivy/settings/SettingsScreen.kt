@@ -124,7 +124,9 @@ private fun BoxWithConstraintsScope.UI(
                 Group(title = stringResource(R.string.appearance)) {
                     ThemePicker(
                         theme = state.currentTheme,
-                        onSelect = { onEvent(SettingsEvent.SetTheme(it)) }
+                        amoledDark = state.amoledDark,
+                        onSelect = { onEvent(SettingsEvent.SetTheme(it)) },
+                        onAmoledDarkChange = { onEvent(SettingsEvent.SetAmoledDark(it)) },
                     )
                     if (state.languageOptionVisible) {
                         SettingsRow(
@@ -444,13 +446,14 @@ private fun SettingsSwitchRow(
 @ExperimentalFoundationApi
 @Preview
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
-    IvyWalletPreview(theme) {
+private fun Preview(theme: Theme = Theme.LIGHT, amoledDark: Boolean = false) {
+    IvyWalletPreview(theme, amoledDark) {
         UI(
             state = SettingsState(
                 currencyCode = "USD",
                 name = "Alexandra Konstantinopolska-Wielkopolska",
                 currentTheme = theme,
+                amoledDark = amoledDark,
                 lockApp = false,
                 showNotifications = true,
                 hideCurrentBalance = false,
@@ -471,6 +474,6 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsUiTest(isDark: Boolean) {
-    Preview(if (isDark) Theme.DARK else Theme.LIGHT)
+fun SettingsUiTest(isDark: Boolean, amoledDark: Boolean = false) {
+    Preview(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark)
 }

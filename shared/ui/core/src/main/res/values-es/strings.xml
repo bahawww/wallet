@@ -88,7 +88,6 @@
     <string name="settings">Ajustes</string>
     <string name="light_mode">Modo claro</string>
     <string name="dark_mode">Modo oscuro</string>
-    <string name="auto_mode">Modo automático</string>
     <string name="planned_payments">Pagos planificados</string>
     <string name="reports">Reportes</string>
     <string name="loans">Préstamos</string>

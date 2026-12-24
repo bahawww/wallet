@@ -41,6 +41,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
@@ -190,6 +191,33 @@ class BackupDataUseCaseTest {
     }
 
     @Test
+    fun `an old backup with the AMOLED theme restores dark with the switch on`() = runTest {
+        val settingsDao = FakeSettingsDao()
+        val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+        val backup = IvyWalletCompleteData(
+            settings = listOf(SettingsEntity(Theme.AMOLED_DARK, "EUR", 0.0, "me")),
+        )
+
+        newBackupDataUseCase(settingsDao = settingsDao, sharedPrefs = sharedPrefs)
+            .importJson(KotlinxSerializationModule.provideJson().encodeToString(backup))
+
+        settingsDao.findAll().single().theme shouldBe Theme.DARK
+        verify { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) }
+    }
+
+    @Test
+    fun `the AMOLED switch is part of the backup`() = runTest {
+        val original = mockk<SharedPrefs>(relaxed = true)
+        every { original.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false) } returns true
+        val json = newBackupDataUseCase(sharedPrefs = original).generateJsonBackup()
+        val restored = mockk<SharedPrefs>(relaxed = true)
+
+        newBackupDataUseCase(sharedPrefs = restored).importJson(json)
+
+        verify { restored.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) }
+    }
+
+    @Test
     fun `a JSON without settings keeps the current settings`() = runTest {
         val settingsDao = FakeSettingsDao()
         settingsDao.save(SettingsEntity(Theme.DARK, "EUR", 0.0, "me"))
@@ -259,7 +287,7 @@ class BackupDataUseCaseTest {
 
         transactions shouldBe 1
         useCase.generateJsonBackup() shouldBe emptyJson
-        verify(exactly = 4) { sharedPrefs.putBoolean(any(), any()) }
+        verify(exactly = 5) { sharedPrefs.putBoolean(any(), any()) }
     }
 
     @Test

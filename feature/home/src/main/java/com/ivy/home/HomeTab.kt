@@ -361,42 +361,45 @@ fun HomeLazyColumn(
 private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
     IvyPreview(isDark) {
         HomeUi(
-            uiState = HomeState(
-                theme = Theme.AUTO,
-                name = "",
-                baseData = AppBaseData(
-                    baseCurrency = "",
-                    accounts = persistentListOf(),
-                    categories = persistentListOf()
-                ),
-                balance = BigDecimal.ZERO,
-                buffer = BufferInfo(
-                    amount = BigDecimal.ZERO,
-                    bufferDiff = BigDecimal.ZERO,
-                ),
-                customerJourneyCards = persistentListOf(),
-                history = persistentListOf(),
-                stats = IncomeExpensePair.zero(),
-                upcoming = LegacyDueSection(
-                    trns = persistentListOf(),
-                    stats = IncomeExpensePair.zero(),
-                    expanded = false,
-                ),
-                overdue = LegacyDueSection(
-                    trns = persistentListOf(),
-                    stats = IncomeExpensePair.zero(),
-                    expanded = false,
-                ),
-                period = TimePeriod(month = Month.monthsList().first(), year = 2023),
-                hideBalance = false,
-                hideIncome = false,
-                expanded = false,
-                shouldShowAccountSpecificColorInTransactions = false
-            ),
+            uiState = previewHomeState(),
             onEvent = {}
         )
     }
 }
+
+internal fun previewHomeState(): HomeState = HomeState(
+    theme = Theme.AUTO,
+    amoledDark = false,
+    name = "",
+    baseData = AppBaseData(
+        baseCurrency = "",
+        accounts = persistentListOf(),
+        categories = persistentListOf()
+    ),
+    balance = BigDecimal.ZERO,
+    buffer = BufferInfo(
+        amount = BigDecimal.ZERO,
+        bufferDiff = BigDecimal.ZERO,
+    ),
+    customerJourneyCards = persistentListOf(),
+    history = persistentListOf(),
+    stats = IncomeExpensePair.zero(),
+    upcoming = LegacyDueSection(
+        trns = persistentListOf(),
+        stats = IncomeExpensePair.zero(),
+        expanded = false,
+    ),
+    overdue = LegacyDueSection(
+        trns = persistentListOf(),
+        stats = IncomeExpensePair.zero(),
+        expanded = false,
+    ),
+    period = TimePeriod(month = Month.monthsList().first(), year = 2023),
+    hideBalance = false,
+    hideIncome = false,
+    expanded = false,
+    shouldShowAccountSpecificColorInTransactions = false
+)
 
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)

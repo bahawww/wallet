@@ -91,7 +91,6 @@
     <string name="settings">Настройки</string>
     <string name="light_mode">Светлая\nтема</string>
     <string name="dark_mode">Тёмная\nтема</string>
-    <string name="auto_mode">Системная\nтема</string>
     <string name="planned_payments">Запланированные платежи</string>
     <string name="reports">Отчёты</string>
     <string name="loans">Кредиты</string>

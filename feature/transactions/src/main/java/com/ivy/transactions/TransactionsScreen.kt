@@ -534,8 +534,11 @@ private fun PreviewCategory(theme: Theme = Theme.LIGHT) {
 /** An account in another currency with the longest texts, and nothing in the period. */
 @Preview(widthDp = 360, heightDp = 640, fontScale = 1.3f)
 @Composable
-private fun PreviewLongEmptyAccount(theme: Theme = Theme.LIGHT) {
-    IvyWalletPreview(theme) {
+private fun PreviewLongEmptyAccount(
+    theme: Theme = Theme.LIGHT,
+    amoledDark: Boolean = false,
+) {
+    IvyWalletPreview(theme, amoledDark) {
         UI(
             state = previewState(
                 account = previewAccount().copy(
@@ -570,7 +573,7 @@ fun CategoryTransactionsUiTest(isDark: Boolean) {
 /** For screenshot testing */
 @Composable
 fun LongEmptyAccountUiTest(isDark: Boolean) {
-    PreviewLongEmptyAccount(if (isDark) Theme.AMOLED_DARK else Theme.LIGHT)
+    PreviewLongEmptyAccount(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark = isDark)
 }
 
 private fun TransactionsScreen.onlyAccountId(): UUID? =

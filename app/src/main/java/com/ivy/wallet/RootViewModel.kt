@@ -11,6 +11,7 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
 import com.ivy.data.model.TransactionId
@@ -44,6 +45,7 @@ class RootViewModel @Inject constructor(
     private val ivyContext: IvyWalletCtx,
     private val nav: Navigation,
     private val settingsDao: SettingsDao,
+    private val settingsWriter: WriteSettingsDao,
     private val sharedPrefs: SharedPrefs,
     private val transactionReminderLogic: TransactionReminderLogic,
     private val legalRepo: LegalRepository,
@@ -92,9 +94,17 @@ class RootViewModel @Inject constructor(
     }
 
     private suspend fun initTheme(systemDarkMode: Boolean) {
-        val theme = settingsDao.findAll().firstOrNull()?.theme
-            ?: if (systemDarkMode) Theme.DARK else Theme.LIGHT
-        ivyContext.switchTheme(theme)
+        var settings = settingsDao.findAll().firstOrNull()
+        if (settings?.theme == Theme.AMOLED_DARK) {
+            // AMOLED was a theme of its own. The switch first: a stop in between repeats this
+            sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true)
+            settings = settings.copy(theme = Theme.DARK)
+            settingsWriter.save(settings)
+        }
+        ivyContext.switchAmoledDark(sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false))
+        ivyContext.switchTheme(
+            settings?.theme ?: if (systemDarkMode) Theme.DARK else Theme.LIGHT
+        )
 
         ivyContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
     }
