@@ -169,7 +169,7 @@ private fun ColumnScope.Charts(range: TrendsRange, data: TrendsContent.Chart, on
         "$sign${amount.format(data.currency)} ${data.currency}"
     }
 
-    val incomeAmount = money(month.income, data.hideIncome, sign = "+")
+    val incomeAmount = money(month.income, data.hideIncome, sign = if (month.income > 0) "+" else "")
     val expenseAmount = money(month.expense, hidden = false)
     val net = month.income - month.expense
     // Either of the two hidden numbers could be read from it

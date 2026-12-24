@@ -174,20 +174,21 @@ private fun BoxWithConstraintsScope.UI(
                 }
 
                 state.groups.forEachIndexed { index, group ->
-                    if (state.groups.size > 1) {
-                        item(key = "title-${group.period}") {
-                            val dates = remember(group.range, timeFormatter) {
-                                group.range.toDisplay(timeFormatter)
-                            }
-                            GroupTitle(text = "${periodName(group.period)} · $dates")
-                        }
-                    }
+                    // One item, so that the title of a second group doesn't open above the scroll position
                     item(key = "header-${group.period}") {
-                        Header(
-                            group = group,
-                            currency = state.baseCurrency,
-                            main = index == 0
-                        )
+                        Column {
+                            if (state.groups.size > 1) {
+                                val dates = remember(group.range, timeFormatter) {
+                                    group.range.toDisplay(timeFormatter)
+                                }
+                                GroupTitle(text = "${periodName(group.period)} · $dates")
+                            }
+                            Header(
+                                group = group,
+                                currency = state.baseCurrency,
+                                main = index == 0
+                            )
+                        }
                     }
                     budgetRows(group, state, onClick = { openModal(it) })
                 }
