@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.delay
 
 /**
  * How many parts of the content may be shown. Content that is [loaded] while its screen still opens
@@ -16,9 +17,11 @@ import androidx.compose.runtime.withFrameNanos
  * stop for it. When nothing moves, all parts are there at once.
  *
  * @param loaded true from the moment that there is content that was not there on the first frame.
+ * @param afterMovement true for parts that take longer than a frame each. They wait until the screen
+ * has almost stopped, because a frame that is late shows most while it moves fast.
  */
 @Composable
-fun rememberOpeningParts(loaded: Boolean = true): IntState {
+fun rememberOpeningParts(loaded: Boolean = true, afterMovement: Boolean = false): IntState {
     val transition = LocalScreenVisibilityScope.current?.transition
     val parts = remember(loaded) {
         val opens = Snapshot.withoutReadObservation {
@@ -27,6 +30,7 @@ fun rememberOpeningParts(loaded: Boolean = true): IntState {
         mutableIntStateOf(if (loaded && opens) 1 else Int.MAX_VALUE)
     }
     LaunchedEffect(parts) {
+        if (afterMovement && parts.intValue < MaxParts) delay(MovementMillis)
         while (parts.intValue < MaxParts) {
             withFrameNanos { parts.intValue++ }
         }
@@ -41,6 +45,9 @@ fun OpeningPart(parts: IntState, part: Int, content: @Composable () -> Unit) {
     val isShown by remember(parts, part) { derivedStateOf { parts.intValue >= part } }
     if (isShown) content()
 }
+
+// Then a screen that grows out of its row has 5% of its way left
+private const val MovementMillis = 200L
 
 // More rows than a phone shows at once
 private const val MaxParts = 12

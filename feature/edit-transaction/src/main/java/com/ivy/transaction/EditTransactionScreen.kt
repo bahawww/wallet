@@ -319,7 +319,7 @@ private fun BoxWithConstraintsScope.entryContent(
     hasChanges: Boolean = false,
 
     ): EntryContent {
-    val parts = rememberOpeningParts()
+    val parts = rememberOpeningParts(afterMovement = true)
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
     var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
