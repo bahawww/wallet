@@ -27,7 +27,7 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 - **Income, expenses and transfers**, with admin fees, organized with categories and tags
 - **Templates** that record a frequent entry with one tap, in the app or from a widget
 - **Planned payments** for rent, subscriptions and salary
-- **Budgets** for all spending or for the categories you choose
+- **Budgets** per month or per week, for all spending or for the categories you choose. What is left can carry over to the next period
 - **Reminders** for bills due today or tomorrow, and alerts when a budget is almost used up or exceeded
 - **Savings goals** linked to an account, with what to put aside each month
 - **Loans**, both lent and borrowed, with a record of each payment

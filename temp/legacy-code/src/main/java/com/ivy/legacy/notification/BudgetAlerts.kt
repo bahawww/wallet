@@ -2,7 +2,6 @@ package com.ivy.legacy.notification
 
 import android.content.Context
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.domain.AppStarter
 import com.ivy.domain.features.Features
@@ -27,20 +26,25 @@ import kotlin.time.Duration.Companion.seconds
 
 internal data class BudgetAlertDecision(val notify: List<BudgetSpent>, val seen: Set<String>)
 
-/** [seen] is null when the budgets were never checked before: their levels are only recorded. */
+/**
+ * [seen] is null when the budgets were never checked before: their levels are only recorded.
+ * What was seen in one of the current [periodStarts] is kept.
+ */
 internal fun decideBudgetAlerts(
     budgets: List<BudgetSpent>,
-    periodStart: LocalDate,
+    periodStarts: Set<LocalDate>,
     seen: Set<String>?,
 ): BudgetAlertDecision {
-    val kept = seen.orEmpty().filter { it.startsWith("$periodStart/") }.toSet()
+    val starts = periodStarts.map { it.toString() }.toSet()
+    val kept = seen.orEmpty().filter { it.substringBefore('/') in starts }.toSet()
     val reached = mutableSetOf<String>()
-    val notify = budgets.filter { (budget, spent) ->
-        val level = budgetLevel(spent, budget.amount)
+    val notify = budgets.filter { (budget, spent, period) ->
+        val level = budgetLevel(spent, period.limit)
         if (level == null || budget.amount <= 0) return@filter false
 
-        // The limit is part of the entry, so that a changed limit is announced anew
-        fun entry(of: BudgetLevel) = "$periodStart/${budget.id}/${budget.amount}/$of"
+        // The amount is part of the entry, so that a changed limit is announced anew. Not what is
+        // carried over: a late entry in an old period would announce the same level again
+        fun entry(of: BudgetLevel) = "${period.start}/${budget.id}/${budget.amount}/$of"
         val isNew = entry(level) !in kept
         reached += entry(level)
         reached += entry(BudgetLevel.NEAR)
@@ -61,7 +65,6 @@ class BudgetAlerts @Inject constructor(
     private val notificationService: NotificationService,
     private val sharedPrefs: SharedPrefs,
     private val appStarter: AppStarter,
-    private val timeProvider: TimeProvider,
     private val features: Features,
 ) {
     /** Checks the budgets now and after every change of them or of the transactions. */
@@ -89,12 +92,9 @@ class BudgetAlerts @Inject constructor(
         // A restore in the onboarding brings budgets: they are recorded, never announced
         val onboarded = sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)
         val current = currentBudgetsAct()
-        val periodStart = requireNotNull(current.range.from)
-            .atZone(timeProvider.getZoneId())
-            .toLocalDate()
         val decision = decideBudgetAlerts(
             budgets = current.budgets,
-            periodStart = periodStart,
+            periodStarts = current.periodStarts,
             seen = sharedPrefs.getString(SharedPrefs.BUDGET_ALERTS_SEEN, null)
                 ?.takeIf { onboarded }
                 ?.split("\n")?.toSet(),
@@ -115,8 +115,8 @@ class BudgetAlerts @Inject constructor(
         // The app loads this on start, but the first check can run before it has arrived
         hideZeroDecimalsOfIdr = features.hideZeroDecimalsOfIdr.isEnabled(context)
 
-        val (budget, spent) = budgetSpent
-        val title = if (budgetLevel(spent, budget.amount) == BudgetLevel.EXCEEDED) {
+        val (budget, spent, period) = budgetSpent
+        val title = if (budgetLevel(spent, period.limit) == BudgetLevel.EXCEEDED) {
             R.string.budget_alert_exceeded
         } else {
             R.string.budget_alert_near
@@ -129,7 +129,7 @@ class BudgetAlerts @Inject constructor(
             amountText = context.getString(
                 R.string.budget_alert_amount,
                 spent.format(currency),
-                "${budget.amount.format(currency)} $currency",
+                "${period.limit.format(currency)} $currency",
             ),
             contentIntent = appStarter.budgetsStartIntent(),
         )

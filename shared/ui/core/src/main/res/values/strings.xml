@@ -625,4 +625,12 @@
     <string name="auto_backup_channel_description">Tells you when an automatic backup fails</string>
     <string name="auto_backup_folder_refused">This folder can\'t be used. Choose another one.</string>
     <string name="auto_backup_no_picker">This phone has no app to choose a folder with</string>
+    <string name="budget_monthly">Monthly</string>
+    <string name="budget_weekly">Weekly</string>
+    <string name="budget_rollover">Carry over what is left</string>
+    <string name="budget_rollover_month">What you don\'t spend is added to next month. Overspending is not carried over.</string>
+    <string name="budget_rollover_week">What you don\'t spend is added to next week. Overspending is not carried over.</string>
+    <string name="budget_carried_month">Includes %1$s from last month</string>
+    <string name="budget_carried_week">Includes %1$s from last week</string>
+    <string name="budget_change_failed">The change to the budget was not saved. Try again.</string>
 </resources>

@@ -3,27 +3,29 @@ package com.ivy.budgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.budgets.model.BudgetGroup
 import com.ivy.budgets.model.DisplayBudget
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.model.Category
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.datamodel.Budget
 import com.ivy.legacy.domain.action.budget.CurrentBudgetsAct
 import com.ivy.legacy.domain.deprecated.logic.BudgetCreator
-import com.ivy.legacy.utils.isNotNullOrBlank
+import com.ivy.legacy.utils.ioThread
 import com.ivy.ui.ComposeViewModel
-import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
+import com.ivy.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 @Stable
@@ -35,15 +37,14 @@ class BudgetViewModel @Inject constructor(
     private val ivyContext: com.ivy.legacy.IvyWalletCtx,
     private val categoryRepository: CategoryRepository,
     private val currentBudgetsAct: CurrentBudgetsAct,
+    private val toaster: Toaster,
 ) : ComposeViewModel<BudgetScreenState, BudgetScreenEvent>() {
 
     private val baseCurrency = mutableStateOf("")
     private val timeRange = mutableStateOf<FromToTimeRange?>(null)
-    private val budgets = mutableStateOf<ImmutableList<DisplayBudget>>(persistentListOf())
+    private val groups = mutableStateOf<ImmutableList<BudgetGroup>>(persistentListOf())
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
-    private val categoryBudgetsTotal = mutableDoubleStateOf(0.0)
-    private val appBudgetMax = mutableDoubleStateOf(0.0)
     private val reorderModalVisible = mutableStateOf(false)
     private val budgetModalData = mutableStateOf<BudgetModalData?>(null)
 
@@ -57,9 +58,7 @@ class BudgetViewModel @Inject constructor(
             baseCurrency = getBaseCurrency(),
             categories = getCategories(),
             accounts = getAccounts(),
-            budgets = getBudgets(),
-            categoryBudgetsTotal = getCategoryBudgetsTotal(),
-            appBudgetMax = getAppBudgetMax(),
+            groups = getGroups(),
             timeRange = getTimeRange(),
             reorderModalVisible = getReorderModalVisible(),
             budgetModalData = getBudgetModalData()
@@ -87,23 +86,13 @@ class BudgetViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getBudgets(): ImmutableList<DisplayBudget> {
-        return budgets.value
+    private fun getGroups(): ImmutableList<BudgetGroup> {
+        return groups.value
     }
 
     @Composable
     private fun getReorderModalVisible(): Boolean {
         return reorderModalVisible.value
-    }
-
-    @Composable
-    private fun getCategoryBudgetsTotal(): Double {
-        return categoryBudgetsTotal.doubleValue
-    }
-
-    @Composable
-    private fun getAppBudgetMax(): Double {
-        return appBudgetMax.doubleValue
     }
 
     @Composable
@@ -113,19 +102,19 @@ class BudgetViewModel @Inject constructor(
 
     override fun onEvent(event: BudgetScreenEvent) {
         when (event) {
-            is BudgetScreenEvent.OnCreateBudget -> {
-                createBudget(event.budgetData)
+            is BudgetScreenEvent.OnCreateBudget -> change {
+                budgetCreator.createBudget(event.budgetData)
             }
 
-            is BudgetScreenEvent.OnEditBudget -> {
-                editBudget(event.budget)
+            is BudgetScreenEvent.OnEditBudget -> change {
+                budgetCreator.editBudget(event.budget, event.rollover)
             }
 
-            is BudgetScreenEvent.OnDeleteBudget -> {
-                deleteBudget(event.budget)
+            is BudgetScreenEvent.OnDeleteBudget -> change {
+                budgetCreator.deleteBudget(event.budget)
             }
 
-            is BudgetScreenEvent.OnReorder -> {
+            is BudgetScreenEvent.OnReorder -> change {
                 reorder(event.newOrder)
             }
 
@@ -145,62 +134,40 @@ class BudgetViewModel @Inject constructor(
             // Other screens read the start day from memory
             ivyContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
             val current = currentBudgetsAct()
-            val budgets = current.budgets.map { it.budget }
+            val newGroups = ioThread { budgetGroups(current) }
 
-            appBudgetMax.doubleValue = budgets
-                .filter { it.categoryIdsSerialized.isNullOrBlank() }
-                .maxOfOrNull { it.amount } ?: 0.0
-
-            categoryBudgetsTotal.doubleValue = budgets
-                .filter { it.categoryIdsSerialized.isNotNullOrBlank() }
-                .sumOf { it.amount }
-
-            this@BudgetViewModel.budgets.value = current.budgets
-                .map { DisplayBudget(budget = it.budget, spentAmount = it.spent) }
-                .toImmutableList()
-            this@BudgetViewModel.accounts.value = current.accounts
-            this@BudgetViewModel.baseCurrency.value = current.baseCurrency
-            this@BudgetViewModel.timeRange.value = current.range
+            groups.value = newGroups
+            accounts.value = current.accounts
+            baseCurrency.value = current.baseCurrency
+            timeRange.value = newGroups.singleOrNull()?.range ?: current.month
         }
     }
 
-    private fun createBudget(data: CreateBudgetData) {
+    @Suppress("TooGenericExceptionCaught")
+    private fun change(write: suspend () -> Unit) {
         viewModelScope.launch {
-            budgetCreator.createBudget(data) {
+            try {
+                write()
                 start()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Cannot change the budgets")
+                toaster.show(R.string.budget_change_failed)
             }
         }
     }
 
-    private fun editBudget(budget: Budget) {
-        viewModelScope.launch {
-            budgetCreator.editBudget(budget) {
-                start()
-            }
-        }
-    }
-
-    private fun deleteBudget(budget: Budget) {
-        viewModelScope.launch {
-            budgetCreator.deleteBudget(budget) {
-                start()
-            }
-        }
-    }
-
-    private fun reorder(newOrder: List<DisplayBudget>) {
-        viewModelScope.launch {
-            com.ivy.legacy.utils.ioThread {
-                newOrder.forEachIndexed { index, item ->
-                    budgetWriter.save(
-                        item.budget.toEntity().copy(
-                            orderId = index.toDouble(),
-                            isSynced = false
-                        )
+    private suspend fun reorder(newOrder: List<DisplayBudget>) {
+        ioThread {
+            newOrder.forEachIndexed { index, item ->
+                budgetWriter.save(
+                    item.budget.toEntity().copy(
+                        orderId = index.toDouble(),
+                        isSynced = false
                     )
-                }
+                )
             }
-            start()
         }
     }
 }

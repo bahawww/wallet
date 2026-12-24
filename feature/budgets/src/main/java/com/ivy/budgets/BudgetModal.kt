@@ -2,6 +2,7 @@ package com.ivy.budgets
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
+import com.ivy.data.model.IntervalType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
@@ -45,7 +47,9 @@ import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.component.ConnectedChoice
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.GroupedSwitchItem
 import com.ivy.ui.component.groupedListItemColors
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.ivy.wallet.ui.theme.modal.DeleteModal
@@ -69,12 +73,13 @@ data class BudgetModalData(
 )
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Suppress("LongMethod")
 @Composable
 fun BoxWithConstraintsScope.BudgetModal(
     modal: BudgetModalData?,
 
     onCreate: (CreateBudgetData) -> Unit,
-    onEdit: (Budget) -> Unit,
+    onEdit: (budget: Budget, rollover: Boolean) -> Unit,
     onDelete: (Budget) -> Unit,
     dismiss: () -> Unit
 ) {
@@ -91,6 +96,13 @@ fun BoxWithConstraintsScope.BudgetModal(
     }
     var accountIds by remember(modal) {
         mutableStateOf(modal?.budget?.parseAccountIds() ?: emptyList())
+    }
+
+    var period by rememberSaveable(modal?.id) {
+        mutableStateOf(initialBudget?.period ?: IntervalType.MONTH)
+    }
+    var rollover by rememberSaveable(modal?.id) {
+        mutableStateOf(initialBudget?.rolloverSince != null)
     }
 
     var amountModalVisible by remember(modal) { mutableStateOf(false) }
@@ -110,8 +122,10 @@ fun BoxWithConstraintsScope.BudgetModal(
                             name = nameTextFieldValue.text.trim(),
                             amount = amount,
                             categoryIdsSerialized = Budget.serialize(categoryIds),
-                            accountIdsSerialized = Budget.serialize(accountIds)
-                        )
+                            accountIdsSerialized = Budget.serialize(accountIds),
+                            period = period
+                        ),
+                        rollover
                     )
                 } else {
                     onCreate(
@@ -119,7 +133,9 @@ fun BoxWithConstraintsScope.BudgetModal(
                             name = nameTextFieldValue.text.trim(),
                             amount = amount,
                             categoryIdsSerialized = Budget.serialize(categoryIds),
-                            accountIdsSerialized = Budget.serialize(accountIds)
+                            accountIdsSerialized = Budget.serialize(accountIds),
+                            period = period,
+                            rollover = rollover
                         )
                     )
                 }
@@ -189,6 +205,15 @@ fun BoxWithConstraintsScope.BudgetModal(
 
         Spacer(Modifier.height(16.dp))
 
+        BudgetPeriodFields(
+            period = period,
+            rollover = rollover,
+            onPeriodChange = { period = it },
+            onRolloverChange = { rollover = it }
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         CategoriesRow(
             categories = modal?.categories ?: emptyList(),
             budgetCategoryIds = categoryIds,
@@ -227,6 +252,46 @@ fun BoxWithConstraintsScope.BudgetModal(
         }
         deleteModalVisible = false
         dismiss()
+    }
+}
+
+@Composable
+internal fun ColumnScope.BudgetPeriodFields(
+    period: IntervalType,
+    rollover: Boolean,
+    onPeriodChange: (IntervalType) -> Unit,
+    onRolloverChange: (Boolean) -> Unit,
+) {
+    ConnectedChoice(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        options = listOf(IntervalType.MONTH, IntervalType.WEEK),
+        selected = period,
+        onSelect = onPeriodChange,
+        label = { periodName(it) }
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    GroupedSwitchItem(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        index = 0,
+        count = 1,
+        checked = rollover,
+        onCheckedChange = onRolloverChange,
+        colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+        supporting = {
+            Text(
+                text = stringResource(
+                    if (period == IntervalType.WEEK) {
+                        R.string.budget_rollover_week
+                    } else {
+                        R.string.budget_rollover_month
+                    }
+                )
+            )
+        }
+    ) {
+        Text(text = stringResource(R.string.budget_rollover))
     }
 }
 
@@ -329,7 +394,7 @@ private fun Preview_create() {
                 accounts = emptyList()
             ),
             onCreate = {},
-            onEdit = {},
+            onEdit = { _, _ -> },
             onDelete = {}
         ) {
         }
@@ -378,7 +443,7 @@ private fun Preview_edit() {
                 accounts = emptyList()
             ),
             onCreate = {},
-            onEdit = {},
+            onEdit = { _, _ -> },
             onDelete = {}
         ) {
         }

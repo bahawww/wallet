@@ -1,6 +1,7 @@
 package com.ivy.budgets
 
 import com.ivy.budgets.model.DisplayBudget
+import com.ivy.budgets.model.PeriodBudget
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
@@ -19,7 +20,10 @@ class PeriodBudgetTest {
             categoryIdsSerialized = if (category) UUID.randomUUID().toString() else null,
             orderId = 0.0
         ),
-        spentAmount = spent
+        spentAmount = spent,
+        limit = amount,
+        carried = 0.0,
+        dates = null
     )
 
     @Test
