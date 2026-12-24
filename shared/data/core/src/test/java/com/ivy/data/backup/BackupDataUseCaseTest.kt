@@ -1,5 +1,7 @@
 package com.ivy.data.backup
 
+import android.content.Context
+import com.ivy.data.file.FileSystem
 import java.util.UUID
 import java.time.Instant
 import com.ivy.data.db.entity.TransactionEntity
@@ -48,7 +50,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class BackupDataUseCaseTest {
-    private fun newBackupDataUseCase(
+    internal fun newBackupDataUseCase(
         accountDao: FakeAccountDao = FakeAccountDao(),
         categoryDao: FakeCategoryDao = FakeCategoryDao(),
         transactionDao: FakeTransactionDao = FakeTransactionDao(),
@@ -64,6 +66,8 @@ class BackupDataUseCaseTest {
         accountRepository: AccountRepository = accountRepository(accountDao, settingsDao),
         sharedPrefs: SharedPrefs = mockk(relaxed = true),
         databaseTransaction: DatabaseTransaction = DatabaseTransaction { it() },
+        context: Context = mockk(relaxed = true),
+        fileSystem: FileSystem = mockk(relaxed = true),
     ): BackupDataUseCase {
         return BackupDataUseCase(
             accountDao = accountDao,
@@ -101,11 +105,11 @@ class BackupDataUseCaseTest {
             loanRecordWriter = loanRecordDao,
             plannedPaymentRuleWriter = plannedPaymentDao,
 
-            context = mockk(relaxed = true),
+            context = context,
             sharedPrefs = sharedPrefs,
             json = KotlinxSerializationModule.provideJson(),
             dispatchersProvider = TestDispatchersProvider,
-            fileSystem = mockk(relaxed = true),
+            fileSystem = fileSystem,
             dataObserver = DataObserver(),
             tagsReader = tagDao,
             tagsWriter = tagDao,

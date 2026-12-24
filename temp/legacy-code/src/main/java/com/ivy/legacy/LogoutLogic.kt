@@ -20,6 +20,7 @@ import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.ExchangeRatesRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.legacy.backup.AutoBackup
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
@@ -48,8 +49,11 @@ class LogoutLogic @Inject constructor(
     private val writeLoanRecordDao: WriteLoanRecordDao,
     private val exchangeRatesRepository: ExchangeRatesRepository,
     private val notificationService: NotificationService,
+    private val autoBackup: AutoBackup,
 ) {
     suspend fun logout() {
+        // First, so that no backup of half-deleted data is made
+        autoBackup.turnOff()
         ioThread {
             deleteAllData()
             dataStore.edit {

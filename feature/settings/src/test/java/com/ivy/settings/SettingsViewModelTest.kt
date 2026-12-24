@@ -1,12 +1,18 @@
 package com.ivy.settings
 
+import android.net.Uri
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.appContext
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
+import com.ivy.legacy.backup.AutoBackup
+import com.ivy.ui.R
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
@@ -55,6 +61,8 @@ class SettingsViewModelTest {
     private fun createViewModel(
         ivyContext: IvyWalletCtx = mockk(),
         sharedPrefs: SharedPrefs = mockk(),
+        autoBackup: AutoBackup = mockk(),
+        toaster: Toaster = mockk(),
     ) = SettingsViewModel(
         settingsDao = mockk(),
         ivyContext = ivyContext,
@@ -68,8 +76,10 @@ class SettingsViewModelTest {
         updateSettingsAct = mockk(),
         settingsWriter = mockk(),
         exportCsvUseCase = mockk(),
-        toaster = mockk(),
+        toaster = toaster,
         transactionReminderLogic = mockk(),
+        autoBackup = autoBackup,
+        timeFormatter = mockk(),
         context = mockk()
     )
 
@@ -83,5 +93,25 @@ class SettingsViewModelTest {
             logoutLogic.logout()
             refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
+    }
+
+    @Test
+    fun `a cancelled folder picker leaves the automatic backup off`() {
+        val autoBackup = mockk<AutoBackup>(relaxed = true)
+
+        createViewModel(autoBackup = autoBackup).onEvent(SettingsEvent.AutoBackupFolderPicked(null))
+
+        coVerify(exactly = 0) { autoBackup.chooseFolder(any()) }
+    }
+
+    @Test
+    fun `a folder that cannot be used is reported`() {
+        val folder = mockk<Uri>()
+        val autoBackup = mockk<AutoBackup> { coEvery { chooseFolder(folder) } returns false }
+        val toaster = mockk<Toaster>(relaxed = true)
+
+        createViewModel(autoBackup = autoBackup, toaster = toaster).onEvent(SettingsEvent.AutoBackupFolderPicked(folder))
+
+        coVerify { toaster.show(R.string.auto_backup_folder_refused, any()) }
     }
 }

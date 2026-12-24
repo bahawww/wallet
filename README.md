@@ -36,6 +36,7 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 - **Home screen widgets** for your balance and for quick entry
 - **App lock** with your fingerprint, face or screen lock
 - **Backup and restore** as a ZIP file, and CSV import from other money apps
+- **Automatic backup**, daily or weekly, to a folder you choose
 - **Light, dark and pure black themes**
 - **English and Indonesian**, plus 15 partly translated languages
 

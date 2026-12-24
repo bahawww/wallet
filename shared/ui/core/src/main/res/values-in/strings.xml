@@ -602,4 +602,22 @@
     <string name="total_change_up">Naik %1$d%%: %2$s lebih banyak dibanding %3$s</string>
     <string name="total_change_up_tenfold">Naik lebih dari 10×: %1$s lebih banyak dibanding %2$s</string>
     <string name="total_change_down">Turun %1$d%%: %2$s lebih sedikit dibanding %3$s</string>
+    <string name="auto_backup">Pencadangan otomatis</string>
+    <string name="auto_backup_description">Menyimpan file ZIP ke folder pilihan Anda dan mempertahankan 7 cadangan terakhir</string>
+    <string name="auto_backup_frequency">Seberapa sering</string>
+    <string name="auto_backup_daily">Harian</string>
+    <string name="auto_backup_weekly">Mingguan</string>
+    <string name="auto_backup_folder">Folder cadangan</string>
+    <string name="auto_backup_now">Cadangkan sekarang</string>
+    <string name="auto_backup_last">Cadangan terakhir: %1$s</string>
+    <string name="auto_backup_never">Belum ada cadangan</string>
+    <string name="auto_backup_running">Sedang mencadangkan…</string>
+    <string name="auto_backup_waiting">Menunggu: baterai atau penyimpanan hampir habis</string>
+    <string name="auto_backup_nothing">Belum ada yang bisa dicadangkan. Tambahkan akun dulu.</string>
+    <string name="auto_backup_folder_lost">Folder tidak bisa dibuka lagi. Pilih ulang foldernya.</string>
+    <string name="auto_backup_error">Cadangan gagal disimpan. Periksa sisa ruang di folder tersebut. Wallet akan mencoba lagi.</string>
+    <string name="auto_backup_failed_title">Pencadangan otomatis gagal</string>
+    <string name="auto_backup_channel_description">Memberi tahu saat pencadangan otomatis gagal</string>
+    <string name="auto_backup_folder_refused">Folder ini tidak bisa dipakai. Pilih folder lain.</string>
+    <string name="auto_backup_no_picker">Ponsel ini tidak punya aplikasi untuk memilih folder</string>
 </resources>

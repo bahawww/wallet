@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.work.Configuration
 import com.ivy.base.legacy.appContext
 import com.ivy.domain.features.Features
+import com.ivy.legacy.backup.AutoBackup
 import com.ivy.legacy.notification.BudgetAlerts
 import com.ivy.legacy.notification.ReminderWorkerFactory
 import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
@@ -31,6 +32,9 @@ class IvyAndroidApp : Application(), Configuration.Provider {
     @Inject
     lateinit var budgetAlerts: Provider<BudgetAlerts>
 
+    @Inject
+    lateinit var autoBackup: Provider<AutoBackup>
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -51,6 +55,9 @@ class IvyAndroidApp : Application(), Configuration.Provider {
         }
         MainScope().launch(Dispatchers.Default) {
             budgetAlerts.get().watch()
+        }
+        MainScope().launch(Dispatchers.IO) {
+            autoBackup.get().keepScheduled()
         }
     }
 }

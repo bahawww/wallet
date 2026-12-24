@@ -9,6 +9,8 @@ import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
@@ -26,6 +28,7 @@ import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.monad.Res
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
+import com.ivy.legacy.backup.AutoBackup
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.utils.getISOFormattedDateTime
@@ -33,6 +36,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
+import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
@@ -62,6 +66,8 @@ class SettingsViewModel @Inject constructor(
     private val exportCsvUseCase: ExportCsvUseCase,
     private val toaster: Toaster,
     private val transactionReminderLogic: TransactionReminderLogic,
+    private val autoBackup: AutoBackup,
+    private val timeFormatter: TimeFormatter,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
@@ -94,7 +100,8 @@ class SettingsViewModel @Inject constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
-            languageOptionVisible = isLanguageOptionVisible()
+            languageOptionVisible = isLanguageOptionVisible(),
+            autoBackup = getAutoBackup(),
         )
     }
 
@@ -209,6 +216,25 @@ class SettingsViewModel @Inject constructor(
         return progressState.value
     }
 
+    @Composable
+    private fun getAutoBackup(): AutoBackupState? {
+        val settings by autoBackup.settings.collectAsState()
+        val progress by autoBackup.progress.collectAsState(initial = null)
+        return settings?.let {
+            AutoBackupState(
+                folderName = it.folderName,
+                frequency = it.frequency,
+                lastBackup = with(timeFormatter) {
+                    it.lastSuccess?.formatLocal(
+                        TimeFormatter.Style.DateAndTime(includeWeekDay = true)
+                    )
+                },
+                lastResult = it.lastResult,
+                progress = progress,
+            )
+        }
+    }
+
     private fun isLanguageOptionVisible(): Boolean {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     }
@@ -219,6 +245,17 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetName -> setName(event.newName)
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
+            is SettingsEvent.AutoBackupFolderPicked -> setAutoBackupFolder(event.folder)
+            SettingsEvent.AutoBackupFolderPickerMissing -> viewModelScope.launch {
+                toaster.show(R.string.auto_backup_no_picker)
+            }
+
+            SettingsEvent.TurnOffAutoBackup -> viewModelScope.launch { autoBackup.turnOff() }
+            is SettingsEvent.SetAutoBackupFrequency -> viewModelScope.launch {
+                autoBackup.setFrequency(event.frequency)
+            }
+
+            SettingsEvent.BackUpNow -> viewModelScope.launch { autoBackup.backUpNow() }
             is SettingsEvent.SetTheme -> setTheme(event.theme)
             is SettingsEvent.SetAmoledDark -> setAmoledDark(event.enabled)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
@@ -318,6 +355,16 @@ class SettingsViewModel @Inject constructor(
                     Timber.e(it, "Backup failed")
                     toaster.show(R.string.backup_failed)
                 }
+            }
+        }
+    }
+
+    private fun setAutoBackupFolder(folder: Uri?) {
+        if (folder == null) return
+
+        viewModelScope.launch {
+            if (!autoBackup.chooseFolder(folder)) {
+                toaster.show(R.string.auto_backup_folder_refused)
             }
         }
     }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,9 +20,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -28,7 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
+import com.ivy.data.backup.AutoBackupResult
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.backup.AutoBackupFrequency
 import com.ivy.legacy.rootScreen
 import com.ivy.legacy.ui.component.ThemePicker
 import com.ivy.navigation.AttributionsScreen
@@ -63,6 +67,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         version = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
         onBackupData = { viewModel.onEvent(SettingsEvent.BackupData(rootScreen)) },
         onExportToCsv = { viewModel.onEvent(SettingsEvent.ExportToCsv(rootScreen)) },
+        onPickAutoBackupFolder = rememberAutoBackupFolderPicker(viewModel::onEvent),
         onEvent = viewModel::onEvent,
     )
 }
@@ -76,7 +81,9 @@ private fun BoxWithConstraintsScope.UI(
     version: String,
     onBackupData: () -> Unit,
     onExportToCsv: () -> Unit,
+    onPickAutoBackupFolder: () -> Unit,
     onEvent: (SettingsEvent) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     var currencyModalVisible by rememberSaveable { mutableStateOf(false) }
     var nameModalVisible by rememberSaveable { mutableStateOf(false) }
@@ -93,6 +100,7 @@ private fun BoxWithConstraintsScope.UI(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("settings_lazy_column"),
+            state = listState,
             contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
             item(key = "profile") {
@@ -174,17 +182,26 @@ private fun BoxWithConstraintsScope.UI(
             }
 
             item(key = "data") {
+                val autoBackupRows = autoBackupRowCount(state.autoBackup)
+                val count = 4 + autoBackupRows
                 Group(title = stringResource(R.string.import_export)) {
                     SettingsRow(
                         index = 0,
-                        count = 4,
+                        count = count,
                         icon = R.drawable.ic_vue_security_shield,
                         title = stringResource(R.string.backup_data),
                         onClick = onBackupData,
                     )
+                    AutoBackupRows(
+                        state = state.autoBackup,
+                        firstIndex = 1,
+                        count = count,
+                        onPickFolder = onPickAutoBackupFolder,
+                        onEvent = onEvent,
+                    )
                     SettingsRow(
-                        index = 1,
-                        count = 4,
+                        index = 1 + autoBackupRows,
+                        count = count,
                         icon = R.drawable.ic_upload,
                         title = stringResource(R.string.restore_wallet_backup),
                         description = stringResource(R.string.restore_wallet_backup_hint),
@@ -195,8 +212,8 @@ private fun BoxWithConstraintsScope.UI(
                         },
                     )
                     SettingsRow(
-                        index = 2,
-                        count = 4,
+                        index = 2 + autoBackupRows,
+                        count = count,
                         icon = R.drawable.ic_import,
                         title = stringResource(R.string.import_data),
                         onClick = {
@@ -204,8 +221,8 @@ private fun BoxWithConstraintsScope.UI(
                         },
                     )
                     SettingsRow(
-                        index = 3,
-                        count = 4,
+                        index = 3 + autoBackupRows,
+                        count = count,
                         icon = R.drawable.ic_export_csv,
                         title = stringResource(R.string.export_to_csv),
                         description = stringResource(R.string.do_not_use_for_backup_purposes),
@@ -446,7 +463,11 @@ private fun SettingsSwitchRow(
 @ExperimentalFoundationApi
 @Preview
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT, amoledDark: Boolean = false) {
+private fun Preview(
+    theme: Theme = Theme.LIGHT,
+    amoledDark: Boolean = false,
+    firstVisibleItem: Int = 0,
+) {
     IvyWalletPreview(theme, amoledDark) {
         UI(
             state = SettingsState(
@@ -462,11 +483,20 @@ private fun Preview(theme: Theme = Theme.LIGHT, amoledDark: Boolean = false) {
                 startDateOfMonth = "1",
                 progressState = false,
                 languageOptionVisible = true,
+                autoBackup = AutoBackupState(
+                    folderName = "Backups",
+                    frequency = AutoBackupFrequency.DAILY,
+                    lastBackup = "Today, Dec 24 09:24",
+                    lastResult = AutoBackupResult.SAVED,
+                    progress = null,
+                ),
             ),
             version = "2026.12.23 (207)",
             onBackupData = {},
             onExportToCsv = {},
+            onPickAutoBackupFolder = {},
             onEvent = {},
+            listState = rememberLazyListState(firstVisibleItem),
         )
     }
 }
@@ -474,6 +504,6 @@ private fun Preview(theme: Theme = Theme.LIGHT, amoledDark: Boolean = false) {
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsUiTest(isDark: Boolean, amoledDark: Boolean = false) {
-    Preview(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark)
+fun SettingsUiTest(isDark: Boolean, amoledDark: Boolean = false, firstVisibleItem: Int = 0) {
+    Preview(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark, firstVisibleItem)
 }
