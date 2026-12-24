@@ -27,6 +27,8 @@ class BudgetCreator @Inject constructor(
             orderId = budgetDao.findMaxOrderNum().nextOrderNum(),
             isSynced = false,
             period = data.period,
+            rolloverSince = null,
+            rolloverBase = 0.0,
         )
         budgetWriter.save(budget.withRollover(data.rollover, saved = null).toEntity())
     }

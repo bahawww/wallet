@@ -18,9 +18,9 @@ data class Budget(
     val isDeleted: Boolean = false,
 
     val orderId: Double,
-    val period: IntervalType = IntervalType.MONTH,
-    val rolloverSince: Long? = null,
-    val rolloverBase: Double = 0.0,
+    val period: IntervalType,
+    val rolloverSince: Long?,
+    val rolloverBase: Double,
     val id: UUID = UUID.randomUUID()
 ) {
     fun toEntity(): BudgetEntity = BudgetEntity(

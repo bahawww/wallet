@@ -420,7 +420,10 @@ private fun Preview_edit() {
                     amount = 1250.0,
                     accountIdsSerialized = null,
                     categoryIdsSerialized = null,
-                    orderId = 0.0
+                    orderId = 0.0,
+                    period = IntervalType.MONTH,
+                    rolloverSince = null,
+                    rolloverBase = 0.0
                 ),
                 baseCurrency = "BGN",
                 categories = listOf(

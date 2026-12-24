@@ -4,6 +4,7 @@ import com.ivy.budgets.model.DisplayBudget
 import com.ivy.budgets.model.PeriodBudget
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
+import com.ivy.data.model.IntervalType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.legacy.datamodel.Budget
@@ -18,7 +19,10 @@ class PeriodBudgetTest {
             amount = amount,
             accountIdsSerialized = null,
             categoryIdsSerialized = if (category) UUID.randomUUID().toString() else null,
-            orderId = 0.0
+            orderId = 0.0,
+            period = IntervalType.MONTH,
+            rolloverSince = null,
+            rolloverBase = 0.0,
         ),
         spentAmount = spent,
         limit = amount,

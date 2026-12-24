@@ -473,7 +473,9 @@ private fun previewBudget(
         accountIdsSerialized = null,
         categoryIdsSerialized = java.util.UUID.randomUUID().toString(),
         orderId = 0.0,
-        period = period
+        period = period,
+        rolloverSince = null,
+        rolloverBase = 0.0
     ),
     spent = spent,
     period = BudgetPeriod(

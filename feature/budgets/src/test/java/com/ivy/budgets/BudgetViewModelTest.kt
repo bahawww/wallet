@@ -83,6 +83,8 @@ class BudgetViewModelTest {
             accountIdsSerialized = null,
             orderId = 0.0,
             period = period,
+            rolloverSince = null,
+            rolloverBase = 0.0,
         ),
         spent = spent,
         period = BudgetPeriod(LocalDate.MIN, LocalDate.MAX, amount + carried, carried),

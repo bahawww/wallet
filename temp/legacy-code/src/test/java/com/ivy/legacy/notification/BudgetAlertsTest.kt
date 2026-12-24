@@ -32,6 +32,9 @@ class BudgetAlertsTest {
         categoryIdsSerialized = null,
         accountIdsSerialized = null,
         orderId = 0.0,
+        period = IntervalType.MONTH,
+        rolloverSince = null,
+        rolloverBase = 0.0,
     )
 
     private fun check(
