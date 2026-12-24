@@ -55,7 +55,10 @@ internal fun rememberAutoBackupFolderPicker(onEvent: (SettingsEvent) -> Unit): (
     }
 }
 
-internal fun autoBackupRowCount(state: AutoBackupState?): Int = if (state == null) 1 else 4
+private const val RowsWhenOn = 4
+
+internal fun autoBackupRowCount(state: AutoBackupState?): Int =
+    if (state == null) 1 else RowsWhenOn
 
 /** Rows of a connected group with [count] rows, from [firstIndex] on. [state] is null when it is off. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -171,9 +174,10 @@ private fun resultText(state: AutoBackupState): String = when (state.lastResult)
     AutoBackupResult.FOLDER_LOST -> stringResource(R.string.auto_backup_folder_lost)
     AutoBackupResult.FAILED -> stringResource(R.string.auto_backup_error)
     AutoBackupResult.NOTHING_TO_BACK_UP -> stringResource(R.string.auto_backup_nothing)
-    AutoBackupResult.SAVED, null -> state.lastBackup
-        ?.let { stringResource(R.string.auto_backup_last, it) }
-        ?: stringResource(R.string.auto_backup_never)
+    AutoBackupResult.SAVED, null ->
+        state.lastBackup
+            ?.let { stringResource(R.string.auto_backup_last, it) }
+            ?: stringResource(R.string.auto_backup_never)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

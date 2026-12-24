@@ -38,7 +38,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class AutoBackupFrequency(val days: Long) { DAILY(1), WEEKLY(7) }
+private const val DaysOfWeek = 7L
+
+enum class AutoBackupFrequency(val days: Long) { DAILY(1), WEEKLY(DaysOfWeek) }
 
 /** What "Back up now" is doing. It waits while the battery or the storage is low. */
 enum class AutoBackupProgress { WAITING, RUNNING }
@@ -119,7 +121,7 @@ class AutoBackup @Inject constructor(
     }
 
     /** For the start of the app: the period that is already running goes on. */
-    fun keepScheduled() = schedule(ExistingPeriodicWorkPolicy.KEEP)
+    fun keepScheduled(): Unit = schedule(ExistingPeriodicWorkPolicy.KEEP)
 
     /** One backup, for the worker. Null if the automatic backup was turned off. */
     suspend fun run(): AutoBackupResult? = mutex.withLock {

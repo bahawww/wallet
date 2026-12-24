@@ -245,17 +245,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetName -> setName(event.newName)
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
-            is SettingsEvent.AutoBackupFolderPicked -> setAutoBackupFolder(event.folder)
-            SettingsEvent.AutoBackupFolderPickerMissing -> viewModelScope.launch {
-                toaster.show(R.string.auto_backup_no_picker)
-            }
-
-            SettingsEvent.TurnOffAutoBackup -> viewModelScope.launch { autoBackup.turnOff() }
-            is SettingsEvent.SetAutoBackupFrequency -> viewModelScope.launch {
-                autoBackup.setFrequency(event.frequency)
-            }
-
-            SettingsEvent.BackUpNow -> viewModelScope.launch { autoBackup.backUpNow() }
+            is SettingsEvent.AutoBackupEvent -> onAutoBackupEvent(event)
             is SettingsEvent.SetTheme -> setTheme(event.theme)
             is SettingsEvent.SetAmoledDark -> setAmoledDark(event.enabled)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
@@ -276,6 +266,22 @@ class SettingsViewModel @Inject constructor(
 
             SettingsEvent.DeleteAllUserData -> deleteAllUserData()
             SettingsEvent.SwitchLanguage -> switchLanguage()
+        }
+    }
+
+    private fun onAutoBackupEvent(event: SettingsEvent.AutoBackupEvent) {
+        when (event) {
+            is SettingsEvent.AutoBackupFolderPicked -> setAutoBackupFolder(event.folder)
+            SettingsEvent.AutoBackupFolderPickerMissing -> viewModelScope.launch {
+                toaster.show(R.string.auto_backup_no_picker)
+            }
+
+            SettingsEvent.TurnOffAutoBackup -> viewModelScope.launch { autoBackup.turnOff() }
+            is SettingsEvent.SetAutoBackupFrequency -> viewModelScope.launch {
+                autoBackup.setFrequency(event.frequency)
+            }
+
+            SettingsEvent.BackUpNow -> viewModelScope.launch { autoBackup.backUpNow() }
         }
     }
 

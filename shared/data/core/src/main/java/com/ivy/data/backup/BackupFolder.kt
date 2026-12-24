@@ -22,7 +22,8 @@ class BackupFolder @Inject constructor(
     private val resolver: ContentResolver get() = context.contentResolver
 
     /** @throws SecurityException when the folder can't be used after a restart of the app */
-    fun keepAccess(folder: Uri) = resolver.takePersistableUriPermission(folder, READ_WRITE)
+    fun keepAccess(folder: Uri): Unit =
+        resolver.takePersistableUriPermission(folder, READ_WRITE)
 
     fun releaseAccess(folder: Uri) {
         try {

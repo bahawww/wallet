@@ -179,6 +179,7 @@ private fun rememberAddActions(hasTemplates: Boolean): AddActions {
 }
 
 /** Dims and, from Android 12, blurs the content while the add menu is open. */
+@Suppress("ModifierComposable")
 @Composable
 internal fun Modifier.behindMenu(progress: State<Float>): Modifier {
     val colors = MaterialTheme.colorScheme

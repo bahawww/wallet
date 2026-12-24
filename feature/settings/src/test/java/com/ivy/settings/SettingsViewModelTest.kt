@@ -110,7 +110,8 @@ class SettingsViewModelTest {
         val autoBackup = mockk<AutoBackup> { coEvery { chooseFolder(folder) } returns false }
         val toaster = mockk<Toaster>(relaxed = true)
 
-        createViewModel(autoBackup = autoBackup, toaster = toaster).onEvent(SettingsEvent.AutoBackupFolderPicked(folder))
+        createViewModel(autoBackup = autoBackup, toaster = toaster)
+            .onEvent(SettingsEvent.AutoBackupFolderPicked(folder))
 
         coVerify { toaster.show(R.string.auto_backup_folder_refused, any()) }
     }

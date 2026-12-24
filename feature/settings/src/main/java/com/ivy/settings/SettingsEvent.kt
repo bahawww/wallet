@@ -11,12 +11,14 @@ sealed interface SettingsEvent {
     data class ExportToCsv(val rootScreen: RootScreen) : SettingsEvent
     data class BackupData(val rootScreen: RootScreen) : SettingsEvent
 
+    sealed interface AutoBackupEvent : SettingsEvent
+
     /** [folder] is null when the picker was cancelled. */
-    data class AutoBackupFolderPicked(val folder: Uri?) : SettingsEvent
-    data object AutoBackupFolderPickerMissing : SettingsEvent
-    data object TurnOffAutoBackup : SettingsEvent
-    data class SetAutoBackupFrequency(val frequency: AutoBackupFrequency) : SettingsEvent
-    data object BackUpNow : SettingsEvent
+    data class AutoBackupFolderPicked(val folder: Uri?) : AutoBackupEvent
+    data object AutoBackupFolderPickerMissing : AutoBackupEvent
+    data object TurnOffAutoBackup : AutoBackupEvent
+    data class SetAutoBackupFrequency(val frequency: AutoBackupFrequency) : AutoBackupEvent
+    data object BackUpNow : AutoBackupEvent
     data class SetTheme(val theme: Theme) : SettingsEvent
     data class SetAmoledDark(val enabled: Boolean) : SettingsEvent
     data class SetLockApp(val lockApp: Boolean) : SettingsEvent

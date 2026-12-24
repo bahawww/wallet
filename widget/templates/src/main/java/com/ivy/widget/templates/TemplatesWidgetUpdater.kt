@@ -69,7 +69,7 @@ class TemplatesWidgetUpdater @Inject constructor(
         }
     }
 
-    suspend fun show() = show(message = null)
+    suspend fun show(): Unit = show(message = null)
 
     private suspend fun show(
         message: String?,

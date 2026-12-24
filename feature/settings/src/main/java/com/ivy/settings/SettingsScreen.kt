@@ -56,6 +56,9 @@ import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.NameModal
 import com.ivy.wallet.ui.theme.modal.ProgressModal
 
+/** The rows of the data group without the automatic backup. */
+private const val OtherDataRows = 4
+
 @ExperimentalFoundationApi
 @Composable
 fun BoxWithConstraintsScope.SettingsScreen() {
@@ -183,7 +186,7 @@ private fun BoxWithConstraintsScope.UI(
 
             item(key = "data") {
                 val autoBackupRows = autoBackupRowCount(state.autoBackup)
-                val count = 4 + autoBackupRows
+                val count = OtherDataRows + autoBackupRows
                 Group(title = stringResource(R.string.import_export)) {
                     SettingsRow(
                         index = 0,

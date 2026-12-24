@@ -24,10 +24,10 @@ enum class AutoBackupResult {
     FAILED,
 }
 
-private const val KEPT_BACKUPS = 7
-private const val STAMP = """\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}"""
-private val BackupName = Regex("""WalletAutoBackup_$STAMP\.zip""")
-private val PartialName = Regex("""WalletAutoBackup_$STAMP\.partial\.zip""")
+private const val KeptBackups = 7
+private const val Stamp = """\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}"""
+private val BackupName = Regex("""WalletAutoBackup_$Stamp\.zip""")
+private val PartialName = Regex("""WalletAutoBackup_$Stamp\.partial\.zip""")
 
 internal fun autoBackupName(time: LocalDateTime): String =
     "WalletAutoBackup_" +
@@ -44,7 +44,7 @@ internal fun outdatedFiles(files: List<BackupFile>, newest: String): List<Backup
         .sortedWith(
             compareByDescending<BackupFile> { it.name <= newest }.thenByDescending { it.name }
         )
-    return backups.drop(KEPT_BACKUPS) + files.filter { PartialName.matches(it.name) }
+    return backups.drop(KeptBackups) + files.filter { PartialName.matches(it.name) }
 }
 
 /** True for a ZIP file with nothing but one JSON of [jsonSize] bytes. */
@@ -91,7 +91,7 @@ class AutoBackupUseCase @Inject constructor(
         }
     }
 
-    private suspend fun isAppEmpty() =
+    private suspend fun isAppEmpty(): Boolean =
         accountDao.findAll().isEmpty() && transactionDao.findAll_LIMIT_1().isEmpty()
 
     private suspend fun save(folder: Uri): String {

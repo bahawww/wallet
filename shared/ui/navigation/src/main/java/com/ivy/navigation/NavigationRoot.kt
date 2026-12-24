@@ -80,7 +80,9 @@ fun NavigationRoot(
                 label = "screen"
             ) { entry ->
                 val openedContainer: () -> String? = remember(navigation, entry) {
-                    { navigation.change.openedFrom(entry) }
+                    {
+                        navigation.change.openedFrom(entry)
+                    }
                 }
                 CompositionLocalProvider(
                     LocalOpenedContainer provides openedContainer,

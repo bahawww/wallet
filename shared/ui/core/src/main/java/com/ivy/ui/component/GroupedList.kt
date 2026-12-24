@@ -14,7 +14,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -136,15 +135,15 @@ fun pressMorphShape(interactionSource: InteractionSource, resting: Dp, pressed: 
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "Press corner"
     )
-    return remember(corner) { AnimatedCornerShape(corner) }
-}
-
-/** Reads the corner while drawing, so a press does not recompose the surface on every frame. */
-private class AnimatedCornerShape(private val corner: State<Dp>) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density
-    ): Outline = RoundedCornerShape(corner.value.coerceAtLeast(0.dp))
-        .createOutline(size, layoutDirection, density)
+    return remember(corner) {
+        // Reads the corner while drawing, so a press does not recompose the surface on every frame
+        object : Shape {
+            override fun createOutline(
+                size: Size,
+                layoutDirection: LayoutDirection,
+                density: Density
+            ): Outline = RoundedCornerShape(corner.value.coerceAtLeast(0.dp))
+                .createOutline(size, layoutDirection, density)
+        }
+    }
 }
