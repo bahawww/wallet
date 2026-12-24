@@ -166,3 +166,5 @@ com.ivy.templates.displayName
 com.ivy.templates.accountNames
 com.ivy.settings.rememberAutoBackupFolderPicker
 com.ivy.settings.resultText
+com.ivy.ui.motion.rememberOpeningParts
+com.ivy.transactions.rememberHistoryParts

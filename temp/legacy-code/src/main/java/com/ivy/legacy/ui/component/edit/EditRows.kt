@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
@@ -79,14 +80,19 @@ typealias EditRow = @Composable (index: Int, count: Int) -> Unit
 fun EditRows(
     rows: List<EditRow>,
     modifier: Modifier = Modifier,
+    /** Less than all while the rows come in one by one */
+    shownRows: () -> Int = { rows.size },
 ) {
+    val shown = shownRows().coerceIn(0, rows.size)
+    val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     Column(
         modifier = modifier
             .padding(horizontal = 16.dp)
-            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            // Rows that come in one by one while the screen opens do not wait for the size
+            .then(if (shown == rows.size) Modifier.animateContentSize(sizeSpec) else Modifier),
         verticalArrangement = GroupedListArrangement
     ) {
-        rows.forEachIndexed { index, row -> row(index, rows.size) }
+        for (index in 0 until shown) rows[index](index, rows.size)
     }
 }
 

@@ -50,6 +50,8 @@ fun LazyListScope.transactions(
     dueCurrency: String = baseData.baseCurrency,
     /** By default, room for the navigation bar and the FAB that the main screen draws over the list */
     lastItemSpacer: Dp = 180.dp,
+    /** Less than all while the rows come in one by one */
+    historyRows: Int = Int.MAX_VALUE,
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     setUpcomingExpanded: (Boolean) -> Unit,
@@ -88,6 +90,7 @@ fun LazyListScope.transactions(
         baseData = baseData,
 
         history = history,
+        maxRows = historyRows,
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
         onPayOrGet = onPayOrGet
     )
@@ -258,6 +261,7 @@ private fun LazyListScope.historySection(
     baseData: AppBaseData,
 
     history: List<TransactionHistoryItem>,
+    maxRows: Int,
     shouldShowAccountSpecificColorInTransactions: Boolean,
 
     onPayOrGet: (Transaction) -> Unit
@@ -275,11 +279,12 @@ private fun LazyListScope.historySection(
             }
         )
     }
-    itemsIndexed(
-        items = rows,
-        key = { index, _ -> rowKeys[index] },
-        contentType = { _, row -> if (row.item is Transaction) TransactionRow else DateRow }
-    ) { position, row ->
+    items(
+        count = rows.size.coerceAtMost(maxRows),
+        key = { rowKeys[it] },
+        contentType = { if (rows[it].item is Transaction) TransactionRow else DateRow }
+    ) { position ->
+        val row = rows[position]
         when (val item = row.item) {
             is Transaction -> {
                 val nav = navigation()

@@ -11,6 +11,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +53,10 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.motion.isScreenCurrent
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.motion.isScreenCurrent
+import com.ivy.ui.motion.rememberOpeningParts
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
@@ -185,6 +187,7 @@ private fun BoxWithConstraintsScope.UI(
         )
         val emptyStateTitle = stringResource(R.string.no_transactions)
         val emptyStateText = stringResource(R.string.no_transactions_for_period, period)
+        val historyParts = rememberHistoryParts(state.isLoading)
 
         LazyColumn(
             modifier = Modifier
@@ -286,6 +289,7 @@ private fun BoxWithConstraintsScope.UI(
                 setOverdueExpanded = { onEvent(TransactionsEvent.SetOverdueExpanded(it)) },
                 history = state.history,
                 lastItemSpacer = 24.dp,
+                historyRows = historyParts.intValue,
                 onPayOrGet = { onEvent(TransactionsEvent.PayOrGet(screen, it)) },
                 onSkipTransaction = { onEvent(TransactionsEvent.SkipTransaction(screen, it)) },
                 onSkipAllTransactions = { onEvent(TransactionsEvent.SetSkipAllModalVisible(true)) },
@@ -334,6 +338,16 @@ private fun BoxWithConstraintsScope.UI(
     ) {
         onEvent(TransactionsEvent.SetPeriod(screen = screen, period = it))
     }
+}
+
+/**
+ * A screen that comes back has its rows already. It needs all of them on the first frame, to find the
+ * one that it was opened from.
+ */
+@Composable
+private fun rememberHistoryParts(isLoading: Boolean): IntState {
+    val wasLoading = remember { isLoading }
+    return rememberOpeningParts(loaded = wasLoading && !isLoading)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
