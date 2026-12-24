@@ -42,6 +42,7 @@ import com.ivy.legacy.utils.onScreenStart
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
+import com.ivy.navigation.TemplatesScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.motion.backdropSource
 import com.ivy.ui.motion.rememberBackdrop
@@ -56,6 +57,7 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
     val viewModel: MainViewModel = viewModel()
 
     val currency by viewModel.currency.observeAsState("")
+    val hasTemplates by viewModel.hasTemplates.observeAsState(false)
 
     onScreenStart {
         viewModel.start(screen)
@@ -65,6 +67,7 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
     UI(
         tab = ivyContext.mainTab,
         baseCurrency = currency,
+        hasTemplates = hasTemplates,
         selectTab = viewModel::selectTab,
         onCreateAccount = viewModel::createAccount
     )
@@ -78,6 +81,7 @@ private fun BoxWithConstraintsScope.UI(
     tab: MainTab,
 
     baseCurrency: String,
+    hasTemplates: Boolean,
 
     selectTab: (MainTab) -> Unit,
     onCreateAccount: (CreateAccountData) -> Unit,
@@ -129,7 +133,7 @@ private fun BoxWithConstraintsScope.UI(
         menuExpanded = menuExpanded,
         setMenuExpanded = { menuExpanded = it },
         selectTab = selectTab,
-        addActions = rememberAddActions(),
+        addActions = rememberAddActions(hasTemplates),
         showAddAccountModal = {
             accountModalData = AccountModalData(
                 account = null,
@@ -150,9 +154,9 @@ private fun BoxWithConstraintsScope.UI(
 }
 
 @Composable
-private fun rememberAddActions(): AddActions {
+private fun rememberAddActions(hasTemplates: Boolean): AddActions {
     val nav = navigation()
-    return remember(nav) {
+    return remember(nav, hasTemplates) {
         fun add(type: TransactionType) = {
             nav.navigateTo(EditTransactionScreen(initialTransactionId = null, type = type))
         }
@@ -167,6 +171,11 @@ private fun rememberAddActions(): AddActions {
                         plannedPaymentRuleId = null
                     )
                 )
+            },
+            fromTemplate = if (hasTemplates) {
+                { nav.navigateTo(TemplatesScreen) }
+            } else {
+                null
             }
         )
     }
@@ -201,6 +210,7 @@ private fun PreviewMainScreen() {
         UI(
             tab = MainTab.HOME,
             baseCurrency = "BGN",
+            hasTemplates = false,
             selectTab = {},
             onCreateAccount = { }
         )

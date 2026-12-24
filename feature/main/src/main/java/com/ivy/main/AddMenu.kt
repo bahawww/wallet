@@ -53,10 +53,17 @@ private val HiddenOffset = 56.dp
 private enum class AddMenuItem(
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
-    val action: (AddActions) -> () -> Unit,
+    val action: (AddActions) -> (() -> Unit)?,
     val containerColor: (ColorScheme) -> Color,
     val contentColor: (ColorScheme) -> Color,
 ) {
+    FromTemplate(
+        label = R.string.from_template,
+        icon = R.drawable.ic_vue_main_flash,
+        action = { it.fromTemplate },
+        containerColor = { it.tertiaryContainer },
+        contentColor = { it.onTertiaryContainer }
+    ),
     PlannedPayment(
         label = R.string.add_planned_payment,
         icon = R.drawable.ic_planned_payments,
@@ -96,11 +103,11 @@ fun AddMenu(
     close: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val items = AddMenuItem.entries
-    val progress = remember { items.map { Animatable(if (expanded) 1f else 0f) } }
+    val items = remember(actions) { AddMenuItem.entries.filter { it.action(actions) != null } }
+    val progress = remember(items) { items.map { Animatable(if (expanded) 1f else 0f) } }
     val open = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val dismiss = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    LaunchedEffect(expanded) {
+    LaunchedEffect(expanded, items) {
         progress.forEachIndexed { index, itemProgress ->
             launch {
                 delay(StaggerMillis * if (expanded) items.lastIndex - index else index)
@@ -111,7 +118,7 @@ fun AddMenu(
             }
         }
     }
-    val moving by remember {
+    val moving by remember(items) {
         derivedStateOf { progress.any { it.isRunning || it.value != 0f } }
     }
     if (!expanded && !moving) return
@@ -139,7 +146,7 @@ fun AddMenu(
                     enabled = expanded,
                     onClick = {
                         close()
-                        item.action(actions)()
+                        item.action(actions)?.invoke()
                     }
                 )
             }

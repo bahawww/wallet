@@ -3,6 +3,7 @@
 <resources>
     <color name="widget_surface">#FFFEFBFE</color>
     <color name="widget_on_surface">#FF1B1B1E</color>
+    <color name="widget_on_surface_variant">#FF4D5058</color>
     <color name="widget_hero">#FF004FCF</color>
     <color name="widget_on_hero">#FFFFFFFF</color>
     <color name="widget_hero_tile">#1FFFFFFF</color>

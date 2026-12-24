@@ -25,6 +25,7 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 
 - **Accounts in any currency**, with one total in your main currency
 - **Income, expenses and transfers**, with admin fees, organized with categories and tags
+- **Templates** that record a frequent entry with one tap, in the app or from a widget
 - **Planned payments** for rent, subscriptions and salary
 - **Budgets** for all spending or for the categories you choose
 - **Reminders** for bills due today or tomorrow, and alerts when a budget is almost used up or exceeded

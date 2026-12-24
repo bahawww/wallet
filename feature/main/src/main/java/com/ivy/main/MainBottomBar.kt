@@ -38,6 +38,8 @@ class AddActions(
     val income: () -> Unit,
     val transfer: () -> Unit,
     val plannedPayment: () -> Unit,
+    /** Null while there is no template. */
+    val fromTemplate: (() -> Unit)?,
 )
 
 /** The floating tabs with the add button beside them, and the add menu above. */

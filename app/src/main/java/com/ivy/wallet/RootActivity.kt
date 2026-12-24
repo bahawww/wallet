@@ -51,6 +51,7 @@ import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.ui.applocked.AppLockedScreen
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
+import com.ivy.widget.templates.TemplatesWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
@@ -178,6 +179,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+        TemplatesWidgetReceiver.updateBroadcast(this)
     }
 
     /** Many phones run an app at 60 Hz until its window asks for more. */
@@ -312,8 +314,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     override fun onStop() {
         super.onStop()
-        // The balance widget only recalculates when asked to
+        // These widgets only reload when asked to
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+        TemplatesWidgetReceiver.updateBroadcast(this)
     }
 
     private fun authenticateWithOSBiometricsModal(

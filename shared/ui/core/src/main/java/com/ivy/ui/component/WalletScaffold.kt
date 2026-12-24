@@ -41,6 +41,7 @@ fun WalletScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -78,7 +79,8 @@ fun WalletScaffold(
             )
         },
         floatingActionButton = floatingActionButton,
-        bottomBar = bottomBar
+        bottomBar = bottomBar,
+        snackbarHost = snackbarHost
     ) { innerPadding ->
         Box(
             modifier = Modifier

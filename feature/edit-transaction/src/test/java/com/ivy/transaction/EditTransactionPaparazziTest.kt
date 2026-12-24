@@ -26,6 +26,13 @@ class EditTransactionPaparazziTest(
     }
 
     @Test
+    fun `new expense with an amount`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme, amount = 18_000.0)
+        }
+    }
+
+    @Test
     fun `edit transfer`() {
         snapshot(theme) {
             EditTransactionScreenUiTest(appTheme, TransactionType.TRANSFER, isNew = false)

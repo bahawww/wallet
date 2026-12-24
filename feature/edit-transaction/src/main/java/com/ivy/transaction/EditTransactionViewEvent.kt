@@ -60,6 +60,9 @@ sealed interface EditTransactionViewEvent {
     data object OnPayPlannedPayment : EditTransactionViewEvent
     data object Delete : EditTransactionViewEvent
     data object Duplicate : EditTransactionViewEvent
+
+    /** Neither saves nor closes the entry. The [amount] can still be in the keypad. */
+    data class SaveAsTemplate(val amount: Double) : EditTransactionViewEvent
     data class CreateCategory(val data: CreateCategoryData) : EditTransactionViewEvent
     data class EditCategory(val updatedCategory: Category) : EditTransactionViewEvent
     data class CreateAccount(val data: CreateAccountData) : EditTransactionViewEvent

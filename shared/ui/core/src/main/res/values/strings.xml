@@ -580,4 +580,21 @@
     <string name="trends_empty_text">Add transactions to see how your money changes from month to month.</string>
     <string name="trends_failed">Trends could not be loaded</string>
     <string name="trends_retry">Try again</string>
+    <string name="templates">Templates</string>
+    <string name="save_as_template">Save as template</string>
+    <string name="template_saved">Saved as template</string>
+    <string name="template_saved_without_fee">Saved as template, without the admin fee</string>
+    <string name="template_exists">You already have this template</string>
+    <string name="template_save_failed">The template was not saved. Try again.</string>
+    <string name="from_template">From template</string>
+    <string name="no_templates">No templates</string>
+    <string name="no_templates_text">Enter a transaction and tap \"Save as template\". After that, one tap records it again.</string>
+    <string name="edit_template">Edit template</string>
+    <string name="template_recorded">%1$s recorded</string>
+    <string name="undo">Undo</string>
+    <string name="template_not_recorded">%1$s was not recorded. Check its account and amount.</string>
+    <string name="template_undo_failed">Could not undo. The entry is still there.</string>
+    <string name="template_amount_received">Amount received</string>
+    <string name="templates_widget_description">Record a frequent entry with one tap</string>
+    <string name="templates_widget_empty">No templates yet. Tap to open the app.</string>
 </resources>
