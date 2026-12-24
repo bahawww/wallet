@@ -26,6 +26,10 @@ internal fun templatesWidgetViews(
     state: TemplatesWidgetState,
     openApp: PendingIntent,
 ): RemoteViews = RemoteViews(context.packageName, TemplatesR.layout.widget_templates).apply {
+    // The launcher reads the texts of the layout in the language of the system, not of the app
+    setTextViewText(TemplatesR.id.templates_title, context.getString(R.string.templates))
+    setTextViewText(TemplatesR.id.templates_undo, context.getString(R.string.undo))
+    setTextViewText(TemplatesR.id.templates_empty, context.getString(R.string.templates_widget_empty))
     // The launcher keeps the views, so every update sets all of them
     setVisible(TemplatesR.id.templates_title, state.message == null)
     setVisible(TemplatesR.id.templates_message, state.message != null)
