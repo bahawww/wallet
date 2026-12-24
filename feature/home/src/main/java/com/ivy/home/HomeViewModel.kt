@@ -13,6 +13,8 @@ import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.ExchangeRatesRepository
@@ -93,6 +95,7 @@ class HomeViewModel @Inject constructor(
     private val updateCategoriesCacheAct: UpdateCategoriesCacheAct,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val exchangeRatesRepository: ExchangeRatesRepository,
+    private val dataObserver: DataObserver,
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -151,6 +154,12 @@ class HomeViewModel @Inject constructor(
             // The rates of a new installation arrive after the first totals are calculated
             exchangeRatesRepository.findAll().distinctUntilChanged().drop(1).collect {
                 viewModelScope.launch { reload() }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            dataObserver.writeEvents.collect { event ->
+                if (event is DataWriteEvent.TransactionsChange) viewModelScope.launch { reload() }
             }
         }
 

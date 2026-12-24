@@ -5,6 +5,8 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.appContext
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.TestTimeConverter
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.ExchangeRate
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.home.customerjourney.CustomerJourneyCardsProvider
@@ -47,6 +49,7 @@ class HomeViewModelTest {
     private val balanceAct = mockk<CalcWalletBalanceAct>()
     private val rates = MutableStateFlow<List<ExchangeRate>>(emptyList())
     private val historyAct = mockk<HistoryWithDateDivsAct>()
+    private val dataObserver = DataObserver()
 
     private lateinit var viewModel: HomeViewModel
 
@@ -103,6 +106,7 @@ class HomeViewModelTest {
             updateCategoriesCacheAct = categoryCacheAct,
             syncExchangeRatesUseCase = mockk(),
             exchangeRatesRepository = mockk { every { findAll() } returns rates },
+            dataObserver = dataObserver,
             transactionMapper = mockk(),
             timeProvider = DeviceTimeProvider(),
             timeConverter = TestTimeConverter(),
@@ -118,6 +122,18 @@ class HomeViewModelTest {
             coEvery { balanceAct(any()) } returns BigDecimal.TEN
 
             rates.value = listOf(mockk())
+
+            eventually(5.seconds) { state().balance shouldBe BigDecimal.TEN }
+        }
+    }
+
+    @Test
+    fun `an entry that a widget records is in the balance at once`() {
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().baseData.baseCurrency shouldBe "USD" }
+            coEvery { balanceAct(any()) } returns BigDecimal.TEN
+
+            dataObserver.post(DataWriteEvent.TransactionsChange)
 
             eventually(5.seconds) { state().balance shouldBe BigDecimal.TEN }
         }
