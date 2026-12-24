@@ -30,6 +30,8 @@ import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTagDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
 import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
+import com.ivy.data.db.entity.BudgetEntity
+import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
@@ -357,6 +359,32 @@ class BackupDataUseCaseTest {
         newBackupDataUseCase(savingsGoalDao = restored).importJson(json)
 
         restored.findAll() shouldBe goals
+    }
+
+    @Test
+    fun `budgets of an older backup are monthly and carry nothing over`() = runTest {
+        val budgetDao = FakeBudgetDao()
+        val budget = BudgetEntity(
+            name = "Food",
+            amount = 100.0,
+            categoryIdsSerialized = null,
+            accountIdsSerialized = null,
+            orderId = 0.0,
+            period = IntervalType.WEEK,
+            rolloverSince = 20_000,
+            rolloverBase = 7.5,
+        )
+        budgetDao.save(budget)
+        val json = newBackupDataUseCase(budgetDao = budgetDao).generateJsonBackup()
+        val newFields = Regex(""","(period|rolloverSince|rolloverBase)":("WEEK"|[0-9.]+)""")
+        newFields.findAll(json).count() shouldBe 3
+
+        val restored = FakeBudgetDao()
+        newBackupDataUseCase(budgetDao = restored).importJson(json.replace(newFields, ""))
+
+        restored.findAll() shouldBe listOf(
+            budget.copy(period = IntervalType.MONTH, rolloverSince = null, rolloverBase = 0.0)
+        )
     }
 
     @Test
