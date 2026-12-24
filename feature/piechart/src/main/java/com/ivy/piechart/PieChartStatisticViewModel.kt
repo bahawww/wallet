@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
@@ -18,8 +19,10 @@ import com.ivy.data.model.TransactionId
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.temp.toLegacy
+import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.piechart.action.PieChartAct
@@ -46,6 +49,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
     private val transactionRepository: TransactionRepository,
     private val transactionMapper: TransactionMapper,
+    private val shouldHideIncomeAct: ShouldHideIncomeAct,
 ) : ComposeViewModel<PieChartStatisticState, PieChartStatisticEvent>() {
 
     private var treatTransfersAsIncomeExpense by mutableStateOf(false)
@@ -62,6 +66,8 @@ class PieChartStatisticViewModel @Inject constructor(
     private var transactions by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var choosePeriodModal by mutableStateOf<ChoosePeriodModalData?>(null)
     private var loading by mutableStateOf(true)
+    private var comparison by mutableStateOf<ComparisonState?>(null)
+    private var hideIncome = false
 
     private var loadJob: Job? = null
     private var openScreen: PieChartStatisticScreen? = null
@@ -83,6 +89,7 @@ class PieChartStatisticViewModel @Inject constructor(
         categoryAmounts = persistentListOf()
         selectedCategory = null
         choosePeriodModal = null
+        comparison = null
         loading = true
     }
 
@@ -100,6 +107,7 @@ class PieChartStatisticViewModel @Inject constructor(
             filterExcluded = getFilterExcluded(),
             transactions = getTransactions(),
             choosePeriodModal = getChoosePeriodModal(),
+            comparison = comparison,
             loading = loading
         )
     }
@@ -209,6 +217,7 @@ class PieChartStatisticViewModel @Inject constructor(
     ) {
         val settings = ioThread { settingsDao.findFirst() }
         val baseCurrencyValue = settings.currency
+        hideIncome = shouldHideIncomeAct(Unit)
 
         period = periodValue
         transactionType = type
@@ -224,7 +233,6 @@ class PieChartStatisticViewModel @Inject constructor(
     ) {
         loadJob?.cancel()
         loadJob = currentCoroutineContext()[Job]
-        period = periodValue
 
         val type = transactionType
         val accountIdFilterList = accountIdFilterList
@@ -235,18 +243,42 @@ class PieChartStatisticViewModel @Inject constructor(
         val treatTransferAsIncExp =
             accountIdFilterList.isNotEmpty() && treatTransfersAsIncomeExpense
 
-        val pieChartActOutput = ioThread {
-            chartOf(
-                PieChartAct.Input(
-                    baseCurrency = baseCurrency,
-                    range = range,
-                    type = type,
-                    accountIdFilterList = accountIdFilterList,
-                    treatTransferAsIncExp = treatTransferAsIncExp,
-                    existingTransactions = transactions
-                )
+        // Picked transactions have no month before, and hidden income must not be told
+        val comparisonRange = if (
+            transactions.isEmpty() && !(hideIncome && type == TransactionType.INCOME)
+        ) {
+            comparisonRange(
+                period = periodValue,
+                startDayOfMonth = ivyContext.startDayOfMonth,
+                today = timeProvider.localDateNow(),
+                timeConverter = timeConverter,
+                timeProvider = timeProvider
             )
+        } else {
+            null
         }
+        // Together, so that the comparison of another month is never under this one
+        Snapshot.withMutableSnapshot {
+            period = periodValue
+            comparison = comparisonRange?.let { new ->
+                comparison?.takeIf { it.range == new }
+                    ?: ComparisonState(
+                        range = new,
+                        monthName = Month.fromMonthValue(new.monthValue).name,
+                        result = null
+                    )
+            }
+        }
+
+        val input = PieChartAct.Input(
+            baseCurrency = baseCurrency,
+            range = range,
+            type = type,
+            accountIdFilterList = accountIdFilterList,
+            treatTransferAsIncExp = treatTransferAsIncExp,
+            existingTransactions = transactions
+        )
+        val pieChartActOutput = ioThread { chartOf(input) }
 
         val totalAmountValue = pieChartActOutput.totalAmount
         val categoryAmountsValue = pieChartActOutput.categoryAmounts
@@ -258,6 +290,11 @@ class PieChartStatisticViewModel @Inject constructor(
             categoryAmountsValue.any { it.category == selected.category }
         }
         loading = false
+
+        if (comparisonRange != null) {
+            val previous = ioThread { pieChartAct(input.copy(range = comparisonRange.range)) }
+            comparison = comparison?.copy(result = compare(pieChartActOutput, previous))
+        }
     }
 
     /** The transactions of a report can be edited or deleted from the lists of its chart. */

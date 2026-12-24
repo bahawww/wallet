@@ -13,12 +13,14 @@ import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
@@ -46,6 +48,16 @@ class PieChartPaparazziTest(
     fun `selected category`() = snapshotOf(typical, selected = typical[3])
 
     @Test
+    fun `compared with a finished month`() = snapshotOf(typical, comparison = comparison(false))
+
+    @Test
+    fun `compared with the same days`() = snapshotOf(typical, comparison = comparison(true))
+
+    @Test
+    fun `comparison still loading`() =
+        snapshotOf(typical, comparison = comparison(false).copy(result = null))
+
+    @Test
     fun `one category`() = snapshotOf(typical.take(1))
 
     @Test
@@ -56,11 +68,39 @@ class PieChartPaparazziTest(
         paparazzi.unsafeUpdateConfig(SmallScreen)
         val colors = listOf(0xFF5C3DF5, 0xFF12B880, 0xFFF57A3D, 0xFFF53D99, 0xFF3D9EF5)
         snapshotOf(
-            List(25) { slice("Category number ${it + 1}", colors[it % 5], 3e12 / (it + 1)) }
+            List(25) { slice("Category number ${it + 1}", colors[it % 5], 3e12 / (it + 1)) },
+            comparison = comparison(true)
         )
     }
 
-    private fun snapshotOf(slices: List<CategoryAmount>, selected: CategoryAmount? = null) {
+    /** Every kind of change, in the order of the categories of [typical]. */
+    private fun comparison(sameDays: Boolean): ComparisonState {
+        val changes = listOf(
+            AmountChange.Up(23),
+            AmountChange.Down(8),
+            AmountChange.Same,
+            AmountChange.New,
+            AmountChange.Up(1200),
+            AmountChange.Up(3),
+        )
+        return ComparisonState(
+            range = ComparisonRange(2, sameDays, FromToTimeRange(null, null)),
+            monthName = "February",
+            result = Comparison(
+                total = AmountChange.Up(23),
+                difference = 400_000.0,
+                categories = typical.zip(changes)
+                    .associate { (slice, change) -> slice.category?.id to change }
+                    .toImmutableMap()
+            )
+        )
+    }
+
+    private fun snapshotOf(
+        slices: List<CategoryAmount>,
+        selected: CategoryAmount? = null,
+        comparison: ComparisonState? = null
+    ) {
         val state = PieChartStatisticState(
             transactionType = TransactionType.EXPENSE,
             period = TimePeriod(month = Month(3, "March"), year = 2020),
@@ -73,6 +113,7 @@ class PieChartPaparazziTest(
             filterExcluded = false,
             transactions = persistentListOf(),
             choosePeriodModal = null,
+            comparison = comparison,
             loading = false
         )
         snapshot(theme) {

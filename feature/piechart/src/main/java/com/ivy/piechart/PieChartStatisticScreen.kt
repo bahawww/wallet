@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -31,6 +32,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -43,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +55,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -64,6 +70,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.tabularNumbers
+import com.ivy.design.system.warning
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.horizontalSwipeListener
@@ -93,6 +100,7 @@ private const val SpokenCategories = 5
 private const val MaxCenterLength = 20
 private const val MinPercent = 0.1
 private const val TrackAlpha = 0.12f
+private const val ClearRisePercent = 20
 
 @ExperimentalFoundationApi
 @Composable
@@ -217,6 +225,12 @@ internal fun BoxWithConstraintsScope.PieChartStatisticUi(
                     }
                 }
 
+                state.comparison?.let { comparison ->
+                    item(key = "comparison") {
+                        TotalComparison(comparison, state.transactionType, state.baseCurrency)
+                    }
+                }
+
                 itemsIndexed(
                     items = slices,
                     key = { _, slice -> slice.category?.id?.value?.toString() ?: "unspecified" }
@@ -233,8 +247,10 @@ internal fun BoxWithConstraintsScope.PieChartStatisticUi(
                         index = index,
                         count = slices.size,
                         slice = slice,
+                        type = state.transactionType,
                         share = slice.amount / slicesTotal,
                         currency = state.baseCurrency,
+                        comparison = state.comparison,
                         selected = state.selectedCategory?.let { it.category == slice.category } == true,
                         onClick = { onEvent(PieChartStatisticEvent.OnCategoryClicked(slice.category)) },
                         onShowTransactions = { showTransactions(slice) }
@@ -399,8 +415,10 @@ private fun CategoryRow(
     index: Int,
     count: Int,
     slice: CategoryAmount,
+    type: TransactionType,
     share: Double,
     currency: String,
+    comparison: ComparisonState?,
     selected: Boolean,
     onClick: () -> Unit,
     onShowTransactions: () -> Unit,
@@ -440,6 +458,16 @@ private fun CategoryRow(
                         textAlign = TextAlign.End
                     )
                 }
+                if (comparison != null) {
+                    val change = comparison.result?.categories?.get(slice.category?.id)
+                    ChangeLine(
+                        modifier = Modifier.padding(top = 4.dp),
+                        change = change,
+                        text = change?.let { categoryChangeText(it, comparison.monthName) },
+                        type = type,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 AnimatedVisibility(visible = selected) {
                     FilledTonalButton(
                         modifier = Modifier.padding(top = 8.dp),
@@ -470,6 +498,123 @@ private fun CategoryRow(
                 color = scheme.onSurface
             )
         }
+    }
+}
+
+@Composable
+private fun TotalComparison(
+    comparison: ComparisonState,
+    type: TransactionType,
+    currency: String,
+) {
+    val result = comparison.result
+    ChangeLine(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp),
+        change = result?.total,
+        text = result?.let {
+            totalChangeText(
+                change = it.total,
+                difference = "${it.difference.format(currency)} $currency",
+                month = comparison.monthName,
+                sameDays = comparison.range.sameDays
+            )
+        },
+        type = type,
+        style = MaterialTheme.typography.bodyMedium,
+        // The sentence is long: its room is kept so that the rows do not move when it comes
+        minLines = 2
+    )
+}
+
+/** Takes its room also while there is no [text] yet, so that nothing moves when it comes. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ChangeLine(
+    change: AmountChange?,
+    text: String?,
+    type: TransactionType,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    minLines: Int = 1,
+) {
+    val alpha by animateFloatAsState(
+        targetValue = if (text == null) 0f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "Change"
+    )
+    // Spending more is not bad by itself: only a clear rise of expenses gets a quiet warning
+    val color = if (
+        type == TransactionType.EXPENSE &&
+        change is AmountChange.Up &&
+        change.percent >= ClearRisePercent
+    ) {
+        MaterialTheme.colorScheme.warning
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = modifier.graphicsLayer { this.alpha = alpha },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val icon = when (change) {
+            is AmountChange.Up -> Icons.Rounded.KeyboardArrowUp
+            is AmountChange.Down -> Icons.Rounded.KeyboardArrowDown
+            else -> null
+        }
+        if (icon != null) {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                imageVector = icon,
+                contentDescription = null,
+                tint = color
+            )
+        }
+        Text(
+            modifier = Modifier.weight(1f, fill = false),
+            text = text.orEmpty(),
+            style = style.tabularNumbers(),
+            color = color,
+            textAlign = TextAlign.Center,
+            minLines = minLines
+        )
+    }
+}
+
+@Composable
+private fun categoryChangeText(change: AmountChange, month: String): String = when (change) {
+    AmountChange.New -> stringResource(R.string.change_new)
+    AmountChange.Same -> stringResource(R.string.change_same, month)
+    is AmountChange.Up -> if (change.moreThanTenfold) {
+        stringResource(R.string.change_up_tenfold, month)
+    } else {
+        stringResource(R.string.change_up, change.percent, month)
+    }
+
+    is AmountChange.Down -> stringResource(R.string.change_down, change.percent, month)
+}
+
+@Composable
+private fun totalChangeText(
+    change: AmountChange,
+    difference: String,
+    month: String,
+    sameDays: Boolean
+): String {
+    val than = if (sameDays) stringResource(R.string.same_days_of, month) else month
+    return when (change) {
+        AmountChange.New -> stringResource(R.string.total_change_new, than)
+        AmountChange.Same -> stringResource(R.string.change_same, than)
+        is AmountChange.Up -> if (change.moreThanTenfold) {
+            stringResource(R.string.total_change_up_tenfold, difference, than)
+        } else {
+            stringResource(R.string.total_change_up, change.percent, difference, than)
+        }
+
+        is AmountChange.Down ->
+            stringResource(R.string.total_change_down, change.percent, difference, than)
     }
 }
 
