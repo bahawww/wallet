@@ -85,6 +85,7 @@ internal class ChartFrame(
     val selected: Int,
     val scroll: ScrollState,
     val axisWidth: Dp,
+    val currency: String,
     val onSelect: (Int) -> Unit,
 )
 
@@ -205,13 +206,13 @@ internal class Plot(val slot: Float, val height: Float, val top: Float) {
 
 /** The widest amount label of the two charts. */
 @Composable
-internal fun axisWidth(ticks: ImmutableList<Double>): Dp {
+internal fun axisWidth(ticks: ImmutableList<Double>, currency: String): Dp {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelSmall.tabularNumbers()
     val density = LocalDensity.current
-    return remember(ticks, style, density) {
+    return remember(ticks, currency, style, density) {
         val widest = ticks
-            .maxOfOrNull { measurer.measure(shortenAmount(it), style).size.width } ?: 0
+            .maxOfOrNull { measurer.measure(shortenAmount(it, currency), style).size.width } ?: 0
         with(density) { widest.toDp() }
     }
 }
@@ -242,8 +243,8 @@ private fun MonthChart(
             measurer.measure(text, style.copy(textAlign = TextAlign.Center))
         }
     }
-    val amounts = remember(scale, style, density) {
-        scale.ticks.map { it to measurer.measure(shortenAmount(it), style) }.toImmutableList()
+    val amounts = remember(scale, frame.currency, style, density) {
+        scale.ticks.map { it to measurer.measure(shortenAmount(it, frame.currency), style) }.toImmutableList()
     }
     val labelHeight = with(density) { labels.maxOf { it.size.height }.toDp() }
     val height = TopPadding + PlotHeight + LabelGap + labelHeight

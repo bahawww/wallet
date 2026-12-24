@@ -37,19 +37,37 @@ class AmountFormattingTest {
 
     @Test
     fun `short amounts use b from one billion`() {
-        shortenAmount(999_000_000.0) shouldBe "999m"
-        shortenAmount(2_500_000_000_000.0) shouldBe "2.50t"
-        shortenAmount(2_999_550_000.0) shouldBe "3b"
-        shortenAmount(-3_500_000_000.0) shouldBe "-3.50b"
+        shortenAmount(999_000_000.0, "USD") shouldBe "999m"
+        shortenAmount(2_500_000_000_000.0, "USD") shouldBe "2.50t"
+        shortenAmount(2_999_550_000.0, "USD") shouldBe "3b"
+        shortenAmount(-3_500_000_000.0, "USD") shouldBe "-3.50b"
     }
 
     @Test
     fun `short amounts use the Indonesian units`() {
         Locale.setDefault(Locale.forLanguageTag("id-ID"))
 
-        shortenAmount(462_000.0) shouldBe "462 rb"
-        shortenAmount(1_500_000.0) shouldBe "1,50 jt"
-        shortenAmount(3_000_000_000.0) shouldBe "3 M"
+        shortenAmount(462_000.0, "USD") shouldBe "462 rb"
+        shortenAmount(1_500_000.0, "USD") shouldBe "1,50 jt"
+        shortenAmount(3_000_000_000.0, "USD") shouldBe "3 M"
+    }
+
+    @Test
+    fun `rupiah has its own units in every language`() {
+        shortenAmount(460_000.0, "IDR") shouldBe "460 rb"
+        shortenAmount(10_000_000.0, "IDR") shouldBe "10 jt"
+        shortenAmount(3_000_000_000.0, "IDR") shouldBe "3 M"
+        shortenAmount(2_000_000_000_000.0, "IDR") shouldBe "2 T"
+        shortenAmount(10_000_000.0, "USD") shouldBe "10m"
+    }
+
+    @Test
+    fun `a short amount that rounds up takes the next unit`() {
+        shortenAmount(999_994.0, "IDR") shouldBe "999.99 rb"
+        shortenAmount(999_995.0, "IDR") shouldBe "1 jt"
+        shortenAmount(-999_999_999.0, "IDR") shouldBe "-1 M"
+        shortenAmount(999_999_999_999.0, "USD") shouldBe "1t"
+        shortenAmount(999.0, "USD") shouldBe "999"
     }
 
     @Test
@@ -96,8 +114,8 @@ class AmountFormattingTest {
 
     @Test
     fun `short amounts below one thousand have at most two decimals`() {
-        shortenAmount(312.508123) shouldBe "312.51"
-        shortenAmount(500.0) shouldBe "500"
+        shortenAmount(312.508123, "USD") shouldBe "312.51"
+        shortenAmount(500.0, "USD") shouldBe "500"
     }
 
     @Test

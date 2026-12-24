@@ -59,6 +59,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.CashflowBar
 import com.ivy.ui.component.CashflowTile
 import com.ivy.ui.component.IconShapes
+import com.ivy.ui.component.SpentOfIncome
 import kotlin.math.absoluteValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -99,7 +100,7 @@ internal fun TransactionsHero(
             .semantics {
                 if (isAccount) onClick(label = adjustBalance, action = null)
             },
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.hero,
         contentColor = MaterialTheme.colorScheme.onHero,
         enabled = isAccount,
@@ -111,43 +112,53 @@ internal fun TransactionsHero(
                 .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
                 .padding(16.dp)
         ) {
+            // The icon stands beside both lines, so that it does not make one of them higher
             Row(
                 modifier = Modifier.padding(start = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .then(if (isAccount) Modifier else fadeIn),
-                    text = stringResource(
-                        when {
-                            showParts -> R.string.balance_summary
-                            onlyIncome -> R.string.income
-                            else -> R.string.expenses
-                        }
-                    ),
-                    style = MaterialTheme.typography.titleSmall
-                )
+                        .padding(end = 8.dp)
+                ) {
+                    Text(
+                        modifier = if (isAccount) Modifier else fadeIn,
+                        text = stringResource(
+                            when {
+                                showParts -> R.string.balance_summary
+                                onlyIncome -> R.string.income
+                                else -> R.string.expenses
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    HeroAmount(
+                        modifier = Modifier
+                            .testTag("balance")
+                            .then(if (knownAtFirst) Modifier else fadeIn),
+                        amount = when {
+                            showParts -> state.balance
+                            onlyIncome -> state.income
+                            else -> expenses.takeUnless { state.isLoading }
+                        },
+                        currency = state.currency,
+                        prefix = if (onlyIncome) "+" else ""
+                    )
+                    if (isAccount && state.currency != state.baseCurrency && state.baseCurrency.isNotEmpty()) {
+                        state.balanceBaseCurrency?.let { BaseCurrencyAmount(it, state.baseCurrency) }
+                    }
+                }
                 HeroIcon(state)
             }
-            HeroAmount(
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .testTag("balance")
-                    .then(if (knownAtFirst) Modifier else fadeIn),
-                amount = when {
-                    showParts -> state.balance
-                    onlyIncome -> state.income
-                    else -> expenses.takeUnless { state.isLoading }
-                },
-                currency = state.currency,
-                prefix = if (onlyIncome) "+" else ""
-            )
-            if (isAccount && state.currency != state.baseCurrency && state.baseCurrency.isNotEmpty()) {
-                state.balanceBaseCurrency?.let { BaseCurrencyAmount(it, state.baseCurrency) }
-            }
             if (showParts) {
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(12.dp))
+                SpentOfIncome(
+                    modifier = fadeIn.padding(horizontal = 8.dp),
+                    income = state.income,
+                    expenses = expenses
+                )
+                Spacer(Modifier.height(8.dp))
                 CashflowBar(income = state.income, expenses = expenses)
                 Spacer(Modifier.height(12.dp))
                 CashflowTiles(
@@ -158,7 +169,7 @@ internal fun TransactionsHero(
                 )
             } else {
                 Text(
-                    modifier = fadeIn.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                    modifier = fadeIn.padding(horizontal = 8.dp),
                     text = transactionsCount(
                         state,
                         if (onlyIncome) TransactionType.INCOME else TransactionType.EXPENSE
@@ -188,7 +199,7 @@ private fun HeroAmount(
     FitAmountText(
         modifier = modifier,
         text = text,
-        style = MaterialTheme.typography.displayMediumEmphasized
+        style = MaterialTheme.typography.headlineLargeEmphasized
     )
 }
 
@@ -196,7 +207,6 @@ private fun HeroAmount(
 private fun BaseCurrencyAmount(amount: Double, currency: String) {
     val shown by animateAmountAsState(amount, unit = currency)
     Text(
-        modifier = Modifier.padding(horizontal = 8.dp),
         text = amountText(shown, currency),
         style = MaterialTheme.typography.bodyMedium.tabularNumbers()
     )
@@ -297,7 +307,7 @@ private fun amountText(amount: Double, currency: String): String =
 
 private fun tileAmountText(amount: Double, currency: String): String =
     if (shouldShortAmount(amount)) {
-        "${shortenAmount(amount)} $currency"
+        "${shortenAmount(amount, currency)} $currency"
     } else {
         amountText(amount, currency)
     }

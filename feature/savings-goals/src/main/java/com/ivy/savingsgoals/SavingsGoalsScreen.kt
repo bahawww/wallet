@@ -26,15 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.ivy.base.legacy.Theme
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.ui.component.AccountIcon
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.navigation
@@ -44,12 +45,13 @@ import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.LoadingState
+import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.motion.animatedLevel
 import com.ivy.ui.time.TimeFormatter
+import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import java.time.LocalDate
 import java.util.UUID
 
@@ -114,7 +116,6 @@ private fun BoxWithConstraintsScope.UI(
                         index = index,
                         count = goals.size,
                         goal = goal,
-                        account = state.accounts.find { it.id == goal.accountId },
                         hideBalance = state.hideBalance,
                         onClick = { onEvent(SavingsGoalsEvent.Edit(goal)) }
                     )
@@ -149,7 +150,6 @@ private fun GoalRow(
     index: Int,
     count: Int,
     goal: SavingsGoalItem,
-    account: Account?,
     hideBalance: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -159,12 +159,7 @@ private fun GoalRow(
         index = index,
         count = count,
         onClick = onClick,
-        leading = {
-            AccountIcon(
-                iconName = account?.icon,
-                color = account?.let { Color(it.color) } ?: MaterialTheme.colorScheme.outline
-            )
-        },
+        leading = { GoalIcon(icon = goal.icon, color = Color(goal.color)) },
         supporting = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -197,6 +192,23 @@ private fun GoalRow(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+/** A goal is neither an account nor a category, so it does not take the shape of one. */
+@Composable
+internal fun GoalIcon(
+    icon: String?,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+) {
+    ShapedIcon(
+        icon = getCustomIconIdS(icon, R.drawable.ic_custom_safe_s),
+        modifier = modifier,
+        containerColor = userColor(color),
+        contentColor = OnUserColor,
+        size = size
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -258,6 +270,8 @@ internal fun formatDeadline(deadline: LocalDate): String = with(LocalTimeFormatt
 
 private fun previewGoal(
     name: String,
+    icon: String?,
+    color: Int,
     saved: Double,
     deadline: LocalDate?,
     perMonth: Double?,
@@ -265,6 +279,8 @@ private fun previewGoal(
 ): SavingsGoalItem = SavingsGoalItem(
     accountId = UUID.randomUUID(),
     name = name,
+    color = color,
+    icon = icon,
     accountName = "Bank Central Asia savings account",
     currency = "IDR",
     target = target,
@@ -276,14 +292,15 @@ private fun previewGoal(
 // Far from today, so the dates always carry their year and the screenshots stay the same
 private val PreviewFuture = LocalDate.of(2099, 12, 31)
 private val PreviewPast = LocalDate.of(2020, 6, 30)
-private val PreviewAccountColor = 0xFF2E7D32.toInt()
 
 private val PreviewGoals = persistentListOf(
-    previewGoal("Emergency fund", 3_000_000.0, PreviewFuture, 750_000.0),
-    previewGoal("New phone", 12_500_000.0, null, null),
-    previewGoal("Holiday", 4_000_000.0, PreviewPast, null),
+    previewGoal("Emergency fund", null, GoalPalette[0], 3_000_000.0, PreviewFuture, 750_000.0),
+    previewGoal("New phone", "camera", GoalPalette[1], 12_500_000.0, null, null),
+    previewGoal("Holiday", "travel", GoalPalette[2], 4_000_000.0, PreviewPast, null),
     previewGoal(
         name = "A house with a garden for the whole family",
+        icon = "house",
+        color = GoalPalette[3],
         saved = -250_000.0,
         deadline = null,
         perMonth = null,
@@ -301,9 +318,7 @@ private fun SavingsGoalsPreview(
         UI(
             state = SavingsGoalsState(
                 goals = goals,
-                accounts = goals.map {
-                    Account(name = it.accountName, color = PreviewAccountColor, id = it.accountId)
-                }.toImmutableList(),
+                accounts = persistentListOf(),
                 hideBalance = hideBalance,
                 editing = null,
                 baseCurrency = "IDR",

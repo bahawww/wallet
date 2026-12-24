@@ -628,4 +628,10 @@
     <string name="budget_carried_month">Termasuk %1$s dari bulan lalu</string>
     <string name="budget_carried_week">Termasuk %1$s dari minggu lalu</string>
     <string name="budget_change_failed">Perubahan anggaran tidak tersimpan. Coba lagi.</string>
+    <string name="spent_of_income">Terpakai %1$d%% dari pemasukan</string>
+    <string name="spent_under_one_percent_of_income" formatted="false">Terpakai kurang dari 1% dari pemasukan</string>
+    <string name="no_income_to_compare">Tidak ada pemasukan sebagai pembanding</string>
+    <string name="fee_short">Biaya</string>
+    <string name="add_admin_fee">Tambah biaya admin</string>
+    <string name="categories_without_transactions">Tidak ada transaksi bulan ini</string>
 </resources>

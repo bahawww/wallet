@@ -121,11 +121,11 @@ private fun BalanceEquation(state: BalanceState) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.hero,
         contentColor = MaterialTheme.colorScheme.onHero
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Term(
                 sign = "",
                 label = stringResource(R.string.current_balance_label),
@@ -138,7 +138,7 @@ private fun BalanceEquation(state: BalanceState) {
                 amount = amountText(state.plannedPaymentsAmount.absoluteValue, currency)
             )
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 16.dp),
+                modifier = Modifier.padding(vertical = 12.dp),
                 thickness = 2.dp,
                 color = LocalContentColor.current.copy(alpha = LineAlpha)
             )
@@ -149,7 +149,7 @@ private fun BalanceEquation(state: BalanceState) {
             FitAmountText(
                 modifier = Modifier.fillMaxWidth(),
                 text = amountText(state.balanceAfterPlannedPayments, currency),
-                style = MaterialTheme.typography.displayMediumEmphasized,
+                style = MaterialTheme.typography.headlineLargeEmphasized,
                 textAlign = TextAlign.End
             )
         }

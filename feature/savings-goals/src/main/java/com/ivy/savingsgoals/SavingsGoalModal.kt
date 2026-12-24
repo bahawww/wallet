@@ -1,5 +1,7 @@
 package com.ivy.savingsgoals
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -20,21 +22,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.design.system.FitAmountText
+import com.ivy.domain.legacy.ui.IvyColorPicker
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.edit.AccountStrip
@@ -45,7 +56,9 @@ import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.IconShapes
 import com.ivy.ui.component.groupedListItemColors
+import com.ivy.wallet.ui.theme.modal.ChooseIconModal
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
@@ -74,10 +87,15 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
     var name by rememberSaveable(shown?.id, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(selectEndTextFieldValue(goal?.name))
     }
+    var color by rememberSaveable(shown?.id) {
+        mutableIntStateOf(goal?.color ?: newGoalColor(state))
+    }
+    var icon by rememberSaveable(shown?.id) { mutableStateOf(goal?.icon) }
     var accountId by rememberSaveable(shown?.id) { mutableStateOf(goal?.accountId) }
     var amount by rememberSaveable(shown?.id) { mutableDoubleStateOf(goal?.target ?: 0.0) }
     var deadline by rememberSaveable(shown?.id) { mutableStateOf(goal?.deadline?.toEpochDay()) }
 
+    var chooseIconModalVisible by remember(shown) { mutableStateOf(false) }
     var amountModalVisible by remember(shown) { mutableStateOf(false) }
     var deleteModalVisible by remember(shown) { mutableStateOf(false) }
     var accountModal by remember { mutableStateOf<AccountModalData?>(null) }
@@ -103,7 +121,9 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
                                 name = name.text.trim(),
                                 amount = amount,
                                 deadlineEpochDay = deadline,
-                                accountId = it.id
+                                accountId = it.id,
+                                color = color,
+                                icon = icon
                             )
                         )
                     )
@@ -114,12 +134,16 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
     ) {
         SavingsGoalForm(
             name = name,
+            color = Color(color),
+            icon = icon,
             accounts = offered,
             account = account,
             amount = amount,
             currency = currency,
             deadline = deadline?.let(LocalDate::ofEpochDay),
             onNameChange = { name = it },
+            onIconClick = { chooseIconModalVisible = true },
+            onColorChange = { color = it.toArgb() },
             onAccountChange = { accountId = it },
             onAddAccount = {
                 accountModal = AccountModalData(
@@ -132,6 +156,16 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
             onDeadlineChange = { deadline = it?.toEpochDay() },
             onDelete = goal?.let { { deleteModalVisible = true } }
         )
+    }
+
+    ChooseIconModal(
+        visible = chooseIconModalVisible,
+        initialIcon = icon ?: "safe",
+        color = Color(color),
+        shape = IconShapes.feature,
+        dismiss = { chooseIconModalVisible = false }
+    ) {
+        icon = it
     }
 
     val amountModalId = remember(shown, amount) { UUID.randomUUID() }
@@ -164,6 +198,10 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
     }
 }
 
+/** Differs from the other goals from the start, so they stay easy to tell apart. */
+internal fun newGoalColor(state: SavingsGoalsState): Int =
+    unusedColor(state.goals.orEmpty().map { it.color })
+
 /** An account has one goal, so those of the other goals are not offered. */
 @Composable
 internal fun rememberOfferedAccounts(state: SavingsGoalsState): ImmutableList<Account> {
@@ -181,12 +219,17 @@ internal fun rememberOfferedAccounts(state: SavingsGoalsState): ImmutableList<Ac
 @Composable
 internal fun ColumnScope.SavingsGoalForm(
     name: TextFieldValue,
+    color: Color,
+    /** Null for the default icon. */
+    icon: String?,
     accounts: ImmutableList<Account>,
     account: Account?,
     amount: Double,
     currency: String,
     deadline: LocalDate?,
     onNameChange: (TextFieldValue) -> Unit,
+    onIconClick: () -> Unit,
+    onColorChange: (Color) -> Unit,
     onAccountChange: (UUID) -> Unit,
     onAddAccount: () -> Unit,
     onAmountClick: () -> Unit,
@@ -217,17 +260,7 @@ internal fun ColumnScope.SavingsGoalForm(
 
     Spacer(Modifier.height(16.dp))
 
-    OutlinedTextField(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .focusRequester(nameFocus),
-        value = name,
-        onValueChange = onNameChange,
-        label = { Text(text = stringResource(R.string.your_name)) },
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        singleLine = true,
-    )
+    IconAndName(icon, color, name, nameFocus, onIconClick, onNameChange)
 
     Spacer(Modifier.height(16.dp))
 
@@ -244,7 +277,55 @@ internal fun ColumnScope.SavingsGoalForm(
 
     AmountAndDeadline(amount, currency, deadline, onAmountClick, onDeadlineChange)
 
+    Spacer(Modifier.height(24.dp))
+
+    IvyColorPicker(
+        selectedColor = color,
+        onColorSelected = onColorChange
+    )
+
     Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun IconAndName(
+    icon: String?,
+    color: Color,
+    name: TextFieldValue,
+    nameFocus: FocusRequester,
+    onIconClick: () -> Unit,
+    onNameChange: (TextFieldValue) -> Unit,
+) {
+    val chooseIconLabel = stringResource(R.string.choose_icon)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        GoalIcon(
+            icon = icon,
+            color = color,
+            modifier = Modifier
+                .padding(top = 8.dp) // the text field reserves this space for its label
+                .clip(IconShapes.feature)
+                .clickable(role = Role.Button, onClick = onIconClick)
+                .semantics { contentDescription = chooseIconLabel }
+                .testTag("savings_goal_icon"),
+            size = 56.dp
+        )
+        OutlinedTextField(
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(nameFocus),
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text(text = stringResource(R.string.your_name)) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            singleLine = true,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

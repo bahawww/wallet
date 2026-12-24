@@ -15,7 +15,10 @@ import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.hero
 import com.ivy.design.system.onHero
 
-/** The brand block with the one number that a screen is about. */
+/**
+ * The brand block with the one number that a screen is about. It is smaller than the one of the home
+ * tab, which stays the most prominent of the app.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AmountHero(
@@ -28,14 +31,14 @@ fun AmountHero(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.hero,
         contentColor = MaterialTheme.colorScheme.onHero,
-        shape = MaterialTheme.shapes.extraLargeIncreased
+        shape = MaterialTheme.shapes.extraLarge
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(text = label, style = MaterialTheme.typography.titleSmall)
             FitAmountText(
                 modifier = Modifier.fillMaxWidth(),
                 text = amount,
-                style = MaterialTheme.typography.displayMediumEmphasized
+                style = MaterialTheme.typography.headlineLargeEmphasized
             )
             content()
         }

@@ -26,6 +26,20 @@ class EditTransactionPaparazziTest(
     }
 
     @Test
+    fun `new expense with fee`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme, amount = 50_000.0, fee = 2_500.0)
+        }
+    }
+
+    @Test
+    fun `new transfer`() {
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme, TransactionType.TRANSFER)
+        }
+    }
+
+    @Test
     fun `edit transfer`() {
         snapshot(theme) {
             EditTransactionScreenUiTest(appTheme, TransactionType.TRANSFER, isNew = false)
@@ -67,6 +81,24 @@ class EditTransactionPaparazziTest(
     @Test
     fun `new expense on a small screen with large text`() {
         paparazzi.unsafeUpdateConfig(SMALL.copy(fontScale = 1.3f))
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme)
+        }
+    }
+
+    /** 360 x 720 dp. The keypad covers a part of the date here: both need 745 dp. */
+    @Test
+    fun `new expense on a short screen`() {
+        paparazzi.unsafeUpdateConfig(SMALL.copy(screenHeight = 2160))
+        snapshot(theme) {
+            EditTransactionScreenUiTest(appTheme)
+        }
+    }
+
+    /** 360 x 760 dp, close to the lowest screen that shows the date above the keypad. */
+    @Test
+    fun `new expense on a compact screen`() {
+        paparazzi.unsafeUpdateConfig(SMALL.copy(screenHeight = 2280))
         snapshot(theme) {
             EditTransactionScreenUiTest(appTheme)
         }

@@ -29,6 +29,7 @@ import com.ivy.legacy.utils.shouldShortAmount
 import com.ivy.ui.R
 import com.ivy.ui.component.CashflowBar
 import com.ivy.ui.component.CashflowTile
+import com.ivy.ui.component.SpentOfIncome
 import com.ivy.ui.motion.animatedLevel
 import com.ivy.ui.motion.startOrigin
 
@@ -50,22 +51,28 @@ internal fun ReportHero(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.hero,
         contentColor = MaterialTheme.colorScheme.onHero
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
                 text = stringResource(R.string.balance_summary),
                 style = MaterialTheme.typography.titleSmall
             )
             FitAmountText(
                 modifier = Modifier.padding(horizontal = 8.dp),
                 text = "${if (balance > 0) "+" else ""}${balance.format(currency)} $currency",
-                style = MaterialTheme.typography.displayMediumEmphasized
+                style = MaterialTheme.typography.headlineLargeEmphasized
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
+            SpentOfIncome(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                income = income,
+                expenses = expenses
+            )
+            Spacer(Modifier.height(8.dp))
             val grown = animatedLevel("report-cashflow", 1f)
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             CashflowBar(
@@ -100,6 +107,6 @@ internal fun ReportHero(
 }
 
 private fun shortAmountText(amount: Double, currency: String): String {
-    val number = if (shouldShortAmount(amount)) shortenAmount(amount) else amount.format(currency)
+    val number = if (shouldShortAmount(amount)) shortenAmount(amount, currency) else amount.format(currency)
     return "$number $currency"
 }

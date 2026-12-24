@@ -349,7 +349,14 @@ class BackupDataUseCaseTest {
         accountDao.saveMany(listOf(emergency, laptop))
         val goals = listOf(
             SavingsGoalEntity("Emergency", 12_000_000.5, deadlineEpochDay = null, emergency.id),
-            SavingsGoalEntity("New laptop", 9_000_000.0, deadlineEpochDay = 20_818, laptop.id),
+            SavingsGoalEntity(
+                name = "New laptop",
+                amount = 9_000_000.0,
+                deadlineEpochDay = 20_818,
+                accountId = laptop.id,
+                color = -12_345_678,
+                icon = "programming",
+            ),
         )
         savingsGoalDao.saveMany(goals)
         val json = newBackupDataUseCase(accountDao = accountDao, savingsGoalDao = savingsGoalDao)
@@ -359,6 +366,26 @@ class BackupDataUseCaseTest {
         newBackupDataUseCase(savingsGoalDao = restored).importJson(json)
 
         restored.findAll() shouldBe goals
+    }
+
+    @Test
+    fun `savings goals of an older backup have no color and no icon`() = runTest {
+        val account = AccountEntity(name = "Laptop", currency = "IDR", color = 0)
+        val goal = SavingsGoalEntity(
+            name = "New laptop",
+            amount = 9_000_000.0,
+            accountId = account.id,
+            color = -12_345_678,
+            icon = "programming",
+        )
+        val json = backupOf(listOf(account), listOf(goal))
+        val newFields = Regex(""","(color|icon)":(-12345678|"programming")""")
+        newFields.findAll(json).count() shouldBe 2
+
+        val restored = FakeSavingsGoalDao()
+        newBackupDataUseCase(savingsGoalDao = restored).importJson(json.replace(newFields, ""))
+
+        restored.findAll() shouldBe listOf(goal.copy(color = null, icon = null))
     }
 
     @Test

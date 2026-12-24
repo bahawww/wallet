@@ -11,6 +11,9 @@ import java.util.UUID
 data class SavingsGoalItem(
     val accountId: UUID,
     val name: String,
+    val color: Int,
+    /** Null for the default icon. */
+    val icon: String?,
     val accountName: String,
     val currency: String,
     val target: Double,

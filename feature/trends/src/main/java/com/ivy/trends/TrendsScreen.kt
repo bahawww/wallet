@@ -154,8 +154,10 @@ private fun ColumnScope.Charts(range: TrendsRange, data: TrendsContent.Chart, on
         scroll = key(range) { rememberScrollState() },
         axisWidth = axisWidth(
             (flowScale.ticks + if (data.hideBalance) emptyList() else balanceScale.ticks)
-                .toImmutableList()
+                .toImmutableList(),
+            data.currency
         ),
+        currency = data.currency,
         onSelect = onSelect
     )
 

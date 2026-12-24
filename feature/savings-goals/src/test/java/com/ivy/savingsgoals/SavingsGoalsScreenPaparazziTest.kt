@@ -2,10 +2,13 @@ package com.ivy.savingsgoals
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.TextFieldValue
 import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -69,15 +72,24 @@ class SavingsGoalsScreenPaparazziTest(
         val account = Account(name = "Bank", color = 0xFF2456A6.toInt(), currency = "IDR")
         IvyWalletPreview(if (dark) Theme.DARK else Theme.LIGHT) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                // It scrolls in the sheet too
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     SavingsGoalForm(
-                        name = TextFieldValue("Emergency fund"),
+                        name = TextFieldValue("New house"),
+                        color = Color(GoalPalette[6]),
+                        icon = "house",
                         accounts = persistentListOf(account),
                         account = account,
                         amount = 12_000_000.0,
                         currency = "IDR",
                         deadline = LocalDate.of(2099, 12, 31),
                         onNameChange = {},
+                        onIconClick = {},
+                        onColorChange = {},
                         onAccountChange = {},
                         onAddAccount = {},
                         onAmountClick = {},

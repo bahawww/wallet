@@ -387,7 +387,7 @@ private fun MonthCashflow(accountData: AccountData, currency: String) {
 }
 
 private fun shortAmount(amount: Double, currency: String): String =
-    if (shouldShortAmount(amount)) shortenAmount(amount) else amount.format(currency)
+    if (shouldShortAmount(amount)) shortenAmount(amount, currency) else amount.format(currency)
 
 private fun amountText(amount: Double, currency: String): String =
     "${amount.format(currency)} $currency"

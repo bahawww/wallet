@@ -289,7 +289,7 @@ private fun LoanHero(state: LoanDetailsScreenState, loan: Loan) {
                 .joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         LinearWavyProgressIndicator(
             progress = level,
             modifier = Modifier.fillMaxWidth(),
