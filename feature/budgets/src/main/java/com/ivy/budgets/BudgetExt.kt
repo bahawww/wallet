@@ -12,9 +12,9 @@ import com.ivy.legacy.domain.action.budget.BudgetSpent
 import com.ivy.legacy.domain.action.budget.CurrentBudgets
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.ui.R
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import java.util.UUID
 
 @Composable
 fun determineBudgetType(categoriesCount: Int): String {

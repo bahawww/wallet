@@ -78,7 +78,6 @@ internal fun AutoBackupRows(
             if (turnOn) onPickFolder() else onEvent(SettingsEvent.TurnOffAutoBackup)
         },
         leading = { MenuIcon(R.drawable.ic_refresh) },
-        supporting = { Text(text = stringResource(R.string.auto_backup_description)) },
     ) {
         Text(text = stringResource(R.string.auto_backup))
     }

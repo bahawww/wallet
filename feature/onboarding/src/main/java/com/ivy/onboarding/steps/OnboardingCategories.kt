@@ -4,21 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
-import com.ivy.design.l0_system.toComposeColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.utils.toLowerCaseLocal
@@ -43,11 +36,10 @@ import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.OptionChip
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
-
-private val ChipPadding = PaddingValues(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)
 
 @Composable
 fun BoxWithConstraintsScope.OnboardingCategories(
@@ -70,7 +62,6 @@ fun BoxWithConstraintsScope.OnboardingCategories(
     val nav = navigation()
     OnboardingFrame(
         title = stringResource(R.string.add_categories),
-        text = stringResource(R.string.add_categories_description),
         step = 4,
         onBack = { nav.onBackPressed() },
         bottomAction = {
@@ -138,7 +129,6 @@ fun BoxWithConstraintsScope.OnboardingCategories(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SuggestionChips(
     suggestions: List<CreateCategoryData>,
@@ -152,44 +142,27 @@ internal fun SuggestionChips(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         suggestions.forEach { suggestion ->
-            ToggleButton(
-                modifier = Modifier.heightIn(min = 56.dp),
-                checked = suggestion in selected,
-                onCheckedChange = { onToggle(suggestion) },
-                colors = ToggleButtonDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                contentPadding = ChipPadding
-            ) {
-                CategoryIcon(
-                    iconName = suggestion.icon,
-                    size = 32.dp
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = suggestion.name,
-                    style = MaterialTheme.typography.titleSmall
+            OptionChip(
+                modifier = Modifier.heightIn(min = 48.dp),
+                text = suggestion.name,
+                isSelected = suggestion in selected,
+                onClick = { onToggle(suggestion) },
+                icon = { CategoryIcon(iconName = suggestion.icon, size = 28.dp) }
+            )
+        }
+        OptionChip(
+            modifier = Modifier.heightIn(min = 48.dp),
+            text = stringResource(R.string.add_new),
+            isSelected = false,
+            onClick = onAddNew,
+            icon = {
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    painter = painterResource(R.drawable.ic_plus),
+                    contentDescription = null
                 )
             }
-        }
-
-        FilledTonalButton(
-            modifier = Modifier.heightIn(min = 56.dp),
-            onClick = onAddNew,
-            shapes = ButtonDefaults.shapes()
-        ) {
-            Icon(
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-                painter = painterResource(R.drawable.ic_plus),
-                contentDescription = null
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(
-                text = stringResource(R.string.add_new),
-                style = MaterialTheme.typography.titleSmall
-            )
-        }
+        )
     }
 }
 

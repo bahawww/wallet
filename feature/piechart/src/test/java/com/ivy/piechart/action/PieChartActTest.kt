@@ -65,30 +65,41 @@ class PieChartActTest {
     fun `transfers are in the slices only when they are in the total`() = runTest {
         coEvery { transactionsAct(any()) } returns listOf(expense(30.0, food), transfer(savings, 50.0))
 
-        val without = pieChartAct(input(treatTransferAsIncExp = false))
-        without.totalAmount shouldBe 30.0
-        without.categoryAmounts.map { it.amount } shouldBe listOf(30.0)
+        val without = pieChartAct(input(treatTransferAsIncExp = false)).expenses
+        without.total shouldBe 30.0
+        without.categories.map { it.amount } shouldBe listOf(30.0)
 
-        val with = pieChartAct(input(treatTransferAsIncExp = true))
-        with.totalAmount shouldBe 80.0
-        with.categoryAmounts.map { it.amount } shouldBe listOf(50.0, 30.0)
+        val with = pieChartAct(input(treatTransferAsIncExp = true)).expenses
+        with.total shouldBe 80.0
+        with.categories.map { it.amount } shouldBe listOf(50.0, 30.0)
     }
 
     @Test
     fun `a transfer between two accounts of a report is its expense and its income`() = runTest {
         val out = transfer(savings, 50.0)
         val between = transfer(bank, 1_000.0)
-        val input = input(treatTransferAsIncExp = true)
-            .copy(existingTransactions = listOf(expense(30.0, food), out, between))
 
-        val expenses = pieChartAct(input)
-        expenses.totalAmount shouldBe 1_080.0
-        expenses.categoryAmounts.map { it.amount } shouldBe listOf(1_050.0, 30.0)
-        expenses.categoryAmounts.first().associatedTransactions shouldBe listOf(out, between)
+        val output = pieChartAct(
+            input(treatTransferAsIncExp = true)
+                .copy(existingTransactions = listOf(expense(30.0, food), out, between))
+        )
 
-        val income = pieChartAct(input.copy(type = TransactionType.INCOME))
-        income.totalAmount shouldBe 1_000.0
-        income.categoryAmounts.first().associatedTransactions shouldBe listOf(between)
+        output.expenses.total shouldBe 1_080.0
+        output.expenses.categories.map { it.amount } shouldBe listOf(1_050.0, 30.0)
+        output.expenses.categories.first().associatedTransactions shouldBe listOf(out, between)
+        output.income.total shouldBe 1_000.0
+        output.income.categories.single().associatedTransactions shouldBe listOf(between)
+    }
+
+    @Test
+    fun `income and expenses of one category are apart`() = runTest {
+        val refund = expense(12.0, food).copy(type = TransactionType.INCOME)
+        coEvery { transactionsAct(any()) } returns listOf(expense(30.0, food), refund)
+
+        val output = pieChartAct(input(treatTransferAsIncExp = false))
+
+        output.expenses.categories.map { it.category to it.amount } shouldBe listOf(food to 30.0)
+        output.income.categories.map { it.category to it.amount } shouldBe listOf(food to 12.0)
     }
 
     @Test
@@ -108,16 +119,15 @@ class PieChartActTest {
         coEvery { transactionsAct(any()) } returns
             listOf(expense(30.0, food), expense(20.0, deleted), expense(5.0, category = null))
 
-        val output = pieChartAct(input(treatTransferAsIncExp = false))
+        val output = pieChartAct(input(treatTransferAsIncExp = false)).expenses
 
-        output.totalAmount shouldBe 55.0
-        output.categoryAmounts.map { it.category to it.amount } shouldBe listOf(food to 30.0, null to 25.0)
+        output.total shouldBe 55.0
+        output.categories.map { it.category to it.amount } shouldBe listOf(food to 30.0, null to 25.0)
     }
 
     private fun input(treatTransferAsIncExp: Boolean) = PieChartAct.Input(
         baseCurrency = "USD",
         range = FromToTimeRange(null, null),
-        type = TransactionType.EXPENSE,
         accountIdFilterList = listOf(cash.id, bank.id),
         treatTransferAsIncExp = treatTransferAsIncExp,
     )

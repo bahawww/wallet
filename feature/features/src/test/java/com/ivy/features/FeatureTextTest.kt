@@ -6,7 +6,7 @@ import org.junit.Test
 
 class FeatureTextTest {
     @Test
-    fun `every listed feature has a translated name and description`() {
+    fun `every listed feature has a translated name`() {
         featureTexts.keys shouldContainAll IvyFeatures().allFeatures.map { it.key }
     }
 }

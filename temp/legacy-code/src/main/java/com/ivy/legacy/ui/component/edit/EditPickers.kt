@@ -1,9 +1,5 @@
 package com.ivy.legacy.ui.component.edit
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,56 +44,7 @@ import com.ivy.ui.component.ActionChip
 import com.ivy.ui.component.IconCircle
 import com.ivy.ui.component.OptionChip
 
-private const val CategoriesThatFit = 5
 private val TileWidth = 80.dp
-
-/** Every category is one tap away. Long press edits it, a tap on the selected one clears it. */
-@Composable
-fun CategoryStrip(
-    categories: List<Category>,
-    selected: Category?,
-    onSelect: (Category?) -> Unit,
-    onEdit: (Category) -> Unit,
-    onAdd: () -> Unit,
-    onShowAll: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val listState = rememberLazyListState()
-    val showAll = categories.size > CategoriesThatFit
-    val selectedIndex = categories.indexOfFirst { it.id == selected?.id }
-    ScrollToHidden(listState, if (selectedIndex != -1 && showAll) selectedIndex + 1 else selectedIndex)
-
-    LazyRow(
-        modifier = modifier,
-        state = listState,
-        contentPadding = PaddingValues(horizontal = 12.dp)
-    ) {
-        if (showAll) {
-            item(key = "all") {
-                ActionTile(
-                    label = stringResource(R.string.categories),
-                    icon = R.drawable.ic_search_line,
-                    onClick = onShowAll
-                )
-            }
-        }
-        items(categories, key = { it.id.value }) { category ->
-            CategoryTile(
-                category = category,
-                isSelected = category.id == selected?.id,
-                onClick = { onSelect(category.takeIf { it.id != selected?.id }) },
-                onLongClick = { onEdit(category) }
-            )
-        }
-        item(key = "add") {
-            ActionTile(
-                label = stringResource(R.string.add_new),
-                icon = R.drawable.ic_add,
-                onClick = onAdd
-            )
-        }
-    }
-}
 
 @Composable
 internal fun CategoryTile(
@@ -188,8 +135,7 @@ private fun PickerTile(
     }
 }
 
-/** Every account is one tap away. With [onOther] the first choice is someone without an account here. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Every account is one tap away. */
 @Composable
 fun AccountStrip(
     label: String,
@@ -199,29 +145,20 @@ fun AccountStrip(
     onSelect: (Account) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
-    onOther: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier) {
-        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        AnimatedContent(
-            targetState = label,
-            transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
-            label = "account label"
-        ) { shown ->
-            Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
-                text = shown,
-                style = MaterialTheme.typography.numberLabel,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            text = label,
+            style = MaterialTheme.typography.numberLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         AccountChips(
             accounts = accounts,
             selected = selected,
             testTag = testTag,
             onSelect = onSelect,
-            onAdd = onAdd,
-            onOther = onOther
+            onAdd = onAdd
         )
     }
 }
@@ -234,14 +171,9 @@ internal fun AccountChips(
     onSelect: (Account) -> Unit,
     onAdd: () -> Unit,
     horizontalPadding: Dp = 16.dp,
-    onOther: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
-    val selectedIndex = accounts.indexOfFirst { it.id == selected?.id }
-    ScrollToHidden(
-        listState = listState,
-        index = if (selectedIndex != -1 && onOther != null) selectedIndex + 1 else selectedIndex
-    )
+    ScrollToHidden(listState, accounts.indexOfFirst { it.id == selected?.id })
 
     LazyRow(
         state = listState,
@@ -249,16 +181,6 @@ internal fun AccountChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onOther != null) {
-            item(key = "other") {
-                ActionChip(
-                    modifier = Modifier.testTag("transfer_to_other"),
-                    text = stringResource(R.string.someone_else),
-                    icon = R.drawable.ic_custom_people,
-                    onClick = onOther
-                )
-            }
-        }
         items(accounts, key = { it.id }) { account ->
             OptionChip(
                 modifier = Modifier
@@ -281,7 +203,7 @@ internal fun AccountChips(
 
 /** Brings the selected item into view, and leaves the row alone when it already is. */
 @Composable
-private fun ScrollToHidden(listState: LazyListState, index: Int) {
+internal fun ScrollToHidden(listState: LazyListState, index: Int) {
     LaunchedEffect(listState, index) {
         val info = listState.layoutInfo
         val isVisible = info.visibleItemsInfo.any {

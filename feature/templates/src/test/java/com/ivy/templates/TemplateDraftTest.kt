@@ -4,8 +4,8 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.legacy.datamodel.Account
 import io.kotest.matchers.shouldBe
-import org.junit.Test
 import java.util.UUID
+import org.junit.Test
 
 class TemplateDraftTest {
     private val bank = Account(name = "Bank", color = 0, currency = "IDR")

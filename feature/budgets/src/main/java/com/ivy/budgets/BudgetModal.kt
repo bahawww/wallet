@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
@@ -281,18 +280,7 @@ internal fun ColumnScope.BudgetPeriodFields(
         count = 1,
         checked = rollover,
         onCheckedChange = onRolloverChange,
-        onSheet = true,
-        supporting = {
-            Text(
-                text = stringResource(
-                    if (period == IntervalType.WEEK) {
-                        R.string.budget_rollover_week
-                    } else {
-                        R.string.budget_rollover_month
-                    }
-                )
-            )
-        }
+        onSheet = true
     ) {
         Text(text = stringResource(R.string.budget_rollover))
     }

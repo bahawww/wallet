@@ -40,7 +40,6 @@ import com.ivy.legacy.backup.AutoBackupFrequency
 import com.ivy.legacy.rootScreen
 import com.ivy.legacy.ui.component.ThemePicker
 import com.ivy.navigation.AttributionsScreen
-import com.ivy.navigation.ExchangeRatesScreen
 import com.ivy.navigation.FeaturesScreen
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.navigation
@@ -65,7 +64,7 @@ internal val SettingsRowHeight = 70.dp
 private val ValueMaxWidth = 160.dp
 
 /** The rows of the data group without the automatic backup. */
-private const val OtherDataRows = 4
+private const val OtherDataRows = 3
 
 @ExperimentalFoundationApi
 @Composable
@@ -194,7 +193,7 @@ private fun BoxWithConstraintsScope.UI(
                     SettingsRow(
                         index = 0,
                         count = count,
-                        icon = R.drawable.ic_line_shield,
+                        icon = R.drawable.ic_import,
                         title = stringResource(R.string.backup_data),
                         onClick = onBackupData,
                     )
@@ -219,18 +218,8 @@ private fun BoxWithConstraintsScope.UI(
                     SettingsRow(
                         index = 2 + autoBackupRows,
                         count = count,
-                        icon = R.drawable.ic_import,
-                        title = stringResource(R.string.import_data),
-                        onClick = {
-                            nav.navigateTo(ImportScreen(launchedFromOnboarding = false))
-                        },
-                    )
-                    SettingsRow(
-                        index = 3 + autoBackupRows,
-                        count = count,
                         icon = R.drawable.ic_export_csv,
                         title = stringResource(R.string.export_to_csv),
-                        description = stringResource(R.string.do_not_use_for_backup_purposes),
                         onClick = onExportToCsv,
                     )
                 }
@@ -240,7 +229,7 @@ private fun BoxWithConstraintsScope.UI(
                 Group(title = stringResource(R.string.app_settings)) {
                     SettingsSwitchRow(
                         index = 0,
-                        count = 5,
+                        count = 3,
                         icon = R.drawable.ic_line_notification,
                         title = stringResource(R.string.show_notifications),
                         checked = state.showNotifications,
@@ -248,7 +237,7 @@ private fun BoxWithConstraintsScope.UI(
                     )
                     SettingsRow(
                         index = 1,
-                        count = 5,
+                        count = 3,
                         icon = R.drawable.ic_custom_calendar,
                         title = stringResource(R.string.start_date_of_month),
                         value = state.startDateOfMonth,
@@ -256,27 +245,13 @@ private fun BoxWithConstraintsScope.UI(
                     )
                     SettingsSwitchRow(
                         index = 2,
-                        count = 5,
+                        count = 3,
                         icon = R.drawable.ic_transfer,
                         title = stringResource(R.string.transfers_as_income_expense),
                         checked = state.treatTransfersAsIncomeExpense,
                         onCheckedChange = {
                             onEvent(SettingsEvent.SetTransfersAsIncomeExpense(it))
                         },
-                    )
-                    SettingsRow(
-                        index = 3,
-                        count = 5,
-                        icon = R.drawable.ic_currency,
-                        title = stringResource(R.string.exchange_rates),
-                        onClick = { nav.navigateTo(ExchangeRatesScreen) },
-                    )
-                    SettingsRow(
-                        index = 4,
-                        count = 5,
-                        icon = R.drawable.ic_custom_programming,
-                        title = stringResource(R.string.advanced_features),
-                        onClick = { nav.navigateTo(FeaturesScreen) },
                     )
                 }
             }
@@ -285,7 +260,14 @@ private fun BoxWithConstraintsScope.UI(
                 Group(title = stringResource(R.string.other)) {
                     SettingsRow(
                         index = 0,
-                        count = 1,
+                        count = 2,
+                        icon = R.drawable.ic_custom_programming,
+                        title = stringResource(R.string.advanced_features),
+                        onClick = { nav.navigateTo(FeaturesScreen) },
+                    )
+                    SettingsRow(
+                        index = 1,
+                        count = 2,
                         icon = R.drawable.ic_line_globe,
                         title = stringResource(R.string.attributions),
                         onClick = { nav.navigateTo(AttributionsScreen) },
@@ -450,7 +432,6 @@ private fun SettingsRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    description: String? = null,
     value: String? = null,
     valueTag: String = "",
 ) {
@@ -460,7 +441,6 @@ private fun SettingsRow(
         onClick = onClick,
         modifier = modifier.heightIn(min = SettingsRowHeight),
         leading = { MenuIcon(icon) },
-        supporting = description?.let { { Text(text = it) } },
         trailing = value?.let {
             {
                 Text(

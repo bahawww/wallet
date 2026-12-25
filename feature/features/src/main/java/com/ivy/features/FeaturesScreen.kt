@@ -2,12 +2,9 @@ package com.ivy.features
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,7 +29,6 @@ fun FeaturesScreenImpl(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FeaturesUi(
     uiState: FeaturesUiState,
@@ -58,14 +54,11 @@ private fun FeaturesUi(
                         onCheckedChange = {
                             onEvent(FeaturesUiEvent.ToggleFeature(feature.key))
                         },
-                        supporting = {
-                            Text(text = stringResource(feature.text.description))
+                        supporting = feature.text.description?.let {
+                            { Text(text = stringResource(it)) }
                         }
                     ) {
-                        Text(
-                            text = stringResource(feature.text.name),
-                            style = MaterialTheme.typography.bodyLargeEmphasized
-                        )
+                        Text(text = stringResource(feature.text.name))
                     }
                 }
             }

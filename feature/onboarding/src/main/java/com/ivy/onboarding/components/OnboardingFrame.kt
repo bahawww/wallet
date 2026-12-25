@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +32,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.track
 import com.ivy.ui.R
 import com.ivy.ui.component.BackButton
+import com.ivy.ui.component.PrimaryButton
 
 const val ONBOARDING_STEPS = 4
 
@@ -158,12 +157,12 @@ private fun StepBar(step: Int, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(8.dp)
+                    .height(6.dp)
                     .background(
                         color = if (index < step) {
                             MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
+                            MaterialTheme.colorScheme.track
                         },
                         shape = CircleShape
                     )
@@ -173,36 +172,15 @@ private fun StepBar(step: Int, modifier: Modifier = Modifier) {
 }
 
 /** The main action of a step. [count] is how many items the action adds. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun OnboardingButton(
     text: String,
     onClick: () -> Unit,
     count: Int? = null,
 ) {
-    Button(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        onClick = onClick,
-        shapes = ButtonDefaults.shapes()
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium
-        )
-        if (count != null) {
-            Spacer(Modifier.width(8.dp))
-            Badge(
-                containerColor = MaterialTheme.colorScheme.onPrimary,
-                contentColor = MaterialTheme.colorScheme.primary
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-    }
+    PrimaryButton(
+        modifier = Modifier.fillMaxWidth(),
+        text = if (count != null) "$text ($count)" else text,
+        onClick = onClick
+    )
 }

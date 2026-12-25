@@ -3,9 +3,9 @@ package com.ivy.loans.loan
 import com.ivy.data.model.LoanType
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.loans.loan.data.DisplayLoan
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDateTime
 
 class LoanTotalsTest {
     private fun loan(type: LoanType, total: Double, paid: Double, currency: String) = DisplayLoan(

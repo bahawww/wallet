@@ -9,12 +9,13 @@ import com.ivy.base.time.impl.StandardTimeConverter
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
+import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
+import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.TagId
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.TransactionMetadata
-import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.PositiveDouble
@@ -40,9 +41,11 @@ import io.mockk.every
 import io.mockk.mockk
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import org.junit.Before
 import org.junit.Test
 
@@ -246,6 +249,151 @@ class ReportViewModelTest {
         }
     }
 
+    @Test
+    fun `opens with the current month and without filters`() {
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true).copy(time = Instant.now()),
+            income(50.0, settled = true).copy(time = Instant.now().minus(40, ChronoUnit.DAYS))
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+            state().total shouldBe ReportTotal(ReportTotal.Kind.Income, 100.0)
+            state().filter?.period shouldBe TimePeriod.currentMonth(1)
+            state().parts() shouldBe emptyList()
+            state().hasTransactions shouldBe true
+        }
+    }
+
+    @Test
+    fun `without any transaction there is nothing to report`() {
+        coEvery { transactionRepository.findAll() } returns emptyList()
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().hasTransactions shouldBe false }
+            state().total shouldBe ReportTotal.Nothing
+        }
+    }
+
+    @Test
+    fun `counts the transactions of a draft and leaves the report alone`() {
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true).copy(time = Instant.now()),
+            income(50.0, settled = true).copy(time = Instant.now()),
+            expense(20.0)
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().transactions.size shouldBe 3 }
+            viewModel.onEvent(ReportScreenEvent.OnFilterSheetVisible(true))
+            eventually(5.seconds) { state().matches shouldBe 3 }
+
+            val draft = state().draft!!
+            viewModel.onEvent(
+                ReportScreenEvent.OnDraft(draft.toggled(FilterPart.OfType(TransactionType.INCOME)))
+            )
+            eventually(5.seconds) { state().matches shouldBe 2 }
+
+            viewModel.onEvent(
+                ReportScreenEvent.OnDraft(draft.toggled(FilterPart.OfType(TransactionType.TRANSFER)))
+            )
+            eventually(5.seconds) { state().matches shouldBe 0 }
+
+            state().transactions.size shouldBe 3
+            state().parts() shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `the last of several quick changes is the one that counts`() {
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true).copy(time = Instant.now()),
+            expense(20.0),
+            expense(30.0)
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().transactions.size shouldBe 3 }
+            viewModel.onEvent(ReportScreenEvent.OnFilterSheetVisible(true))
+            var draft = state().draft!!
+            listOf(TransactionType.INCOME, TransactionType.INCOME, TransactionType.EXPENSE).forEach {
+                draft = draft.toggled(FilterPart.OfType(it))
+                viewModel.onEvent(ReportScreenEvent.OnDraft(draft))
+            }
+
+            eventually(5.seconds) { state().matches shouldBe 2 }
+            delay(500)
+            state().matches shouldBe 2
+        }
+    }
+
+    @Test
+    fun `an applied draft is the filter of the report`() {
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true).copy(time = Instant.now()),
+            expense(20.0)
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().transactions.size shouldBe 2 }
+            viewModel.onEvent(ReportScreenEvent.OnFilterSheetVisible(true))
+            eventually(5.seconds) { state().draft?.period shouldBe state().filter?.period }
+            val draft = state().draft!!.toggled(FilterPart.OfType(TransactionType.INCOME))
+            viewModel.onEvent(ReportScreenEvent.OnDraft(draft))
+            viewModel.onEvent(ReportScreenEvent.OnApplyDraft)
+
+            eventually(5.seconds) { state().transactions.size shouldBe 1 }
+            state().filterSheetVisible shouldBe false
+            state().parts() shouldBe listOf(FilterPart.OfType(TransactionType.INCOME))
+        }
+    }
+
+    @Test
+    fun `removing a chip removes only its filter`() {
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true),
+            income(50.0, settled = true).copy(account = AccountId(bank.id))
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+            state().parts() shouldBe
+                listOf(FilterPart.OfType(TransactionType.INCOME), FilterPart.InAccount(cash))
+
+            viewModel.onEvent(ReportScreenEvent.OnRemovePart(FilterPart.InAccount(cash)))
+
+            eventually(5.seconds) { state().income shouldBe 150.0 }
+            state().parts() shouldBe listOf(FilterPart.OfType(TransactionType.INCOME))
+        }
+    }
+
+    @Test
+    fun `removing all chips keeps the period`() {
+        val period = TimePeriod(fromToRange = FromToTimeRange(Instant.EPOCH, null))
+        coEvery { transactionRepository.findAll() } returns listOf(
+            income(100.0, settled = true),
+            income(50.0, settled = true).copy(account = AccountId(bank.id))
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(
+                ReportScreenEvent.OnFilter(filter(state().categories).copy(maxAmount = 10.0))
+            )
+            eventually(5.seconds) { state().parts().size shouldBe 3 }
+
+            viewModel.onEvent(ReportScreenEvent.OnRemoveAllParts)
+
+            eventually(5.seconds) { state().income shouldBe 150.0 }
+            state().parts() shouldBe emptyList()
+            state().filter?.period shouldBe period
+        }
+    }
+
+    private fun ReportScreenState.parts() = filter?.toDraft(accounts, categories)?.parts()
+
     private fun filter(categories: List<Category>) = ReportFilter.emptyFilter("USD").copy(
         trnTypes = listOf(TransactionType.INCOME),
         period = TimePeriod(fromToRange = FromToTimeRange(Instant.EPOCH, null)),
@@ -260,6 +408,19 @@ class ReportViewModelTest {
         category = null,
         time = Instant.now().plusSeconds(if (settled) -3_600 else 3_600),
         settled = settled,
+        metadata = TransactionMetadata(null, null, null, null),
+        tags = emptyList(),
+        value = PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe("USD")),
+        account = AccountId(cash.id),
+    )
+
+    private fun expense(amount: Double) = Expense(
+        id = TransactionId(UUID.randomUUID()),
+        title = null,
+        description = null,
+        category = null,
+        time = Instant.now(),
+        settled = true,
         metadata = TransactionMetadata(null, null, null, null),
         tags = emptyList(),
         value = PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe("USD")),

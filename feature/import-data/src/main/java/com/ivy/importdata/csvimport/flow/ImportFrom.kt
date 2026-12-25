@@ -5,15 +5,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +26,7 @@ import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.NeutralButton
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalFoundationApi
@@ -48,17 +45,13 @@ fun ImportFrom(
         onBack = { nav.onBackPressed() },
         onSkip = if (hasSkip) onSkip else null,
         bottomAction = {
-            FilledTonalButton(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+            NeutralButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.manual_csv_import),
                 onClick = {
                     nav.navigateTo(CSVScreen(launchedFromOnboarding))
                 }
-            ) {
-                Text(text = stringResource(R.string.manual_csv_import))
-            }
+            )
         }
     ) { innerPadding ->
         LazyColumn(

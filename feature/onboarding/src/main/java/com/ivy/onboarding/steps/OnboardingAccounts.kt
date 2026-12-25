@@ -27,7 +27,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountBalance
@@ -70,7 +69,6 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
     val nav = navigation()
     OnboardingFrame(
         title = stringResource(R.string.add_accounts),
-        text = stringResource(R.string.add_accounts_description),
         step = 3,
         onBack = { nav.onBackPressed() },
         bottomAction = {

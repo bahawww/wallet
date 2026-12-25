@@ -27,12 +27,12 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.util.UUID
-import kotlin.time.Duration.Companion.seconds
 
 class TemplatesViewModelTest {
     private val goPay = Account(

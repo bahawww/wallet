@@ -6,12 +6,11 @@ import com.ivy.data.model.Tag
 import com.ivy.legacy.datamodel.Account
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import java.util.*
 
 @Suppress("DataClassDefaultValues")
 data class ReportScreenState(
     val baseCurrency: String = "",
-    val balance: Double = 0.0,
+    val total: ReportTotal = ReportTotal.Nothing,
     val income: Double = 0.0,
     val expenses: Double = 0.0,
     val upcomingIncome: Double = 0.0,
@@ -25,13 +24,19 @@ data class ReportScreenState(
     val accounts: ImmutableList<Account> = persistentListOf(),
     val upcomingExpanded: Boolean = false,
     val overdueExpanded: Boolean = false,
+    /** Null until the first report */
     val filter: ReportFilter? = null,
+    /** False before the user records the first one */
+    val hasTransactions: Boolean = true,
     val loading: Boolean = false,
-    val accountIdFilters: ImmutableList<UUID> = persistentListOf(),
     val transactions: ImmutableList<com.ivy.base.legacy.Transaction> = persistentListOf(),
-    val filterOverlayVisible: Boolean = false,
-    val showTransfersAsIncExpCheckbox: Boolean = false,
-    val treatTransfersAsIncExp: Boolean = false,
-    val allTags: ImmutableList<Tag> = persistentListOf(),
+    val filterSheetVisible: Boolean = false,
+    /** What the filter sheet edits. The report follows when the user applies it */
+    val draft: ReportFilter? = null,
+    /** How many transactions the draft lets through */
+    val matches: Int = 0,
+    val tags: ImmutableList<Tag> = persistentListOf(),
+    /** The tags of a search in the tag sheet */
+    val foundTags: ImmutableList<Tag> = persistentListOf(),
     val showAccountColorsInTransactions: Boolean = false
 )

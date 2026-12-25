@@ -1,123 +1,59 @@
 package com.ivy.home.customerjourney
 
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.repository.TransactionRepository
-import com.ivy.legacy.IvyWalletCtx
-import com.ivy.legacy.data.model.MainTab
 import com.ivy.navigation.EditPlannedScreen
-import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.ui.R
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import javax.inject.Inject
 
-@Deprecated("Legacy code")
 class CustomerJourneyCardsProvider @Inject constructor(
-  private val transactionRepository: TransactionRepository,
-  private val plannedPaymentRuleDao: PlannedPaymentRuleDao,
-  private val sharedPrefs: SharedPrefs,
-  private val ivyContext: IvyWalletCtx,
+    private val transactionRepository: TransactionRepository,
+    private val plannedPaymentRuleDao: PlannedPaymentRuleDao,
+    private val sharedPrefs: SharedPrefs,
 ) {
 
-  suspend fun loadCards(): List<CustomerJourneyCardModel> {
-    val trnCount = transactionRepository.countHappenedTransactions().value
-    val plannedPaymentsCount = plannedPaymentRuleDao.countPlannedPayments()
+    /** One at a time, so that the tips never push the transactions off the screen. */
+    suspend fun loadCard(): CustomerJourneyCardModel? {
+        val trnCount = transactionRepository.countHappenedTransactions().value
+        val plannedPaymentsCount = plannedPaymentRuleDao.countPlannedPayments()
 
-    return ACTIVE_CARDS
-      .filter {
-        it.condition(
-          trnCount,
-          plannedPaymentsCount,
-          ivyContext
-        ) && !isCardDismissed(it)
-      }
-  }
+        return Cards.firstOrNull { it.condition(trnCount, plannedPaymentsCount) && !isDismissed(it) }
+    }
 
-  private fun isCardDismissed(cardData: CustomerJourneyCardModel): Boolean {
-    return sharedPrefs.getBoolean(sharedPrefsKey(cardData), false)
-  }
+    private fun isDismissed(card: CustomerJourneyCardModel): Boolean =
+        sharedPrefs.getBoolean(sharedPrefsKey(card), false)
 
-  fun dismissCard(cardData: CustomerJourneyCardModel) {
-    sharedPrefs.putBoolean(sharedPrefsKey(cardData), true)
-  }
+    fun dismissCard(card: CustomerJourneyCardModel) {
+        sharedPrefs.putBoolean(sharedPrefsKey(card), true)
+    }
 
-  private fun sharedPrefsKey(cardData: CustomerJourneyCardModel): String {
-    return "${cardData.id}${SharedPrefs._CARD_DISMISSED}"
-  }
+    private fun sharedPrefsKey(card: CustomerJourneyCardModel): String =
+        "${card.id}${SharedPrefs._CARD_DISMISSED}"
 
-  companion object {
-    val ACTIVE_CARDS = listOf(
-      adjustBalanceCard(),
-      addPlannedPaymentCard(),
-      didYouKnow_pinAddTransactionWidgetCard(),
-      didYouKnow_expensesPieChart()
-    )
-
-    fun adjustBalanceCard() = CustomerJourneyCardModel(
-      id = "adjust_balance",
-      condition = { trnCount, _, _ ->
-        trnCount == 0L
-      },
-      title = stringRes(R.string.adjust_initial_balance),
-      description = stringRes(R.string.adjust_initial_balance_description),
-      cta = stringRes(R.string.to_accounts),
-      ctaIcon = R.drawable.ic_custom_account,
-      hasDismiss = false,
-      onAction = { _, ivyContext, _ ->
-        ivyContext.selectMainTab(MainTab.ACCOUNTS)
-      }
-    )
-
-    fun addPlannedPaymentCard() = CustomerJourneyCardModel(
-      id = "add_planned_payment",
-      condition = { trnCount, plannedPaymentCount, _ ->
-        trnCount >= 1 && plannedPaymentCount == 0L
-      },
-      title = stringRes(R.string.create_first_planned_payment),
-      description = stringRes(R.string.create_first_planned_payment_description),
-      cta = stringRes(R.string.add_planned_payment),
-      ctaIcon = R.drawable.ic_planned_payments,
-      hasDismiss = true,
-      onAction = { navigation, _, _ ->
-        navigation.navigateTo(
-          EditPlannedScreen(
-            type = TransactionType.EXPENSE,
-            plannedPaymentRuleId = null
-          )
+    companion object {
+        internal val PlannedPaymentCard = CustomerJourneyCardModel(
+            id = "add_planned_payment",
+            condition = { trnCount, plannedPaymentsCount -> trnCount >= 1 && plannedPaymentsCount == 0L },
+            title = R.string.add_planned_payment,
+            icon = R.drawable.ic_planned_payments,
+            onAction = { navigation, _ ->
+                navigation.navigateTo(
+                    EditPlannedScreen(type = TransactionType.EXPENSE, plannedPaymentRuleId = null)
+                )
+            }
         )
-      }
-    )
 
-    fun didYouKnow_pinAddTransactionWidgetCard() = CustomerJourneyCardModel(
-      id = "add_transaction_widget",
-      condition = { trnCount, _, _ ->
-        trnCount >= 3
-      },
-      title = stringRes(R.string.did_you_know),
-      description = stringRes(R.string.widget_description),
-      cta = stringRes(R.string.add_widget),
-      ctaIcon = R.drawable.ic_widget,
-      hasDismiss = true,
-      onAction = { _, _, ivyActivity ->
-        ivyActivity.pinWidget(AddTransactionWidgetCompact::class.java)
-      }
-    )
+        internal val WidgetCard = CustomerJourneyCardModel(
+            id = "add_transaction_widget",
+            condition = { trnCount, _ -> trnCount >= 3 },
+            title = R.string.add_widget,
+            icon = R.drawable.ic_widget,
+            onAction = { _, rootScreen -> rootScreen.pinWidget(AddTransactionWidgetCompact::class.java) }
+        )
 
-    fun didYouKnow_expensesPieChart() = CustomerJourneyCardModel(
-      id = "expenses_pie_chart",
-      condition = { trnCount, _, _ ->
-        trnCount >= 7
-      },
-      title = stringRes(R.string.did_you_know),
-      description = stringRes(R.string.you_can_see_a_piechart),
-      cta = stringRes(R.string.expenses_piechart),
-      ctaIcon = R.drawable.ic_custom_bills,
-      hasDismiss = true,
-      onAction = { navigation, _, _ ->
-        navigation.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE))
-      }
-    )
-  }
+        private val Cards = listOf(PlannedPaymentCard, WidgetCard)
+    }
 }

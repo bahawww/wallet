@@ -22,7 +22,7 @@ class PlannedPaymentsPaparazziTest(
 
     @Test
     fun `small screen with large text`() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_4.copy(fontScale = 1.3f))
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f))
         snapshot(theme) {
             PlannedPaymentsUiTest(theme == PaparazziTheme.Dark)
         }

@@ -1,5 +1,6 @@
 package com.ivy.categories
 
+import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.ui.testing.PaparazziScreenshotTest
@@ -37,6 +38,24 @@ class CategoriesScreenPaparazziTest(
     fun `snapshot Categories compact Screen with search bar`() {
         snapshot(theme) {
             CategoriesScreenWithSearchBarCompactUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun `no categories`() {
+        snapshot(theme) {
+            CategoriesScreenEmptyUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
+
+    @Test
+    fun `small screen with large text`() {
+        // 360 dp wide, the narrowest screen that has to work
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f)
+        )
+        snapshot(theme) {
+            CategoriesScreenWithSearchBarUiTest(theme == PaparazziTheme.Dark)
         }
     }
 }

@@ -5,16 +5,11 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.widget.RemoteViewsCompat
 import com.ivy.base.model.TransactionType
-import com.ivy.design.system.userColor
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.components.getCustomIconId
 import com.ivy.widget.templates.R as TemplatesR
-
-private val WithoutCategoryColor = Color(0xFF6B6F7A)
 
 /**
  * Not with Glance: the taps on the rows of its lists go through an activity, and Android leaves a
@@ -81,8 +76,6 @@ private fun listItems(
 
 private fun templateRowViews(context: Context, row: TemplateRow): RemoteViews =
     RemoteViews(context.packageName, TemplatesR.layout.widget_template_row).apply {
-        val color = row.categoryColor?.let { userColor(Color(it)) } ?: WithoutCategoryColor
-        setInt(TemplatesR.id.template_icon_bg, "setColorFilter", color.toArgb())
         setImageViewResource(TemplatesR.id.template_icon, iconOf(context, row))
         setTextViewText(TemplatesR.id.template_name, row.name)
         setTextViewText(TemplatesR.id.template_detail, row.detail)
@@ -94,7 +87,7 @@ private fun templateRowViews(context: Context, row: TemplateRow): RemoteViews =
 
 @DrawableRes
 private fun iconOf(context: Context, row: TemplateRow): Int = when {
-    row.categoryColor != null -> getCustomIconId(context, row.categoryIcon, "s")?.iconId
+    row.hasCategory -> getCustomIconId(context, row.categoryIcon, "s")?.iconId
         ?: R.drawable.ic_custom_category
 
     row.type == TransactionType.TRANSFER -> R.drawable.ic_transfer

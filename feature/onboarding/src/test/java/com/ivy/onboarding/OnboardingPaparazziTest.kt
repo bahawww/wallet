@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.base.legacy.Theme
@@ -88,6 +89,31 @@ class OnboardingPaparazziTest(
             selected = categorySuggestions.take(2),
             onToggle = {},
             onAddNew = {}
+        )
+    }
+
+    @Test
+    fun `splash on a small screen with large text`() {
+        smallScreen()
+        step { OnboardingSplashLogin(onboardingState = OnboardingState.LOGIN, onSkip = {}) }
+    }
+
+    @Test
+    fun `choose path on a small screen with large text`() {
+        smallScreen()
+        step { OnboardingType(onStartImport = {}, onStartFresh = {}) }
+    }
+
+    @Test
+    fun `categories on a small screen with large text`() {
+        smallScreen()
+        step { OnboardingCategories(suggestions = categorySuggestions, categories = emptyList()) }
+    }
+
+    // 360 dp wide, the narrowest screen that has to work
+    private fun smallScreen() {
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f)
         )
     }
 

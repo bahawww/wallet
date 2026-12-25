@@ -36,8 +36,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:src="@drawable/widget_template_icon_bg"
-                android:tint="#FFD1495B" />
+                android:src="@drawable/widget_template_icon_bg" />
 
             <ImageView
                 android:layout_width="20dp"
@@ -45,7 +44,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_custom_restaurant"
-                android:tint="#FFFFFFFF" />
+                android:tint="@color/widget_on_icon_circle" />
         </FrameLayout>
 
         <LinearLayout
@@ -93,8 +92,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
-                android:src="@drawable/widget_template_icon_bg"
-                android:tint="#FF3D5AFE" />
+                android:src="@drawable/widget_template_icon_bg" />
 
             <ImageView
                 android:layout_width="20dp"
@@ -102,7 +100,7 @@
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_custom_transport"
-                android:tint="#FFFFFFFF" />
+                android:tint="@color/widget_on_icon_circle" />
         </FrameLayout>
 
         <LinearLayout

@@ -15,10 +15,10 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
+import java.util.UUID
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.UUID
 
 @RunWith(TestParameterInjector::class)
 class TemplatesScreenPaparazziTest(
@@ -39,7 +39,7 @@ class TemplatesScreenPaparazziTest(
 
     @Test
     fun `templates on a small screen with large text`() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_4.copy(fontScale = 1.3f))
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f))
         snapshot(theme) { TemplatesScreenUiTest(dark) }
     }
 

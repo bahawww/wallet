@@ -1,31 +1,25 @@
 package com.ivy.exchangerates
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.annotation.StringRes
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,6 +34,7 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.ActionChip
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
@@ -61,7 +56,6 @@ fun BoxWithConstraintsScope.ExchangeRatesScreen() {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: RatesState,
@@ -91,18 +85,11 @@ private fun BoxWithConstraintsScope.UI(
     WalletScaffold(
         title = stringResource(R.string.exchange_rates),
         onBack = { nav.back() },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { addRateModalVisible = true },
-                icon = {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.add_manual_exchange_rate)
-                    )
-                },
-                text = {
-                    Text(text = stringResource(R.string.add_manual_exchange_rate))
-                },
+        actions = {
+            ActionChip(
+                text = stringResource(R.string.add),
+                icon = R.drawable.ic_add,
+                onClick = { addRateModalVisible = true }
             )
         },
     ) { innerPadding ->
@@ -110,7 +97,7 @@ private fun BoxWithConstraintsScope.UI(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding(),
-            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = GroupedListArrangement,
         ) {
             item(key = "search") {
@@ -132,20 +119,15 @@ private fun BoxWithConstraintsScope.UI(
                     )
                 }
             } else {
+                // A group without rates is left out
                 rates(
                     title = R.string.manual,
                     rates = state.manual,
                     onDelete = { onEvent(RatesEvent.RemoveOverride(it)) },
                     onRateClick = onRateClick,
                 )
-                if (state.manual.isEmpty()) {
-                    item(key = "manual_empty") {
-                        Hint(R.string.no_manual_rates_hint)
-                    }
-                }
                 rates(
                     title = R.string.automatic,
-                    hint = R.string.exchange_rates_source,
                     rates = state.automatic,
                     onDelete = null,
                     onRateClick = onRateClick,
@@ -195,28 +177,15 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-@Composable
-private fun Hint(@StringRes text: Int) {
-    Text(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        text = stringResource(text),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
 private fun LazyListScope.rates(
     @StringRes title: Int,
     rates: ImmutableList<RateUi>,
     onDelete: ((RateUi) -> Unit)?,
     onRateClick: (RateUi) -> Unit,
-    @StringRes hint: Int? = null,
 ) {
+    if (rates.isEmpty()) return
     item(key = "header_$title") {
         GroupTitle(stringResource(title))
-    }
-    if (hint != null) {
-        item(key = "hint_$title") { Hint(hint) }
     }
     itemsIndexed(
         items = rates,
@@ -235,21 +204,29 @@ private fun LazyListScope.rates(
 
 @Preview
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
+private fun Preview(theme: Theme = Theme.LIGHT, empty: Boolean = false) {
     IvyWalletPreview(theme) {
         UI(
             state = RatesState(
                 baseCurrency = "BGN",
-                manual = persistentListOf(
-                    RateUi("BGN", "USD", 0.5555),
-                    RateUi("BGN", "BTC", 0.0000061234),
-                ),
-                automatic = persistentListOf(
-                    RateUi("BGN", "EUR", 0.51129),
-                    RateUi("BGN", "GBP", 0.43012),
-                    RateUi("BGN", "IDR", 9123456.5),
-                    RateUi("BGN", "JPY", 84.21),
-                )
+                manual = if (empty) {
+                    persistentListOf()
+                } else {
+                    persistentListOf(
+                        RateUi("BGN", "USD", 0.5555),
+                        RateUi("BGN", "BTC", 0.0000061234),
+                    )
+                },
+                automatic = if (empty) {
+                    persistentListOf()
+                } else {
+                    persistentListOf(
+                        RateUi("BGN", "EUR", 0.51129),
+                        RateUi("BGN", "GBP", 0.43012),
+                        RateUi("BGN", "IDR", 9123456.5),
+                        RateUi("BGN", "JPY", 84.21),
+                    )
+                }
             ),
             onEvent = {}
         )
@@ -258,10 +235,10 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
 
 /** For screenshot testing */
 @Composable
-fun ExchangeRatesScreenUiTest(isDark: Boolean) {
+fun ExchangeRatesScreenUiTest(isDark: Boolean, empty: Boolean = false) {
     val theme = when (isDark) {
         true -> Theme.DARK
         false -> Theme.LIGHT
     }
-    Preview(theme)
+    Preview(theme, empty)
 }

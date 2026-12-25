@@ -20,7 +20,8 @@ data class ReportFilter(
     val excludeKeywords: List<String>,
     val includedTags: List<TagId>,
     val excludedTags: List<TagId>,
-
+    /** What moved between accounts is income of one and an expense of the other */
+    val countsTransfers: Boolean = false,
 ) {
     companion object {
         fun emptyFilter(

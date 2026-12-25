@@ -1,11 +1,11 @@
 package com.ivy.onboarding.viewmodel
 
 import androidx.compose.runtime.MutableState
-import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Category
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.ImportScreen

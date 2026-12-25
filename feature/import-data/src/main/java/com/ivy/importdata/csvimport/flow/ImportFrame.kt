@@ -1,5 +1,6 @@
 package com.ivy.importdata.csvimport.flow
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +44,8 @@ fun ImportFrame(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // What scrolls below does not show through
+                        .background(MaterialTheme.colorScheme.surface)
                         .navigationBarsPadding()
                         .imePadding()
                         .padding(16.dp)

@@ -8,9 +8,9 @@ import com.ivy.data.model.IntervalType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.legacy.datamodel.Budget
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.util.UUID
 
 class PeriodBudgetTest {
     private fun budget(amount: Double, spent: Double, category: Boolean) = DisplayBudget(

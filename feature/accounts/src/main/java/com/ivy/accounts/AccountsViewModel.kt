@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
@@ -19,15 +18,20 @@ import com.ivy.data.repository.ExchangeRatesRepository
 import com.ivy.domain.features.Features
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
+import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
-import com.ivy.legacy.utils.format
+import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
+import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.ui.ComposeViewModel
-import com.ivy.ui.R
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
+import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.wallet.domain.action.viewmodel.account.AccountDataAct
+import com.ivy.wallet.domain.action.viewmodel.home.HasTrnsAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
+import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +40,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 @Stable
 @SuppressLint("StaticFieldLeak")
@@ -45,10 +48,14 @@ class AccountsViewModel @Inject constructor(
     @ApplicationContext
     private val context: Context,
     private val ivyContext: IvyWalletCtx,
-    private val sharedPrefs: SharedPrefs,
     private val calcWalletBalanceAct: CalcWalletBalanceAct,
     private val baseCurrencyAct: BaseCurrencyAct,
     private val accountDataAct: AccountDataAct,
+    private val duePaymentsAct: DuePaymentsAct,
+    private val hasTrnsAct: HasTrnsAct,
+    private val settingsAct: SettingsAct,
+    private val updateSettingsAct: UpdateSettingsAct,
+    private val accountCreator: AccountCreator,
     private val accountRepository: AccountRepository,
     private val dataObserver: DataObserver,
     private val exchangeRatesRepository: ExchangeRatesRepository,
@@ -61,12 +68,12 @@ class AccountsViewModel @Inject constructor(
             isLoading = true,
             baseCurrency = "",
             accountsData = persistentListOf(),
-            totalBalanceWithExcluded = "",
-            totalBalanceWithExcludedText = "",
-            totalBalanceWithoutExcluded = "",
-            totalBalanceWithoutExcludedText = "",
+            totalBalance = 0.0,
+            duePayments = persistentListOf(),
+            balanceAfterDuePayments = 0.0,
+            reserve = 0.0,
+            hasTransactions = false,
             reorderVisible = false,
-            compactAccountsModeEnabled = false,
             hideTotalBalance = false,
         )
     )
@@ -74,7 +81,7 @@ class AccountsViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): AccountsState {
-        // Only while the tab is shown: this viewModel outlives it, and after all data is deleted
+        // Only while the screen is shown: this viewModel outlives it, and after all data is deleted
         // there are no settings to load the base currency from
         LaunchedEffect(Unit) {
             dataObserver.writeEvents.collect { event ->
@@ -102,10 +109,13 @@ class AccountsViewModel @Inject constructor(
             is AccountsEvent.OnReorder -> reorder(event.reorderedList)
             is AccountsEvent.OnReorderModalVisible ->
                 state = state.copy(reorderVisible = event.reorderVisible)
+
+            is AccountsEvent.CreateAccount -> createAccount(event.data)
+            is AccountsEvent.SetReserve -> setReserve(event.amount)
         }
     }
 
-    /** Saves the whole order at once. The write event of the save reloads the tab. */
+    /** Saves the whole order at once. The write event of the save reloads the screen. */
     private fun reorder(newOrder: List<AccountData>) {
         viewModelScope.launch {
             accountRepository.saveMany(
@@ -116,8 +126,17 @@ class AccountsViewModel @Inject constructor(
         }
     }
 
-    fun preload() {
-        if (loadJob == null) onStart()
+    private fun createAccount(data: CreateAccountData) {
+        viewModelScope.launch { accountCreator.createAccount(data) { onStart() } }
+    }
+
+    private fun setReserve(amount: Double) {
+        state = state.copy(reserve = amount)
+        viewModelScope.launch {
+            updateSettingsAct(settingsAct.getSettings().copy(bufferAmount = amount.toBigDecimal()))
+            // A load that began before the save has the old amount
+            onStart()
+        }
     }
 
     private fun onStart() {
@@ -131,61 +150,30 @@ class AccountsViewModel @Inject constructor(
     }
 
     private suspend fun load(): AccountsState {
-        val period = com.ivy.legacy.data.model.TimePeriod.currentMonth(
-            startDayOfMonth = ivyContext.startDayOfMonth
-        ) // this must be monthly
-        val range = period.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-
-        val baseCurrencyCode = baseCurrencyAct(Unit)
-        val accounts = accountRepository.findAll().toImmutableList()
-
-        val includeTransfersInCalc =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
-
-        val accountsDataList = accountDataAct(
-            AccountDataAct.Input(
-                accounts = accounts,
-                range = range.toCloseTimeRange(),
-                baseCurrency = baseCurrencyCode,
-                includeTransfersInCalc = includeTransfersInCalc
-            )
-        )
-
-        val totalBalanceWithExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode,
-                withExcluded = true
-            )
+        val month = TimePeriod.currentMonth(startDayOfMonth = ivyContext.startDayOfMonth)
+            .toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+        val baseCurrency = baseCurrencyAct(Unit)
+        val totalBalance = calcWalletBalanceAct(
+            CalcWalletBalanceAct.Input(baseCurrency = baseCurrency)
         ).toDouble()
-
-        val totalBalanceWithoutExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode
-            )
-        ).toDouble()
+        val due = duePaymentsAct(until = month.to(), baseCurrency = baseCurrency)
 
         return AccountsState(
             isLoading = false,
-            baseCurrency = baseCurrencyCode,
-            accountsData = accountsDataList,
-            totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString(),
-            totalBalanceWithExcludedText = context.getString(
-                R.string.total,
-                baseCurrencyCode,
-                totalBalanceWithExcludedAccounts.format(
-                    baseCurrencyCode
+            baseCurrency = baseCurrency,
+            accountsData = accountDataAct(
+                AccountDataAct.Input(
+                    accounts = accountRepository.findAll().toImmutableList(),
+                    range = month.toCloseTimeRange(),
+                    baseCurrency = baseCurrency
                 )
             ),
-            totalBalanceWithoutExcluded = totalBalanceWithoutExcludedAccounts.toString(),
-            totalBalanceWithoutExcludedText = context.getString(
-                R.string.total_exclusive,
-                baseCurrencyCode,
-                totalBalanceWithoutExcludedAccounts.format(
-                    baseCurrencyCode
-                )
-            ),
+            totalBalance = totalBalance,
+            duePayments = due.payments,
+            balanceAfterDuePayments = totalBalance + due.change,
+            reserve = settingsAct.getSettings().bufferAmount.toDouble(),
+            hasTransactions = hasTrnsAct(Unit),
             reorderVisible = false,
-            compactAccountsModeEnabled = features.compactAccountsMode.isEnabled(context),
             hideTotalBalance = features.hideTotalBalance.isEnabled(context),
         )
     }

@@ -8,9 +8,9 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.testing.runAsyncTest
 import io.kotest.matchers.shouldBe
+import java.util.UUID
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
-import java.util.UUID
 
 class SavingsGoalModalTest {
     private val bank = Account(name = "Bank", color = 0, currency = "USD", id = UUID.randomUUID())

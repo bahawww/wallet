@@ -6,16 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
 import com.ivy.domain.features.FeatureGroup
+import com.ivy.domain.features.Features
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
-import com.ivy.domain.features.Features
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @Stable
 @SuppressLint("StaticFieldLeak")

@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.data.backup.ImportResult
+import com.ivy.data.file.FileSystem
 import com.ivy.importdata.csv.domain.CSVImporterV2
 import com.ivy.importdata.csv.domain.SAMPLE_SIZE
 import com.ivy.importdata.csv.domain.parseAccount
@@ -26,27 +27,26 @@ import com.ivy.importdata.csv.domain.parseToAccountCurrency
 import com.ivy.importdata.csv.domain.parseTransactionType
 import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.Navigation
-import com.ivy.data.file.FileSystem
 import com.ivy.ui.R
-import kotlinx.collections.immutable.persistentListOf
-import timber.log.Timber
-import kotlin.coroutines.cancellation.CancellationException
 import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
 import com.opencsv.ICSVParser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.StringReader
+import java.nio.charset.Charset
+import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.StringReader
-import java.nio.charset.Charset
-import javax.inject.Inject
-import kotlin.math.roundToInt
+import timber.log.Timber
 
 @HiltViewModel
 class CSVViewModel @Inject constructor(

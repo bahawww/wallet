@@ -16,11 +16,14 @@ data class TransactionsState(
     val screen: TransactionsScreen,
     val isLoading: Boolean,
     val period: TimePeriod,
+    val isThisMonth: Boolean,
     val baseCurrency: String,
     val currency: String,
     val categories: ImmutableList<Category>,
     val accounts: ImmutableList<Account>,
     val account: Account?,
+    /** It never had a transaction. */
+    val isNewAccount: Boolean,
     val category: Category?,
     /** Null until it is known. */
     val balance: Double?,

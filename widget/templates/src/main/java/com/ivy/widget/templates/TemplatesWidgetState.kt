@@ -33,7 +33,7 @@ internal data class TemplateRow(
     val detail: String,
     val type: TransactionType,
     val categoryIcon: String?,
-    val categoryColor: Int?,
+    val hasCategory: Boolean,
 )
 
 internal fun templateRow(template: Template, name: String, hideAmount: Boolean): TemplateRow {
@@ -49,6 +49,6 @@ internal fun templateRow(template: Template, name: String, hideAmount: Boolean):
         ).joinToString(separator = " \u00B7 "),
         type = template.entity.type,
         categoryIcon = template.category?.icon?.id,
-        categoryColor = template.category?.color?.value,
+        hasCategory = template.category != null,
     )
 }

@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.data.model.IntervalType
@@ -56,6 +57,24 @@ class BudgetScreenPaparazziTest(
                     )
                 }
             }
+        }
+    }
+
+    @Test
+    fun `no budgets`() {
+        snapshot(theme) {
+            BudgetScreenUiTest(theme == PaparazziTheme.Dark, empty = true)
+        }
+    }
+
+    @Test
+    fun `small screen with large text`() {
+        // 360 dp wide, the narrowest screen that has to work
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f)
+        )
+        snapshot(theme) {
+            BudgetScreenUiTest(theme == PaparazziTheme.Dark, mixedPeriods = true)
         }
     }
 }

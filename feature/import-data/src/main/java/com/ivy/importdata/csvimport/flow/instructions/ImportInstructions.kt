@@ -44,6 +44,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.IconCircle
+import com.ivy.ui.component.WalletCard
 
 @ExperimentalFoundationApi
 @Composable
@@ -136,11 +137,7 @@ fun InstructionStep(
     description: String? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
+    WalletCard {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +33,6 @@ fun AttributionsScreenImpl(
     AttributionsUI(uiState = uiState)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AttributionsUI(
     uiState: AttributionsState
@@ -76,10 +74,7 @@ private fun AttributionsUI(
                             }
                         }
                     ) {
-                        Text(
-                            text = attribution.name,
-                            style = MaterialTheme.typography.bodyLargeEmphasized
-                        )
+                        Text(text = attribution.name)
                     }
                 }
             }

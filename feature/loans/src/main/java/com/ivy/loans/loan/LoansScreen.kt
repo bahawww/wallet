@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -337,7 +339,9 @@ private fun LoanRow(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(text = loan.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .width(IntrinsicSize.Max),
                 text = if (currency == baseCurrency) left else "$left $currency",
                 style = MaterialTheme.typography.rowAmount.tabularNumbers(),
                 textAlign = TextAlign.End,
@@ -352,16 +356,16 @@ private val testDateTime = LocalDateTime.of(2023, 4, 20, 0, 35)
 
 @Preview
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
+private fun Preview(theme: Theme = Theme.LIGHT, empty: Boolean = false) {
     val loanColor = MaterialTheme.colorScheme.tertiary.toArgb()
     val state = LoanScreenState(
         isLoading = false,
         baseCurrency = "IDR",
         selectedTab = LoanTab.PENDING,
-        completedLoans = persistentListOf(
+        completedLoans = if (empty) persistentListOf() else persistentListOf(
             previewLoan("Sari", loanColor, 750_000.0, 750_000.0),
         ),
-        pendingLoans = persistentListOf(
+        pendingLoans = if (empty) persistentListOf() else persistentListOf(
             previewLoan("Andi", loanColor, 7_000_000.0, 2_500_000.0),
             previewLoan("Budi", loanColor, 1_000_000_000_000.0, 10_000.0),
             previewLoan("Uang muka kontrakan untuk teman serumah", loanColor, 900_000.0, 720_000.0),
@@ -382,12 +386,12 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
 
 /** For screenshot testing */
 @Composable
-fun LoanScreenUiTest(isDark: Boolean) {
+fun LoanScreenUiTest(isDark: Boolean, empty: Boolean = false) {
     val theme = when (isDark) {
         true -> Theme.DARK
         false -> Theme.LIGHT
     }
-    Preview(theme)
+    Preview(theme, empty)
 }
 
 private fun previewLoan(name: String, color: Int, total: Double, paid: Double) = DisplayLoan(

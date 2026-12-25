@@ -18,10 +18,10 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
+import java.time.LocalDate
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 @RunWith(TestParameterInjector::class)
 class SavingsGoalsScreenPaparazziTest(
@@ -64,7 +64,7 @@ class SavingsGoalsScreenPaparazziTest(
     }
 
     private fun smallScreen() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_4.copy(fontScale = 1.3f))
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f))
     }
 
     @Composable

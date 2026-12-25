@@ -4,12 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -283,17 +284,13 @@ private fun Header(group: BudgetGroup, currency: String, only: Boolean) {
 /** The title of a group when there are two, with its sums when the header doesn't have them. */
 @Composable
 private fun PeriodTitle(title: String, total: String?) {
-    Row {
-        GroupTitle(
-            modifier = Modifier
-                .weight(1f)
-                .alignByBaseline(),
-            text = title
-        )
+    // Sums that do not fit next to the title go below it
+    FlowRow(horizontalArrangement = Arrangement.SpaceBetween) {
+        GroupTitle(modifier = Modifier.alignByBaseline(), text = title)
         total?.let {
             Text(
                 modifier = Modifier
-                    .padding(end = 8.dp)
+                    .padding(start = 8.dp, end = 8.dp)
                     .alignByBaseline(),
                 text = it,
                 style = MaterialTheme.typography.rowDetail.tabularNumbers(),
@@ -369,7 +366,9 @@ private fun BudgetRow(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(text = budget.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .width(IntrinsicSize.Max),
                 text = (if (left < 0) Minus else "") + abs(left).format(baseCurrency),
                 style = MaterialTheme.typography.rowAmount.tabularNumbers(),
                 color = if (left < 0) colors.error else colors.onSurface,
@@ -493,9 +492,13 @@ private fun Preview(theme: Theme = Theme.LIGHT, budgets: ImmutableList<BudgetSpe
 
 /** For screenshot testing */
 @Composable
-fun BudgetScreenUiTest(isDark: Boolean, mixedPeriods: Boolean = false) {
+fun BudgetScreenUiTest(isDark: Boolean, mixedPeriods: Boolean = false, empty: Boolean = false) {
     Preview(
         theme = if (isDark) Theme.DARK else Theme.LIGHT,
-        budgets = if (mixedPeriods) previewMixed else previewMonthly
+        budgets = when {
+            empty -> persistentListOf()
+            mixedPeriods -> previewMixed
+            else -> previewMonthly
+        }
     )
 }

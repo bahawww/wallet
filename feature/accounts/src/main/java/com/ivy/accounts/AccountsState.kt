@@ -6,14 +6,18 @@ import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class AccountsState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean,
     val baseCurrency: String,
+    /** In the order of the user. */
     val accountsData: ImmutableList<AccountData>,
-    val totalBalanceWithExcluded: String,
-    val totalBalanceWithExcludedText: String,
-    val totalBalanceWithoutExcluded: String,
-    val totalBalanceWithoutExcludedText: String,
+    /** Without the accounts that the user keeps out of it. */
+    val totalBalance: Double,
+    val duePayments: ImmutableList<DuePayment>,
+    val balanceAfterDuePayments: Double,
+    /** What the user does not want to spend. It is no account of its own. */
+    val reserve: Double,
+    /** False until the first transaction of the app. */
+    val hasTransactions: Boolean,
     val reorderVisible: Boolean,
-    val compactAccountsModeEnabled: Boolean,
     val hideTotalBalance: Boolean,
 )

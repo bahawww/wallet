@@ -21,6 +21,14 @@ class AttributionsProvider @Inject constructor() {
             link = "https://phosphoricons.com"
         ),
 
+        // Where the rates of the exchange rates screen come from
+        AttributionItem.Divider(sectionName = "Exchange rates"),
+        AttributionItem.Attribution(name = "Frankfurter", link = "https://frankfurter.dev"),
+        AttributionItem.Attribution(
+            name = "currency-api",
+            link = "https://github.com/fawazahmed0/exchange-api"
+        ),
+
         AttributionItem.Divider(sectionName = "Tech Stack"),
         AttributionItem.Attribution(
             name = "Kotlin",

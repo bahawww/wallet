@@ -680,3 +680,18 @@ fun CategoriesScreenWithSearchBarCompactUiTest(isDark: Boolean) {
     }
     Preview(theme, compactModeEnabled = true, displaySearchBarEnabled = true)
 }
+
+/** For screenshot testing */
+@Composable
+fun CategoriesScreenEmptyUiTest(isDark: Boolean) {
+    IvyWalletPreview(if (isDark) Theme.DARK else Theme.LIGHT) {
+        UI(
+            state = CategoriesScreenState(
+                baseCurrency = "IDR",
+                compactCategoriesModeEnabled = false,
+                showCategorySearchBar = false,
+                categories = persistentListOf(),
+            )
+        )
+    }
+}

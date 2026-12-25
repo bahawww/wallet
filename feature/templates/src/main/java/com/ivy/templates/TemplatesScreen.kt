@@ -1,16 +1,18 @@
 package com.ivy.templates
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -46,11 +48,11 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.income
 import com.ivy.design.system.rowAmount
 import com.ivy.design.system.rowDetail
 import com.ivy.design.system.rowTitle
+import com.ivy.design.system.tabularNumbers
 import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ui.component.transaction.Minus
@@ -224,40 +226,51 @@ private fun TemplateRow(
         onClick = onClick,
         leading = { TransactionIcon(type = template.entity.type, category = template.category) },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TemplateAmount(template, baseCurrency)
-                // The button has its own room around the icon
-                IconButton(
-                    modifier = Modifier.offset(x = EditButtonOverhang),
-                    onClick = onEdit
-                ) {
-                    Icon(
-                        modifier = Modifier.size(20.dp),
-                        painter = painterResource(R.drawable.ic_pencil),
-                        contentDescription = stringResource(R.string.edit_template)
-                    )
-                }
+            // The button has its own room around the icon
+            IconButton(
+                modifier = Modifier.offset(x = EditButtonOverhang),
+                onClick = onEdit
+            ) {
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    painter = painterResource(R.drawable.ic_pencil),
+                    contentDescription = stringResource(R.string.edit_template)
+                )
             }
         },
         supporting = {
             Text(
                 text = template.accountNames(),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
     ) {
-        Text(
-            text = template.displayName(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        // An amount that does not fit next to the name goes below it
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = template.displayName(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            TemplateAmount(
+                template = template,
+                baseCurrency = baseCurrency,
+                modifier = Modifier
+                    .weight(1f)
+                    .width(IntrinsicSize.Max)
+            )
+        }
     }
 }
 
 /** What is recorded, and below it what arrives when that is another currency. */
 @Composable
-private fun TemplateAmount(template: Template, baseCurrency: String) {
+private fun TemplateAmount(
+    template: Template,
+    baseCurrency: String,
+    modifier: Modifier = Modifier,
+) {
     val entity = template.entity
     val currency = template.account?.asset?.code ?: baseCurrency
     val toCurrency = template.toAccount?.asset?.code ?: baseCurrency
@@ -271,12 +284,12 @@ private fun TemplateAmount(template: Template, baseCurrency: String) {
     val received = entity.toAmount?.takeIf { template.toAccount != null && toCurrency != currency }
 
     Column(
-        modifier = Modifier.widthIn(max = AmountMaxWidth),
+        modifier = modifier,
         horizontalAlignment = Alignment.End
     ) {
-        FitAmountText(
+        Text(
             text = sign + entity.amount.format(currency) + code,
-            style = MaterialTheme.typography.rowAmount,
+            style = MaterialTheme.typography.rowAmount.tabularNumbers(),
             color = if (entity.type == TransactionType.INCOME) {
                 MaterialTheme.colorScheme.income
             } else {
@@ -284,7 +297,7 @@ private fun TemplateAmount(template: Template, baseCurrency: String) {
             }
         )
         received?.let {
-            FitAmountText(
+            Text(
                 text = "\u2192 ${it.format(toCurrency)} $toCurrency",
                 style = MaterialTheme.typography.rowDetail
             )
@@ -292,7 +305,6 @@ private fun TemplateAmount(template: Template, baseCurrency: String) {
     }
 }
 
-private val AmountMaxWidth = 128.dp
 private val EditButtonOverhang = 12.dp
 
 @Composable
