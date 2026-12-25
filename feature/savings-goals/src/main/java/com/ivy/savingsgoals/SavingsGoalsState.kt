@@ -2,9 +2,9 @@ package com.ivy.savingsgoals
 
 import androidx.compose.runtime.Immutable
 import com.ivy.legacy.datamodel.Account
-import kotlinx.collections.immutable.ImmutableList
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.collections.immutable.ImmutableList
 
 @Suppress("DataClassTypedIDs") // the ids of the legacy account
 @Immutable

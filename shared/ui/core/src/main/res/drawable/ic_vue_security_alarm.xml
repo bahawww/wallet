@@ -1,41 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M2,22H22"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,6C7.03,6 3,10.03 3,15V22H21V15C21,10.03 16.97,6 12,6Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,2V3"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M4,4L5,5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M20,4L19,5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M120 16V8A8 8 0 0 1 136 8V16A8 8 0 0 1 120 16ZM200 48A8 8 0 0 0 205.66 45.66L213.66 37.66A8 8 0 0 0 202.34 26.34L194.34 34.34A8 8 0 0 0 200 48ZM50.34 45.66A8 8 0 0 0 61.66 34.34L53.66 26.34A8 8 0 0 0 42.34 37.66ZM232 176V200A16 16 0 0 1 216 216H40A16 16 0 0 1 24 200V176A16 16 0 0 1 40 160V128A88 88 0 0 1 128.67 40C176.82 40.36 216 80.29 216 129V160A16 16 0 0 1 232 176ZM134.68 87.89C153.67 91.08 168 108.32 168 128A8 8 0 0 0 184 128C184 100.6 163.93 76.57 137.32 72.11A8 8 0 1 0 134.68 87.89ZM216 200V176H40V200H216Z" />
 </vector>

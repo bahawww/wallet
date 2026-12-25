@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
@@ -16,7 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,8 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
@@ -45,26 +43,28 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.ivy.design.system.action
+import com.ivy.design.system.active
+import com.ivy.design.system.dock
+import com.ivy.design.system.dockEdge
+import com.ivy.design.system.onActive
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.ui.R
+import com.ivy.ui.component.floatingShadow
 import com.ivy.ui.motion.Backdrop
 import com.ivy.ui.motion.backdropBlur
+import com.ivy.ui.motion.movement
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
+internal val DockHeight = 64.dp
 private val PillPadding = 6.dp
-private val TabWidth = 48.dp
+private val TabWidth = 58.dp
+private val MinTabWidth = 48.dp
 private val IconSize = 24.dp
-private val IconLabelGap = 6.dp
-private val LabelPadding = 12.dp
-
-// With 0.8 the text has a contrast of more than 5:1 even over pure black and white content
-private const val GlassTintAlpha = 0.8f
-private const val GlassBorderAlpha = 0.4f
-
-// How far the indicator is on a tab when the label starts to show
-private const val LabelCoverage = 0.75f
+private val IconLabelGap = 9.dp
+private val LabelPadding = 19.dp
+private val MinLabelPadding = 12.dp
 
 private enum class DockTab(
     val tab: MainTab,
@@ -73,7 +73,7 @@ private enum class DockTab(
     @param:DrawableRes val filledIcon: Int
 ) {
     Home(MainTab.HOME, R.string.home, R.drawable.ic_home, R.drawable.ic_home_filled),
-    Accounts(MainTab.ACCOUNTS, R.string.accounts, R.drawable.ic_accounts, R.drawable.ic_accounts_filled),
+    Analysis(MainTab.ANALYSIS, R.string.analysis, R.drawable.ic_analysis, R.drawable.ic_analysis_filled),
     More(MainTab.MORE, R.string.more, R.drawable.ic_more, R.drawable.ic_more_filled),
 }
 
@@ -89,57 +89,60 @@ fun DockTabs(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val indicator = rememberTabIndicator(DockTab.entries.indexOfFirst { it.tab == selected })
+    val pill = rememberTabPill(DockTab.entries.indexOfFirst { it.tab == selected })
     Layout(
         modifier = modifier
-            .dockShadow(CircleShape, colors.scrim)
+            .floatingShadow(CircleShape)
             .backdropBlur(
                 backdrop = backdrop,
                 shape = CircleShape,
                 background = colors.surface,
-                tint = colors.surfaceContainerHigh.copy(alpha = GlassTintAlpha)
+                tint = colors.dock
             )
-            .border(1.dp, colors.outlineVariant.copy(alpha = GlassBorderAlpha), CircleShape)
+            .border(1.dp, colors.dockEdge, CircleShape)
             .selectableGroup(),
         contents = listOf(
-            { Box(Modifier.background(colors.primaryContainer, CircleShape)) },
+            { Box(Modifier.background(colors.active, CircleShape)) },
             { DockTab.entries.forEach { TabTarget(it, it.tab == selected, onSelect) } },
             {
-                DockTab.entries.forEach { TabIcon(it, indicator) }
-                DockTab.entries.forEach { TabLabel(it, it.tab == selected, indicator) }
+                DockTab.entries.forEach { TabIcon(it, it.tab == selected) }
+                DockTab.entries.forEach { TabLabel(it, it.tab == selected) }
             },
         )
-    ) { (indicatorBox, targets, tabContent), constraints ->
+    ) { (pillBox, targets, tabContent), constraints ->
         val (icons, labels) = tabContent.chunked(targets.size)
         val padding = PillPadding.roundToPx()
-        val tabWidth = TabWidth.roundToPx()
         val height = DockHeight.roundToPx()
         val iconSize = IconSize.roundToPx()
         val labelStart = iconSize + IconLabelGap.roundToPx()
-        val selectedExtras = labelStart + 2 * LabelPadding.roundToPx()
 
-        val room = constraints.maxWidth - 2 * padding - (targets.size - 1) * tabWidth
-        val labelConstraints = Constraints(maxWidth = (room - selectedExtras).coerceAtLeast(0))
+        // On a small screen or with large text, first the tabs get narrower and then the label smaller
+        val others = targets.size - 1
+        val room = constraints.maxWidth - 2 * padding
+        val labelRoom = room - others * MinTabWidth.roundToPx() - labelStart - 2 * MinLabelPadding.roundToPx()
+        val labelConstraints = Constraints(maxWidth = labelRoom.coerceAtLeast(0))
         val labelPlaceables = labels.map { it.measure(labelConstraints) }
+        val labelWidth = labelPlaceables.maxOf { it.width }
         val iconPlaceables = icons.map { it.measure(Constraints.fixed(iconSize, iconSize)) }
-        val selectedWidth = selectedExtras + labelPlaceables.maxOf { it.width }
+        val selectedWidth = (labelStart + labelWidth + 2 * LabelPadding.roundToPx())
+            .coerceAtMost(room - others * MinTabWidth.roundToPx())
+            // A window can be too narrow for all of it
+            .coerceAtLeast(0)
+        val tabWidth = TabWidth.roundToPx().coerceIn(0, ((room - selectedWidth) / others).coerceAtLeast(0))
 
         val tabWidths = targets.indices.map {
-            lerp(tabWidth, selectedWidth, indicator.coverage(it))
+            lerp(tabWidth, selectedWidth, pill.coverage(it))
         }
         val targetPlaceables = targets.mapIndexed { index, target ->
             val edge = if (index == 0 || index == targets.lastIndex) padding else 0
             target.measure(Constraints.fixed(tabWidths[index] + edge, height))
         }
-        val stretch = ((indicator.end - indicator.start) * tabWidth).roundToInt().coerceAtLeast(0)
-        val indicatorPlaceable = indicatorBox.single().measure(
-            Constraints.fixed(selectedWidth + stretch, height - 2 * padding)
-        )
+        val pillPlaceable = pillBox.single().measure(Constraints.fixed(selectedWidth, height - 2 * padding))
 
         val width = 2 * padding + (targets.size - 1) * tabWidth + selectedWidth
         layout(width, height) {
-            indicatorPlaceable.placeRelative(
-                x = padding + (indicator.start * tabWidth).roundToInt(),
+            pillPlaceable.placeRelative(
+                x = padding + (pill.place.value * tabWidth).roundToInt(),
                 y = padding
             )
             var tabStart = padding
@@ -150,7 +153,7 @@ fun DockTabs(
                 val iconX = tabStart + lerp(
                     (tabWidth - iconSize) / 2,
                     (selectedWidth - labelStart - label.width) / 2,
-                    indicator.coverage(index)
+                    pill.coverage(index)
                 )
                 iconPlaceables[index].placeRelative(x = iconX, y = (height - iconSize) / 2)
                 label.placeRelative(x = iconX + labelStart, y = (height - label.height) / 2)
@@ -176,7 +179,7 @@ private fun TabTarget(tab: DockTab, selected: Boolean, onSelect: (MainTab) -> Un
             )
             .semantics { contentDescription = name }
     ) {
-        // The whole height can be touched, the ripple has the shape of the indicator
+        // The whole height can be touched, the ripple has the shape of the pill
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -187,25 +190,26 @@ private fun TabTarget(tab: DockTab, selected: Boolean, onSelect: (MainTab) -> Un
                     bottom = PillPadding
                 )
                 .clip(CircleShape)
-                .indication(interactions, ripple(color = MaterialTheme.colorScheme.onPrimaryContainer))
+                .indication(interactions, ripple(color = MaterialTheme.colorScheme.onActive))
         )
     }
 }
 
-/** Fills up from the bottom while the indicator comes over the tab, and empties when it leaves. */
 @Composable
-private fun TabIcon(tab: DockTab, indicator: TabIndicator) {
+private fun TabIcon(tab: DockTab, selected: Boolean) {
+    val filled = animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(IconFadeMillis),
+        label = "tab icon"
+    )
     val color = MaterialTheme.colorScheme.onSurface
-    val selectedColor = MaterialTheme.colorScheme.onPrimaryContainer
-    val tint = { lerp(color, selectedColor, indicator.coverage(tab.ordinal)) }
+    val selectedColor = MaterialTheme.colorScheme.onActive
+    val tint = { lerp(color, selectedColor, filled.value) }
     Box {
         Icon(
             modifier = Modifier
                 .size(IconSize)
-                .drawWithContent {
-                    val fillTop = size.height * (1 - indicator.coverage(tab.ordinal))
-                    clipRect(bottom = fillTop) { this@drawWithContent.drawContent() }
-                },
+                .graphicsLayer { alpha = 1f - filled.value },
             painter = painterResource(tab.icon),
             tint = tint,
             contentDescription = null
@@ -213,10 +217,7 @@ private fun TabIcon(tab: DockTab, indicator: TabIndicator) {
         Icon(
             modifier = Modifier
                 .size(IconSize)
-                .drawWithContent {
-                    val fillTop = size.height * (1 - indicator.coverage(tab.ordinal))
-                    clipRect(top = fillTop) { this@drawWithContent.drawContent() }
-                },
+                .graphicsLayer { alpha = filled.value },
             painter = painterResource(tab.filledIcon),
             tint = tint,
             contentDescription = null
@@ -224,27 +225,27 @@ private fun TabIcon(tab: DockTab, indicator: TabIndicator) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Comes once the pill is on its way, and goes at once. */
 @Composable
-private fun TabLabel(tab: DockTab, selected: Boolean, indicator: TabIndicator) {
-    val style = MaterialTheme.typography.labelLarge
-    val alpha by animateFloatAsState(
+private fun TabLabel(tab: DockTab, selected: Boolean) {
+    val style = MaterialTheme.typography.action
+    val alpha = animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        animationSpec = if (selected) {
+            tween(LabelInMillis, delayMillis = LabelInDelayMillis)
+        } else {
+            tween(LabelOutMillis)
+        },
         label = "tab label"
     )
     Text(
         modifier = Modifier
             // The target of the tab already says the name
             .clearAndSetSemantics {}
-            .graphicsLayer {
-                // Not visible before the indicator is behind all of it
-                val room = (indicator.coverage(tab.ordinal) - LabelCoverage) / (1 - LabelCoverage)
-                this.alpha = minOf(alpha, room).coerceIn(0f, 1f)
-            },
+            .graphicsLayer { this.alpha = alpha.value },
         text = stringResource(tab.label),
         style = style,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = MaterialTheme.colorScheme.onActive,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = TextAutoSize.StepBased(
@@ -255,32 +256,24 @@ private fun TabLabel(tab: DockTab, selected: Boolean, indicator: TabIndicator) {
     )
 }
 
-/** Edges of the indicator, counted in tabs. The front edge is faster, so it stretches on the way. */
+/** Where the pill is, counted in tabs. */
 @Stable
-private class TabIndicator(selected: Int) {
-    val startEdge = Animatable(selected.toFloat())
-    val endEdge = Animatable(selected.toFloat())
-    val start get() = startEdge.value
-    val end get() = endEdge.value
+private class TabPill(selected: Int) {
+    val place = Animatable(selected.toFloat())
 
-    /** 1 when the indicator is on the tab, 0 when it does not touch it. */
-    fun coverage(tab: Int): Float {
-        val center = ((start + end) / 2).coerceIn(0f, DockTab.entries.lastIndex.toFloat())
-        return (1f - abs(center - tab)).coerceAtLeast(0f)
-    }
+    /** 1 when the pill is on the tab, 0 when it does not touch it. */
+    fun coverage(tab: Int): Float = (1f - abs(place.value - tab)).coerceAtLeast(0f)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun rememberTabIndicator(selected: Int): TabIndicator {
-    val indicator = remember { TabIndicator(selected) }
-    val front = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    val back = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(selected) {
-        val target = selected.toFloat()
-        val forward = target > indicator.start
-        launch { indicator.startEdge.animateTo(target, if (forward) back else front) }
-        launch { indicator.endEdge.animateTo(target, if (forward) front else back) }
-    }
-    return indicator
+private fun rememberTabPill(selected: Int): TabPill {
+    val pill = remember { TabPill(selected) }
+    LaunchedEffect(selected) { pill.place.animateTo(selected.toFloat(), movement(PillMillis)) }
+    return pill
 }
+
+private const val PillMillis = 380
+private const val IconFadeMillis = 200
+private const val LabelInMillis = 240
+private const val LabelInDelayMillis = 100
+private const val LabelOutMillis = 120

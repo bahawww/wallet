@@ -6,8 +6,8 @@ import com.ivy.data.model.TransactionId
 import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.datamodel.Account
 import com.ivy.wallet.domain.data.Reorderable
-import kotlinx.collections.immutable.ImmutableList
 import java.util.UUID
+import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
 data class TemplatesState(

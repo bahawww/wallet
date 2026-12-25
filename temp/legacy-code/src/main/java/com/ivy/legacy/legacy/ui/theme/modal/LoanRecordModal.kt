@@ -3,7 +3,6 @@ package com.ivy.wallet.ui.theme.modal
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -117,6 +115,11 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     IvyModal(
         visible = modal != null,
         dismiss = dismiss,
+        SecondaryActions = {
+            if (initialRecord != null) {
+                ModalDelete { deleteModalVisible = true }
+            }
+        },
         PrimaryAction = {
             ModalAddSave(
                 item = initialRecord,
@@ -154,29 +157,11 @@ fun BoxWithConstraintsScope.LoanRecordModal(
 
         Spacer(Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = if (initialRecord != null) {
-                    stringResource(R.string.edit_record)
-                } else {
-                    stringResource(R.string.new_record)
-                },
-                style = MaterialTheme.typography.headlineSmall
+        ModalTitle(
+            text = stringResource(
+                if (initialRecord != null) R.string.edit_record else R.string.new_record
             )
-
-            if (initialRecord != null) {
-                Spacer(Modifier.weight(1f))
-
-                ModalDelete {
-                    deleteModalVisible = true
-                }
-            }
-        }
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -204,7 +189,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         AccountChips(
             accounts = accounts,
             selected = selectedAcc,
-            horizontalPadding = 24.dp,
+            horizontalPadding = 20.dp,
             onSelect = {
                 currencyCode = it.currency ?: modal?.appBaseCurrency.orEmpty()
 
@@ -227,7 +212,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
 
         Spacer(Modifier.height(8.dp))
 
-        LoanCheckRow(
+        LoanSwitchRow(
             text = stringResource(R.string.create_main_transaction),
             checked = createLoanRecordTrans
         ) {
@@ -235,7 +220,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         }
 
         AnimatedVisibility(visible = loanRecordType == LoanRecordType.DECREASE) {
-            LoanCheckRow(
+            LoanSwitchRow(
                 text = stringResource(R.string.mark_as_interest),
                 checked = loanInterest
             ) {
@@ -244,7 +229,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         }
 
         if (reCalculateVisible) {
-            LoanCheckRow(
+            LoanSwitchRow(
                 text = stringResource(R.string.recalculate_amount_with_today_exchange_rates),
                 checked = reCalculate
             ) {
@@ -264,9 +249,10 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             value = noteTextFieldValue,
             onValueChange = { noteTextFieldValue = it },
             label = { Text(text = stringResource(R.string.note)) },
@@ -319,7 +305,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         title = stringResource(R.string.confirm_account_change),
         description = stringResource(R.string.account_change_warning),
         buttonText = stringResource(R.string.confirm),
-        iconStart = R.drawable.ic_agreed,
         dismiss = {
             selectedAccId = modal?.selectedAccount?.id ?: selectedAccId
             currencyCode = modal?.baseCurrency ?: currencyCode
@@ -404,7 +389,7 @@ private fun LoanRecordTypeRow(
     onLoanRecordTypeChanged: (LoanRecordType) -> Unit
 ) {
     ConnectedChoice(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         options = listOf(LoanRecordType.DECREASE, LoanRecordType.INCREASE),
         selected = selectedRecordType,
         label = {

@@ -29,7 +29,7 @@
             android:layout_height="20dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:tint="#FFFFFFFF" />
+            android:tint="@color/widget_on_icon_circle" />
     </FrameLayout>
 
     <LinearLayout

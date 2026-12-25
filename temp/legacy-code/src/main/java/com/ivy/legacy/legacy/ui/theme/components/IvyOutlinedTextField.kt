@@ -3,6 +3,7 @@ package com.ivy.wallet.ui.theme.components
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ fun IvyOutlinedTextField(
         onValueChange = onValueChanged,
         label = hintText?.let { text -> { Text(text) } },
         singleLine = true,
+        shape = MaterialTheme.shapes.large,
         isError = value.text.isNotBlank() && !validateInput(value),
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
@@ -44,7 +46,7 @@ fun IvyOutlinedTextField(
 private fun PreviewOutlineTextField() {
     IvyWalletComponentPreview {
         IvyOutlinedTextField(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             value = TextFieldValue(),
             hint = "Hint",
             onValueChanged = {}

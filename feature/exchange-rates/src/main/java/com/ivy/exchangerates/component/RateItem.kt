@@ -1,10 +1,9 @@
 package com.ivy.exchangerates.component
 
-import com.ivy.legacy.utils.formatRate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,9 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ivy.design.system.tabularNumbers
 import com.ivy.exchangerates.data.RateUi
-import com.ivy.ui.component.GroupedListItem
 import com.ivy.legacy.IvyWalletComponentPreview
+import com.ivy.legacy.utils.formatRate
 import com.ivy.ui.R
+import com.ivy.ui.component.GroupedListItem
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

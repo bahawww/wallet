@@ -35,6 +35,7 @@ fun IvyDescriptionTextField(
 ) {
     val view = LocalView.current
     OutlinedTextField(
+        shape = MaterialTheme.shapes.large,
         modifier = modifier
             .then(textModifier)
             .testTag(testTag),
@@ -63,7 +64,7 @@ fun IvyDescriptionTextField(
 private fun PreviewIvyTextField() {
     IvyWalletComponentPreview {
         IvyDescriptionTextField(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             value = TextFieldValue(),
             hint = "Hint",
             onValueChanged = {}
@@ -76,7 +77,7 @@ private fun PreviewIvyTextField() {
 private fun PreviewIvyTextField_longText() {
     IvyWalletComponentPreview {
         IvyDescriptionTextField(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             value = TextFieldValue(
                 "Cur habitio favere? Sunt navises promissio grandis, primus accolaes. Yes, there is chaos, it contacts with light."
             ),

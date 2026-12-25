@@ -1,22 +1,18 @@
 package com.ivy.home.customerjourney
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.ivy.domain.RootScreen
-import com.ivy.legacy.IvyWalletCtx
 import com.ivy.navigation.Navigation
 
+/** Something that the user may not have found yet. The whole card does it. */
 @Immutable
 data class CustomerJourneyCardModel(
+    /** Also the name under which it is stored that the card was dismissed */
     val id: String,
-    @Suppress("MaximumLineLength", "ParameterWrapping", "MaxLineLength", "ParameterListWrapping")
-    val condition: suspend (trnCount: Long, plannedPaymentsCount: Long, ivyContext: IvyWalletCtx) -> Boolean,
-    val title: String,
-    val description: String,
-    val cta: String?,
-    @DrawableRes val ctaIcon: Int,
-
-    val hasDismiss: Boolean = true,
-
-    val onAction: (Navigation, IvyWalletCtx, RootScreen) -> Unit
+    val condition: (trnCount: Long, plannedPaymentsCount: Long) -> Boolean,
+    @StringRes val title: Int,
+    @DrawableRes val icon: Int,
+    val onAction: (Navigation, RootScreen) -> Unit
 )

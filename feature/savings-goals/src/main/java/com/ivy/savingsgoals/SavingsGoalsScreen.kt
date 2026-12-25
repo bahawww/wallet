@@ -10,14 +10,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,27 +25,32 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.ivy.base.legacy.Theme
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.system.FitAmountText
-import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.rowDetail
+import com.ivy.design.system.rowValue
 import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.ui.component.transaction.Minus
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.ActionChip
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.IconCircle
 import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.motion.animatedLevel
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.ui.theme.components.getCustomIconIdS
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalDate
 import java.util.UUID
+import kotlin.math.abs
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Suppress("UnusedParameter")
 @Composable
@@ -71,7 +68,6 @@ fun BoxWithConstraintsScope.SavingsGoalsScreen(screen: SavingsGoalsScreen) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: SavingsGoalsState,
@@ -85,12 +81,13 @@ private fun BoxWithConstraintsScope.UI(
     WalletScaffold(
         title = stringResource(R.string.savings_goal),
         onBack = { nav.back() },
-        floatingActionButton = {
+        actions = {
+            // Without a goal, the empty state has the button
             if (!goals.isNullOrEmpty()) {
-                ExtendedFloatingActionButton(
-                    onClick = { onEvent(SavingsGoalsEvent.Edit(null)) },
-                    icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
-                    text = { Text(text = stringResource(R.string.add_savings_goal)) }
+                ActionChip(
+                    text = stringResource(R.string.add),
+                    icon = R.drawable.ic_add,
+                    onClick = { onEvent(SavingsGoalsEvent.Edit(null)) }
                 )
             }
         }
@@ -101,9 +98,8 @@ private fun BoxWithConstraintsScope.UI(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                // Room for the extended FAB over the last row.
                 contentPadding = innerPadding +
-                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = GroupedListArrangement
             ) {
                 if (goals.isEmpty()) {
@@ -127,24 +123,20 @@ private fun BoxWithConstraintsScope.UI(
     SavingsGoalModal(state = state, onEvent = onEvent)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NoGoals(onEvent: (SavingsGoalsEvent) -> Unit) {
     EmptyState(
-        icon = R.drawable.ic_custom_safe_l,
+        icon = R.drawable.ic_custom_safe,
         title = stringResource(R.string.no_savings_goals),
         text = stringResource(R.string.no_savings_goals_text)
     ) {
-        Button(
-            onClick = { onEvent(SavingsGoalsEvent.Edit(null)) },
-            shapes = ButtonDefaults.shapes()
-        ) {
-            Text(text = stringResource(R.string.add_savings_goal))
-        }
+        PrimaryButton(
+            text = stringResource(R.string.add_savings_goal),
+            onClick = { onEvent(SavingsGoalsEvent.Edit(null)) }
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GoalRow(
     index: Int,
@@ -159,12 +151,11 @@ private fun GoalRow(
         index = index,
         count = count,
         onClick = onClick,
-        leading = { GoalIcon(icon = goal.icon, color = Color(goal.color)) },
+        leading = { GoalIcon(icon = goal.icon) },
         supporting = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = goal.accountName,
-                    style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -173,9 +164,10 @@ private fun GoalRow(
                     text = if (hideBalance) {
                         stringResource(R.string.goal_target, target)
                     } else {
-                        "${goal.saved.format(goal.currency)} / $target"
+                        val sign = if (goal.saved < 0) Minus else ""
+                        "$sign${abs(goal.saved).format(goal.currency)} / $target"
                     },
-                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    style = MaterialTheme.typography.rowValue,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 // Everything below follows from the balance
@@ -187,8 +179,7 @@ private fun GoalRow(
     ) {
         Text(
             text = goal.name,
-            style = MaterialTheme.typography.bodyLargeEmphasized,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -198,20 +189,16 @@ private fun GoalRow(
 @Composable
 internal fun GoalIcon(
     icon: String?,
-    color: Color,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
 ) {
-    ShapedIcon(
-        icon = getCustomIconIdS(icon, R.drawable.ic_custom_safe_s),
+    IconCircle(
+        icon = getCustomIconIdS(icon, R.drawable.ic_custom_safe),
         modifier = modifier,
-        containerColor = userColor(color),
-        contentColor = OnUserColor,
         size = size
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Progress(goal: SavingsGoalItem) {
     val colors = MaterialTheme.colorScheme
@@ -225,18 +212,14 @@ private fun Progress(goal: SavingsGoalItem) {
     }
 
     Column {
-        LinearWavyProgressIndicator(
-            progress = animatedLevel("savings-goal-${goal.accountId}", ratio),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            color = if (passed) colors.error else colors.primary,
-            trackColor = colors.surfaceContainerHighest,
-            waveSpeed = 0.dp
+        ProgressBar(
+            modifier = Modifier.padding(vertical = 6.dp),
+            level = animatedLevel("savings-goal-${goal.accountId}", ratio),
+            color = if (passed) colors.error else userColor(Color(goal.color))
         )
         Text(
             text = statusOf(goal, reached),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.rowDetail,
             color = when {
                 passed -> colors.error
                 reached -> colors.primary

@@ -1,26 +1,23 @@
 package com.ivy.planned.list
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
+import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.IntervalType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.design.api.LocalTimeProvider
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
@@ -29,10 +26,18 @@ import com.ivy.navigation.PlannedPaymentsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.ActionChip
+import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.isScrolledPast
 import com.ivy.ui.rememberScrollPositionListState
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -63,23 +68,14 @@ private fun UI(
         )
     }
 
+    val listState = rememberScrollPositionListState(key = "plannedPayments")
     WalletScaffold(
         title = stringResource(R.string.planned_payments_inline),
         onBack = { nav.back() },
-        floatingActionButton = {
+        isScrolled = listState.isScrolledPast(),
+        actions = {
             // The empty state has its own button
-            if (state.hasPayments) {
-                ExtendedFloatingActionButton(
-                    onClick = addPayment,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.add_payment)
-                        )
-                    },
-                    text = { Text(text = stringResource(R.string.add_payment)) }
-                )
-            }
+            if (state.hasPayments) AddAction(onClick = addPayment)
         }
     ) { innerPadding ->
         if (state.isLoading) {
@@ -90,35 +86,64 @@ private fun UI(
                 state = state,
                 onEvent = onEvent,
                 onAdd = addPayment,
-                listState = rememberScrollPositionListState(key = "plannedPayments")
+                listState = listState
             )
         }
     }
+}
+
+/** A small screen with large text has no room for the word next to the title. */
+@Composable
+private fun AddAction(onClick: () -> Unit) {
+    if (isNarrowWithLargeText()) {
+        BarIconButton(
+            icon = R.drawable.ic_add,
+            contentDescription = stringResource(R.string.add_payment),
+            onClick = onClick
+        )
+    } else {
+        ActionChip(text = stringResource(R.string.add), icon = R.drawable.ic_add, onClick = onClick)
+    }
+}
+
+@Composable
+internal fun isNarrowWithLargeText(): Boolean =
+    LocalDensity.current.fontScale > 1f && LocalConfiguration.current.screenWidthDp < NarrowWidthDp
+
+private const val NarrowWidthDp = 400
+
+/** Dates in the screenshots must not depend on the day they are taken. */
+private object PreviewClock : TimeProvider {
+    private val now = LocalDateTime.of(2026, 12, 24, 12, 0)
+
+    override fun getZoneId(): ZoneId = ZoneOffset.UTC
+    override fun utcNow(): Instant = now.toInstant(ZoneOffset.UTC)
+    override fun localNow(): LocalDateTime = now
+    override fun localDateNow(): LocalDate = now.toLocalDate()
+    override fun localTimeNow(): LocalTime = now.toLocalTime()
 }
 
 @Preview
 @Composable
 private fun Preview(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme) {
-        val account = Account(
-            name = "Cash",
-            color = MaterialTheme.colorScheme.tertiary.toArgb(),
-            currency = "IDR"
-        )
-        fun category(name: String, color: Color, icon: String) = Category(
+        val bank = Account(name = "BCA", color = 0, currency = "IDR", icon = "bank")
+        val wallet = Account(name = "GoPay", color = 0, currency = "IDR", icon = "revolut")
+        fun category(name: String, icon: String) = Category(
             name = NotBlankTrimmedString.unsafe(name),
-            color = ColorInt(color.toArgb()),
+            color = ColorInt(0),
             icon = IconAsset.unsafe(icon),
             id = CategoryId(UUID.randomUUID()),
             orderNum = 0.0,
         )
-        val home = category("Home", MaterialTheme.colorScheme.tertiary, "house")
-        val leisure = category("Entertainment", MaterialTheme.colorScheme.secondary, "music")
+        val bills = category("Bills", "bills")
+        val leisure = category("Entertainment", "game")
         fun rule(
             title: String,
-            category: Category?,
             amount: Double,
             interval: IntervalType?,
+            category: Category? = bills,
+            account: Account = bank,
             type: TransactionType = TransactionType.EXPENSE
         ) = PlannedPaymentRule(
             accountId = account.id,
@@ -131,33 +156,43 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
             intervalN = interval?.let { 1 },
             type = type
         )
-        val tax = rule("Property tax", home, 1_750_000.0, null)
-        val rent = rule("Rent", home, 3_500_000.0, IntervalType.MONTH)
-        val salary = rule("Salary", null, 8_000_000.0, IntervalType.MONTH, TransactionType.INCOME)
-        val music = rule("Music subscription for the family", leisure, 600_000.0, IntervalType.YEAR)
+        val phone = rule("Telkomsel", 115_000.0, IntervalType.MONTH, account = wallet)
+        val internet = rule("IndiHome", 385_000.0, IntervalType.MONTH)
+        val salary = rule(
+            "Gaji",
+            10_000_000.0,
+            IntervalType.MONTH,
+            category = null,
+            type = TransactionType.INCOME
+        )
+        val streaming = rule("Netflix", 186_000.0, IntervalType.MONTH, category = leisure)
+        val tax = rule("Pajak motor", 250_000.0, null)
 
-        UI(
-            PlannedPaymentsScreenState(
-                isLoading = false,
-                currency = "IDR",
-                accounts = persistentListOf(account),
-                categories = persistentListOf(home, leisure),
-                oneTimePlannedPayment = persistentListOf(tax),
-                oneTimeExpenses = 1_750_000.0,
-                oneTimeIncome = 0.0,
-                recurringPlannedPayment = persistentListOf(rent, salary, music),
-                recurringExpenses = 3_550_000.0,
-                recurringIncome = 8_000_000.0,
-                isOneTimePaymentsExpanded = true,
-                isRecurringPaymentsExpanded = true,
-                nextDueDates = persistentMapOf(
-                    tax.id to Instant.parse("2090-03-10T09:00:00Z"),
-                    rent.id to Instant.parse("2023-01-05T09:00:00Z"),
-                    salary.id to Instant.parse("2090-01-25T09:00:00Z"),
-                    music.id to Instant.parse("2090-06-01T09:00:00Z"),
+        CompositionLocalProvider(LocalTimeProvider provides PreviewClock) {
+            UI(
+                PlannedPaymentsScreenState(
+                    isLoading = false,
+                    currency = "IDR",
+                    accounts = persistentListOf(bank, wallet),
+                    categories = persistentListOf(bills, leisure),
+                    oneTimePlannedPayment = persistentListOf(tax),
+                    oneTimeExpenses = 250_000.0,
+                    oneTimeIncome = 0.0,
+                    recurringPlannedPayment = persistentListOf(streaming, phone, internet, salary),
+                    recurringExpenses = 686_000.0,
+                    recurringIncome = 10_000_000.0,
+                    isOneTimePaymentsExpanded = true,
+                    isRecurringPaymentsExpanded = true,
+                    nextDueDates = persistentMapOf(
+                        streaming.id to Instant.parse("2026-12-05T09:00:00Z"),
+                        phone.id to Instant.parse("2026-12-28T09:00:00Z"),
+                        internet.id to Instant.parse("2026-12-30T09:00:00Z"),
+                        salary.id to Instant.parse("2026-12-31T09:00:00Z"),
+                        tax.id to Instant.parse("2027-03-10T09:00:00Z"),
+                    )
                 )
             )
-        )
+        }
     }
 }
 

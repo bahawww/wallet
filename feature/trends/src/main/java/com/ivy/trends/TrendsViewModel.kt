@@ -3,16 +3,18 @@ package com.ivy.trends
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import arrow.core.toOption
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
 import com.ivy.ui.ComposeViewModel
@@ -24,15 +26,13 @@ import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.wallet.domain.pure.exchange.exchange
 import com.ivy.wallet.domain.pure.util.orZero
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.toImmutableList
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.time.YearMonth
-import javax.inject.Inject
 
 @Stable
 @HiltViewModel
@@ -44,71 +44,77 @@ class TrendsViewModel @Inject constructor(
     private val startDayOfMonthAct: StartDayOfMonthAct,
     private val shouldHideBalanceAct: ShouldHideBalanceAct,
     private val shouldHideIncomeAct: ShouldHideIncomeAct,
+    private val ivyContext: IvyWalletCtx,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<TrendsState, TrendsEvent>() {
 
-    private var loaded by mutableStateOf<Loaded?>(null)
-    private var error by mutableStateOf<String?>(null)
+    /** The content for every range, so that another range is there at once. */
+    private var content by mutableStateOf<Map<TrendsRange, TrendsContent>>(emptyMap())
     private var range by mutableStateOf(TrendsRange.SixMonths)
 
-    // Null is the current month
-    private var selected by mutableStateOf<YearMonth?>(null)
+    // Home and the other pages of the analysis have the same one
+    private var period by mutableStateOf(ivyContext.selectedPeriod)
     private var loadJob: Job? = null
-
-    private val content by derivedStateOf { content() }
 
     @Composable
     override fun uiState(): TrendsState {
-        LaunchedEffect(Unit) {
-            load()
-        }
-        return TrendsState(range = range, content = content)
+        LaunchedEffect(Unit) { load() }
+        return TrendsState(
+            period = period,
+            range = range,
+            content = content[range] ?: TrendsContent.Loading
+        )
     }
 
     override fun onEvent(event: TrendsEvent) {
         when (event) {
-            // All ranges are a part of what is loaded
             is TrendsEvent.SelectRange -> range = event.range
-            is TrendsEvent.SelectMonth -> select(event.index)
+            is TrendsEvent.SelectPeriod -> {
+                ivyContext.updateSelectedPeriodInMemory(event.period)
+                load()
+            }
+
             TrendsEvent.Retry -> {
-                error = null
+                content = emptyMap()
                 load()
             }
         }
     }
 
-    private fun select(index: Int) {
-        val chart = content as? TrendsContent.Chart ?: return
-        chart.months.getOrNull(index)?.let { selected = it.month }
-    }
-
     @Suppress("TooGenericExceptionCaught")
     private fun load() {
         loadJob?.cancel()
+        val newPeriod = ivyContext.selectedPeriod
         loadJob = viewModelScope.launch {
-            try {
-                loaded = withContext(Dispatchers.Default) { read() }
-                error = null
+            val loaded = try {
+                withContext(Dispatchers.Default) { read(newPeriod) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Loading the trends failed")
-                error = e.localizedMessage ?: e.javaClass.simpleName
+                everyRange(TrendsContent.Failed(e.localizedMessage ?: e.javaClass.simpleName))
+            }
+            // Together, so that a month is never above the numbers of another one
+            Snapshot.withMutableSnapshot {
+                period = newPeriod
+                content = loaded
             }
         }
     }
 
-    private suspend fun read(): Loaded {
+    private suspend fun read(period: TimePeriod): Map<TrendsRange, TrendsContent> {
         val baseCurrency = baseCurrencyAct(Unit)
+        val transactions = transactionRepository.findAll()
+        if (transactions.none { it.settled }) return everyRange(TrendsContent.Empty(baseCurrency))
+
         val currencyOfAccount = accountsAct(Unit)
             .filter { it.includeInBalance }
             .associate { it.id to (it.currency ?: baseCurrency) }
         val rates = currencyOfAccount.values.distinct().associateWith {
             exchangeRatesDao.findByBaseCurrencyAndCurrency(baseCurrency, it)?.toLegacyDomain()
         }
-        val history = historyOf(
-            transactions = transactionRepository.findAll(),
+        val calculator = TrendsCalculator(
             currencyOfAccount = currencyOfAccount,
             startDayOfMonth = startDayOfMonthAct(Unit),
             timeProvider = timeProvider,
@@ -121,46 +127,19 @@ class TrendsViewModel @Inject constructor(
                 getExchangeRate = { _, from -> rates[from] }
             ).orZero()
         }
-        return Loaded(
-            history = history,
-            currency = baseCurrency,
-            hideBalance = shouldHideBalanceAct(Unit),
-            hideIncome = shouldHideIncomeAct(Unit),
-        )
-    }
-
-    private fun content(): TrendsContent {
-        val failure = error
-        val data = loaded
-        return when {
-            failure != null -> TrendsContent.Failed(failure)
-            data == null -> TrendsContent.Loading
-            else -> data.history.firstWithData?.let { chart(data, it) } ?: TrendsContent.Empty
+        val spending = calculator.spending(transactions, period).toChart()
+        val history = calculator.history(transactions)
+        val hideBalance = shouldHideBalanceAct(Unit)
+        val hideIncome = shouldHideIncomeAct(Unit)
+        return TrendsRange.entries.associateWith { range ->
+            TrendsContent.Charts(
+                spending = spending,
+                months = history.toChart(range, hideIncome),
+                currency = baseCurrency,
+                hideBalance = hideBalance,
+            )
         }
     }
 
-    private fun chart(data: Loaded, firstWithData: Int): TrendsContent.Chart {
-        val all = data.history.months
-        val count = range.months ?: (all.size - firstWithData).coerceAtLeast(ShortestRange)
-        val months = all.takeLast(count)
-        val withHistory = months.drop((firstWithData - (all.size - months.size)).coerceAtLeast(0))
-        // The current month is not over, so it would lower the average
-        val averaged = withHistory.dropLast(1)
-        return TrendsContent.Chart(
-            months = months.toImmutableList(),
-            selected = months.indexOfFirst { it.month == selected }
-                .takeIf { it >= 0 } ?: months.lastIndex,
-            averageExpense = averaged.takeIf { it.isNotEmpty() }?.map { it.expense }?.average(),
-            currency = data.currency,
-            hideBalance = data.hideBalance,
-            hideIncome = data.hideIncome,
-        )
-    }
-
-    private class Loaded(
-        val history: History,
-        val currency: String,
-        val hideBalance: Boolean,
-        val hideIncome: Boolean,
-    )
+    private fun everyRange(content: TrendsContent) = TrendsRange.entries.associateWith { content }
 }

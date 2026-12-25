@@ -1,11 +1,11 @@
 package com.ivy.importdata.csv.domain
 
 import com.ivy.base.model.TransactionType
-import com.ivy.importdata.csv.TrnTypeMetadata
 import com.ivy.importdata.csv.DateMetadata
+import com.ivy.importdata.csv.TrnTypeMetadata
 import io.kotest.matchers.shouldBe
-import org.junit.Test
 import java.time.LocalDateTime
+import org.junit.Test
 
 class ParseFieldsTest {
     @Test

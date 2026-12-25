@@ -11,15 +11,15 @@ import com.ivy.ui.time.TimeFormatter.Style
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
 
 @RunWith(TestParameterInjector::class)
 class IvyTimeFormatterTest {
@@ -229,6 +229,16 @@ class IvyTimeFormatterTest {
 
         // Then
         formatted shouldBe testCase.expectedFormatted
+    }
+
+    @Test
+    fun `an Indonesian time has a full stop`() {
+        every { devicePreferences.is24HourFormat() } returns true
+        every { devicePreferences.locale() } returns Locale.forLanguageTag("id-ID")
+
+        val formatted = with(formatter) { LocalTime.of(17, 20).format() }
+
+        formatted shouldBe "17.20"
     }
 
     @Test

@@ -21,7 +21,7 @@ const val N_100K = 100000
 const val THOUSAND = 1000
 
 /** The preference of the user, for every amount on the screen. The app keeps it up to date. */
-var hideZeroDecimalsOfIdr by mutableStateOf(false)
+var hideZeroDecimalsOfIdr by mutableStateOf(true)
 
 fun String.amountToDoubleOrNull(): Double? {
     return this.normalizeAmount().toDoubleOrNull()

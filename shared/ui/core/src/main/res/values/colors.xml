@@ -2,11 +2,9 @@
 <resources>
 
     <!-- Design System -->
-    <color name="white">#FFFAFAFA</color>
     <color name="black">#FF111114</color>
 
     <color name="mediumBlack">#FF2B2C2D</color>
-    <color name="gray">#FF939199</color>
     <color name="mediumWhite">#FFEFEEF0</color>
 
     <color name="ivy">#FF186B53</color>

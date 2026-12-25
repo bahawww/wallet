@@ -1,5 +1,6 @@
 package com.ivy.disclaimer
 
+import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.ui.testing.PaparazziScreenshotTest
@@ -36,6 +37,23 @@ class DisclaimerScreenPaparazziTest(
                         it.copy(checked = true)
                     }.toImmutableList(),
                     agreeButtonEnabled = true,
+                ),
+                onEvent = {}
+            )
+        }
+    }
+
+    @Test
+    fun `small screen with large text`() {
+        // 360 dp wide, the narrowest screen that has to work
+        paparazzi.unsafeUpdateConfig(
+            deviceConfig = DeviceConfig.NEXUS_4.copy(screenWidth = 720, fontScale = 1.3f)
+        )
+        snapshot(theme) {
+            DisclaimerScreenUi(
+                viewState = DisclaimerViewState(
+                    checkboxes = DisclaimerViewModel.LegalCheckboxes,
+                    agreeButtonEnabled = false,
                 ),
                 onEvent = {}
             )

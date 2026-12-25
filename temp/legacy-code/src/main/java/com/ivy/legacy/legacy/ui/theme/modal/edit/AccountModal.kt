@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,14 +36,12 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.isNotNullOrBlank
-import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.legacy.utils.toUpperCaseLocal
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.component.WalletSwitch
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.ChooseIconModal
@@ -52,6 +49,7 @@ import com.ivy.wallet.ui.theme.modal.CurrencyModal
 import com.ivy.wallet.ui.theme.modal.InlineIconPicker
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
+import com.ivy.wallet.ui.theme.modal.ModalDelete
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
 
@@ -70,6 +68,7 @@ fun BoxWithConstraintsScope.AccountModal(
     modal: AccountModalData?,
     onCreateAccount: (CreateAccountData) -> Unit,
     onEditAccount: (Account, balance: Double) -> Unit,
+    onDelete: (() -> Unit)? = null,
     dismiss: () -> Unit,
 ) {
     val shown = rememberLastShown(modal)
@@ -93,6 +92,8 @@ fun BoxWithConstraintsScope.AccountModal(
         mutableStateOf(account?.includeInBalance ?: true)
     }
 
+    // Without the sheet of the account below it
+    val isAdjusting = modal?.adjustBalanceMode == true
     var amountModalVisible by remember { mutableStateOf(false) }
     var currencyModalVisible by remember { mutableStateOf(false) }
     var chooseIconModalVisible by remember(shown) {
@@ -102,8 +103,16 @@ fun BoxWithConstraintsScope.AccountModal(
     val forceNonZeroBalance = shown?.forceNonZeroBalance ?: false
 
     IvyModal(
-        visible = modal != null,
+        visible = modal != null && !isAdjusting,
         dismiss = dismiss,
+        SecondaryActions = onDelete?.let {
+            {
+                ModalDelete {
+                    dismiss()
+                    it()
+                }
+            }
+        },
         PrimaryAction = {
             ModalAddSave(
                 item = account,
@@ -127,12 +136,6 @@ fun BoxWithConstraintsScope.AccountModal(
             }
         }
     ) {
-        onScreenStart {
-            if (shown?.adjustBalanceMode == true) {
-                amountModalVisible = true
-            }
-        }
-
         AccountForm(
             title = stringResource(
                 if (account != null) R.string.edit_account else R.string.new_account
@@ -159,15 +162,19 @@ fun BoxWithConstraintsScope.AccountModal(
     }
     AmountModal(
         id = amountModalId,
-        visible = amountModalVisible,
+        visible = amountModalVisible || isAdjusting,
         currency = currencyCode,
         initialAmount = amount,
         showPlusMinus = true,
-        dismiss = { amountModalVisible = false }
+        isEmptyZero = true,
+        dismiss = {
+            amountModalVisible = false
+            if (isAdjusting) dismiss()
+        }
     ) { newAmount ->
         amount = newAmount
 
-        if (shown?.adjustBalanceMode == true) {
+        if (isAdjusting) {
             save(
                 account = account,
                 nameTextFieldValue = nameTextFieldValue,
@@ -197,7 +204,6 @@ fun BoxWithConstraintsScope.AccountModal(
         visible = chooseIconModalVisible,
         initialIcon = icon ?: "account",
         color = color,
-        shape = IconShapes.account,
         dismiss = { chooseIconModalVisible = false }
     ) {
         icon = it
@@ -265,9 +271,8 @@ internal fun ColumnScope.AccountForm(
     ModalTitle(text = title)
     ItemPreviewAndName(
         hint = stringResource(R.string.account_name),
-        defaultIcon = R.drawable.ic_custom_account_m,
+        defaultIcon = R.drawable.ic_custom_account,
         color = color,
-        shape = IconShapes.account,
         icon = icon,
         autoFocusKeyboard = autoFocusKeyboard,
         name = name,
@@ -286,7 +291,6 @@ internal fun ColumnScope.AccountForm(
     InlineIconPicker(
         selectedIcon = icon ?: "account",
         color = color,
-        shape = IconShapes.account,
         onIconSelected = onIconChange,
         onShowAll = onShowAllIcons
     )
@@ -308,7 +312,6 @@ private fun MoneyRows(
     onCurrencyClick: () -> Unit,
     onBalanceClick: () -> Unit
 ) {
-    val colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)
     val balanceText = "${balance.format(currencyCode)} $currencyCode"
     val longBalance = balanceText.length * LocalDensity.current.fontScale > MaxTrailingChars
     val balanceContent: @Composable () -> Unit = {
@@ -326,7 +329,7 @@ private fun MoneyRows(
             modifier = Modifier.testTag("account_modal_currency"),
             index = 0,
             count = MONEY_ROWS,
-            colors = colors,
+            onSheet = true,
             onClick = onCurrencyClick,
             supporting = {
                 Text(
@@ -349,7 +352,7 @@ private fun MoneyRows(
             modifier = Modifier.testTag("amount_balance"),
             index = 1,
             count = MONEY_ROWS,
-            colors = colors,
+            onSheet = true,
             onClick = onBalanceClick,
             supporting = balanceContent.takeIf { longBalance },
             trailing = balanceContent.takeUnless { longBalance }
@@ -363,9 +366,9 @@ private fun MoneyRows(
             },
             index = 2,
             count = MONEY_ROWS,
-            colors = colors,
+            onSheet = true,
             onClick = { onIncludeInBalanceChange(!includeInBalance) },
-            trailing = { Switch(checked = includeInBalance, onCheckedChange = null) }
+            trailing = { WalletSwitch(checked = includeInBalance) }
         ) {
             Text(text = stringResource(R.string.include_in_total))
         }

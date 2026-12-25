@@ -9,7 +9,6 @@ data class DisplayLoan(
     val loanTotalAmount: Double,
     val amountPaid: Double,
     val currencyCode: String? = getDefaultFIATCurrency().currencyCode,
-    val formattedDisplayText: String = "",
     val percentPaid: Double = 0.0
 ) : Reorderable {
     override fun getItemOrderNum(): Double {

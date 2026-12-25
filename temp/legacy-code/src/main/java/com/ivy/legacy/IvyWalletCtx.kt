@@ -5,9 +5,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.ivy.design.IvyContext
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Category
+import com.ivy.design.IvyContext
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.datamodel.Account
 import java.time.LocalDate
@@ -39,8 +39,19 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
     @Deprecated("Legacy code. Don't use it, please.")
     val accountMap: MutableMap<UUID, Account> = mutableMapOf()
 
-    /** What the Accounts tab shows, so that an account opens with the balance of its row. */
+    /** The last known balances, so that an account opens with its number. */
     var accountsData: List<AccountData> = emptyList()
+
+    /** Keeps the other accounts, because [loaded] does not need to have all of them. */
+    fun updateBalances(loaded: List<AccountData>) {
+        val known = accountsData.associateBy { it.account.id }
+        val updated = loaded.map { new ->
+            known[new.account.id]
+                ?.copy(balance = new.balance, balanceBaseCurrency = new.balanceBaseCurrency)
+                ?: new
+        }.associateBy { it.account.id }
+        accountsData = (known + updated).values.toList()
+    }
     // ---------------------- Optimization  ----------------------------
 
     @Deprecated("Legacy code. Don't use it, please.")

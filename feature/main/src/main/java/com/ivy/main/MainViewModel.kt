@@ -10,14 +10,12 @@ import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.MainTab
-import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.legacy.utils.asLiveData
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
-import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -27,16 +25,12 @@ class MainViewModel @Inject constructor(
     private val ivyContext: IvyWalletCtx,
     private val nav: Navigation,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
-    private val accountCreator: AccountCreator,
     private val sharedPrefs: SharedPrefs,
     private val currencyRepository: CurrencyRepository,
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
     private val templateDao: TransactionTemplateDao,
 ) : ViewModel() {
-
-    private val _currency = MutableLiveData<String>()
-    val currency = _currency.asLiveData()
 
     private val _hasTemplates = MutableLiveData<Boolean>()
     val hasTemplates = _hasTemplates.asLiveData()
@@ -56,7 +50,6 @@ class MainViewModel @Inject constructor(
             TestIdlingResource.increment()
 
             val baseCurrency = currencyRepository.getBaseCurrency()
-            _currency.value = baseCurrency.code
             _hasTemplates.value = templateDao.findAll().isNotEmpty()
 
             ivyContext.dataBackupCompleted =
@@ -75,15 +68,5 @@ class MainViewModel @Inject constructor(
 
     fun selectTab(tab: MainTab) {
         ivyContext.selectMainTab(tab)
-    }
-
-    fun createAccount(data: CreateAccountData) {
-        viewModelScope.launch {
-            TestIdlingResource.increment()
-
-            accountCreator.createAccount(data) {}
-
-            TestIdlingResource.decrement()
-        }
     }
 }

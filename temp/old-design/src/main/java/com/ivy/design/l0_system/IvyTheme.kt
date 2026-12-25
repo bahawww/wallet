@@ -1,14 +1,10 @@
 package com.ivy.design.l0_system
 
-import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 import com.ivy.base.legacy.Theme
 import com.ivy.design.api.IvyDesign
 import com.ivy.design.system.IvyMaterial3Theme
@@ -57,17 +53,6 @@ fun IvyTheme(
         LocalIvyTypography provides typography,
         LocalIvyShapes provides shapes
     ) {
-        val view = LocalView.current
-        if (!view.isInEditMode && view.context is Activity) {
-            SideEffect {
-                val window = (view.context as Activity).window
-                WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = colors.isLight
-                    isAppearanceLightNavigationBars = colors.isLight
-                }
-            }
-        }
-
         IvyMaterial3Theme(
             dark = !colors.isLight,
             isTrueBlack = design.context().amoledDark,

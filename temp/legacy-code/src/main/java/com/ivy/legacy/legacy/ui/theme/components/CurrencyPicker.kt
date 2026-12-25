@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,7 +34,6 @@ import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.groupedListItemColors
 import com.ivy.wallet.domain.data.IvyCurrency
 
 private val PopularCurrencies =
@@ -47,7 +45,8 @@ fun CurrencyPicker(
     selected: IvyCurrency,
     onSelect: (IvyCurrency) -> Unit,
     modifier: Modifier = Modifier,
-    rowColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    /** On a sheet the rows have no card */
+    onSheet: Boolean = false,
 ) {
     val cryptoLabel = stringResource(R.string.crypto)
     val popularLabel = stringResource(R.string.popular)
@@ -99,7 +98,7 @@ fun CurrencyPicker(
                     title = title,
                     currencies = currencies,
                     selected = selected,
-                    rowColor = rowColor,
+                    onSheet = onSheet,
                     onSelect = onSelect
                 )
             }
@@ -114,7 +113,7 @@ private fun LazyListScope.currencyGroup(
     title: String,
     currencies: List<IvyCurrency>,
     selected: IvyCurrency,
-    rowColor: Color,
+    onSheet: Boolean,
     onSelect: (IvyCurrency) -> Unit
 ) {
     item(key = "title_$title") {
@@ -126,7 +125,7 @@ private fun LazyListScope.currencyGroup(
             count = currencies.size,
             currency = currency,
             selected = currency.code == selected.code,
-            rowColor = rowColor,
+            onSheet = onSheet,
             onClick = { onSelect(currency) }
         )
     }
@@ -139,14 +138,9 @@ private fun CurrencyItem(
     count: Int,
     currency: IvyCurrency,
     selected: Boolean,
-    rowColor: Color,
+    onSheet: Boolean,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
     GroupedListItem(
         modifier = Modifier.semantics {
             role = Role.RadioButton
@@ -155,14 +149,11 @@ private fun CurrencyItem(
         index = index,
         count = count,
         onClick = onClick,
-        colors = groupedListItemColors(
-            if (selected) MaterialTheme.colorScheme.primaryContainer else rowColor
-        ),
+        onSheet = onSheet,
         supporting = {
             Text(
                 text = currency.name,
-                color = if (selected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         },
@@ -171,7 +162,7 @@ private fun CurrencyItem(
                 Icon(
                     painter = painterResource(R.drawable.ic_check),
                     contentDescription = null,
-                    tint = contentColor
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         } else {
@@ -179,9 +170,7 @@ private fun CurrencyItem(
         }
     ) {
         Text(
-            text = currency.code,
-            style = MaterialTheme.typography.bodyLargeEmphasized,
-            color = contentColor
+            text = currency.code
         )
     }
 }

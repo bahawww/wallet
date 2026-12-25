@@ -1,7 +1,9 @@
 package com.ivy.wallet.ui.theme.modal
 
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,13 +16,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,21 +38,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.sheet
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
-import com.ivy.ui.R
 import com.ivy.ui.motion.isScreenCurrent
 import java.util.UUID
 
 const val DURATION_MODAL_ANIM = 200
 
+val SheetShape: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
 /**
- * A Material 3 modal bottom sheet with a pinned row of actions.
+ * A Material 3 modal bottom sheet with one main action, which is always at the bottom.
  * The sheet handles back, scrim taps, swipes and the keyboard itself.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,6 +89,9 @@ fun BoxScope.IvyModal(
             modifier = Modifier.statusBarsPadding(),
             onDismissRequest = dismiss,
             sheetState = sheetState,
+            shape = SheetShape,
+            containerColor = MaterialTheme.colorScheme.sheet,
+            dragHandle = { SheetGrabber() },
             contentWindowInsets = {
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
             }
@@ -101,21 +111,34 @@ fun BoxScope.IvyModal(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    modifier = Modifier.testTag("modal_close_button"),
-                    onClick = dismiss
-                ) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
                 SecondaryActions?.invoke()
-                Spacer(Modifier.weight(1f))
-                PrimaryAction()
+                Box(
+                    modifier = Modifier.weight(1f),
+                    propagateMinConstraints = true
+                ) {
+                    PrimaryAction()
+                }
             }
         }
     }
+}
+
+/** Every sheet has the same one. */
+@Composable
+fun SheetGrabber(modifier: Modifier = Modifier) {
+    Spacer(
+        modifier
+            .padding(top = 12.dp, bottom = 12.dp)
+            .size(width = 36.dp, height = 4.dp)
+            .background(
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                shape = CircleShape
+            )
+    )
 }
 
 @Composable
@@ -159,7 +182,7 @@ private fun PreviewIvyModal_minimal() {
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
                 text = "My first Ivy Modal"
             )
         }

@@ -29,7 +29,7 @@ import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.EditableFilterChip
+import com.ivy.ui.component.OptionChip
 import com.ivy.wallet.ui.theme.components.WrapContentRow
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
@@ -89,7 +89,6 @@ fun BoxWithConstraintsScope.ShowTagModal(
             ModalPositiveButton(
                 onClick = close,
                 text = stringResource(R.string.done),
-                iconStart = R.drawable.ic_check
             )
         }
     ) {
@@ -195,7 +194,7 @@ private fun ColumnScope.TagList(
 
     WrapContentRow(
         modifier = Modifier
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalMarginBetweenItems = 8.dp,
         verticalMarginBetweenRows = 0.dp,
         items = tagListWithAddNewTag
@@ -229,10 +228,10 @@ private fun ExistingTag(
     onLongClick: () -> Unit,
     onDeselect: () -> Unit,
 ) {
-    EditableFilterChip(
+    OptionChip(
         modifier = Modifier.testTag("choose_category_button"),
-        label = "#${tag.name.value}",
-        selected = selected,
+        text = "#${tag.name.value}",
+        isSelected = selected,
         onClick = {
             if (selected) onDeselect() else onClick()
         },

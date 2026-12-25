@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +33,6 @@ fun AttributionsScreenImpl(
     AttributionsUI(uiState = uiState)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AttributionsUI(
     uiState: AttributionsState
@@ -64,7 +61,6 @@ private fun AttributionsUI(
                 item { GroupTitle(title) }
                 itemsIndexed(items) { index, attribution ->
                     GroupedListItem(
-                        modifier = Modifier.padding(bottom = ListItemDefaults.SegmentedGap),
                         index = index,
                         count = items.size,
                         onClick = { attribution.link?.let(browser::openUri) },
@@ -78,10 +74,7 @@ private fun AttributionsUI(
                             }
                         }
                     ) {
-                        Text(
-                            text = attribution.name,
-                            style = MaterialTheme.typography.bodyLargeEmphasized
-                        )
+                        Text(text = attribution.name)
                     }
                 }
             }
@@ -115,6 +108,10 @@ private fun AttributionsUIPreview(isDark: Boolean = false) {
         AttributionItem.Attribution(
             name = "coolicons",
             link = "https://coolicons.cool"
+        ),
+        AttributionItem.Attribution(
+            name = "Phosphor Icons (MIT License)",
+            link = "https://phosphoricons.com"
         ),
     )
 

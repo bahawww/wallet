@@ -8,14 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +35,7 @@ import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.PrimaryButton
 
 @Composable
 fun DisclaimerScreenImpl() {
@@ -161,18 +159,11 @@ private fun AgreeBar(
             .navigationBarsPadding()
             .padding(16.dp)
     ) {
-        Button(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp),
+        PrimaryButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(R.string.accept_and_agree),
             enabled = enabled,
-            onClick = onClick,
-            shapes = ButtonDefaults.shapes()
-        ) {
-            Text(
-                text = stringResource(R.string.accept_and_agree),
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
+            onClick = onClick
+        )
     }
 }

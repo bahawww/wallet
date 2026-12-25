@@ -7,17 +7,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,7 +28,10 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
+import com.ivy.ui.component.NeutralButton
+import com.ivy.ui.component.PrimaryButton
+import com.ivy.ui.component.WalletCard
 import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -59,15 +57,11 @@ fun ImportResultUI(
         title = stringResource(if (success) R.string.success else R.string.failure),
         onBack = { nav.onBackPressed() },
         bottomAction = {
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-                shapes = ButtonDefaults.shapes(),
+            PrimaryButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.finish),
                 onClick = onFinish
-            ) {
-                Text(text = stringResource(R.string.finish))
-            }
+            )
         }
     ) { innerPadding ->
         Column(
@@ -77,18 +71,8 @@ fun ImportResultUI(
                 .padding(innerPadding + PaddingValues(horizontal = 16.dp, vertical = 16.dp)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ShapedIcon(
+            IconCircle(
                 icon = if (success) R.drawable.ic_check else R.drawable.ic_delete,
-                containerColor = if (success) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.errorContainer
-                },
-                contentColor = if (success) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onErrorContainer
-                },
                 size = 96.dp
             )
             Spacer(Modifier.height(24.dp))
@@ -111,14 +95,12 @@ fun ImportResultUI(
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    shapes = ButtonDefaults.shapes(),
+                NeutralButton(
+                    text = stringResource(R.string.manual_csv_import),
                     onClick = {
                         nav.navigateTo(CSVScreen(launchedFromOnboarding = launchedFromOnboarding))
                     }
-                ) {
-                    Text(text = stringResource(R.string.manual_csv_import))
-                }
+                )
             }
         }
     }
@@ -145,11 +127,7 @@ private fun Summary(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(24.dp))
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
+    WalletCard {
         Column(modifier = Modifier.padding(24.dp)) {
             Text(
                 text = pluralStringResource(

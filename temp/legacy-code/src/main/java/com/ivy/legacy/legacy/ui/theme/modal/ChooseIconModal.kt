@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,25 +44,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.iconCircle
+import com.ivy.design.system.onIconCircle
 import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
-import com.ivy.ui.component.IconShapes
 import com.ivy.wallet.ui.theme.components.ItemIconS
 
 private const val InlineRows = 3
 private val AllIcons = ivyIcons().filterIsInstance<String>().distinct()
 
-/** All icons by topic. [shape] says what the icon is for, see [IconShapes]. */
+/** All icons by topic. */
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.ChooseIconModal(
     visible: Boolean,
     initialIcon: String?,
     color: Color,
-    shape: Shape = IconShapes.category,
 
     dismiss: () -> Unit,
     onIconChosen: (String?) -> Unit
@@ -93,7 +93,7 @@ fun BoxWithConstraintsScope.ChooseIconModal(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 48.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -105,8 +105,7 @@ fun BoxWithConstraintsScope.ChooseIconModal(
                                 .padding(top = 16.dp, bottom = 4.dp)
                                 .semantics { heading() },
                             text = stringResource(entry.title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.titleSmall
                         )
                     }
                     is String -> item {
@@ -114,8 +113,7 @@ fun BoxWithConstraintsScope.ChooseIconModal(
                             modifier = Modifier.testTag(entry),
                             icon = entry,
                             selected = selectedIcon == entry,
-                            color = color,
-                            shape = shape
+                            color = color
                         ) {
                             selectedIcon = entry
                         }
@@ -132,14 +130,13 @@ fun BoxWithConstraintsScope.ChooseIconModal(
 internal fun InlineIconPicker(
     selectedIcon: String?,
     color: Color,
-    shape: Shape,
     onIconSelected: (String) -> Unit,
     onShowAll: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 12.dp),
+            .padding(start = 20.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -147,8 +144,7 @@ internal fun InlineIconPicker(
                 .weight(1f)
                 .semantics { heading() },
             text = stringResource(R.string.choose_icon),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary
+            style = MaterialTheme.typography.titleSmall
         )
         TextButton(
             onClick = onShowAll,
@@ -165,7 +161,7 @@ internal fun InlineIconPicker(
         state = rememberLazyGridState(
             initialFirstVisibleItemIndex = AllIcons.indexOf(selectedIcon).coerceAtLeast(0)
         ),
-        contentPadding = PaddingValues(horizontal = 24.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -174,7 +170,6 @@ internal fun InlineIconPicker(
                 icon = icon,
                 selected = icon == selectedIcon,
                 color = color,
-                shape = shape,
                 onClick = { onIconSelected(icon) }
             )
         }
@@ -186,16 +181,15 @@ private fun IconCell(
     icon: String,
     selected: Boolean,
     color: Color,
-    shape: Shape,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(shape)
+            .clip(CircleShape)
             .background(
-                if (selected) userColor(color) else MaterialTheme.colorScheme.surfaceContainerHigh
+                if (selected) userColor(color) else MaterialTheme.colorScheme.iconCircle
             )
             .selectable(
                 selected = selected,
@@ -210,7 +204,7 @@ private fun IconCell(
             tint = if (selected) {
                 OnUserColor
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.colorScheme.onIconCircle
             }
         )
     }

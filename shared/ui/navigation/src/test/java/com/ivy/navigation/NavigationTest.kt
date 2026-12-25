@@ -1,8 +1,9 @@
 package com.ivy.navigation
 
+import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
-import com.ivy.ui.motion.ContainerKeys
 import io.kotest.matchers.shouldBe
+import io.mockk.mockk
 import java.util.UUID
 import org.junit.Test
 
@@ -34,14 +35,33 @@ class NavigationTest {
     }
 
     @Test
+    fun `the saved state of a screen is not found by one that opens after the app was ended`() {
+        val ids = List(50) { Navigation().apply { navigateTo(MainScreen) }.change.to?.id }
+
+        ids.distinct().size shouldBe ids.size
+    }
+
+    @Test
+    fun `a list that another screen picked does not get what is added there`() {
+        val id = UUID.randomUUID()
+        val picked = listOf(mockk<Transaction>())
+
+        TransactionsScreen(accountId = id).canAdd shouldBe true
+        TransactionsScreen(categoryId = id).canAdd shouldBe true
+        TransactionsScreen(categoryId = id, transactions = picked).canAdd shouldBe false
+        TransactionsScreen(categoryId = id, unspecifiedCategory = true).canAdd shouldBe false
+        TransactionsScreen(unspecifiedCategory = true).canAdd shouldBe false
+    }
+
+    @Test
     fun `an opened screen moves above the one that opened it`() {
         navigation.navigateTo(MainScreen)
         navigation.navigateTo(SettingsScreen)
 
         val (main, settings) = navigation.change
         navigation.change.upper shouldBe settings
-        navigation.change.isMoving(settings) shouldBe true
-        navigation.change.isMoving(main) shouldBe false
+        navigation.change.awayPlaceOf(settings) shouldBe OutOfSight
+        navigation.change.awayPlaceOf(main) shouldBe Covered
     }
 
     @Test
@@ -55,12 +75,12 @@ class NavigationTest {
 
         navigation.change shouldBe ScreenChange(from = settings, to = main)
         navigation.change.upper shouldBe settings
-        navigation.change.isMoving(settings) shouldBe true
-        navigation.change.isMoving(main) shouldBe false
+        navigation.change.awayPlaceOf(settings) shouldBe OutOfSight
+        navigation.change.awayPlaceOf(main) shouldBe Covered
     }
 
     @Test
-    fun `a replaced screen stays still under the new one`() {
+    fun `a screen on its way out goes on when another one opens in its place`() {
         navigation.navigateTo(MainScreen)
         navigation.navigateTo(EditTransactionScreen(null, TransactionType.EXPENSE))
         val replaced = navigation.change.to
@@ -68,15 +88,15 @@ class NavigationTest {
         navigation.back()
         navigation.navigateTo(EditPlannedScreen(null, TransactionType.EXPENSE))
 
-        navigation.change.isMoving(replaced) shouldBe false
-        navigation.change.isMoving(navigation.change.to) shouldBe true
+        navigation.change.awayPlaceOf(replaced) shouldBe OutOfSight
+        navigation.change.awayPlaceOf(navigation.change.to) shouldBe OutOfSight
     }
 
     @Test
     fun `the first screen does not move`() {
         navigation.navigateTo(MainScreen)
 
-        navigation.change.isMoving(navigation.change.to) shouldBe false
+        navigation.change.awayPlaceOf(navigation.change.to) shouldBe InPlace
     }
 
     @Test
@@ -102,29 +122,39 @@ class NavigationTest {
         navigation.navigateTo(expense())
 
         (navigation.change.to == first) shouldBe false
-        navigation.change.isMoving(first) shouldBe false
+        (navigation.change.to?.id == first?.id) shouldBe false
     }
 
     @Test
-    fun `only the screen right below grows a container into the opened one`() {
-        val transaction = UUID.randomUUID()
-        val key = ContainerKeys.transaction(transaction)
+    fun `a screen covered twice stays below both`() {
         navigation.navigateTo(MainScreen)
         val main = navigation.change.to
-        navigation.navigateTo(SearchScreen)
-        val search = navigation.change.to
-        navigation.change.openedFrom(main) shouldBe ContainerKeys.Search
+        navigation.navigateTo(AccountsScreen)
+        navigation.navigateTo(SettingsScreen)
 
-        navigation.navigateTo(EditTransactionScreen(transaction, TransactionType.EXPENSE))
-        val editor = navigation.change.to
+        navigation.change.awayPlaceOf(main) shouldBe Covered
+    }
 
-        navigation.change.openedFrom(search) shouldBe key
-        navigation.change.openedFrom(editor) shouldBe null
-        navigation.change.openedFrom(main) shouldBe null
+    @Test
+    fun `only a screen that can be reached by going back is open`() {
+        navigation.navigateTo(MainScreen)
+        val main = checkNotNull(navigation.change.to)
+        navigation.navigateTo(SettingsScreen)
+        val settings = checkNotNull(navigation.change.to)
+        navigation.isOpen(main) shouldBe true
+        navigation.isOpen(settings) shouldBe true
 
         navigation.back()
 
-        navigation.change.openedFrom(search) shouldBe key
-        navigation.change.openedFrom(editor) shouldBe null
+        navigation.isOpen(main) shouldBe true
+        navigation.isOpen(settings) shouldBe false
+    }
+
+    @Test
+    fun `only a new transaction or payment rises`() {
+        EditTransactionScreen(null, TransactionType.EXPENSE).rises shouldBe true
+        EditTransactionScreen(UUID.randomUUID(), TransactionType.EXPENSE).rises shouldBe false
+        EditPlannedScreen(null, TransactionType.EXPENSE).rises shouldBe true
+        SettingsScreen.rises shouldBe false
     }
 }

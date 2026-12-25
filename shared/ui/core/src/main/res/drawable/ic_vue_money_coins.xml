@@ -1,27 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M18.5,12.6499V16.3499C18.5,19.4699 15.59,21.9999 12,21.9999C8.41,21.9999 5.5,19.4699 5.5,16.3499V12.6499C5.5,15.7699 8.41,17.9999 12,17.9999C15.59,17.9999 18.5,15.7699 18.5,12.6499Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M18.5,7.65C18.5,8.56 18.25,9.4 17.81,10.12C16.74,11.88 14.54,13 12,13C9.46,13 7.26,11.88 6.19,10.12C5.75,9.4 5.5,8.56 5.5,7.65C5.5,6.09 6.23,4.68 7.4,3.66C8.58,2.63 10.2,2 12,2C13.8,2 15.42,2.63 16.6,3.65C17.77,4.68 18.5,6.09 18.5,7.65Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M18.5,7.65V12.65C18.5,15.77 15.59,18 12,18C8.41,18 5.5,15.77 5.5,12.65V7.65C5.5,4.53 8.41,2 12,2C13.8,2 15.42,2.63 16.6,3.65C17.77,4.68 18.5,6.09 18.5,7.65Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M198.51 56.09C186.44 35.4 169.92 24 152 24H104C86.08 24 69.56 35.4 57.49 56.09 46.21 75.42 40 101 40 128S46.21 180.58 57.49 199.91C69.56 220.6 86.08 232 104 232H152C169.92 232 186.44 220.6 198.51 199.91 209.79 180.58 216 155 216 128S209.79 75.42 198.51 56.09ZM199.79 120H167.79A152.78 152.78 0 0 0 158.11 72H188.7C194.82 85.38 198.86 102 199.79 120ZM179.19 56H150.46A83.13 83.13 0 0 0 138.46 40H152C162 40 171.4 46 179.19 56ZM152 216H138.49A83.13 83.13 0 0 0 150.49 200H179.22C171.4 210 162 216 152 216ZM188.7 184H158.12A152.78 152.78 0 0 0 167.8 136H199.8C198.86 154 194.82 170.62 188.7 184Z" />
 </vector>

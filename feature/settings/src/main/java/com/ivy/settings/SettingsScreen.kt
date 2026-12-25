@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -31,12 +33,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.backup.AutoBackupResult
+import com.ivy.design.system.divider
+import com.ivy.design.system.rowDetail
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.backup.AutoBackupFrequency
 import com.ivy.legacy.rootScreen
 import com.ivy.legacy.ui.component.ThemePicker
 import com.ivy.navigation.AttributionsScreen
-import com.ivy.navigation.ExchangeRatesScreen
 import com.ivy.navigation.FeaturesScreen
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.navigation
@@ -46,9 +49,8 @@ import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.GroupedSwitchItem
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.cardBackground
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.modal.ChooseStartDateOfMonthModal
 import com.ivy.wallet.ui.theme.modal.CurrencyModal
@@ -56,8 +58,13 @@ import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.NameModal
 import com.ivy.wallet.ui.theme.modal.ProgressModal
 
+/** Settings rows are a bit taller than rows of data. */
+internal val SettingsRowHeight = 70.dp
+
+private val ValueMaxWidth = 160.dp
+
 /** The rows of the data group without the automatic backup. */
-private const val OtherDataRows = 4
+private const val OtherDataRows = 3
 
 @ExperimentalFoundationApi
 @Composable
@@ -76,7 +83,6 @@ fun BoxWithConstraintsScope.SettingsScreen() {
 }
 
 @Suppress("LongMethod")
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @ExperimentalFoundationApi
 @Composable
 private fun BoxWithConstraintsScope.UI(
@@ -106,17 +112,37 @@ private fun BoxWithConstraintsScope.UI(
             state = listState,
             contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         ) {
+            item(key = "appearance") {
+                val count = if (state.languageOptionVisible) 2 else 1
+                Column {
+                    GroupTitle(
+                        text = stringResource(R.string.appearance),
+                        modifier = Modifier.firstGroupTitle(),
+                    )
+                    ThemeCard(state = state, count = count, onEvent = onEvent)
+                    if (state.languageOptionVisible) {
+                        SettingsRow(
+                            index = 1,
+                            count = count,
+                            icon = R.drawable.ic_globe,
+                            title = stringResource(R.string.language),
+                            value = languageName(),
+                            onClick = { onEvent(SettingsEvent.SwitchLanguage) },
+                        )
+                    }
+                }
+            }
+
             item(key = "profile") {
                 Group(title = stringResource(R.string.account)) {
                     SettingsRow(
                         index = 0,
                         count = 2,
-                        icon = R.drawable.ic_local_account,
-                        shape = IconShapes.account,
-                        title = state.name.takeIf { it.isNotBlank() }
+                        icon = R.drawable.ic_user,
+                        title = stringResource(R.string.your_name),
+                        value = state.name.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.anonymous),
-                        titleTag = "local_account_name",
-                        overline = stringResource(R.string.your_name),
+                        valueTag = "local_account_name",
                         modifier = Modifier.testTag("settings_profile_card"),
                         onClick = { nameModalVisible = true },
                     )
@@ -131,34 +157,12 @@ private fun BoxWithConstraintsScope.UI(
                 }
             }
 
-            item(key = "appearance") {
-                Group(title = stringResource(R.string.appearance)) {
-                    ThemePicker(
-                        theme = state.currentTheme,
-                        amoledDark = state.amoledDark,
-                        onSelect = { onEvent(SettingsEvent.SetTheme(it)) },
-                        onAmoledDarkChange = { onEvent(SettingsEvent.SetAmoledDark(it)) },
-                    )
-                    if (state.languageOptionVisible) {
-                        SettingsRow(
-                            modifier = Modifier.padding(top = 8.dp),
-                            index = 0,
-                            count = 1,
-                            icon = R.drawable.ic_vue_location_global,
-                            title = stringResource(R.string.language),
-                            description = LocalConfiguration.current.locales[0].displayName,
-                            onClick = { onEvent(SettingsEvent.SwitchLanguage) },
-                        )
-                    }
-                }
-            }
-
             item(key = "security") {
                 Group(title = stringResource(R.string.security_privacy)) {
                     SettingsSwitchRow(
                         index = 0,
                         count = 3,
-                        icon = R.drawable.ic_custom_fingerprint_s,
+                        icon = R.drawable.ic_shield,
                         title = stringResource(R.string.lock_app),
                         checked = state.lockApp,
                         onCheckedChange = { onEvent(SettingsEvent.SetLockApp(it)) },
@@ -166,18 +170,16 @@ private fun BoxWithConstraintsScope.UI(
                     SettingsSwitchRow(
                         index = 1,
                         count = 3,
-                        icon = R.drawable.ic_hidden,
+                        icon = R.drawable.ic_eye_off,
                         title = stringResource(R.string.hide_balance),
-                        description = stringResource(R.string.hide_balance_description),
                         checked = state.hideCurrentBalance,
                         onCheckedChange = { onEvent(SettingsEvent.SetHideCurrentBalance(it)) },
                     )
                     SettingsSwitchRow(
                         index = 2,
                         count = 3,
-                        icon = R.drawable.ic_hidden,
+                        icon = R.drawable.ic_income,
                         title = stringResource(R.string.hide_income),
-                        description = stringResource(R.string.hide_income_description),
                         checked = state.hideIncome,
                         onCheckedChange = { onEvent(SettingsEvent.SetHideIncome(it)) },
                     )
@@ -191,7 +193,7 @@ private fun BoxWithConstraintsScope.UI(
                     SettingsRow(
                         index = 0,
                         count = count,
-                        icon = R.drawable.ic_vue_security_shield,
+                        icon = R.drawable.ic_import,
                         title = stringResource(R.string.backup_data),
                         onClick = onBackupData,
                     )
@@ -207,7 +209,6 @@ private fun BoxWithConstraintsScope.UI(
                         count = count,
                         icon = R.drawable.ic_upload,
                         title = stringResource(R.string.restore_wallet_backup),
-                        description = stringResource(R.string.restore_wallet_backup_hint),
                         onClick = {
                             nav.navigateTo(
                                 ImportScreen(launchedFromOnboarding = false, restoreBackup = true)
@@ -217,18 +218,8 @@ private fun BoxWithConstraintsScope.UI(
                     SettingsRow(
                         index = 2 + autoBackupRows,
                         count = count,
-                        icon = R.drawable.ic_import,
-                        title = stringResource(R.string.import_data),
-                        onClick = {
-                            nav.navigateTo(ImportScreen(launchedFromOnboarding = false))
-                        },
-                    )
-                    SettingsRow(
-                        index = 3 + autoBackupRows,
-                        count = count,
                         icon = R.drawable.ic_export_csv,
                         title = stringResource(R.string.export_to_csv),
-                        description = stringResource(R.string.do_not_use_for_backup_purposes),
                         onClick = onExportToCsv,
                     )
                 }
@@ -238,46 +229,29 @@ private fun BoxWithConstraintsScope.UI(
                 Group(title = stringResource(R.string.app_settings)) {
                     SettingsSwitchRow(
                         index = 0,
-                        count = 5,
-                        icon = R.drawable.ic_vue_main_notification,
+                        count = 3,
+                        icon = R.drawable.ic_line_notification,
                         title = stringResource(R.string.show_notifications),
                         checked = state.showNotifications,
                         onCheckedChange = { onEvent(SettingsEvent.SetShowNotifications(it)) },
                     )
                     SettingsRow(
                         index = 1,
-                        count = 5,
-                        icon = R.drawable.ic_custom_calendar_s,
+                        count = 3,
+                        icon = R.drawable.ic_custom_calendar,
                         title = stringResource(R.string.start_date_of_month),
                         value = state.startDateOfMonth,
                         onClick = { startDateModalVisible = true },
                     )
                     SettingsSwitchRow(
                         index = 2,
-                        count = 5,
+                        count = 3,
                         icon = R.drawable.ic_transfer,
                         title = stringResource(R.string.transfers_as_income_expense),
-                        description = stringResource(
-                            R.string.transfers_as_income_expense_description
-                        ),
                         checked = state.treatTransfersAsIncomeExpense,
                         onCheckedChange = {
                             onEvent(SettingsEvent.SetTransfersAsIncomeExpense(it))
                         },
-                    )
-                    SettingsRow(
-                        index = 3,
-                        count = 5,
-                        icon = R.drawable.ic_currency,
-                        title = stringResource(R.string.exchange_rates),
-                        onClick = { nav.navigateTo(ExchangeRatesScreen) },
-                    )
-                    SettingsRow(
-                        index = 4,
-                        count = 5,
-                        icon = R.drawable.ic_custom_programming_s,
-                        title = stringResource(R.string.advanced_features),
-                        onClick = { nav.navigateTo(FeaturesScreen) },
                     )
                 }
             }
@@ -286,8 +260,15 @@ private fun BoxWithConstraintsScope.UI(
                 Group(title = stringResource(R.string.other)) {
                     SettingsRow(
                         index = 0,
-                        count = 1,
-                        icon = R.drawable.ic_vue_location_global,
+                        count = 2,
+                        icon = R.drawable.ic_custom_programming,
+                        title = stringResource(R.string.advanced_features),
+                        onClick = { nav.navigateTo(FeaturesScreen) },
+                    )
+                    SettingsRow(
+                        index = 1,
+                        count = 2,
+                        icon = R.drawable.ic_line_globe,
                         title = stringResource(R.string.attributions),
                         onClick = { nav.navigateTo(AttributionsScreen) },
                     )
@@ -303,17 +284,16 @@ private fun BoxWithConstraintsScope.UI(
                         index = 0,
                         count = 1,
                         onClick = { deleteModalVisible = true },
+                        modifier = Modifier.heightIn(min = SettingsRowHeight),
                         leading = {
-                            ShapedIcon(
+                            MenuIcon(
                                 icon = R.drawable.ic_delete,
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                tint = MaterialTheme.colorScheme.error,
                             )
                         }
                     ) {
                         Text(
                             text = stringResource(R.string.delete_all_user_data),
-                            style = MaterialTheme.typography.bodyLargeEmphasized,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -326,7 +306,7 @@ private fun BoxWithConstraintsScope.UI(
                         .fillMaxWidth()
                         .padding(top = 24.dp),
                     text = version,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.rowDetail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -391,10 +371,51 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
+/** The two themes and whether dark means pure black. The first part of a card of [count] parts. */
+@Composable
+private fun ThemeCard(state: SettingsState, count: Int, onEvent: (SettingsEvent) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cardBackground(index = 0, count = count)
+    ) {
+        ThemePicker(
+            modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 10.dp),
+            theme = state.currentTheme,
+            amoledDark = state.amoledDark,
+            onSelect = { onEvent(SettingsEvent.SetTheme(it)) },
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.divider,
+        )
+        // Inside the card already, so a row without a background of its own, placed like the others
+        GroupedSwitchItem(
+            index = 0,
+            count = 1,
+            checked = state.amoledDark,
+            onCheckedChange = { onEvent(SettingsEvent.SetAmoledDark(it)) },
+            modifier = Modifier
+                .padding(start = 6.dp, end = 8.dp)
+                .heightIn(min = SettingsRowHeight),
+            leading = { MenuIcon(R.drawable.ic_amoled) },
+            onSheet = true,
+        ) {
+            Text(text = stringResource(R.string.use_amoled_dark_mode))
+        }
+    }
+}
+
+@Composable
+private fun languageName(): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+}
+
 @Composable
 private fun Group(
     title: String,
-    titleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = GroupedListArrangement) {
@@ -403,7 +424,6 @@ private fun Group(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsRow(
     index: Int,
@@ -412,35 +432,32 @@ private fun SettingsRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = IconShapes.feature,
-    titleTag: String = "",
-    overline: String? = null,
-    description: String? = null,
     value: String? = null,
+    valueTag: String = "",
 ) {
     GroupedListItem(
         index = index,
         count = count,
         onClick = onClick,
-        modifier = modifier,
-        leading = { ShapedIcon(icon = icon, shape = shape) },
-        overline = overline?.let { { Text(text = it) } },
-        supporting = description?.let { { Text(text = it) } },
+        modifier = modifier.heightIn(min = SettingsRowHeight),
+        leading = { MenuIcon(icon) },
         trailing = value?.let {
-            { Text(text = it, style = MaterialTheme.typography.titleMediumEmphasized) }
+            {
+                Text(
+                    modifier = Modifier
+                        .widthIn(max = ValueMaxWidth)
+                        .testTag(valueTag),
+                    text = it,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
     ) {
-        Text(
-            modifier = Modifier.testTag(titleTag),
-            text = title,
-            style = MaterialTheme.typography.bodyLargeEmphasized,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(text = title)
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsSwitchRow(
     index: Int,
@@ -449,17 +466,16 @@ private fun SettingsSwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    description: String? = null,
 ) {
     GroupedSwitchItem(
         index = index,
         count = count,
         checked = checked,
         onCheckedChange = onCheckedChange,
-        leading = { ShapedIcon(icon) },
-        supporting = description?.let { { Text(text = it) } },
+        modifier = Modifier.heightIn(min = SettingsRowHeight),
+        leading = { MenuIcon(icon) },
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLargeEmphasized)
+        Text(text = title)
     }
 }
 
@@ -470,19 +486,21 @@ private fun Preview(
     theme: Theme = Theme.LIGHT,
     amoledDark: Boolean = false,
     firstVisibleItem: Int = 0,
+    name: String = "Bahar",
+    lockApp: Boolean = true,
 ) {
     IvyWalletPreview(theme, amoledDark) {
         UI(
             state = SettingsState(
-                currencyCode = "USD",
-                name = "Alexandra Konstantinopolska-Wielkopolska",
+                currencyCode = "IDR",
+                name = name,
                 currentTheme = theme,
                 amoledDark = amoledDark,
-                lockApp = false,
+                lockApp = lockApp,
                 showNotifications = true,
                 hideCurrentBalance = false,
                 hideIncome = false,
-                treatTransfersAsIncomeExpense = false,
+                treatTransfersAsIncomeExpense = true,
                 startDateOfMonth = "1",
                 progressState = false,
                 languageOptionVisible = true,
@@ -507,6 +525,11 @@ private fun Preview(
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsUiTest(isDark: Boolean, amoledDark: Boolean = false, firstVisibleItem: Int = 0) {
-    Preview(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark, firstVisibleItem)
+fun SettingsUiTest(
+    isDark: Boolean,
+    amoledDark: Boolean = false,
+    firstVisibleItem: Int = 0,
+    name: String = "Bahar",
+) {
+    Preview(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark, firstVisibleItem, name)
 }

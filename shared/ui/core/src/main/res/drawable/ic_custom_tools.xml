@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M232 96A72 72 0 0 1 131.06 162L79 222.22C78.88 222.36 78.74 222.51 78.61 222.64A32 32 0 0 1 33.35 177.38C33.49 177.25 33.63 177.11 33.78 176.99L94 124.94A72.07 72.07 0 0 1 177.54 26.16 8 8 0 0 1 181.47 39.35L144 80 149.66 106.35 176 112 216.65 74.48A8 8 0 0 1 229.84 78.41 72.6 72.6 0 0 1 232 96Z" />
+</vector>

@@ -57,7 +57,7 @@ fun BoxWithConstraintsScope.AddKeywordModal(
         IvyOutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .focusRequester(inputFocus),
             value = modalKeyword,
             hint = stringResource(R.string.keyword),

@@ -6,15 +6,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.LegacyTransaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
-import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.Category
@@ -39,6 +40,9 @@ import com.ivy.domain.features.Features
 import com.ivy.domain.usecase.csv.ExportCsvUseCase
 import com.ivy.frp.filterSuspend
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.data.model.filterOverdue
+import com.ivy.legacy.data.model.filterUpcoming
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toLegacy
 import com.ivy.legacy.utils.getISOFormattedDateTime
@@ -60,21 +64,25 @@ import com.ivy.wallet.domain.pure.transaction.trnCurrency
 import com.ivy.wallet.domain.pure.util.orZero
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
-import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+
+/** A quick choice of several chips is one count. */
+private const val CountDebounceMillis = 120L
 
 @Stable
 @HiltViewModel
@@ -106,9 +114,8 @@ class ReportViewModel @Inject constructor(
         )
     private var baseCurrency by mutableStateOf("")
     private var categories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
-    private var historyIncomeExpense by mutableStateOf(IncomeExpenseTransferPair.zero())
     private var filter by mutableStateOf<ReportFilter?>(null)
-    private var balance by mutableDoubleStateOf(0.0)
+    private var total by mutableStateOf(ReportTotal.Nothing)
     private var income by mutableDoubleStateOf(0.0)
     private var expenses by mutableDoubleStateOf(0.0)
     private var upcomingIncome by mutableDoubleStateOf(0.0)
@@ -123,16 +130,21 @@ class ReportViewModel @Inject constructor(
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var upcomingExpanded by mutableStateOf(false)
     private var overdueExpanded by mutableStateOf(false)
+    private var hasTransactions by mutableStateOf(true)
     private var loading by mutableStateOf(true)
-    private var accountIdFilters by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
     private var transactions by mutableStateOf<ImmutableList<LegacyTransaction>>(persistentListOf())
-    private var filterOverlayVisible by mutableStateOf(false)
-    private var showTransfersAsIncExpCheckbox by mutableStateOf(false)
-    private var treatTransfersAsIncExp by mutableStateOf(false)
-    private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+    private var filterSheetVisible by mutableStateOf(false)
+    private var draft by mutableStateOf<ReportFilter?>(null)
+    private var matches by mutableIntStateOf(0)
+    private var tags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+    private var foundTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
 
     /** One report at a time, so an older one never overwrites a newer one. */
     private val filterMutex = Mutex()
+
+    /** For every count while the filter sheet is open, because nothing else can change them then. */
+    private var countedTransactions: Deferred<List<Transaction>>? = null
+    private var countJob: Job? = null
 
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
@@ -151,52 +163,98 @@ class ReportViewModel @Inject constructor(
         return ReportScreenState(
             categories = categories,
             accounts = accounts,
-            accountIdFilters = accountIdFilters,
-            balance = balance,
             baseCurrency = baseCurrency,
+            draft = draft,
             expenses = expenses,
             filter = filter,
-            filterOverlayVisible = filterOverlayVisible,
+            filterSheetVisible = filterSheetVisible,
+            foundTags = foundTags,
+            hasTransactions = hasTransactions,
             history = history,
             income = income,
             loading = loading,
+            matches = matches,
             overdueExpanded = overdueExpanded,
             overdueExpenses = overdueExpenses,
             overdueIncome = overdueIncome,
             overdueTransactions = overdueTransactions,
-            showTransfersAsIncExpCheckbox = showTransfersAsIncExpCheckbox,
+            tags = tags,
+            total = total,
             transactions = transactions,
-            treatTransfersAsIncExp = treatTransfersAsIncExp,
             upcomingExpanded = upcomingExpanded,
             upcomingExpenses = upcomingExpenses,
             upcomingIncome = upcomingIncome,
             upcomingTransactions = upcomingTransactions,
-            allTags = allTags,
             showAccountColorsInTransactions = getShouldShowAccountSpecificColorInTransactions()
         )
     }
 
     override fun onEvent(event: ReportScreenEvent) {
-        viewModelScope.launch(Dispatchers.Default) {
-            when (event) {
-                is ReportScreenEvent.OnFilter -> setFilter(event.filter)
-                is ReportScreenEvent.OnExport -> export(event.context)
-                is ReportScreenEvent.OnPayOrGet -> payOrGet(event.transaction)
-                is ReportScreenEvent.SkipTransaction -> skipTransaction(event.transaction)
-                is ReportScreenEvent.SkipTransactions -> skipTransactions(event.transactions)
-                is ReportScreenEvent.OnPayOrGetLegacy -> payOrGetLegacy(event.transaction)
-                is ReportScreenEvent.SkipTransactionLegacy -> skipTransactionLegacy(event.transaction)
-                is ReportScreenEvent.SkipTransactionsLegacy -> skipTransactionsLegacy(event.transactions)
-                is ReportScreenEvent.OnOverdueExpanded -> setOverdueExpandedValue(event.overdueExpanded)
-                is ReportScreenEvent.OnUpcomingExpanded -> setUpcomingExpandedValue(event.upcomingExpanded)
-                is ReportScreenEvent.OnFilterOverlayVisible -> setFilterOverlayVisibleValue(event.filterOverlayVisible)
-                is ReportScreenEvent.OnTreatTransfersAsIncomeExpense -> onTreatTransfersAsIncomeExpense(
-                    event.transfersAsIncomeExpense
-                )
-
-                is ReportScreenEvent.OnTagSearch -> onTagSearch(event.data)
+        when (event) {
+            is ReportScreenEvent.OnFilter -> inBackground { setFilter(event.filter) }
+            is ReportScreenEvent.OnRemovePart -> inBackground {
+                // The chip can be tapped again until the new report is there
+                changeFilter { if (event.part in it.parts()) it.toggled(event.part) else it }
             }
+            is ReportScreenEvent.OnPeriod -> inBackground { changeFilter { it.copy(period = event.period) } }
+            is ReportScreenEvent.OnRemoveAllParts -> inBackground { changeFilter { it.withoutParts() } }
+            is ReportScreenEvent.OnExport -> inBackground { export(event.context) }
+            is ReportScreenEvent.OnPayOrGet -> inBackground { payOrGet(event.transaction) }
+            is ReportScreenEvent.SkipTransaction -> inBackground { skipTransaction(event.transaction) }
+            is ReportScreenEvent.SkipTransactions -> inBackground { skipTransactions(event.transactions) }
+            is ReportScreenEvent.OnPayOrGetLegacy -> inBackground { payOrGetLegacy(event.transaction) }
+            is ReportScreenEvent.SkipTransactionLegacy -> inBackground { skipTransactionLegacy(event.transaction) }
+            is ReportScreenEvent.SkipTransactionsLegacy -> inBackground { skipTransactionsLegacy(event.transactions) }
+            is ReportScreenEvent.OnOverdueExpanded -> overdueExpanded = event.overdueExpanded
+            is ReportScreenEvent.OnUpcomingExpanded -> upcomingExpanded = event.upcomingExpanded
+            is ReportScreenEvent.OnTagSearch -> onTagSearch(event.data)
+            // Not in the background, so that the taps in the sheet keep their order
+            is ReportScreenEvent.OnFilterSheetVisible -> showFilterSheet(event.visible)
+            is ReportScreenEvent.OnDraft -> changeDraft(event.draft)
+            is ReportScreenEvent.OnApplyDraft -> applyDraft()
         }
+    }
+
+    private fun inBackground(action: suspend () -> Unit) {
+        viewModelScope.launch(Dispatchers.Default) { action() }
+    }
+
+    private fun showFilterSheet(visible: Boolean) {
+        val shown = filter
+        filterSheetVisible = visible && shown != null
+        if (filterSheetVisible) {
+            draft = shown?.toDraft(accounts, categories)
+            matches = transactions.size + upcomingTransactions.size + overdueTransactions.size
+            countedTransactions = viewModelScope.async(Dispatchers.Default) { transactionRepository.findAll() }
+        } else {
+            countJob?.cancel()
+            countedTransactions = null
+        }
+    }
+
+    private fun changeDraft(changed: ReportFilter) {
+        draft = changed
+        val all = countedTransactions ?: return
+        countJob?.cancel()
+        // The old number stays until the new one is there
+        countJob = viewModelScope.launch(Dispatchers.Default) {
+            delay(CountDebounceMillis)
+            val count = filterTransactions(
+                transactions = all.await(),
+                baseCurrency = baseCurrency,
+                accounts = accounts,
+                categories = categories,
+                filter = changed.toFilter(accounts, categories)
+            ).size
+            ensureActive()
+            matches = count
+        }
+    }
+
+    private fun applyDraft() {
+        val chosen = draft ?: return
+        showFilterSheet(false)
+        inBackground { setFilter(chosen.toFilter(accounts, categories)) }
     }
 
     private fun onTagSearch(query: String) {
@@ -206,11 +264,10 @@ class ReportViewModel @Inject constructor(
             NotBlankTrimmedString.from(query.toLowerCaseLocal())
                 .fold(
                     ifRight = {
-                        allTags =
-                            tagRepository.findByText(text = it.value).toImmutableList()
+                        foundTags = tagRepository.findByText(text = it.value).toImmutableList()
                     },
                     ifLeft = {
-                        allTags = tagRepository.findAll().toImmutableList()
+                        foundTags = tagRepository.findAll().toImmutableList()
                     }
                 )
         }
@@ -219,10 +276,10 @@ class ReportViewModel @Inject constructor(
     private fun start() {
         viewModelScope.launch(Dispatchers.IO) {
             baseCurrency = baseCurrencyAct(Unit)
-            allTags = tagRepository.findAll().toImmutableList()
+            tags = tagRepository.findAll().toImmutableList()
+            foundTags = tags
             val newAccounts = accountsAct(Unit)
-            val newCategories =
-                (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
+            val newCategories = (categoryRepository.findAll() + unSpecifiedCategory).toImmutableList()
             filterMutex.withLock {
                 // Something could have changed while the report was in the back stack
                 val refreshed = filter?.refreshed(
@@ -232,17 +289,15 @@ class ReportViewModel @Inject constructor(
                     oldCategories = categories,
                     newCategories = newCategories
                 )
-                accounts = newAccounts
-                categories = newCategories
-                // Open with a report of the current period instead of an empty screen
+                // Open with a report of the current month instead of an empty screen
                 val newFilter = refreshed ?: ReportFilter.everything(
                     baseCurrency = baseCurrency,
-                    period = ivyContext.selectedPeriod,
-                    accounts = accounts,
-                    categories = categories
+                    period = TimePeriod.currentMonth(ivyContext.startDayOfMonth),
+                    accounts = newAccounts,
+                    categories = newCategories
                 )
-                // An invalid filter (no accounts yet) shows the empty state
-                applyFilter(newFilter.takeIf { it.validate() })
+                // Without an account there is nothing to report
+                applyFilter(newFilter.takeIf { it.validate() }, newCategories)
             }
             loading = false
         }
@@ -252,10 +307,19 @@ class ReportViewModel @Inject constructor(
         applyFilter(reportFilter)
     }
 
-    private suspend fun applyFilter(reportFilter: ReportFilter?) {
+    private suspend fun changeFilter(change: (draft: ReportFilter) -> ReportFilter) = filterMutex.withLock {
+        val current = filter ?: return@withLock
+        applyFilter(change(current.toDraft(accounts, categories)).toFilter(accounts, categories))
+    }
+
+    private suspend fun applyFilter(
+        reportFilter: ReportFilter?,
+        categories: ImmutableList<Category> = this.categories
+    ) {
         scopedIOThread { scope ->
             if (reportFilter == null) {
                 setReportValues(
+                    total = ReportTotal.Nothing,
                     income = 0.00,
                     expense = 0.00,
                     upcomingIncomeExpenseTransferPair = IncomeExpenseTransferPair.zero(),
@@ -264,10 +328,10 @@ class ReportViewModel @Inject constructor(
                     upcomingTransactions = persistentListOf(),
                     overdueTransactions = persistentListOf(),
                     accounts = accountsAct(Unit),
+                    categories = categories,
                     reportFilter = null,
-                    accountIdFilters = persistentListOf(),
-                    transactions = persistentListOf(),
-                    balanceValue = 0.00
+                    hasTransactions = false,
+                    transactions = persistentListOf()
                 )
                 return@scopedIOThread
             }
@@ -279,9 +343,12 @@ class ReportViewModel @Inject constructor(
             // A refresh of the report on screen is silent
             if (reportFilter != filter) loading = true
 
+            val allTransactions = transactionRepository.findAll()
             val transactionsList = filterTransactions(
+                transactions = allTransactions,
                 baseCurrency = baseCurrency,
                 accounts = allAccounts,
+                categories = categories,
                 filter = reportFilter
             )
 
@@ -299,7 +366,7 @@ class ReportViewModel @Inject constructor(
                 )
             }
 
-            historyIncomeExpense = calcTrnsIncomeExpenseAct(
+            val historyIncomeExpense = calcTrnsIncomeExpenseAct(
                 CalcTrnsIncomeExpenseAct.Input(
                     transactions = tempHistory,
                     accounts = tempAccounts,
@@ -307,23 +374,24 @@ class ReportViewModel @Inject constructor(
                 )
             )
 
-            val tempIncome = historyIncomeExpense.income.toDouble() +
-                    if (treatTransfersAsIncExp) historyIncomeExpense.transferIncome.toDouble() else 0.0
+            val tempIncome = historyIncomeExpense.income +
+                    if (reportFilter.countsTransfers) historyIncomeExpense.transferIncome else BigDecimal.ZERO
 
-            val tempExpenses = historyIncomeExpense.expense.toDouble() +
-                    if (treatTransfersAsIncExp) historyIncomeExpense.transferExpense.toDouble() else 0.0
+            val tempExpenses = historyIncomeExpense.expense +
+                    if (reportFilter.countsTransfers) historyIncomeExpense.transferExpense else BigDecimal.ZERO
 
-            val tempBalance = calculateBalance(historyIncomeExpense).toDouble()
-
-            val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
-
-            val now = Instant.now()
-
-            // Upcoming
-            val upcomingTransactionsList = transactionsList
-                .filter {
-                    !it.settled && it.time.isAfter(now)
+            // Each transfer once, although it can leave one account of the filter for another
+            val transferred = if (tempIncome.signum() == 0 && tempExpenses.signum() == 0) {
+                tempHistory.filterIsInstance<Transfer>().sumOf {
+                    amountInBaseCurrency(it, allAccounts, baseCurrency)
                 }
+            } else {
+                BigDecimal.ZERO
+            }
+
+            // Upcoming, what is due today too
+            val upcomingTransactionsList = transactionsList
+                .filterUpcoming()
                 .sortedBy { it.time }
                 .toImmutableList()
 
@@ -335,11 +403,10 @@ class ReportViewModel @Inject constructor(
                 )
             )
             // Overdue
-            val overdue = transactionsList.filter {
-                !it.settled && it.time.isBefore(now)
-            }.sortedByDescending {
-                it.time
-            }.toImmutableList()
+            val overdue = transactionsList
+                .filterOverdue()
+                .sortedByDescending { it.time }
+                .toImmutableList()
             val overdueIncomeExpense = calcTrnsIncomeExpenseAct(
                 CalcTrnsIncomeExpenseAct.Input(
                     transactions = overdue,
@@ -349,8 +416,9 @@ class ReportViewModel @Inject constructor(
             )
 
             setReportValues(
-                income = tempIncome,
-                expense = tempExpenses,
+                total = reportTotal(tempIncome, tempExpenses, transferred),
+                income = tempIncome.toDouble(),
+                expense = tempExpenses.toDouble(),
                 upcomingIncomeExpenseTransferPair = upcomingIncomeExpense,
                 overDueIncomeExpenseTransferPair = overdueIncomeExpense,
                 history = historyWithDateDividers.await().toImmutableList(),
@@ -361,19 +429,21 @@ class ReportViewModel @Inject constructor(
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
                 accounts = allAccounts,
+                categories = categories,
                 reportFilter = reportFilter,
-                accountIdFilters = accountFilterIdList.await().toImmutableList(),
+                hasTransactions = allTransactions.isNotEmpty(),
                 transactions = tempHistory.map {
                     it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                balanceValue = tempBalance
+                }.toImmutableList()
             )
 
             loading = false
         }
     }
 
+    /** All at once, so that the screen never shows the total of one filter with the list of another. */
     private fun setReportValues(
+        total: ReportTotal,
         income: Double,
         expense: Double,
         upcomingIncomeExpenseTransferPair: IncomeExpenseTransferPair,
@@ -382,11 +452,12 @@ class ReportViewModel @Inject constructor(
         upcomingTransactions: ImmutableList<LegacyTransaction>,
         overdueTransactions: ImmutableList<LegacyTransaction>,
         accounts: ImmutableList<Account>,
-        reportFilter: ReportFilter? = null,
-        accountIdFilters: ImmutableList<UUID>,
-        transactions: ImmutableList<LegacyTransaction>,
-        balanceValue: Double
-    ) {
+        categories: ImmutableList<Category>,
+        reportFilter: ReportFilter?,
+        hasTransactions: Boolean,
+        transactions: ImmutableList<LegacyTransaction>
+    ) = Snapshot.withMutableSnapshot {
+        this.total = total
         this.income = income
         this.expenses = expense
         this.upcomingExpenses = upcomingIncomeExpenseTransferPair.expense.toDouble()
@@ -397,30 +468,32 @@ class ReportViewModel @Inject constructor(
         this.upcomingTransactions = upcomingTransactions
         this.overdueTransactions = overdueTransactions
         this.accounts = accounts
+        this.categories = categories
         this.filter = reportFilter
-        this.accountIdFilters = accountIdFilters
+        this.hasTransactions = hasTransactions
         this.transactions = transactions
-        this.balance = balanceValue
-        this.showTransfersAsIncExpCheckbox =
-            reportFilter?.trnTypes?.contains(TransactionType.TRANSFER) ?: false
     }
 
     private suspend fun filterTransactions(
+        transactions: List<Transaction>,
         baseCurrency: String,
         accounts: List<Account>,
+        categories: List<Category>,
         filter: ReportFilter,
     ): ImmutableList<Transaction> {
-        val filterAccountIds = filter.accounts.map { it.id }
-        val filterCategoryIds =
-            filter.categories.map { if (it.id.value == unSpecifiedCategory.id.value) null else it.id }
+        val filterAccountIds = filter.accounts.map { it.id }.toSet()
+        val filterCategoryIds = filter.categories
+            .map { if (it.id.value == unSpecifiedCategory.id.value) null else it.id }
+            .toSet()
         val filterRange =
             filter.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
         val knownCategoryIds = categories.map { it.id }.toSet()
+        val isEveryCategory = categories.size == filterCategoryIds.size
         val includedIds = filter.includedTags.takeIf { it.isNotEmpty() }?.let { taggedIds(it) }
         val excludedIds = filter.excludedTags.takeIf { it.isNotEmpty() }?.let { taggedIds(it) }.orEmpty()
 
-        return transactionRepository.findAll()
+        return transactions
             .filter { includedIds == null || it.id.value in includedIds }
             .filter { it.id.value !in excludedIds }
             .filter {
@@ -456,23 +529,16 @@ class ReportViewModel @Inject constructor(
                 // Filter by Categories
 
                 // A deleted category stays on its transactions, they count as unspecified
-                filterCategoryIds.contains(trn.category?.takeIf { it in knownCategoryIds }) || with(transactionMapper) {
-                    (trn.getTransactionType() == TransactionType.TRANSFER)
-                }
+                val category = trn.category?.takeIf { it in knownCategoryIds }
+                // A transfer mostly has no category, so it does not belong to a report of some of them
+                if (trn is Transfer && category == null) isEveryCategory else category in filterCategoryIds
             }
             .filterSuspend {
                 // Filter by Amount
                 // !NOTE: Amount must be converted to baseCurrency amount
 
-                val trnAmountBaseCurrency = exchangeAct(
-                    ExchangeAct.Input(
-                        data = ExchangeData(
-                            baseCurrency = baseCurrency,
-                            fromCurrency = trnCurrency(it, accounts, baseCurrency),
-                        ),
-                        amount = it.getValue()
-                    )
-                ).orZero().toDouble()
+                if (filter.minAmount == null && filter.maxAmount == null) return@filterSuspend true
+                val trnAmountBaseCurrency = amountInBaseCurrency(it, accounts, baseCurrency).toDouble()
 
                 (filter.minAmount == null || trnAmountBaseCurrency >= filter.minAmount) &&
                         (filter.maxAmount == null || trnAmountBaseCurrency <= filter.maxAmount)
@@ -525,6 +591,20 @@ class ReportViewModel @Inject constructor(
             }.toImmutableList()
     }
 
+    private suspend fun amountInBaseCurrency(
+        transaction: Transaction,
+        accounts: List<Account>,
+        baseCurrency: String
+    ): BigDecimal = exchangeAct(
+        ExchangeAct.Input(
+            data = ExchangeData(
+                baseCurrency = baseCurrency,
+                fromCurrency = trnCurrency(transaction, accounts, baseCurrency),
+            ),
+            amount = transaction.getValue()
+        )
+    ).orZero()
+
     private suspend fun taggedIds(tags: List<TagId>): Set<UUID> =
         tagRepository.findByAllAssociatedIdForTagId(tags).values
             .flatMap { associations -> associations.map { it.associatedId.value } }
@@ -534,13 +614,9 @@ class ReportViewModel @Inject constructor(
         return this.toLowerCaseLocal().contains(anotherString.toLowerCaseLocal())
     }
 
-    private fun calculateBalance(incomeExpenseTransferPair: IncomeExpenseTransferPair): BigDecimal {
-        return incomeExpenseTransferPair.income + incomeExpenseTransferPair.transferIncome - incomeExpenseTransferPair.expense - incomeExpenseTransferPair.transferExpense
-    }
-
     private suspend fun export(context: Context) {
         val filter = filter ?: return
-        if (!filter.validate()) return
+        if (loading || !filter.validate()) return
 
         ivyContext.createNewFile(
             "WalletReport-${
@@ -555,8 +631,10 @@ class ReportViewModel @Inject constructor(
                         outputFile = fileUri,
                         exportScope = {
                             filterTransactions(
+                                transactions = findAll(),
                                 baseCurrency = baseCurrency,
-                                accounts = filter.accounts,
+                                accounts = accounts,
+                                categories = categories,
                                 filter = filter
                             )
                         }
@@ -579,14 +657,6 @@ class ReportViewModel @Inject constructor(
         }
     }
 
-    private fun setUpcomingExpandedValue(expanded: Boolean) {
-        upcomingExpanded = expanded
-    }
-
-    private fun setOverdueExpandedValue(expanded: Boolean) {
-        overdueExpanded = expanded
-    }
-
     private suspend fun payOrGet(transaction: Transaction) {
         uiThread {
             plannedPaymentsLogic.payOrGet(
@@ -606,18 +676,6 @@ class ReportViewModel @Inject constructor(
                 setFilter(filter)
             }
         }
-    }
-
-    private fun setFilterOverlayVisibleValue(visible: Boolean) {
-        filterOverlayVisible = visible
-    }
-
-    private fun onTreatTransfersAsIncomeExpense(transfersAsIncExp: Boolean) {
-        income = historyIncomeExpense.income.toDouble() +
-                if (transfersAsIncExp) historyIncomeExpense.transferIncome.toDouble() else 0.0
-        expenses = historyIncomeExpense.expense.toDouble() +
-                if (transfersAsIncExp) historyIncomeExpense.transferExpense.toDouble() else 0.0
-        treatTransfersAsIncExp = transfersAsIncExp
     }
 
     private suspend fun skipTransaction(transaction: Transaction) {

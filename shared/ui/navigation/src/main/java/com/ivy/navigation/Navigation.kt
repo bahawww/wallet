@@ -8,6 +8,7 @@ import java.util.Stack
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 
 @Stable
 @Singleton
@@ -26,6 +27,12 @@ class Navigation @Inject constructor() {
   val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableMapOf()
 
   private val backStack: Stack<ScreenEntry> = Stack()
+
+  /**
+   * The states of the screens are saved by this number. Android restores them after it ended the app,
+   * so a number of that time must not come back for another screen.
+   */
+  private var opened = Random.nextInt(until = Int.MAX_VALUE / 2)
   var lastScreen: Screen? = null
     private set
 
@@ -43,10 +50,14 @@ class Navigation @Inject constructor() {
     lastScreen = screen
     // After a back stack reset the same screen can be opened again
     if (screen == currentScreen) return
-    show(ScreenEntry(screen, (change.to?.depth ?: 0) + 1))
+    opened++
+    show(ScreenEntry(screen, depth = (change.to?.depth ?: 0) + 1, id = opened))
   }
 
   fun backStackEmpty() = backStack.empty()
+
+  /** False for a screen that nobody can come back to. */
+  internal fun isOpen(entry: ScreenEntry): Boolean = entry == change.to || entry in backStack
 
   private fun popBackStack() {
     backStack.pop()
@@ -87,7 +98,7 @@ class Navigation @Inject constructor() {
  * One opening of a screen and how deep it is. A deeper screen is always drawn above the others.
  * Not a data class: the same screen opened twice must not continue with the state of the first one.
  */
-internal class ScreenEntry(val screen: Screen, val depth: Int)
+internal class ScreenEntry(val screen: Screen, val depth: Int, val id: Int)
 
 internal data class ScreenChange(val from: ScreenEntry?, val to: ScreenEntry?) {
   /** The screen that comes or goes, while the other one stays below it. */
@@ -95,18 +106,19 @@ internal data class ScreenChange(val from: ScreenEntry?, val to: ScreenEntry?) {
     get() = if (from != null && to != null && from.depth > to.depth) from else to
 }
 
-/**
- * Whether [entry] comes or goes now. The others keep still and opaque, so nothing shows through,
- * also when one screen replaces another at the same depth.
- */
-internal fun ScreenChange.isMoving(entry: ScreenEntry?): Boolean {
-  if (entry == null || from == null || to == null) return false
-  return if (entry == to) entry.depth > from.depth else entry.depth > to.depth
-}
+internal const val InPlace = 0f
+internal const val OutOfSight = 1f
+internal const val Covered = -1f
 
 /**
- * The key of the container on [entry] that opens or closes now. Null for the opened screen itself,
- * because one of its rows can have the same key, and for an older screen that is still leaving.
+ * Where [entry] comes from or goes to: [OutOfSight] when it is above the other screen and [Covered]
+ * when it is below it. The first screen of the app is there at once.
  */
-internal fun ScreenChange.openedFrom(entry: ScreenEntry?): String? =
-  upper?.takeIf { it != entry && (entry == from || entry == to) }?.screen?.containerKey
+internal fun ScreenChange.awayPlaceOf(entry: ScreenEntry?): Float {
+  val other = if (entry == to) from else to
+  return when {
+    entry == null || other == null -> InPlace
+    entry.depth < other.depth -> Covered
+    else -> OutOfSight
+  }
+}

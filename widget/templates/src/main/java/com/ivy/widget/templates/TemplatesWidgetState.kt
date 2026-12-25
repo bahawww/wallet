@@ -4,8 +4,8 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.model.TransactionId
 import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.utils.formatAmounts
-import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 @Suppress("DataClassTypedIDs") // it is typed
 internal data class TemplatesWidgetState(
@@ -33,7 +33,7 @@ internal data class TemplateRow(
     val detail: String,
     val type: TransactionType,
     val categoryIcon: String?,
-    val categoryColor: Int?,
+    val hasCategory: Boolean,
 )
 
 internal fun templateRow(template: Template, name: String, hideAmount: Boolean): TemplateRow {
@@ -49,6 +49,6 @@ internal fun templateRow(template: Template, name: String, hideAmount: Boolean):
         ).joinToString(separator = " \u00B7 "),
         type = template.entity.type,
         categoryIcon = template.category?.icon?.id,
-        categoryColor = template.category?.color?.value,
+        hasCategory = template.category != null,
     )
 }

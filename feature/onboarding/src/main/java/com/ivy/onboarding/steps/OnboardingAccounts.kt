@@ -1,7 +1,7 @@
 package com.ivy.onboarding.steps
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Checkbox
@@ -27,7 +27,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountBalance
@@ -42,8 +41,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
@@ -71,7 +69,6 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
     val nav = navigation()
     OnboardingFrame(
         title = stringResource(R.string.add_accounts),
-        text = stringResource(R.string.add_accounts_description),
         step = 3,
         onBack = { nav.onBackPressed() },
         bottomAction = {
@@ -140,9 +137,8 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
                         )
                     },
                     leading = {
-                        ShapedIcon(
+                        IconCircle(
                             icon = R.drawable.ic_plus,
-                            shape = IconShapes.account,
                             size = 48.dp
                         )
                     }
@@ -182,7 +178,6 @@ private fun SuggestionItem(
         leading = {
             AccountIcon(
                 iconName = suggestion.icon,
-                color = suggestion.color,
                 size = 48.dp
             )
         },
@@ -210,7 +205,6 @@ private fun AccountItem(
         leading = {
             AccountIcon(
                 iconName = account.icon,
-                color = account.color.toComposeColor(),
                 size = 48.dp
             )
         },

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -56,8 +57,6 @@ import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.groupedListItemColors
 import com.ivy.wallet.ui.theme.modal.ChooseIconModal
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
@@ -68,11 +67,11 @@ import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import com.ivy.wallet.ui.theme.modal.edit.rememberLastShown
+import java.time.LocalDate
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import java.time.LocalDate
-import java.util.UUID
 
 @Suppress("LongMethod")
 @Composable
@@ -162,7 +161,6 @@ internal fun BoxWithConstraintsScope.SavingsGoalModal(
         visible = chooseIconModalVisible,
         initialIcon = icon ?: "safe",
         color = Color(color),
-        shape = IconShapes.feature,
         dismiss = { chooseIconModalVisible = false }
     ) {
         icon = it
@@ -244,7 +242,7 @@ internal fun ColumnScope.SavingsGoalForm(
     Spacer(Modifier.height(8.dp))
 
     Row(
-        modifier = Modifier.padding(end = 24.dp),
+        modifier = Modifier.padding(end = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ModalTitle(
@@ -260,7 +258,7 @@ internal fun ColumnScope.SavingsGoalForm(
 
     Spacer(Modifier.height(16.dp))
 
-    IconAndName(icon, color, name, nameFocus, onIconClick, onNameChange)
+    IconAndName(icon, name, nameFocus, onIconClick, onNameChange)
 
     Spacer(Modifier.height(16.dp))
 
@@ -290,7 +288,6 @@ internal fun ColumnScope.SavingsGoalForm(
 @Composable
 private fun IconAndName(
     icon: String?,
-    color: Color,
     name: TextFieldValue,
     nameFocus: FocusRequester,
     onIconClick: () -> Unit,
@@ -300,22 +297,22 @@ private fun IconAndName(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         GoalIcon(
             icon = icon,
-            color = color,
             modifier = Modifier
                 .padding(top = 8.dp) // the text field reserves this space for its label
-                .clip(IconShapes.feature)
+                .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onIconClick)
                 .semantics { contentDescription = chooseIconLabel }
                 .testTag("savings_goal_icon"),
             size = 56.dp
         )
         OutlinedTextField(
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(nameFocus),
@@ -339,14 +336,13 @@ private fun ColumnScope.AmountAndDeadline(
 ) {
     val ivyContext = ivyWalletCtx()
     val view = LocalView.current
-    val colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)
 
     GroupedListItem(
         modifier = Modifier.padding(horizontal = 16.dp),
         index = 0,
         count = 2,
         onClick = onAmountClick,
-        colors = colors,
+        onSheet = true,
         overline = { Text(text = stringResource(R.string.budget_amount)) }
     ) {
         FitAmountText(
@@ -363,7 +359,7 @@ private fun ColumnScope.AmountAndDeadline(
             hideKeyboard(view)
             ivyContext.datePicker(initialDate = deadline) { onDeadlineChange(it) }
         },
-        colors = colors,
+        onSheet = true,
         overline = { Text(text = stringResource(R.string.goal_deadline)) },
         trailing = deadline?.let {
             {

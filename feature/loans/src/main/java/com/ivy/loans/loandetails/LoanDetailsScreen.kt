@@ -1,8 +1,10 @@
 package com.ivy.loans.loandetails
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,48 +13,43 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.base.model.LoanRecordType
 import com.ivy.data.model.LoanType
-import com.ivy.design.api.LocalTimeFormatter
-import com.ivy.design.l0_system.toComposeColor
-import com.ivy.design.system.FitAmountText
-import com.ivy.design.system.OnUserColor
-import com.ivy.design.system.heroAccent
+import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.system.income
+import com.ivy.design.system.rowAmount
+import com.ivy.design.system.rowDetail
+import com.ivy.design.system.tabularNumbers
 import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.datamodel.LoanRecord
-import com.ivy.legacy.ui.component.AccountIcon
+import com.ivy.legacy.ui.component.transaction.Minus
+import com.ivy.legacy.ui.component.transaction.shortDate
+import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.formatNicely
+import com.ivy.loans.ProgressBar
 import com.ivy.loans.loan.data.DisplayLoanRecord
 import com.ivy.loans.loandetails.events.DeleteLoanModalEvent
 import com.ivy.loans.loandetails.events.LoanDetailsScreenEvent
@@ -63,26 +60,27 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.AmountHero
-import com.ivy.ui.component.EmptyState
+import com.ivy.ui.component.ActionChip
+import com.ivy.ui.component.BarIconButton
+import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconShapes
+import com.ivy.ui.component.IconCircle
 import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.NeutralButton
+import com.ivy.ui.component.NumberHeader
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.motion.animatedLevel
-import com.ivy.ui.time.TimeFormatter
-import com.ivy.wallet.ui.theme.components.getCustomIconIdS
-import com.ivy.wallet.ui.theme.components.DeleteButton
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.LoanModal
 import com.ivy.wallet.ui.theme.modal.LoanRecordModal
 import com.ivy.wallet.ui.theme.modal.ProgressModal
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.UUID
+import kotlin.math.abs
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -97,7 +95,6 @@ fun BoxWithConstraintsScope.LoanDetailsScreen(screen: LoanDetailsScreen) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: LoanDetailsScreenState,
@@ -111,33 +108,15 @@ private fun BoxWithConstraintsScope.UI(
         onBack = { nav.back() },
         actions = {
             if (loan != null) {
-                IconButton(
-                    shapes = IconButtonDefaults.shapes(),
+                BarIconButton(
+                    icon = R.drawable.ic_pencil,
+                    contentDescription = stringResource(R.string.edit),
                     onClick = { onEventHandler(LoanDetailsScreenEvent.OnEditLoanClick) }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_edit),
-                        contentDescription = stringResource(R.string.edit)
-                    )
-                }
-                DeleteButton {
-                    onEventHandler(
-                        DeleteLoanModalEvent.OnDismissDeleteLoan(isDeleteModalVisible = true)
-                    )
-                }
-            }
-        },
-        floatingActionButton = {
-            if (loan != null) {
-                ExtendedFloatingActionButton(
-                    onClick = { onEventHandler(LoanDetailsScreenEvent.OnAddRecord) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = stringResource(R.string.add_record)
-                        )
-                    },
-                    text = { Text(text = stringResource(R.string.add_record)) }
+                )
+                ActionChip(
+                    text = stringResource(R.string.add),
+                    icon = R.drawable.ic_add,
+                    onClick = { onEventHandler(LoanDetailsScreenEvent.OnAddRecord) }
                 )
             }
         }
@@ -145,68 +124,12 @@ private fun BoxWithConstraintsScope.UI(
         if (loan == null) {
             LoadingState(Modifier.padding(innerPadding))
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = innerPadding +
-                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = GroupedListArrangement
-            ) {
-                item(key = "hero") {
-                    LoanHero(state = state, loan = loan)
-                }
-
-                loanStats(
-                    state = state,
-                    onAmountClick = { onEventHandler(LoanDetailsScreenEvent.OnAmountClick) },
-                    onAccountClick = { account ->
-                        nav.navigateTo(
-                            TransactionsScreen(accountId = account.id, categoryId = null)
-                        )
-                    }
-                )
-
-                item(key = "records_gap") {
-                    Spacer(Modifier.height(24.dp))
-                }
-
-                // The starting record is always the last row of the group.
-                val count = state.displayLoanRecords.size + 1
-                itemsIndexed(
-                    state.displayLoanRecords,
-                    key = { _, item -> item.loanRecord.id }
-                ) { index, item ->
-                    LoanRecordRow(
-                        modifier = Modifier.animateItem(),
-                        index = index,
-                        count = count,
-                        loan = loan,
-                        record = item,
-                        onClick = {
-                            onEventHandler(LoanRecordModalEvent.OnClickLoanRecord(item))
-                        }
-                    )
-                }
-
-                item(key = "initial_record") {
-                    InitialRecordRow(
-                        index = count - 1,
-                        count = count,
-                        loan = loan,
-                        currency = state.baseCurrency,
-                        onClick = { onEventHandler(LoanDetailsScreenEvent.OnEditLoanClick) }
-                    )
-                }
-
-                if (state.displayLoanRecords.isEmpty()) {
-                    item(key = "empty_state") {
-                        EmptyState(
-                            icon = R.drawable.ic_notransactions,
-                            title = stringResource(R.string.no_records),
-                            text = stringResource(R.string.no_records_for_the_loan)
-                        )
-                    }
-                }
-            }
+            LoanContent(
+                state = state,
+                loan = loan,
+                contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                onEvent = onEventHandler
+            )
         }
     }
 
@@ -269,44 +192,123 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LoanHero(state: LoanDetailsScreenState, loan: Loan) {
-    val currency = state.baseCurrency
-    val percentPaid = percentOf(state.amountPaid, state.loanTotalAmount)
-    val left = state.loanTotalAmount - state.amountPaid
-    val level = animatedLevel("loan-hero-${loan.id}", percentPaid.toFloat())
+private fun LoanContent(
+    state: LoanDetailsScreenState,
+    loan: Loan,
+    contentPadding: PaddingValues,
+    onEvent: (LoanDetailsScreenEvent) -> Unit,
+) {
+    val nav = navigation()
+    val timeConverter = LocalTimeConverter.current
+    val openAccount = { account: Account ->
+        nav.navigateTo(TransactionsScreen(accountId = account.id, categoryId = null))
+    }
+    val days = remember(state.displayLoanRecords, loan.dateTime, timeConverter) {
+        recordDays(state.displayLoanRecords, loan.dateTime?.toLocalDate()) {
+            with(timeConverter) { it.toLocalDateTime().toLocalDate() }
+        }
+    }
 
-    AmountHero(
-        modifier = Modifier
-            .padding(bottom = 16.dp)
-            .testTag("left_to_pay"),
-        label = stringResource(R.string.loans_still_open),
-        amount = "${left.format(currency)} $currency"
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = GroupedListArrangement
     ) {
-        Text(
-            text = listOfNotNull(loan.typeText(), loan.dateTime?.formatNicely())
-                .joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium
+        item(key = "header", contentType = "header") {
+            LoanHeader(state = state, loan = loan)
+        }
+
+        loanStats(
+            state = state,
+            onAmountClick = { onEvent(LoanDetailsScreenEvent.OnAmountClick) },
+            onAccountClick = openAccount
         )
-        Spacer(Modifier.height(12.dp))
-        LinearWavyProgressIndicator(
-            progress = level,
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.heroAccent,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            waveSpeed = 0.dp
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            modifier = Modifier.testTag("percent_paid"),
-            text = "${percentPaid.times(100).format(2)}%",
-            style = MaterialTheme.typography.labelLarge
-        )
+
+        days.forEach { day ->
+            item(key = "day-${day.date}", contentType = "day") {
+                DayTitle(day.date)
+            }
+            itemsIndexed(
+                day.entries,
+                key = { _, entry -> entry.record?.loanRecord?.id ?: "initial_record" },
+                contentType = { _, _ -> "record" }
+            ) { index, entry ->
+                val record = entry.record
+                if (record == null) {
+                    InitialRecordRow(
+                        index = index,
+                        count = day.entries.size,
+                        loan = loan,
+                        currency = state.baseCurrency,
+                        onClick = { onEvent(LoanDetailsScreenEvent.OnEditLoanClick) }
+                    )
+                } else {
+                    LoanRecordRow(
+                        modifier = Modifier.animateItem(),
+                        index = index,
+                        count = day.entries.size,
+                        loan = loan,
+                        currency = state.baseCurrency,
+                        record = record,
+                        onClick = { onEvent(LoanRecordModalEvent.OnClickLoanRecord(record)) },
+                        onAccountClick = openAccount
+                    )
+                }
+            }
+        }
+
+        item(key = "delete", contentType = "delete") {
+            NeutralButton(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 26.dp)
+                    .testTag("delete_button"),
+                text = stringResource(R.string.delete),
+                icon = R.drawable.ic_delete,
+                contentColor = MaterialTheme.colorScheme.error,
+                onClick = {
+                    onEvent(DeleteLoanModalEvent.OnDismissDeleteLoan(isDeleteModalVisible = true))
+                }
+            )
+        }
     }
 }
 
-/** Paid, total, interest and the account of the loan, as one group. */
+@Composable
+private fun LoanHeader(state: LoanDetailsScreenState, loan: Loan) {
+    val currency = state.baseCurrency
+    val percentPaid = percentOf(state.amountPaid, state.loanTotalAmount)
+    val left = state.loanTotalAmount - state.amountPaid
+    val type = stringResource(
+        if (loan.type == LoanType.BORROW) R.string.borrowed else R.string.lent
+    )
+
+    Column(modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)) {
+        NumberHeader(
+            modifier = Modifier.testTag("left_to_pay"),
+            label = "$type · ${stringResource(R.string.loans_still_open)}",
+            number = (if (left < 0) Minus else "") + abs(left).format(currency),
+            currency = currency
+        )
+        Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp)) {
+            ProgressBar(
+                level = animatedLevel("loan-hero-${loan.id}", percentPaid.toFloat()),
+                color = userColor(Color(loan.color))
+            )
+            Text(
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .testTag("percent_paid"),
+                text = "${percentPaid.times(100).format(2)}%",
+                style = MaterialTheme.typography.rowDetail.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** Paid, total, interest and the account of the loan, as one card. */
 private fun LazyListScope.loanStats(
     state: LoanDetailsScreenState,
     onAmountClick: () -> Unit,
@@ -322,7 +324,7 @@ private fun LazyListScope.loanStats(
             index = 0,
             count = count,
             label = stringResource(R.string.paid),
-            value = "${state.amountPaid.format(currency)} $currency",
+            value = state.amountPaid.format(currency),
             valueTag = "amount_paid"
         )
     }
@@ -331,7 +333,7 @@ private fun LazyListScope.loanStats(
             index = 1,
             count = count,
             label = stringResource(R.string.loan_amount),
-            value = "${state.loanTotalAmount.format(currency)} $currency",
+            value = state.loanTotalAmount.format(currency),
             valueTag = "loan_amount",
             onClick = onAmountClick
         )
@@ -343,39 +345,30 @@ private fun LazyListScope.loanStats(
                 index = 2,
                 count = count,
                 label = stringResource(R.string.loan_interest),
-                value = stringResource(
-                    R.string.interest_paid,
-                    state.loanAmountPaid.format(currency),
-                    currency
-                ),
+                value = state.loanAmountPaid.format(currency),
                 valueTag = "interest_paid"
             ) {
                 Text(
                     modifier = Modifier.testTag("loan_interest_percent_paid"),
-                    text = "${percent.times(100).format(2)}%",
-                    style = MaterialTheme.typography.labelLarge
+                    text = "${percent.times(100).format(2)}%"
                 )
             }
         }
     }
     if (account != null) {
         item(key = "account") {
-            GroupedListItem(
+            StatRow(
                 index = count - 1,
                 count = count,
-                onClick = { onAccountClick(account) },
-                leading = {
-                    AccountIcon(iconName = account.icon, color = account.color.toComposeColor())
-                },
-                overline = { Text(text = stringResource(R.string.associated_account)) }
-            ) {
-                Text(text = account.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+                label = stringResource(R.string.associated_account),
+                value = account.name,
+                valueTag = "associated_account",
+                onClick = { onAccountClick(account) }
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatRow(
     index: Int,
@@ -383,22 +376,70 @@ private fun StatRow(
     label: String,
     value: String,
     valueTag: String,
-    onClick: () -> Unit = {},
+    onClick: (() -> Unit)? = null,
     supporting: (@Composable () -> Unit)? = null
 ) {
     GroupedListItem(
         index = index,
         count = count,
         onClick = onClick,
-        overline = { Text(text = label) },
-        supporting = supporting
+        supporting = supporting,
+        trailing = {
+            if (onClick != null) {
+                Icon(
+                    modifier = Modifier.size(20.dp),
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null
+                )
+            } else {
+                // Keeps the values of the card in one column
+                Spacer(Modifier.size(20.dp))
+            }
+        }
     ) {
-        FitAmountText(
-            modifier = Modifier.testTag(valueTag),
-            text = value,
-            style = MaterialTheme.typography.titleMediumEmphasized
+        TitleAndAmount(title = label, amount = value, amountModifier = Modifier.testTag(valueTag))
+    }
+}
+
+/** An amount that does not fit next to the title goes below it. */
+@Composable
+private fun TitleAndAmount(
+    title: String,
+    amount: String,
+    modifier: Modifier = Modifier,
+    amountModifier: Modifier = Modifier,
+    amountColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    FlowRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            modifier = amountModifier
+                .weight(1f)
+                .width(IntrinsicSize.Max),
+            text = amount,
+            style = MaterialTheme.typography.rowAmount.tabularNumbers(),
+            color = amountColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+@Composable
+private fun DayTitle(date: LocalDate?) {
+    if (date == null) {
+        Spacer(Modifier.height(26.dp))
+        return
+    }
+    val today = dateNowLocal()
+    GroupTitle(
+        text = when (date) {
+            today -> stringResource(R.string.today)
+            today.minusDays(1) -> stringResource(R.string.yesterday)
+            else -> date.format(shortDate(weekday = true, year = date.year != today.year))
+        }
+    )
 }
 
 @Composable
@@ -406,63 +447,39 @@ private fun LoanRecordRow(
     index: Int,
     count: Int,
     loan: Loan,
+    currency: String,
     record: DisplayLoanRecord,
     onClick: () -> Unit,
+    onAccountClick: (Account) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val timeFormatter = LocalTimeFormatter.current
-    val nav = navigation()
     val loanRecord = record.loanRecord
     val increases = loanRecord.loanRecordType == LoanRecordType.INCREASE
-    val date = with(timeFormatter) {
-        loanRecord.dateTime.formatLocal(
-            TimeFormatter.Style.DateAndTime(includeWeekDay = true)
-        )
-    }
-    val interest = if (loanRecord.interest) stringResource(R.string.interest) else null
+    val account = record.account
+    val title = loanRecord.note?.takeIf { it.isNotBlank() }
+        ?: stringResource(if (increases) R.string.loan_record_increase else R.string.paid)
+    val details = listOfNotNull(
+        stringResource(R.string.interest).takeIf { loanRecord.interest },
+        loanRecord.convertedAmount?.let {
+            "${it.format(record.loanCurrencyCode)} ${record.loanCurrencyCode}"
+        },
+        account?.name
+    ).joinToString(" · ")
 
     RecordRow(
         modifier = modifier,
         index = index,
         count = count,
+        title = title,
+        details = details,
         // A lender gets money back when the loan shrinks, a borrower gets it when it grows.
         isIncome = (loan.type == LoanType.BORROW) == increases,
         amount = loanRecord.amount,
-        currency = record.loanRecordCurrencyCode,
-        onClick = onClick
-    ) {
-        Text(text = listOfNotNull(date, interest).joinToString(" · "))
-        loanRecord.convertedAmount?.let {
-            Text(text = "${it.format(record.loanCurrencyCode)} ${record.loanCurrencyCode}")
-        }
-        loanRecord.note?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.onSurface)
-        }
-        record.account?.let { account ->
-            AssistChip(
-                onClick = {
-                    nav.navigateTo(
-                        TransactionsScreen(accountId = account.id, categoryId = null)
-                    )
-                },
-                label = {
-                    Text(text = account.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(
-                            getCustomIconIdS(
-                                iconName = account.icon,
-                                defaultIcon = R.drawable.ic_custom_account_s
-                            )
-                        ),
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
-                }
-            )
-        }
-    }
+        currency = record.loanRecordCurrencyCode.takeIf { it != currency },
+        formatCurrency = record.loanRecordCurrencyCode,
+        onClick = onClick,
+        onLongClick = account?.let { { onAccountClick(it) } }
+    )
 }
 
 @Composable
@@ -473,72 +490,61 @@ private fun InitialRecordRow(
     currency: String,
     onClick: () -> Unit
 ) {
-    val timeFormatter = LocalTimeFormatter.current
+    val note = loan.note?.takeIf { it.isNotBlank() }
+    val initial = stringResource(R.string.initial_loan_record)
 
     RecordRow(
         index = index,
         count = count,
+        title = note ?: initial,
+        details = if (note != null) initial else "",
         isIncome = loan.type == LoanType.BORROW,
         amount = loan.amount,
-        currency = currency,
+        currency = null,
+        formatCurrency = currency,
         onClick = onClick
-    ) {
-        val date = loan.dateTime?.let {
-            with(timeFormatter) {
-                it.format(TimeFormatter.Style.DateAndTime(includeWeekDay = true))
-            }
-        }
-        Text(
-            text = listOfNotNull(stringResource(R.string.initial_loan_record), date)
-                .joinToString(" · ")
-        )
-        loan.note?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
+    )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RecordRow(
     index: Int,
     count: Int,
+    title: String,
+    details: String,
     isIncome: Boolean,
     amount: Double,
-    currency: String,
+    /** Null when it is the currency of the loan, which the header shows. */
+    currency: String?,
+    formatCurrency: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    details: @Composable ColumnScope.() -> Unit
+    onLongClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val number = (if (isIncome) "+" else Minus) + amount.format(formatCurrency)
 
     GroupedListItem(
         modifier = modifier.testTag("loan_record_item"),
         index = index,
         count = count,
         onClick = onClick,
+        onLongClick = onLongClick,
         leading = {
-            ShapedIcon(
-                icon = if (isIncome) R.drawable.ic_income else R.drawable.ic_expense,
-                shape = IconShapes.category,
-                containerColor = userColor(if (isIncome) colors.income else colors.outline),
-                contentColor = OnUserColor
-            )
+            IconCircle(icon = if (isIncome) R.drawable.ic_income else R.drawable.ic_expense)
         },
-        supporting = { Column(content = details) }
+        supporting = details.takeIf { it.isNotEmpty() }?.let {
+            { Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
     ) {
-        FitAmountText(
-            modifier = Modifier.testTag("amount_currency_b1"),
-            text = "${if (isIncome) "+" else ""}${amount.format(currency)} $currency",
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            color = if (isIncome) colors.income else colors.onSurface
+        TitleAndAmount(
+            title = title,
+            amount = listOfNotNull(number, currency).joinToString(" "),
+            amountModifier = Modifier.testTag("amount_currency_b1"),
+            amountColor = if (isIncome) colors.income else colors.onSurface
         )
     }
 }
-
-@Composable
-private fun Loan.typeText(): String =
-    stringResource(if (type == LoanType.BORROW) R.string.borrowed else R.string.lent)
 
 private fun percentOf(part: Double, total: Double): Double =
     if (total != 0.0) part / total else 0.0
@@ -546,36 +552,21 @@ private fun percentOf(part: Double, total: Double): Double =
 /** For Preview purpose **/
 private val testDateTime = LocalDateTime.of(2023, 4, 27, 0, 35)
 
-@Preview
-@Composable
-private fun Preview_Empty() {
-    IvyWalletPreview {
-        UI(
-            LoanDetailsScreenState(
-                baseCurrency = "BGN",
-                loan = Loan(
-                    name = "Loan 1",
-                    amount = 4023.54,
-                    color = MaterialTheme.colorScheme.error.toArgb(),
-                    type = LoanType.LEND,
-                    dateTime = LocalDateTime.now()
-                ),
-                displayLoanRecords = persistentListOf(),
-                amountPaid = 3821.00,
-                loanTotalAmount = 4023.54,
-                loanAmountPaid = 100.0,
-                accounts = persistentListOf(),
-                selectedLoanAccount = null,
-                createLoanTransaction = false,
-                isDeleteModalVisible = false,
-                loanModalData = null,
-                loanRecordModalData = null,
-                waitModalVisible = false,
-                dateTime = Instant.now()
-            )
-        ) {}
-    }
-}
+private fun previewRecord(
+    amount: Double,
+    daysAgo: Long,
+    note: String? = null,
+    type: LoanRecordType = LoanRecordType.DECREASE,
+) = DisplayLoanRecord(
+    LoanRecord(
+        amount = amount,
+        dateTime = testDateTime.minusDays(daysAgo).toInstant(ZoneOffset.UTC),
+        note = note,
+        loanId = UUID.randomUUID(),
+        loanRecordType = type
+    ),
+    loanRecordCurrencyCode = "IDR"
+)
 
 @Preview
 @Composable
@@ -583,48 +574,22 @@ private fun Preview_Records(theme: Theme = Theme.LIGHT) {
     IvyWalletPreview(theme) {
         UI(
             LoanDetailsScreenState(
-                baseCurrency = "BGN",
+                baseCurrency = "IDR",
                 loan = Loan(
-                    name = "Loan 1",
-                    amount = 4023.54,
+                    name = "Andi",
+                    amount = 5_000_000.0,
                     color = MaterialTheme.colorScheme.error.toArgb(),
                     type = LoanType.LEND,
-                    dateTime = testDateTime,
+                    dateTime = testDateTime.minusMonths(1),
                 ),
                 displayLoanRecords = persistentListOf(
-                    DisplayLoanRecord(
-                        LoanRecord(
-                            amount = 123.45,
-                            dateTime = testDateTime.minusDays(1).toInstant(ZoneOffset.UTC),
-                            note = "Cash at dinner",
-                            loanId = UUID.randomUUID(),
-                            loanRecordType = LoanRecordType.INCREASE
-                        ),
-                        loanRecordCurrencyCode = "BGN"
-                    ),
-                    DisplayLoanRecord(
-                        LoanRecord(
-                            amount = 0.50,
-                            dateTime = testDateTime.minusYears(1).toInstant(ZoneOffset.UTC),
-                            loanId = UUID.randomUUID(),
-                            loanRecordType = LoanRecordType.DECREASE
-                        ),
-                        loanRecordCurrencyCode = "BGN"
-                    ),
-                    DisplayLoanRecord(
-                        LoanRecord(
-                            amount = 1000.00,
-                            dateTime = testDateTime.minusMonths(1).toInstant(ZoneOffset.UTC),
-                            note = "Revolut",
-                            loanId = UUID.randomUUID(),
-                            loanRecordType = LoanRecordType.INCREASE
-                        ),
-                        loanRecordCurrencyCode = "BGN"
-                    ),
+                    previewRecord(750_000.0, 0, "Cicilan kedua lewat transfer bank"),
+                    previewRecord(500_000.0, 3, type = LoanRecordType.INCREASE),
+                    previewRecord(1_250_000.0, 3),
                 ),
-                loanTotalAmount = 4023.54,
-                amountPaid = 3821.00,
-                loanAmountPaid = 100.0,
+                loanTotalAmount = 5_500_000.0,
+                amountPaid = 2_000_000.0,
+                loanAmountPaid = 0.0,
                 accounts = persistentListOf(),
                 selectedLoanAccount = null,
                 createLoanTransaction = false,

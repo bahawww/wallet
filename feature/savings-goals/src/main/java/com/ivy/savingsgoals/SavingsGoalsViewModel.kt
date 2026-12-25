@@ -14,6 +14,7 @@ import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.dao.read.SavingsGoalDao
 import com.ivy.data.db.dao.write.WriteSavingsGoalDao
 import com.ivy.data.db.entity.SavingsGoalEntity
+import com.ivy.data.model.Account as DomainAccount
 import com.ivy.data.repository.AccountRepository
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.domain.deprecated.logic.AccountCreator
@@ -24,6 +25,10 @@ import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -31,11 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.util.UUID
-import javax.inject.Inject
-import com.ivy.data.model.Account as DomainAccount
 
 // A coin is worth too much to round to a whole one
 private const val CryptoDecimals = 8

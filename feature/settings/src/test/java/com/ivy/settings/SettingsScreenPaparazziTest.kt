@@ -34,4 +34,22 @@ class SettingsScreenPaparazziTest(
             SettingsUiTest(theme == PaparazziTheme.Dark, firstVisibleItem = 3)
         }
     }
+
+    @Test
+    fun `snapshot the lower part of Settings`() {
+        snapshot(theme) {
+            SettingsUiTest(theme == PaparazziTheme.Dark, firstVisibleItem = 4)
+        }
+    }
+
+    @Test
+    fun `Settings Screen on a small screen with large text`() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = smallWithLargeText)
+        snapshot(theme) {
+            SettingsUiTest(
+                isDark = theme == PaparazziTheme.Dark,
+                name = "Alexandra Konstantinopolska-Wielkopolska",
+            )
+        }
+    }
 }

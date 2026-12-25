@@ -1,41 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M10,17.5H14"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M2,17.5V7.5C2,3.5 3,2.5 7,2.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M22,17.5V7.5C22,3.5 21,2.5 17,2.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M10,15.91V19.2C10,21.2 9.2,22 7.2,22H4.8C2.8,22 2,21.2 2,19.2V15.91C2,13.91 2.8,13.11 4.8,13.11H7.2C9.2,13.11 10,13.91 10,15.91Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M22,15.91V19.2C22,21.2 21.2,22 19.2,22H16.8C14.8,22 14,21.2 14,19.2V15.91C14,13.91 14.8,13.11 16.8,13.11H19.2C21.2,13.11 22,13.91 22,15.91Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M149.91 13.53A8 8 0 0 0 142.3 8H97.71A8 8 0 0 0 90.1 13.53 451 451 0 0 0 75.89 73.23C68.63 117.48 71.54 148.99 84.54 166.89A40 40 0 0 0 112 183.42V232H96A8 8 0 1 0 96 248H144A8 8 0 0 0 144 232H128V183.42A39.94 39.94 0 0 0 155.46 166.89C168.46 148.99 171.38 117.48 164.12 73.23A451 451 0 0 0 149.91 13.53ZM93.8 64C96.8 48.42 100.53 34.19 103.59 24H136.42C139.48 34.19 143.19 48.42 146.22 64ZM232 52A12 12 0 1 1 220 40 12 12 0 0 1 232 52ZM184 20A12 12 0 1 1 196 32 12 12 0 0 1 184 20ZM208 100A12 12 0 1 1 196 88 12 12 0 0 1 208 100Z" />
 </vector>

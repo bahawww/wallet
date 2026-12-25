@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
-import com.ivy.design.system.warning
+import com.ivy.base.model.TransactionType
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.ui.component.listItemMotion
@@ -31,7 +30,6 @@ import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
-import com.ivy.ui.motion.ContainerKeys
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import java.util.UUID
 
@@ -52,6 +50,10 @@ fun LazyListScope.transactions(
     lastItemSpacer: Dp = 180.dp,
     /** Less than all while the rows come in one by one */
     historyRows: Int = Int.MAX_VALUE,
+    /** Set in the list of one account */
+    forAccount: UUID? = null,
+    /** With descriptions and tags */
+    showDetails: Boolean = false,
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     setUpcomingExpanded: (Boolean) -> Unit,
@@ -64,6 +66,7 @@ fun LazyListScope.transactions(
     upcomingSection(
         keys = keys,
         baseData = baseData,
+        forAccount = forAccount,
         upcoming = upcoming,
         currency = dueCurrency,
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
@@ -75,6 +78,7 @@ fun LazyListScope.transactions(
     overdueSection(
         keys = keys,
         baseData = baseData,
+        forAccount = forAccount,
         overdue = overdue,
         currency = dueCurrency,
 
@@ -88,6 +92,8 @@ fun LazyListScope.transactions(
     historySection(
         keys = keys,
         baseData = baseData,
+        forAccount = forAccount,
+        showDetails = showDetails,
 
         history = history,
         maxRows = historyRows,
@@ -119,6 +125,7 @@ fun LazyListScope.transactions(
 private fun LazyListScope.upcomingSection(
     keys: ItemKeys,
     baseData: AppBaseData,
+    forAccount: UUID?,
 
     upcoming: LegacyDueSection?,
     currency: String,
@@ -138,7 +145,7 @@ private fun LazyListScope.upcomingSection(
                 expanded = upcoming.expanded,
                 setExpanded = setExpanded,
                 title = stringRes(R.string.upcoming),
-                titleColor = MaterialTheme.colorScheme.warning,
+                titleColor = MaterialTheme.colorScheme.onSurface,
                 baseCurrency = currency,
                 income = upcoming.stats.income.toDouble(),
                 expenses = upcoming.stats.expense.abs().toDouble()
@@ -149,6 +156,7 @@ private fun LazyListScope.upcomingSection(
             trnItems(
                 keys = keys,
                 baseData = baseData,
+                forAccount = forAccount,
 
                 transactions = upcoming.trns,
                 shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
@@ -163,6 +171,7 @@ private fun LazyListScope.upcomingSection(
 private fun LazyListScope.overdueSection(
     keys: ItemKeys,
     baseData: AppBaseData,
+    forAccount: UUID?,
 
     overdue: LegacyDueSection?,
     currency: String,
@@ -210,6 +219,7 @@ private fun LazyListScope.overdueSection(
             trnItems(
                 keys = keys,
                 baseData = baseData,
+                forAccount = forAccount,
 
                 transactions = overdue.trns,
                 shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
@@ -223,6 +233,7 @@ private fun LazyListScope.overdueSection(
 private fun LazyListScope.trnItems(
     keys: ItemKeys,
     baseData: AppBaseData,
+    forAccount: UUID?,
 
     transactions: List<Transaction>,
     shouldShowAccountSpecificColorInTransactions: Boolean,
@@ -237,9 +248,9 @@ private fun LazyListScope.trnItems(
     ) { index, transaction ->
         val nav = navigation()
         TransactionCard(
-            modifier = listItemMotion().groupGap(isFirst = index == 0),
-            containerKey = transactionContainerKey(transaction.id, rowKeys[index]),
+            modifier = listItemMotion(),
             baseData = baseData,
+            forAccount = forAccount,
             index = index,
             count = transactions.size,
 
@@ -259,6 +270,8 @@ private fun LazyListScope.trnItems(
 private fun LazyListScope.historySection(
     keys: ItemKeys,
     baseData: AppBaseData,
+    forAccount: UUID?,
+    showDetails: Boolean,
 
     history: List<TransactionHistoryItem>,
     maxRows: Int,
@@ -269,7 +282,7 @@ private fun LazyListScope.historySection(
     if (history.isEmpty()) return
 
     // Each day is one connected group
-    val rows = history.withPlaceInDay()
+    val rows = history.withPlaceInDay(withTransfers = forAccount != null)
     val rowKeys = rows.map { row ->
         keys.unique(
             when (val item = row.item) {
@@ -289,9 +302,10 @@ private fun LazyListScope.historySection(
             is Transaction -> {
                 val nav = navigation()
                 TransactionCard(
-                    modifier = listItemMotion().groupGap(isFirst = row.index == 0),
-                    containerKey = transactionContainerKey(item.id, rowKeys[position]),
+                    modifier = listItemMotion(),
                     baseData = baseData,
+                    forAccount = forAccount,
+                    showDetails = showDetails,
                     index = row.index,
                     count = row.count,
 
@@ -311,8 +325,8 @@ private fun LazyListScope.historySection(
                     modifier = listItemMotion(),
                     date = item.date,
                     baseCurrency = baseData.baseCurrency,
-                    income = item.income,
-                    expenses = item.expenses
+                    // The total of one transaction would only repeat its amount
+                    total = (item.income - item.expenses).takeIf { row.count > 1 }
                 )
             }
         }
@@ -335,15 +349,10 @@ internal class ItemKeys {
     }
 }
 
-/** A key must be on the screen only once, so only the first row of a transaction can grow. */
-private fun transactionContainerKey(id: UUID, rowKey: String): String? =
-    ContainerKeys.transaction(id).takeIf { rowKey == id.toString() }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun Modifier.groupGap(isFirst: Boolean): Modifier =
-    if (isFirst) this else padding(top = ListItemDefaults.SegmentedGap)
-
-/** A history item and its place among the transactions of the same day. */
+/**
+ * A history item and its place among the transactions of the same day. For a date, [count] is the
+ * number of transactions that its total is about.
+ */
 @Immutable
 internal data class HistoryRow(
     val item: TransactionHistoryItem,
@@ -351,13 +360,20 @@ internal data class HistoryRow(
     val count: Int,
 )
 
-internal fun List<TransactionHistoryItem>.withPlaceInDay(): List<HistoryRow> {
+/** Transfers only change a total in the list of one account ([withTransfers]). */
+internal fun List<TransactionHistoryItem>.withPlaceInDay(withTransfers: Boolean): List<HistoryRow> {
     val rows = mutableListOf<HistoryRow>()
     var dayStart = 0
     while (dayStart < size) {
         val item = this[dayStart]
         if (item !is Transaction) {
-            rows += HistoryRow(item, index = 0, count = 1)
+            var inTotal = 0
+            var next = dayStart + 1
+            while (next < size) {
+                val transaction = this[next++] as? Transaction ?: break
+                if (withTransfers || transaction.type != TransactionType.TRANSFER) inTotal++
+            }
+            rows += HistoryRow(item, index = 0, count = inTotal)
             dayStart++
             continue
         }

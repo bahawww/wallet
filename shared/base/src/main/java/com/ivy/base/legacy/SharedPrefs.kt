@@ -26,6 +26,9 @@ class SharedPrefs @Inject constructor(
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val HIDE_INCOME = "hide_income"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"
+
+        /** What comes into an account counts as its income, until somebody turns that off. */
+        const val TRANSFERS_AS_INCOME_EXPENSE_DEFAULT = true
         // ----------------------------- App Settings -----------------------------------------------
 
         // -------------------------------- Customer Journey ----------------------------------------

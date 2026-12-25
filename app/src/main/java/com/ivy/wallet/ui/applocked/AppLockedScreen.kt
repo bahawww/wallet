@@ -30,12 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.system.hero
-import com.ivy.design.system.onHero
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.hasLockScreen
 import com.ivy.ui.R
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("ComposeModifierMissing")
@@ -65,11 +63,9 @@ fun BoxWithConstraintsScope.AppLockedScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            ShapedIcon(
-                icon = R.drawable.ic_vue_security_lock,
-                size = 160.dp,
-                containerColor = MaterialTheme.colorScheme.hero,
-                contentColor = MaterialTheme.colorScheme.onHero
+            IconCircle(
+                icon = R.drawable.ic_line_lock,
+                size = 160.dp
             )
             Spacer(Modifier.height(32.dp))
             Text(

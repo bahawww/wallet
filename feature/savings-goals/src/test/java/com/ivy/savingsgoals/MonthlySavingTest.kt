@@ -1,9 +1,9 @@
 package com.ivy.savingsgoals
 
 import io.kotest.matchers.shouldBe
-import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.junit.Test
 
 class MonthlySavingTest {
     private fun perMonth(target: Long, saved: Long, today: String, deadline: String) = monthlySaving(

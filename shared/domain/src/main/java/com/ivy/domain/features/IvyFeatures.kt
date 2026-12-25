@@ -12,12 +12,6 @@ class IvyFeatures @Inject constructor() : Features {
         defaultValue = false
     )
 
-    override val compactAccountsMode = BoolFeature(
-        key = "compact_account_ui",
-        group = FeatureGroup.Account,
-        defaultValue = false
-    )
-
     override val compactCategoriesMode = BoolFeature(
         key = "compact_category_ui",
         group = FeatureGroup.Category,
@@ -63,13 +57,12 @@ class IvyFeatures @Inject constructor() : Features {
     override val hideZeroDecimalsOfIdr = BoolFeature(
         key = "hide_zero_decimals_of_idr",
         group = FeatureGroup.Other,
-        defaultValue = false
+        defaultValue = true
     )
 
     override val allFeatures: List<BoolFeature>
         get() = listOf(
             sortCategoriesAscending,
-            compactAccountsMode,
             compactCategoriesMode,
             showTitleSuggestions,
             showCategorySearchBar,

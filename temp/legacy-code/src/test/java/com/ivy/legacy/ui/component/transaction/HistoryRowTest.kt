@@ -13,16 +13,25 @@ class HistoryRowTest {
     fun `transactions are counted per day`() {
         val history = listOf(divider(), transaction(), transaction(), divider(), transaction())
 
-        val places = history.withPlaceInDay().map { it.index to it.count }
+        val places = history.withPlaceInDay(withTransfers = false).map { it.index to it.count }
 
-        places shouldBe listOf(0 to 1, 0 to 2, 1 to 2, 0 to 1, 0 to 1)
+        // The count of a date is how many transactions its total is made of
+        places shouldBe listOf(0 to 2, 0 to 2, 1 to 2, 0 to 1, 0 to 1)
+    }
+
+    @Test
+    fun `a transfer is part of the total of a day only in an account`() {
+        val history = listOf(divider(), transaction(), transaction(TransactionType.TRANSFER))
+
+        history.withPlaceInDay(withTransfers = false).first().count shouldBe 1
+        history.withPlaceInDay(withTransfers = true).first().count shouldBe 2
     }
 
     @Test
     fun `every item stays in its order`() {
         val history = listOf(transaction(), divider(), divider(), transaction(), transaction())
 
-        history.withPlaceInDay().map { it.item } shouldBe history
+        history.withPlaceInDay(withTransfers = false).map { it.item } shouldBe history
     }
 
     @Test
@@ -34,9 +43,9 @@ class HistoryRowTest {
 
     private fun divider() = object : TransactionHistoryItem {}
 
-    private fun transaction() = Transaction(
+    private fun transaction(type: TransactionType = TransactionType.EXPENSE) = Transaction(
         accountId = UUID.randomUUID(),
-        type = TransactionType.EXPENSE,
+        type = type,
         amount = BigDecimal.ONE
     )
 }

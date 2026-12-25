@@ -1,17 +1,12 @@
 package com.ivy.legacy.utils
 
 import android.animation.ArgbEvaluator
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
-import android.os.Build
 import android.util.DisplayMetrics
 import android.view.View
-import android.view.Window
-import android.view.WindowInsetsController
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.FloatRange
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -20,11 +15,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
-import com.ivy.ui.R
 import kotlin.math.roundToInt
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -72,45 +65,6 @@ fun convertDpToPixel(context: Context, dp: Float): Float {
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun convertDpToPixel(context: Context, dp: Int): Int {
     return convertDpToPixel(context, dp.toFloat()).roundToInt()
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@SuppressLint("ComposableNaming")
-@Composable
-fun setStatusBarDarkTextCompat(darkText: Boolean) {
-    setStatusBarDarkTextCompat(
-        view = LocalView.current,
-        darkText = darkText
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun setStatusBarDarkTextCompat(view: View, darkText: Boolean) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        view.windowInsetsController?.setStatusBarDarkText(darkText)
-    } else {
-        val window = (view.context as Activity).window
-        setStatusBarDarkTextOld(window, darkText)
-    }
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@RequiresApi(Build.VERSION_CODES.R)
-fun WindowInsetsController.setStatusBarDarkText(darkText: Boolean) {
-    setSystemBarsAppearance(
-        if (darkText) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
-        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Suppress("DEPRECATION")
-fun setStatusBarDarkTextOld(window: Window, darkText: Boolean) {
-    window.decorView.systemUiVisibility = if (darkText) {
-        window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR // set status bar dark text
-    } else {
-        window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() // reset status bar dark text
-    }
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")

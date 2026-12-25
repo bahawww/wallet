@@ -13,7 +13,7 @@ sealed interface Screen {
     val isLegacy: Boolean
         get() = false
 
-    /** The key of the row, card or button that grows into this screen. Null when there is none. */
-    val containerKey: String?
-        get() = null
+    /** Comes from the bottom and not from the side, because it is a short task and not a next page. */
+    val rises: Boolean
+        get() = false
 }

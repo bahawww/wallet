@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
@@ -40,6 +39,8 @@ import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.numberLabel
+import com.ivy.design.system.pairNumber
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
@@ -50,8 +51,9 @@ import com.ivy.ui.R
 import com.ivy.ui.component.ConnectedChoice
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.GroupedSwitchItem
-import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.component.OptionChip
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
+import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
@@ -154,7 +156,7 @@ fun BoxWithConstraintsScope.BudgetModal(
         Spacer(Modifier.height(8.dp))
 
         Row(
-            modifier = Modifier.padding(end = 24.dp),
+            modifier = Modifier.padding(end = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ModalTitle(
@@ -177,9 +179,10 @@ fun BoxWithConstraintsScope.BudgetModal(
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .focusRequester(nameFocus),
             value = nameTextFieldValue,
             onValueChange = { nameTextFieldValue = it },
@@ -190,16 +193,16 @@ fun BoxWithConstraintsScope.BudgetModal(
         Spacer(Modifier.height(16.dp))
 
         GroupedListItem(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
             index = 0,
             count = 1,
             onClick = { amountModalVisible = true },
-            colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+            onSheet = true,
             overline = { Text(text = stringResource(R.string.budget_amount)) }
         ) {
             FitAmountText(
                 text = "${amount.format(currency)} $currency",
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.pairNumber
             )
         }
 
@@ -263,7 +266,7 @@ internal fun ColumnScope.BudgetPeriodFields(
     onRolloverChange: (Boolean) -> Unit,
 ) {
     ConnectedChoice(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         options = listOf(IntervalType.MONTH, IntervalType.WEEK),
         selected = period,
         onSelect = onPeriodChange,
@@ -273,23 +276,12 @@ internal fun ColumnScope.BudgetPeriodFields(
     Spacer(Modifier.height(8.dp))
 
     GroupedSwitchItem(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 16.dp),
         index = 0,
         count = 1,
         checked = rollover,
         onCheckedChange = onRolloverChange,
-        colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
-        supporting = {
-            Text(
-                text = stringResource(
-                    if (period == IntervalType.WEEK) {
-                        R.string.budget_rollover_week
-                    } else {
-                        R.string.budget_rollover_month
-                    }
-                )
-            )
-        }
+        onSheet = true
     ) {
         Text(text = stringResource(R.string.budget_rollover))
     }
@@ -302,10 +294,10 @@ private fun CategoriesRow(
     onSetBudgetCategoryIds: (List<UUID>) -> Unit,
 ) {
     Text(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         text = determineBudgetType(budgetCategoryIds.size),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface
+        style = MaterialTheme.typography.numberLabel,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     Spacer(Modifier.height(8.dp))
@@ -313,13 +305,15 @@ private fun CategoriesRow(
     FlowRow(
         modifier = Modifier
             .testTag("budget_categories_row")
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         categories.forEach { category ->
             val selected = budgetCategoryIds.contains(category.id.value)
-            FilterChip(
-                selected = selected,
+            OptionChip(
+                text = category.name.value,
+                isSelected = selected,
                 onClick = {
                     if (selected) {
                         onSetBudgetCategoryIds(budgetCategoryIds.filter { it != category.id.value })
@@ -327,13 +321,14 @@ private fun CategoriesRow(
                         onSetBudgetCategoryIds(budgetCategoryIds.plus(category.id.value))
                     }
                 },
-                label = {
-                    Text(
-                        text = category.name.value,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                icon = {
+                    ItemIconSDefaultIcon(
+                        modifier = Modifier.size(20.dp),
+                        iconName = category.icon?.id,
+                        defaultIcon = R.drawable.ic_custom_category,
+                        tint = LocalContentColor.current
                     )
-                },
+                }
             )
         }
 
@@ -351,10 +346,10 @@ private fun DeletedCategoriesChip(
 ) {
     if (deletedIds.isEmpty()) return
 
-    FilterChip(
-        selected = true,
+    OptionChip(
+        text = stringResource(R.string.deleted_category),
+        isSelected = true,
         onClick = { onRemove(deletedIds) },
-        label = { Text(text = stringResource(R.string.deleted_category)) },
     )
 }
 

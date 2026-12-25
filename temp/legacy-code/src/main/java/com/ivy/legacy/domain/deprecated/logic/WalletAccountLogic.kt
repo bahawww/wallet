@@ -18,10 +18,10 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.wallet.domain.action.viewmodel.account.AccountDataAct
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
-import kotlinx.collections.immutable.toImmutableList
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.absoluteValue
+import kotlinx.collections.immutable.toImmutableList
 
 @Deprecated("Migrate to FP Style")
 class WalletAccountLogic @Inject constructor(
@@ -88,7 +88,10 @@ class WalletAccountLogic @Inject constructor(
             .getOrElse { emptyList() }
 
         val includeTransfersInCalc =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
+            sharedPrefs.getBoolean(
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+            )
 
         val accountsDataList = accountDataAct(
             AccountDataAct.Input(

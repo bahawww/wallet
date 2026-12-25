@@ -13,9 +13,9 @@ A private, offline-first money tracker for Android.
 </div>
 
 <p align="center">
-  <img src="docs/images/home.png" width="24%" alt="Home screen with total balance, income and expenses">
+  <img src="docs/images/home.png" width="24%" alt="Home screen with the total, the accounts and the spending of the month">
   <img src="docs/images/accounts.png" width="24%" alt="Accounts screen">
-  <img src="docs/images/expenses.png" width="24%" alt="Expenses by category">
+  <img src="docs/images/expenses.png" width="24%" alt="Spending by category">
   <img src="docs/images/home-dark.png" width="24%" alt="Home screen in dark mode">
 </p>
 
@@ -31,8 +31,7 @@ Wallet shows how much you have, where it went and what is still due. You enter t
 - **Reminders** for bills due today or tomorrow, and alerts when a budget is almost used up or exceeded
 - **Savings goals** linked to an account, with what to put aside each month
 - **Loans**, both lent and borrowed, with a record of each payment
-- **Reports and charts**, with filters, CSV export and a comparison with the month before
-- **Trends** of your income, expenses and total balance, month by month
+- **Analysis** by category, as a trend per day or per month, or as a report with filters and CSV export
 - **Home screen widgets** for your balance and for quick entry
 - **App lock** with your fingerprint, face or screen lock
 - **Backup and restore** as a ZIP file, and CSV import from other money apps
@@ -71,4 +70,4 @@ Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-Wallet is free software under the [GNU GPL v3.0](LICENSE). It is based on [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps and its contributors, and is not affiliated with them. The Google Sans Flex font is licensed under the [SIL Open Font License](docs/licenses/GoogleSansFlex-OFL.txt).
+Wallet is free software under the [GNU GPL v3.0](LICENSE). It is based on [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps and its contributors, and is not affiliated with them. The Google Sans Flex font is licensed under the [SIL Open Font License](docs/licenses/GoogleSansFlex-OFL.txt). The icons are [Phosphor Icons](https://phosphoricons.com), licensed under the [MIT License](docs/licenses/Phosphor-Icons-MIT.txt).

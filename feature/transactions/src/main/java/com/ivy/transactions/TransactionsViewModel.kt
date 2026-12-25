@@ -65,9 +65,11 @@ import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.deprecated.logic.WalletAccountLogic
 import com.ivy.wallet.domain.deprecated.logic.WalletCategoryLogic
+import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
@@ -141,11 +143,13 @@ class TransactionsViewModel @Inject constructor(
             screen = screen,
             isLoading = true,
             period = period,
+            isThisMonth = period.isThisMonth(),
             baseCurrency = baseCurrency,
             currency = account?.currency?.takeIf { it.isNotBlank() } ?: baseCurrency,
             categories = previous?.categories ?: persistentListOf(),
             accounts = previous?.accounts ?: persistentListOf(),
             account = account,
+            isNewAccount = false,
             category = when {
                 screen.isAccountTransfers -> accountTransfersCategory(screen)
                 else -> previous?.categories?.find { it.id.value == screen.categoryId }
@@ -173,6 +177,12 @@ class TransactionsViewModel @Inject constructor(
             choosePeriodModal = null,
             showAccountColorsInTransactions = previous?.showAccountColorsInTransactions ?: false,
         )
+    }
+
+    private fun TimePeriod.isThisMonth(): Boolean {
+        val current = TimePeriod.currentMonth(startDayOfMonth = ivyContext.startDayOfMonth)
+        return month != null && month?.monthValue == current.month?.monthValue &&
+            (year ?: current.year) == current.year
     }
 
     private val TransactionsScreen.isAccountTransfers: Boolean
@@ -244,19 +254,8 @@ class TransactionsViewModel @Inject constructor(
         val currency = legacyAccount.currency?.takeIf { it.isNotBlank() } ?: baseCurrency
 
         val balance = calcAccBalanceAct(CalcAccBalanceAct.Input(account = account)).balance
-        val balanceBaseCurrency = if (baseCurrency != currency) {
-            exchangeAct(
-                ExchangeAct.Input(
-                    data = ExchangeData(
-                        baseCurrency = baseCurrency,
-                        fromCurrency = currency.toOption()
-                    ),
-                    amount = balance
-                )
-            ).orNull()?.toDouble()
-        } else {
-            null
-        }
+        val balanceBaseCurrency = balance.takeIf { baseCurrency != currency }
+            ?.let { toBaseCurrency(it, currency) }
 
         val incomeExpensePair = calcAccIncomeExpenseAct(
             CalcAccIncomeExpenseAct.Input(
@@ -269,26 +268,53 @@ class TransactionsViewModel @Inject constructor(
         val transactions = accTrnsAct(
             AccTrnsAct.Input(accountId = accountId, range = range.toCloseTimeRange())
         ).toLegacyWithTags()
+        val upcoming = accountLogic.upcoming(legacyAccount, range).toLegacy()
+        val overdue = accountLogic.overdue(legacyAccount, range).toLegacy()
 
         return copy(
             account = legacyAccount,
+            isNewAccount = transactions.isEmpty() && upcoming.isEmpty() && overdue.isEmpty() &&
+                hasNoTransactions(accountId),
             currency = currency,
             balance = balance.toDouble(),
             balanceBaseCurrency = balanceBaseCurrency,
             income = incomeExpensePair.income.toDouble(),
             expenses = incomeExpensePair.expense.toDouble(),
-            history = withDateDividers(transactions),
+            history = withDateDividers(transactions).let { days ->
+                if (treatTransfersAsIncomeExpense) {
+                    days.withTransfersInTotals(accountId) { toBaseCurrency(it, currency) ?: 0.0 }
+                } else {
+                    days
+                }
+            },
             upcomingIncome = accountLogic.calculateUpcomingIncome(legacyAccount, range),
             upcomingExpenses = accountLogic.calculateUpcomingExpenses(legacyAccount, range),
-            upcoming = with(transactionMapper) {
-                accountLogic.upcoming(legacyAccount, range).map { it.toEntity().toLegacyDomain() }
-            }.toImmutableList(),
+            upcoming = upcoming,
             overdueIncome = accountLogic.calculateOverdueIncome(legacyAccount, range),
             overdueExpenses = accountLogic.calculateOverdueExpenses(legacyAccount, range),
-            overdue = with(transactionMapper) {
-                accountLogic.overdue(legacyAccount, range).map { it.toEntity().toLegacyDomain() }
-            }.toImmutableList(),
+            overdue = overdue,
         )
+    }
+
+    private fun List<DomainTransaction>.toLegacy(): ImmutableList<Transaction> =
+        with(transactionMapper) { map { it.toEntity().toLegacyDomain() } }.toImmutableList()
+
+    private suspend fun hasNoTransactions(accountId: UUID): Boolean = accTrnsAct(
+        AccTrnsAct.Input(accountId = accountId, range = ClosedTimeRange.allTimeIvy(timeProvider))
+    ).isEmpty()
+
+    /** Null when there is no exchange rate. */
+    private suspend fun TransactionsState.toBaseCurrency(amount: BigDecimal, currency: String): Double? {
+        if (currency == baseCurrency) return amount.toDouble()
+        return exchangeAct(
+            ExchangeAct.Input(
+                data = ExchangeData(
+                    baseCurrency = baseCurrency,
+                    fromCurrency = currency.toOption()
+                ),
+                amount = amount
+            )
+        ).orNull()?.toDouble()
     }
 
     private suspend fun List<DomainTransaction>.toLegacyWithTags(): List<Transaction> = map {
@@ -603,7 +629,10 @@ class TransactionsViewModel @Inject constructor(
             categories = categoryRepository.findAll().toImmutableList(),
             accounts = accountsAct(Unit),
             treatTransfersAsIncomeExpense =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false),
+            sharedPrefs.getBoolean(
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+            ),
             showAccountColorsInTransactions =
             features.showAccountColorsInTransactions.isEnabled(context),
         )

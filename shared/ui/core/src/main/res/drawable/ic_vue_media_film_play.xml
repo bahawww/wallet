@@ -1,41 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M22,15V9C22,4 20,2 15,2H9C4,2 2,4 2,9V15C2,20 4,22 9,22H15C20,22 22,20 22,15Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M2.52,7.1101H21.48"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M8.52,2.1101V6.9701"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M15.48,2.1101V6.5201"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M9.75,14.4501V13.2501C9.75,11.7101 10.84,11.0801 12.17,11.8501L13.21,12.4501L14.25,13.0501C15.58,13.8201 15.58,15.0801 14.25,15.8501L13.21,16.4501L12.17,17.0501C10.84,17.8201 9.75,17.1901 9.75,15.6501V14.4501V14.4501Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M216 104H102.09L210 75.51A8 8 0 0 0 215.68 65.67L207.52 35.67A15.93 15.93 0 0 0 188.1 24.54L35.81 64.74A15.75 15.75 0 0 0 26.11 72.14 15.51 15.51 0 0 0 24.56 84.14L32 111.56C32 111.7 32 111.85 32 112V200A16 16 0 0 0 48 216H208A16 16 0 0 0 224 200V112A8 8 0 0 0 216 104ZM192.16 40L198.16 62.07 164.57 71 136.44 54.72ZM77.55 70.27L105.67 86.51 46.07 102.24 40.07 80.16Z" />
 </vector>

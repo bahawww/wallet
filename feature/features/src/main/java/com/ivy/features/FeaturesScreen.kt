@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,7 +18,6 @@ import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedSwitchItem
 import com.ivy.ui.component.WalletScaffold
 import kotlinx.collections.immutable.persistentListOf
-import androidx.compose.foundation.layout.padding
 
 @Composable
 fun FeaturesScreenImpl(
@@ -33,7 +29,6 @@ fun FeaturesScreenImpl(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FeaturesUi(
     uiState: FeaturesUiState,
@@ -53,21 +48,17 @@ private fun FeaturesUi(
                 item { GroupTitle(stringResource(group.title)) }
                 itemsIndexed(group.features) { index, feature ->
                     GroupedSwitchItem(
-                        modifier = Modifier.padding(bottom = ListItemDefaults.SegmentedGap),
                         index = index,
                         count = group.features.size,
                         checked = feature.enabled,
                         onCheckedChange = {
                             onEvent(FeaturesUiEvent.ToggleFeature(feature.key))
                         },
-                        supporting = {
-                            Text(text = stringResource(feature.text.description))
+                        supporting = feature.text.description?.let {
+                            { Text(text = stringResource(it)) }
                         }
                     ) {
-                        Text(
-                            text = stringResource(feature.text.name),
-                            style = MaterialTheme.typography.bodyLargeEmphasized
-                        )
+                        Text(text = stringResource(feature.text.name))
                     }
                 }
             }
@@ -88,7 +79,6 @@ fun FeaturesScreenUiTest(isDark: Boolean) {
                     FeatureGroupViewState(
                         R.string.accounts,
                         persistentListOf(
-                            feature("compact_account_ui", false),
                             feature("hide_total_balance", true),
                         )
                     ),

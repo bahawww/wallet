@@ -16,7 +16,6 @@ import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.base.legacy.Theme
 import com.ivy.design.l0_system.Blue2
 import com.ivy.design.l0_system.Green
-import com.ivy.design.l0_system.Orange
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.ui.testing.PaparazziScreenshotTest
@@ -24,7 +23,6 @@ import com.ivy.ui.testing.PaparazziTheme
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.components.CurrencyPicker
 import com.ivy.wallet.ui.theme.components.ReorderList
-import com.ivy.wallet.ui.theme.modal.BufferForm
 import com.ivy.wallet.ui.theme.modal.DayGrid
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AccountForm
@@ -81,22 +79,14 @@ class SheetsPaparazziTest(
         CurrencyPicker(
             selected = requireNotNull(IvyCurrency.fromCode("IDR")),
             onSelect = {},
-            rowColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            onSheet = true
         )
     }
 
     @Test
-    fun `start day and savings goal`() = sheet {
+    fun `start day`() = sheet {
         ModalTitle(text = "Select start date of month")
         DayGrid(selectedDay = 25, onSelect = {})
-        ModalTitle(text = "Savings goal")
-        BufferForm(
-            buffer = 1_000_000.0,
-            balance = 4_250_000.0,
-            currency = "IDR",
-            hideBalance = false,
-            onAmountClick = {}
-        )
     }
 
     @Test
@@ -107,7 +97,7 @@ class SheetsPaparazziTest(
                 .withIndex().toList(),
             onMove = { _, _ -> }
         ) { _, name ->
-            CategoryIcon(iconName = "groceries", color = Orange)
+            CategoryIcon(iconName = "groceries")
             Text(modifier = Modifier.padding(start = 16.dp), text = name)
         }
     }

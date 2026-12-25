@@ -41,6 +41,10 @@ import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.mapper.AccountMapper
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -48,10 +52,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
-import java.io.File
-import java.io.FileOutputStream
-import java.util.UUID
-import javax.inject.Inject
 
 // TODO: Legacy code, needs improvements
 class BackupDataUseCase @Inject constructor(
@@ -170,7 +170,10 @@ class BackupDataUseCase @Inject constructor(
             sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false).toString()
 
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false).toString()
+            sharedPrefs.getBoolean(
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+            ).toString()
 
         hashmap[SharedPrefs.AMOLED_DARK_MODE] =
             sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false).toString()

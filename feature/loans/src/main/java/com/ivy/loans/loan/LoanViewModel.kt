@@ -18,7 +18,6 @@ import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.domain.deprecated.logic.AccountCreator
-import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.ioThread
 import com.ivy.loans.loan.data.DisplayLoan
@@ -211,18 +210,13 @@ class LoanViewModel @Inject constructor(
                         } else {
                             0.0
                         }
-                        var currCode = findCurrencyCode(accounts, loan.accountId)
+                        val currCode = findCurrencyCode(accounts, loan.accountId)
 
                         DisplayLoan(
                             loan = loan,
                             loanTotalAmount = loanTotalAmount,
                             amountPaid = amountPaid,
                             currencyCode = currCode,
-                            formattedDisplayText = "${amountPaid.format(currCode)} $currCode / ${
-                                loanTotalAmount.format(
-                                    currCode
-                                )
-                            } $currCode",
                             percentPaid = percentPaid
                         )
                     }.toImmutableList()

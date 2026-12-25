@@ -1,11 +1,14 @@
 package com.ivy.planned.edit
 
+import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
+import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
+import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.legacy.datamodel.Account
@@ -57,6 +60,8 @@ class EditPlannedViewModelTest {
         val accountDao = mockk<AccountDao>()
         coEvery { accountDao.findById(cash.id) } returns cash.toEntity()
         coEvery { accountsAct(Unit) } returns persistentListOf(cash)
+        val settingsDao = mockk<SettingsDao>()
+        coEvery { settingsDao.findFirst() } returns SettingsEntity(Theme.AUTO, "IDR", 0.0, "")
         val categoryRepository = mockk<CategoryRepository>()
         coEvery { categoryRepository.findAll() } returns emptyList()
         coEvery { ruleDao.findById(rule.id) } returns rule.toEntity()
@@ -68,7 +73,7 @@ class EditPlannedViewModelTest {
         viewModel = EditPlannedViewModel(
             accountDao = accountDao,
             categoryRepository = categoryRepository,
-            settingsDao = mockk(),
+            settingsDao = settingsDao,
             nav = nav,
             plannedPaymentRuleDao = ruleDao,
             plannedPaymentsGenerator = generator,
@@ -93,8 +98,8 @@ class EditPlannedViewModelTest {
             start()
             eventually(5.seconds) { state().amount shouldBe 10.0 }
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(20.0))
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave())
+            viewModel.onEvent(EditPlannedScreenEvent.OnTitleChanged("Rent"))
+            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
 
             eventually(5.seconds) { log.size shouldBe 4 }
             log shouldBe listOf("start", "end", "start", "end")
@@ -110,7 +115,7 @@ class EditPlannedViewModelTest {
             start()
             eventually(5.seconds) { state().amount shouldBe 10.0 }
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(20.0))
+            viewModel.onEvent(EditPlannedScreenEvent.OnTitleChanged("Rent"))
             viewModel.onEvent(EditPlannedScreenEvent.OnDelete)
 
             eventually(5.seconds) { log.size shouldBe 3 }
@@ -124,8 +129,8 @@ class EditPlannedViewModelTest {
             start()
             eventually(5.seconds) { state().amount shouldBe 10.0 }
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave())
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave())
+            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
+            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
             eventually(5.seconds) { log.count { it == "end" } shouldBe 1 }
             delay(200)
 
@@ -142,7 +147,7 @@ class EditPlannedViewModelTest {
             start()
             eventually(5.seconds) { state().amount shouldBe 10.0 }
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(20.0))
+            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
 
             eventually(3.seconds) {
                 coVerify { ruleWriter.save(match { it.amount == 20.0 }) }
@@ -160,7 +165,7 @@ class EditPlannedViewModelTest {
     }
 
     @Test
-    fun `an amount and a type entered while a new payment loads are kept`() {
+    fun `a type entered while a new payment loads is kept`() {
         val accountsLoad = CompletableDeferred<Unit>()
         coEvery { accountsAct(Unit) } coAnswers {
             accountsLoad.await()
@@ -169,14 +174,27 @@ class EditPlannedViewModelTest {
         viewModel.runAsyncTest { state ->
             viewModel.start(EditPlannedScreen(null, TransactionType.EXPENSE, amount = 7.0))
             state().amount shouldBe 7.0
-            viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(12.0))
             viewModel.onEvent(EditPlannedScreenEvent.OnSetTransactionType(TransactionType.INCOME))
 
             accountsLoad.complete(Unit)
 
             eventually(5.seconds) { state().isLoading shouldBe false }
-            state().amount shouldBe 12.0
+            state().amount shouldBe 7.0
             state().transactionType shouldBe TransactionType.INCOME
+        }
+    }
+
+    @Test
+    fun `the typed amount of an existing payment is saved once and closes the screen`() {
+        viewModel.runAsyncTest { state ->
+            start()
+            eventually(5.seconds) { state().amount shouldBe 10.0 }
+
+            viewModel.onEvent(EditPlannedScreenEvent.OnSave(25.0))
+
+            eventually(5.seconds) { nav.currentScreen shouldBe PlannedPaymentsScreen }
+            coVerify(exactly = 1) { ruleWriter.save(any()) }
+            coVerify { ruleWriter.save(match { it.amount == 25.0 }) }
         }
     }
 }

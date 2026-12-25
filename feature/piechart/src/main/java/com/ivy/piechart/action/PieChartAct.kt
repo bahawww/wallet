@@ -11,14 +11,11 @@ import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.design.l0_system.RedLight
-import com.ivy.frp.Pure
-import com.ivy.frp.SideEffect
 import com.ivy.frp.action.FPAction
-import com.ivy.frp.action.thenFilter
-import com.ivy.frp.action.thenMap
-import com.ivy.frp.then
+import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.datamodel.Account
 import com.ivy.piechart.CategoryAmount
+import com.ivy.piechart.CategoryTotals
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.category.LegacyCategoryIncomeWithAccountFiltersAct
@@ -26,12 +23,12 @@ import com.ivy.wallet.domain.action.transaction.LegacyCalcTrnsIncomeExpenseAct
 import com.ivy.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
 import com.ivy.wallet.domain.pure.account.filterExcluded
 import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import java.math.BigDecimal
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
+/** The income and the expenses of the categories. Both come from one read of the transactions. */
 class PieChartAct @Inject constructor(
     private val accountsAct: AccountsAct,
     private val trnsWithRangeAndAccFiltersAct: TrnsWithRangeAndAccFiltersAct,
@@ -50,248 +47,131 @@ class PieChartAct @Inject constructor(
         )
 
     override suspend fun Input.compose(): suspend () -> Output = suspend {
-        getUsableAccounts(
-            accountIdFilterList = accountIdFilterList,
-            allAccounts = suspend { accountsAct(Unit) }
-        )
-    } then {
-        val accountsUsed = it.first
-        val accountIdFilterSet = it.second
-
+        val accounts = usableAccounts(accountIdFilterList)
+        val accountIds = accounts.map { it.id }
         val transactions = existingTransactions.ifEmpty {
             trnsWithRangeAndAccFiltersAct(
                 TrnsWithRangeAndAccFiltersAct.Input(
                     range = range,
-                    accountIdFilterSet = accountIdFilterSet
+                    accountIdFilterSet = accountIds.toHashSet()
                 )
             )
         }
-
-        Pair(accountsUsed, transactions)
-    } then {
-        val accountsUsed = it.first
-        val transactions = it.second
-
-        val incomeExpenseTransfer = calcTrnsIncomeExpenseAct(
+        val sums = calcTrnsIncomeExpenseAct(
             LegacyCalcTrnsIncomeExpenseAct.Input(
                 transactions = transactions,
-                accounts = accountsUsed,
+                accounts = accounts,
                 baseCurrency = baseCurrency
             )
         )
-
-        val categoryAmounts = suspend {
-            calculateCategoryAmounts(
-                type = type,
-                baseCurrency = baseCurrency,
-                allCategories = suspend {
-                    // add null element for unspecified category
-                    categoryRepository.findAll().plus(null)
-                },
-                transactions = suspend { transactions },
-                accountsUsed = suspend { accountsUsed },
-                addAssociatedTransToCategoryAmt = existingTransactions.isNotEmpty()
-            )
-        } then {
-            addAccountTransfersCategory(
-                showAccountTransfersCategory = showAccountTransfersCategory,
-                type = type,
-                accountTransfersCategory = accountTransfersCategory,
-                accountIdFilterSet = accountIdFilterList.toHashSet(),
-                incomeExpenseTransfer = suspend { incomeExpenseTransfer },
-                categoryAmounts = suspend { it },
-                transactions = suspend { transactions }
-            )
-        }
-
-        Triple(incomeExpenseTransfer, categoryAmounts(), accountsUsed)
-    } then {
-        val totalAmount = calculateTotalAmount(
-            type = type,
-            treatTransferAsIncExp = treatTransferAsIncExp,
-            incomeExpenseTransfer = suspend { it.first }
-        )
+        val categories = categorySums(transactions, accounts)
 
         Output(
-            totalAmount = totalAmount.toDouble(),
-            categoryAmounts = it.second.toImmutableList(),
-            accountIds = it.third.map { account -> account.id }.toImmutableList()
+            expenses = totalsOf(TransactionType.EXPENSE, sums, categories, transactions),
+            income = totalsOf(TransactionType.INCOME, sums, categories, transactions),
+            accountIds = accountIds.toImmutableList()
         )
     }
 
-    @Pure
-    private suspend fun getUsableAccounts(
-        accountIdFilterList: List<UUID>,
-
-        @SideEffect
-        allAccounts: suspend () -> List<Account>,
-    ): Pair<List<Account>, Set<UUID>> {
-        val accountsUsed = if (accountIdFilterList.isEmpty()) {
-            allAccounts then ::filterExcluded
+    private suspend fun usableAccounts(accountIdFilterList: List<UUID>): List<Account> {
+        val all = accountsAct(Unit)
+        return if (accountIdFilterList.isEmpty()) {
+            filterExcluded(all)
         } else {
-            allAccounts thenFilter {
-                accountIdFilterList.contains(it.id)
-            }
+            all.filter { it.id in accountIdFilterList }
         }
-
-        val accountsUsedIDSet = accountsUsed thenMap { it.id } then { it.toHashSet() }
-
-        return Pair(accountsUsed(), accountsUsedIDSet())
     }
 
-    @Pure
-    private suspend fun calculateCategoryAmounts(
-        type: TransactionType,
-        baseCurrency: String,
-        addAssociatedTransToCategoryAmt: Boolean = false,
+    private class CategorySums(
+        val category: Category?,
+        val transactions: List<Transaction>,
+        val sums: IncomeExpenseTransferPair,
+    )
 
-        @SideEffect
-        allCategories: suspend () -> List<Category?>,
+    private suspend fun Input.categorySums(
+        transactions: List<Transaction>,
+        accounts: List<Account>,
+    ): List<CategorySums> {
+        val categories = categoryRepository.findAll()
+        val categoryIds = categories.mapTo(HashSet()) { it.id.value }
+        // Transactions of deleted categories are in the total, so they are shown as unspecified
+        val byCategory = transactions
+            .map { if (it.categoryId in categoryIds) it else it.copy(categoryId = null) }
+            .groupBy { it.categoryId }
 
-        @SideEffect
-        transactions: suspend () -> List<Transaction>,
-
-        @SideEffect
-        accountsUsed: suspend () -> List<Account>,
-    ): List<CategoryAmount> {
-        val categories = allCategories()
-        val categoryIds = categories.mapNotNull { it?.id?.value }.toHashSet()
-        // transactions of deleted categories are in the total, so show them as unspecified
-        val trans = transactions().map {
-            if (it.categoryId in categoryIds) it else it.copy(categoryId = null)
-        }
-        val accUsed = accountsUsed()
-
-        val catAmtList = suspend { categories } thenMap { category ->
-            val categoryTransactions = asyncIo {
-                if (addAssociatedTransToCategoryAmt) {
-                    trans.filter {
-                        it.type == type && it.categoryId == category?.id?.value
-                    }
-                } else {
-                    emptyList()
-                }
-            }
-
-            val catIncomeExpense = categoryIncomeWithAccountFiltersAct(
-                LegacyCategoryIncomeWithAccountFiltersAct.Input(
-                    transactions = trans,
-                    accountFilterList = accUsed,
-                    category = category,
-                    baseCurrency = baseCurrency
+        return (categories + null).mapNotNull { category ->
+            val own = byCategory[category?.id?.value] ?: return@mapNotNull null
+            CategorySums(
+                category = category,
+                transactions = own,
+                sums = categoryIncomeWithAccountFiltersAct(
+                    LegacyCategoryIncomeWithAccountFiltersAct.Input(
+                        transactions = own,
+                        accountFilterList = accounts,
+                        category = category,
+                        baseCurrency = baseCurrency
+                    )
                 )
             )
+        }
+    }
 
+    private fun Input.totalsOf(
+        type: TransactionType,
+        sums: IncomeExpenseTransferPair,
+        categories: List<CategorySums>,
+        transactions: List<Transaction>,
+    ): CategoryTotals {
+        val amounts = categories.map {
             CategoryAmount(
-                category = category,
-                amount = when (type) {
-                    TransactionType.INCOME -> catIncomeExpense.income.toDouble()
-                    TransactionType.EXPENSE -> catIncomeExpense.expense.toDouble()
-                    else -> error("not supported transactionType - $type")
-                },
-                associatedTransactions = categoryTransactions.await(),
-                isCategoryUnspecified = category == null
-            )
-        } thenFilter { catAmt ->
-            catAmt.amount != 0.0
-        } then {
-            it.sortedByDescending { ca -> ca.amount }
-        }
-
-        return catAmtList()
-    }
-
-    @Pure
-    private suspend fun calculateTotalAmount(
-        type: TransactionType,
-        treatTransferAsIncExp: Boolean,
-
-        @SideEffect
-        incomeExpenseTransfer: suspend () -> IncomeExpenseTransferPair,
-    ): BigDecimal {
-        val incExpQuad = incomeExpenseTransfer()
-        return when (type) {
-            TransactionType.INCOME -> {
-                incExpQuad.income +
-                        if (treatTransferAsIncExp) {
-                            incExpQuad.transferIncome
-                        } else {
-                            BigDecimal.ZERO
-                        }
-            }
-
-            TransactionType.EXPENSE -> {
-                incExpQuad.expense +
-                        if (treatTransferAsIncExp) {
-                            incExpQuad.transferExpense
-                        } else {
-                            BigDecimal.ZERO
-                        }
-            }
-
-            else -> BigDecimal.ZERO
-        }
-    }
-
-    @Pure
-    private suspend fun addAccountTransfersCategory(
-        showAccountTransfersCategory: Boolean,
-        type: TransactionType,
-        accountTransfersCategory: Category,
-        accountIdFilterSet: Set<UUID>,
-
-        @SideEffect
-        transactions: suspend () -> List<Transaction>,
-
-        @SideEffect
-        incomeExpenseTransfer: suspend () -> IncomeExpenseTransferPair,
-
-        @SideEffect
-        categoryAmounts: suspend () -> List<CategoryAmount>,
-    ): List<CategoryAmount> {
-        val incExpQuad = incomeExpenseTransfer()
-
-        val catAmtList =
-            if (!showAccountTransfersCategory || incExpQuad.transferIncome == BigDecimal.ZERO && incExpQuad.transferExpense == BigDecimal.ZERO) {
-                categoryAmounts then { it.sortedByDescending { ca -> ca.amount } }
-            } else {
-                val amt = if (type == TransactionType.INCOME) {
-                    incExpQuad.transferIncome.toDouble()
+                category = it.category,
+                amount = it.sums.of(type),
+                associatedTransactions = if (existingTransactions.isEmpty()) {
+                    emptyList()
                 } else {
-                    incExpQuad.transferExpense.toDouble()
-                }
-
-                val categoryTrans = transactions().filter {
-                    it.type == TransactionType.TRANSFER
-                }.filter {
-                    if (type == TransactionType.EXPENSE) {
-                        accountIdFilterSet.contains(it.accountId)
-                    } else {
-                        accountIdFilterSet.contains(it.toAccountId)
-                    }
-                }
-
-                categoryAmounts then {
-                    it.plus(
-                        CategoryAmount(
-                            category = accountTransfersCategory,
-                            amount = amt,
-                            associatedTransactions = categoryTrans,
-                            isCategoryUnspecified = true
-                        )
-                    )
-                } then {
-                    it.sortedByDescending { ca -> ca.amount }
-                }
-            }
-
-        return catAmtList()
+                    it.transactions.filter { transaction -> transaction.type == type }
+                },
+                isCategoryUnspecified = it.category == null
+            )
+        }
+        val transfers = sums.transfersOf(type).takeIf { showAccountTransfersCategory && sums.hasTransfers() }
+        return CategoryTotals(
+            total = sums.of(type) + if (treatTransferAsIncExp) sums.transfersOf(type) else 0.0,
+            categories = (amounts + listOfNotNull(transfers?.let { accountTransfers(type, it, transactions) }))
+                // A part of a chart can not be less than nothing
+                .filter { it.amount > 0.0 }
+                .sortedByDescending { it.amount }
+                .toImmutableList()
+        )
     }
+
+    private fun Input.accountTransfers(
+        type: TransactionType,
+        amount: Double,
+        transactions: List<Transaction>,
+    ): CategoryAmount = CategoryAmount(
+        category = accountTransfersCategory,
+        amount = amount,
+        associatedTransactions = transactions.filter {
+            it.type == TransactionType.TRANSFER && accountIdFilterList.contains(
+                if (type == TransactionType.EXPENSE) it.accountId else it.toAccountId
+            )
+        },
+        isCategoryUnspecified = true
+    )
+
+    private fun IncomeExpenseTransferPair.of(type: TransactionType): Double =
+        (if (type == TransactionType.INCOME) income else expense).toDouble()
+
+    private fun IncomeExpenseTransferPair.transfersOf(type: TransactionType): Double =
+        (if (type == TransactionType.INCOME) transferIncome else transferExpense).toDouble()
+
+    private fun IncomeExpenseTransferPair.hasTransfers(): Boolean =
+        transferIncome.signum() != 0 || transferExpense.signum() != 0
 
     data class Input(
         val baseCurrency: String,
-        val range: com.ivy.legacy.data.model.FromToTimeRange,
-        val type: TransactionType,
+        val range: FromToTimeRange,
         val accountIdFilterList: List<UUID>,
         val treatTransferAsIncExp: Boolean = false,
         val showAccountTransfersCategory: Boolean = treatTransferAsIncExp,
@@ -299,8 +179,8 @@ class PieChartAct @Inject constructor(
     )
 
     data class Output(
-        val totalAmount: Double,
-        val categoryAmounts: ImmutableList<CategoryAmount>,
+        val expenses: CategoryTotals,
+        val income: CategoryTotals,
         /** The accounts that the amounts are of. */
         val accountIds: ImmutableList<UUID>,
     )

@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.chip
 import com.ivy.legacy.utils.FocusOnStart
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.selectEndTextFieldValue
@@ -44,7 +45,7 @@ fun SearchInput(
     }
 
     val view = LocalView.current
-    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+    val surface = MaterialTheme.colorScheme.chip
     val clearIcon: (@Composable () -> Unit)? =
         if (showClearIcon && searchQueryTextFieldValue.text.isNotEmpty()) {
             {
@@ -54,7 +55,7 @@ fun SearchInput(
                     }
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_outline_clear_24),
+                        painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.clear)
                     )
                 }
@@ -74,7 +75,7 @@ fun SearchInput(
         placeholder = { Text(hint) },
         leadingIcon = {
             Icon(
-                painter = painterResource(R.drawable.ic_search),
+                painter = painterResource(R.drawable.ic_search_line),
                 contentDescription = null
             )
         },

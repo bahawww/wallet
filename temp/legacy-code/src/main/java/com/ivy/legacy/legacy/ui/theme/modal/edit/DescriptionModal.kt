@@ -42,7 +42,7 @@ import com.ivy.wallet.ui.theme.modal.ModalTitle
 fun BoxWithConstraintsScope.DescriptionModal(
     visible: Boolean,
     description: String?,
-
+    title: String = stringResource(R.string.description),
     onDescriptionChanged: (String?) -> Unit,
     dismiss: () -> Unit,
 ) {
@@ -76,7 +76,7 @@ fun BoxWithConstraintsScope.DescriptionModal(
     ) {
         Spacer(Modifier.height(8.dp))
 
-        ModalTitle(text = stringResource(R.string.description))
+        ModalTitle(text = title)
 
         Spacer(Modifier.height(24.dp))
 
@@ -85,7 +85,7 @@ fun BoxWithConstraintsScope.DescriptionModal(
 
         IvyDescriptionTextField(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .fillMaxWidth()
                 .focusRequester(focus),
             testTag = "modal_desc_input",

@@ -1,48 +1,39 @@
 package com.ivy.planned.edit
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.node.Ref
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
-import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
-import com.ivy.data.model.IntervalType
-import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.ui.component.edit.AccountStrip
+import com.ivy.design.utils.hideKeyboard
+import com.ivy.legacy.ui.component.edit.AccountRow
+import com.ivy.legacy.ui.component.edit.AccountSheet
 import com.ivy.legacy.ui.component.edit.AmountEntry
-import com.ivy.legacy.ui.component.edit.CategoryStrip
-import com.ivy.legacy.ui.component.edit.DescriptionRow
-import com.ivy.legacy.ui.component.edit.EditAction
-import com.ivy.legacy.ui.component.edit.EditMoneyScaffold
-import com.ivy.legacy.ui.component.edit.EditRows
-import com.ivy.legacy.ui.component.edit.EntryContent
-import com.ivy.legacy.ui.component.edit.EntryForm
-import com.ivy.legacy.ui.component.edit.EntryFrame
-import com.ivy.legacy.ui.component.edit.TitleRow
+import com.ivy.legacy.ui.component.edit.CategoryChoice
+import com.ivy.legacy.ui.component.edit.DayRow
+import com.ivy.legacy.ui.component.edit.DeleteEntryButton
+import com.ivy.legacy.ui.component.edit.DeleteSheet
+import com.ivy.legacy.ui.component.edit.EntryAmount
+import com.ivy.legacy.ui.component.edit.EntryInputFrame
+import com.ivy.legacy.ui.component.edit.EntryRow
+import com.ivy.legacy.ui.component.edit.NameRow
+import com.ivy.legacy.ui.component.edit.NameSheet
+import com.ivy.legacy.ui.component.edit.NoteRow
 import com.ivy.legacy.ui.component.edit.rememberAmountEntry
-import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.motion.isScreenCurrent
-import com.ivy.wallet.ui.theme.components.DeleteButton
+import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModal
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
@@ -50,13 +41,8 @@ import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
-import com.ivy.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.DescriptionModal
-import java.time.LocalDateTime
-import java.util.UUID
-import kotlinx.collections.immutable.persistentListOf
 
-@ExperimentalFoundationApi
 @Composable
 fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
     val viewModel: EditPlannedViewModel = screenScopedViewModel()
@@ -68,101 +54,84 @@ fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
         if (isCurrent) viewModel.start(screen)
     }
 
-    val nav = navigation()
-    val isNew = screen.plannedPaymentRuleId == null
     val started = uiState.takeIf { viewModel.isShowing(screen) }
-    val typed = started.takeIf { isNew }
-    val amount = typed?.amount ?: screen.amount ?: 0.0
+    // While the screen moves away the view model can already load another payment
+    val last = remember { Ref<EditPlannedScreenState>() }
+    if (started?.isLoading == false) last.value = started
 
-    EntryForm(
-        loaded = started?.takeIf { !it.isLoading },
-        frame = EntryFrame(
-            type = typed?.transactionType ?: screen.type,
-            types = PlannedTypes,
-            isNew = isNew,
-            // A transaction that is turned into a planned payment has its amount already
-            isKeypadOpen = isNew && amount == 0.0,
-            action = EditAction(
-                stringResource(R.string.save),
-                R.drawable.ic_check,
-                "editPlannedScreen_set"
-            ) {},
-            onBack = { nav.back() },
-            amount = amount,
-            onAmountChange = {
-                if (viewModel.isShowing(screen)) {
-                    viewModel.onEvent(EditPlannedScreenEvent.OnAmountChanged(it))
-                }
-            },
-            onTypeChange = {
-                if (viewModel.isShowing(screen)) {
-                    viewModel.onEvent(EditPlannedScreenEvent.OnSetTransactionType(it))
-                }
-            }
-        )
-    ) { shown, entry ->
-        entryContent(
-            screen = screen,
-            state = shown,
-            entry = entry,
-            onEvent = viewModel::onEvent
-        )
-    }
+    PlannedInput(
+        screen = screen,
+        type = started?.transactionType ?: last.value?.transactionType ?: screen.type,
+        state = last.value,
+        onEvent = remember(viewModel, screen) {
+            { event -> if (viewModel.isShowing(screen)) viewModel.onEvent(event) }
+        }
+    )
 }
 
 private val PlannedTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME)
 
-@Suppress("LongMethod")
-@ExperimentalFoundationApi
-@Composable
-private fun BoxWithConstraintsScope.entryContent(
-    screen: EditPlannedScreen,
-    state: EditPlannedScreenState,
-    entry: AmountEntry,
-    onEvent: (EditPlannedScreenEvent) -> Unit,
-): EntryContent {
-    var title by rememberSaveable(state.initialTitle, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(selectEndTextFieldValue(state.initialTitle))
-    }
-    var discardModalVisible by remember { mutableStateOf(false) }
+private enum class PlannedSheet { Account, Delete, Discard, Name, Note }
 
+/**
+ * A payment that comes later, once or again and again. One that exists is saved on every change, and
+ * its amount as soon as the screen is left.
+ *
+ * @param type can be changed while the payment still loads.
+ * @param state null while the payment loads.
+ */
+@Suppress("LongMethod", "CyclomaticComplexMethod")
+@Composable
+internal fun BoxWithConstraintsScope.PlannedInput(
+    screen: EditPlannedScreen,
+    type: TransactionType,
+    state: EditPlannedScreenState?,
+    onEvent: (EditPlannedScreenEvent) -> Unit,
+    entry: AmountEntry = rememberAmountEntry(),
+) {
     val nav = navigation()
+    val view = LocalView.current
     val isNew = screen.plannedPaymentRuleId == null
-    val hasRule = hasRecurringRule(
+    val amount = state?.amount ?: screen.amount ?: 0.0
+    // The keys do not change after the payment has loaded
+    val currency = state?.currency ?: remember { IvyCurrency.getDefault().code }
+    val hasRule = state != null && hasRecurringRule(
         startDate = state.startDate,
         intervalN = state.intervalN,
         intervalType = state.intervalType,
         oneTime = state.oneTime
     )
+
+    var sheet: PlannedSheet? by remember { mutableStateOf(null) }
+    var category: CategoryModalData? by remember { mutableStateOf(null) }
+    var account: AccountModalData? by remember { mutableStateOf(null) }
+    var rule: RecurringRuleModalData? by remember { mutableStateOf(null) }
     val showRule = {
-        onEvent(
-            EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(
-                RecurringRuleModalData(
-                    initialStartDate = state.startDate,
-                    initialIntervalN = state.intervalN,
-                    initialIntervalType = state.intervalType,
-                    initialOneTime = state.oneTime
-                )
-            )
+        rule = RecurringRuleModalData(
+            initialStartDate = state?.startDate,
+            initialIntervalN = state?.intervalN,
+            initialIntervalType = state?.intervalType,
+            initialOneTime = state?.oneTime == true
         )
     }
     val save = {
-        entry.close()
-        if (hasRule) onEvent(EditPlannedScreenEvent.OnSave()) else showRule()
+        view.hideKeyboard()
+        if (hasRule) onEvent(EditPlannedScreenEvent.OnSave(entry.value(amount))) else showRule()
     }
 
-    // An existing payment is saved on every change, a new one would be lost
-    val isUnsaved = isNew &&
-        (state.amount > 0 || title.text.isNotBlank() || !state.description.isNullOrBlank())
-    val hasTypedAmount = !isNew && entry.draft != null
-    val leave = {
+    val hasTypedAmount by remember(entry, amount) {
+        derivedStateOf {
+            entry.draft != null && entry.value(amount) > 0 && entry.value(amount) != amount
+        }
+    }
+    val isUnsaved = isNew && (
+        amount > 0 || hasTypedAmount || !state?.title.isNullOrBlank() || !state?.description.isNullOrBlank()
+        )
+    val leave: () -> Unit = {
         when {
-            isUnsaved -> discardModalVisible = true
+            isUnsaved -> sheet = PlannedSheet.Discard
             hasTypedAmount -> save()
-            else -> {
-                nav.back()
-                Unit
-            }
+            else -> nav.back()
         }
     }
     // A screen that closes must not take the back press of the one below
@@ -171,243 +140,153 @@ private fun BoxWithConstraintsScope.entryContent(
         onBack = leave
     )
 
-    val content = EntryContent(
-        type = state.transactionType,
+    val name = state?.title?.takeIf { it.isNotBlank() }
+        ?: state?.category?.name?.value
+        ?: stringResource(R.string.planned_payments)
+    EntryInputFrame(
+        title = when {
+            isNew -> stringResource(R.string.new_planned_payment)
+            state == null -> ""
+            else -> name
+        },
+        type = type,
         types = PlannedTypes,
-        onTypeChange = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
-        amount = state.amount,
-        currency = state.currency,
-        entry = entry,
-        action = EditAction(
-            label = stringResource(R.string.save),
-            icon = R.drawable.ic_check,
-            testTag = "editPlannedScreen_set",
-            onClick = save
+        amount = EntryAmount(
+            entry = entry,
+            amount = amount,
+            currency = currency,
+            canSave = state != null,
+            saveTestTag = "editPlannedScreen_set",
+            onSave = save,
+            shownCurrency = state?.currency?.takeIf { it != state.baseCurrency }
+        ),
+        rows = plannedRows(
+            state = state,
+            hasRule = hasRule,
+            onAccount = { sheet = PlannedSheet.Account },
+            onRule = { if (state != null) showRule() },
+            onName = { sheet = PlannedSheet.Name },
+            onNote = { sheet = PlannedSheet.Note }
         ),
         onBack = leave,
-        actions = if (isNew) {
-            null
-        } else {
-            {
-                DeleteButton {
-                    onEvent(EditPlannedScreenEvent.OnDeleteTransactionModalVisible(true))
-                }
-            }
+        onTypeChange = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
+        actions = {
+            if (!isNew) DeleteEntryButton { if (state != null) sheet = PlannedSheet.Delete }
         }
     ) {
-        CategoryStrip(
-            categories = state.categories,
-            selected = state.category,
+        CategoryChoice(
+            categories = state?.categories.orEmpty(),
+            selected = state?.category,
+            isKnown = state != null,
             onSelect = { onEvent(EditPlannedScreenEvent.OnCategoryChanged(it)) },
-            onEdit = {
-                onEvent(EditPlannedScreenEvent.OnCategoryModalDataChanged(CategoryModalData(it)))
-            },
-            onAdd = {
-                onEvent(EditPlannedScreenEvent.OnCategoryModalDataChanged(CategoryModalData(null)))
-            },
-            onShowAll = { onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(true)) }
-        )
-        Spacer(Modifier.height(8.dp))
-        AccountStrip(
-            label = stringResource(
-                if (state.transactionType == TransactionType.INCOME) {
-                    R.string.add_money_to
-                } else {
-                    R.string.pay_with
-                }
-            ),
-            accounts = state.accounts,
-            selected = state.account,
-            testTag = "account",
-            onSelect = { onEvent(EditPlannedScreenEvent.OnAccountChanged(it)) },
-            onAdd = {
-                onEvent(
-                    EditPlannedScreenEvent.OnAccountModalDataChanged(
-                        AccountModalData(
-                            account = null,
-                            baseCurrency = state.currency,
-                            balance = 0.0
-                        )
-                    )
-                )
-            }
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        EditRows(
-            rows = listOf(
-                { index, count ->
-                    RecurringRuleRow(
-                        index = index,
-                        count = count,
-                        startDate = state.startDate.takeIf { hasRule },
-                        intervalN = state.intervalN,
-                        intervalType = state.intervalType,
-                        oneTime = state.oneTime,
-                        onClick = showRule
-                    )
-                },
-                { index, count ->
-                    TitleRow(
-                        index = index,
-                        count = count,
-                        type = state.transactionType,
-                        title = title,
-                        suggestions = emptySet(),
-                        onTitleChange = {
-                            val isEdited = it.text != title.text
-                            title = it
-                            if (isEdited) onEvent(EditPlannedScreenEvent.OnTitleChanged(it.text))
-                        },
-                        onFocus = entry::close,
-                        onDone = { if (state.amount > 0) save() else entry.open() }
-                    )
-                },
-                { index, count ->
-                    DescriptionRow(index, count, state.description) {
-                        onEvent(EditPlannedScreenEvent.OnDescriptionModalVisible(true))
-                    }
-                }
-            )
+            onEdit = { category = CategoryModalData(it) },
+            onAdd = { category = CategoryModalData(null) }
         )
     }
 
+    if (state == null) return
     // A transaction that is turned into a planned payment only misses its date
     LaunchedEffect(Unit) {
         if (isNew && screen.mandatoryFilled() && !hasRule) showRule()
     }
 
-    // Modals
-    ChooseCategoryModal(
-        visible = state.categoryModalVisible,
-        initialCategory = state.category,
-        categories = state.categories,
-        showCategoryModal = {
-            onEvent(
-                EditPlannedScreenEvent.OnCategoryModalDataChanged(
-                    CategoryModalData(it)
-                )
-            )
+    AccountSheet(
+        visible = sheet == PlannedSheet.Account,
+        title = stringResource(R.string.account),
+        accounts = state.accounts,
+        selected = state.account,
+        onSelect = { onEvent(EditPlannedScreenEvent.OnAccountChanged(it)) },
+        onAdd = {
+            account = AccountModalData(account = null, baseCurrency = state.currency, balance = 0.0)
         },
-        onCategoryChanged = { onEvent(EditPlannedScreenEvent.OnCategoryChanged(it)) },
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnCategoryModalVisible(false))
-        }
+        dismiss = { sheet = null }
     )
-
-    CategoryModal(
-        modal = state.categoryModalData,
-        onCreateCategory = { onEvent(EditPlannedScreenEvent.OnCreateCategory(it)) },
-        onEditCategory = {
-            onEvent(EditPlannedScreenEvent.OnEditCategory(it))
-        },
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnCategoryModalDataChanged(null))
-        }
+    NameSheet(
+        visible = sheet == PlannedSheet.Name,
+        name = state.title,
+        suggestions = emptySet(),
+        onType = {},
+        onSave = { if (it != state.title.orEmpty()) onEvent(EditPlannedScreenEvent.OnTitleChanged(it)) },
+        dismiss = { sheet = null }
     )
-
-    AccountModal(
-        modal = state.accountModalData,
-        onCreateAccount = { onEvent(EditPlannedScreenEvent.OnCreateAccount(it)) },
-        onEditAccount = { _, _ -> },
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnAccountModalDataChanged(null))
-        }
-    )
-
     DescriptionModal(
-        visible = state.descriptionModalVisible,
+        visible = sheet == PlannedSheet.Note,
+        title = stringResource(R.string.note),
         description = state.description,
         onDescriptionChanged = { onEvent(EditPlannedScreenEvent.OnDescriptionChanged(it)) },
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnDescriptionModalVisible(false))
-        }
+        dismiss = { sheet = null }
     )
-
-    DeleteModal(
-        visible = state.deleteTransactionModalVisible,
-        title = stringResource(R.string.confirm_deletion),
+    RecurringRuleModal(
+        modal = rule,
+        onRuleChanged = { startDate, oneTime, intervalN, intervalType ->
+            onEvent(EditPlannedScreenEvent.OnRuleChanged(startDate, oneTime, intervalN, intervalType))
+        },
+        dismiss = { rule = null }
+    )
+    DeleteSheet(
+        visible = sheet == PlannedSheet.Delete,
+        name = name,
         description = stringResource(R.string.planned_payment_confirm_deletion_description),
-        dismiss = { onEvent(EditPlannedScreenEvent.OnDeleteTransactionModalVisible(false)) }
-    ) {
-        onEvent(EditPlannedScreenEvent.OnDelete)
-    }
-
+        onDelete = { onEvent(EditPlannedScreenEvent.OnDelete) },
+        dismiss = { sheet = null }
+    )
     DeleteModal(
-        visible = discardModalVisible,
+        visible = sheet == PlannedSheet.Discard,
         title = stringResource(R.string.discard_entry_title),
         description = stringResource(R.string.discard_entry_description),
         buttonText = stringResource(R.string.discard),
-        dismiss = { discardModalVisible = false }
+        dismiss = { sheet = null }
     ) {
-        discardModalVisible = false
+        sheet = null
         nav.back()
     }
-
-    RecurringRuleModal(
-        modal = state.recurringRuleModalData,
-        onRuleChanged = { newStartDate, newOneTime, newIntervalN, newIntervalType ->
-            onEvent(
-                EditPlannedScreenEvent.OnRuleChanged(
-                    newStartDate,
-                    newOneTime,
-                    newIntervalN,
-                    newIntervalType
-                )
-            )
-        },
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnRecurringRuleModalDataChanged(null))
-        }
+    CategoryModal(
+        modal = category,
+        onCreateCategory = { onEvent(EditPlannedScreenEvent.OnCreateCategory(it)) },
+        onEditCategory = { onEvent(EditPlannedScreenEvent.OnEditCategory(it)) },
+        dismiss = { category = null }
     )
-    return content
+    AccountModal(
+        modal = account,
+        onCreateAccount = { onEvent(EditPlannedScreenEvent.OnCreateAccount(it)) },
+        onEditAccount = { _, _ -> },
+        dismiss = { account = null }
+    )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Suppress("MagicNumber")
-@Composable
-private fun PreviewUi(theme: Theme, isNew: Boolean) {
-    IvyWalletPreview(theme) {
-        val account = Account(name = "Cash", color = 0xFF14CC9E.toInt(), icon = "cash")
-        val content = entryContent(
-            screen = EditPlannedScreen(
-                plannedPaymentRuleId = if (isNew) null else UUID.randomUUID(),
-                type = TransactionType.EXPENSE
+private fun plannedRows(
+    state: EditPlannedScreenState?,
+    hasRule: Boolean,
+    onAccount: () -> Unit,
+    onRule: () -> Unit,
+    onName: () -> Unit,
+    onNote: () -> Unit,
+): List<EntryRow> = listOf(
+    { index, count ->
+        AccountRow(index, count, state?.account, isKnown = state != null, onClick = onAccount)
+    },
+    { index, count ->
+        DayRow(
+            index = index,
+            count = count,
+            date = state?.startDate?.toLocalDate().takeIf { hasRule },
+            label = stringResource(
+                if (state?.oneTime == true) R.string.csv_col_date else R.string.starts_on
             ),
-            state = EditPlannedScreenState(
-                isLoading = false,
-                oneTime = false,
-                startDate = LocalDateTime.of(2027, 1, 5, 12, 0).takeUnless { isNew },
-                intervalN = 1,
-                intervalType = IntervalType.MONTH,
-                initialTitle = "Rent".takeUnless { isNew },
-                currency = "EUR",
-                description = null,
-                category = null,
-                account = account,
-                amount = if (isNew) 0.0 else 850.0,
-                transactionType = TransactionType.EXPENSE,
-                categories = persistentListOf(),
-                accounts = persistentListOf(account),
-                categoryModalVisible = false,
-                categoryModalData = null,
-                accountModalData = null,
-                descriptionModalVisible = false,
-                deleteTransactionModalVisible = false,
-                recurringRuleModalData = null
-            ),
-            entry = rememberAmountEntry(isNew = isNew, onAmountChange = {}),
-            onEvent = {}
+            onClick = onRule
         )
-        EditMoneyScaffold(content)
-    }
-}
-
-/** For screenshot testing */
-@Composable
-fun EditPlannedScreenUiTest(theme: Theme, isNew: Boolean) {
-    CompositionLocalProvider(LocalInspectionMode provides true) {
-        PreviewUi(theme, isNew)
-    }
-}
+    },
+    { index, count ->
+        RepeatsRow(
+            index = index,
+            count = count,
+            hasRule = hasRule,
+            intervalN = state?.intervalN,
+            intervalType = state?.intervalType,
+            oneTime = state?.oneTime == true,
+            onClick = onRule
+        )
+    },
+    { index, count -> NameRow(index, count, state?.title, onClick = onName) },
+    { index, count -> NoteRow(index, count, state?.description, onClick = onNote) }
+)

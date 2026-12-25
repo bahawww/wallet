@@ -1,6 +1,5 @@
 package com.ivy.exchangerates.modal
 
-import com.ivy.legacy.utils.formatRate
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.exchangerates.RatesEvent
 import com.ivy.exchangerates.data.RateUi
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.utils.formatRate
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.modal.IvyModal
@@ -65,9 +65,10 @@ fun BoxWithConstraintsScope.AddRateModal(
         Spacer(Modifier.height(24.dp))
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             value = toCurrency,
             onValueChange = { toCurrency = it },
             label = {
@@ -80,7 +81,7 @@ fun BoxWithConstraintsScope.AddRateModal(
         OutlinedButton(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             onClick = {
                 amountModalVisible = true
             },

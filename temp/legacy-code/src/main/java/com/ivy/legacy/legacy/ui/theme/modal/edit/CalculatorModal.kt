@@ -1,9 +1,7 @@
 package com.ivy.wallet.ui.theme.modal.edit
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,8 +23,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.active
+import com.ivy.design.system.cardNumber
+import com.ivy.design.system.growsLess
+import com.ivy.design.system.onActive
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.utils.formatForInput
+import com.ivy.legacy.ui.component.edit.typed
 import com.ivy.legacy.utils.formatInputAmount
 import com.ivy.legacy.utils.localDecimalSeparator
 import com.ivy.legacy.utils.normalizeExpression
@@ -46,8 +49,11 @@ fun BoxWithConstraintsScope.CalculatorModal(
       dismiss: () -> Unit,
       onCalculation: (Double) -> Unit
 ) {
-    var expression by remember(visible, initialAmount) {
-        mutableStateOf(initialAmount?.formatForInput(currency) ?: "")
+    val initialExpression = initialAmount?.typed(currency).orEmpty()
+    var expression by remember { mutableStateOf(initialExpression) }
+    LaunchedEffect(visible) {
+        // The sheet keeps its text while it closes
+        if (visible) expression = initialExpression
     }
 
     IvyModal(
@@ -74,27 +80,25 @@ fun BoxWithConstraintsScope.CalculatorModal(
         val isEmpty = expression.isBlank()
         if (isEmpty) {
             Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
                 text = stringResource(R.string.calculator_empty_expression),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.cardNumber.growsLess(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             FitAmountText(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 20.dp),
                 text = expression,
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style = MaterialTheme.typography.cardNumber,
                 textAlign = TextAlign.End
             )
         }
 
         Spacer(Modifier.height(16.dp))
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        KeypadRows(Modifier.padding(horizontal = 16.dp)) {
             KeypadRow {
                 KeypadKey(
                     text = "C",
@@ -144,19 +148,14 @@ fun BoxWithConstraintsScope.CalculatorModal(
                         currency = currency
                     )
                 }
-                KeypadIconKey(
-                    icon = R.drawable.ic_backspace,
-                    contentDescription = stringResource(R.string.backspace),
-                    testTag = "key_del"
-                ) {
-                    if (expression.isNotEmpty()) {
-                        expression = expression.dropLast(1)
-                    }
-                }
+                BackspaceKey(
+                    onClear = { expression = "" },
+                    onClick = { expression = expression.dropLast(1) }
+                )
                 OperatorKey(text = "=", testTag = "key_=") {
                     val result = calculate(expression)
                     if (result != null) {
-                        expression = result.formatForInput(currency)
+                        expression = result.typed(currency).ifEmpty { "0" }
                     }
                 }
             }
@@ -175,8 +174,8 @@ private fun RowScope.OperatorKey(
     KeypadKey(
         text = text,
         testTag = testTag,
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        containerColor = MaterialTheme.colorScheme.active,
+        contentColor = MaterialTheme.colorScheme.onActive,
         onClick = onClick
     )
 }

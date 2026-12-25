@@ -15,12 +15,15 @@ import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.SettingsEntity
+import com.ivy.data.db.entity.TransactionTemplateEntity
+import com.ivy.data.model.Account as DomainAccount
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
+import com.ivy.data.model.Transaction as DomainTransaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.feeId
@@ -56,8 +59,8 @@ import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.doubles.plusOrMinus
-import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -79,8 +82,8 @@ import kotlinx.coroutines.delay
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import com.ivy.data.model.Account as DomainAccount
-import com.ivy.data.model.Transaction as DomainTransaction
+
+private const val SecondsOfDay = 24 * 60 * 60L
 
 @Suppress("LargeClass")
 class EditTransactionViewModelTest {
@@ -134,6 +137,7 @@ class EditTransactionViewModelTest {
             coEvery { accountByIdAct(account.id) } returns account
             coEvery { accountRepository.findById(AccountId(account.id)) } returns account.toDomain()
         }
+        coEvery { accountRepository.findAll() } returns allAccounts.map { it.toDomain() }
         coEvery { categoryRepository.findAll() } returns emptyList()
         coEvery { tagRepository.findAll() } returns emptyList()
         coEvery { tagRepository.findByText(any()) } returns emptyList()
@@ -174,6 +178,7 @@ class EditTransactionViewModelTest {
             trnByIdAct = trnByIdAct,
             accountByIdAct = accountByIdAct,
             transactionRepo = transactionRepository,
+            transactionDao = dao,
             transactionMapper = TransactionMapper(accountRepository),
             transactionFee = transactionFee,
             templates = TemplatesUseCase(
@@ -251,6 +256,9 @@ class EditTransactionViewModelTest {
             eventually(5.seconds) { state().isLoading shouldBe false }
 
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+            startCopy()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { saved.size shouldBe 1 }
             with(saved.single()) {
@@ -271,8 +279,8 @@ class EditTransactionViewModelTest {
             open(expense("10.0"))
             eventually(5.seconds) { state().isLoading shouldBe false }
 
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
+            viewModel.onEvent(EditTransactionViewEvent.Save)
             eventually(5.seconds) { saved.size shouldBe 1 }
             delay(300)
 
@@ -282,17 +290,79 @@ class EditTransactionViewModelTest {
     }
 
     @Test
-    fun `double tap on duplicate makes one copy`() {
+    fun `double tap on duplicate opens one copy`() {
         nav.navigateTo(MainScreen)
         viewModel.runAsyncTest { state ->
-            open(expense("10.0"))
+            val original = expense("10.0")
+            open(original)
             eventually(5.seconds) { state().isLoading shouldBe false }
 
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
-            delay(500)
+            nav.back()
 
-            saved.size shouldBe 1
+            (nav.currentScreen as EditTransactionScreen).initialTransactionId shouldBe original.id
+        }
+    }
+
+    @Test
+    fun `a copy has what the original has and is saved only by the user`() {
+        val tag = tag("kept")
+        val original = expense("28.5").copy(title = "Warung Bu Sri", description = "Lunch")
+        coEvery { tagRepository.associateTagToEntity(any(), any()) } returns Unit
+        coEvery {
+            tagRepository.findByAssociatedId(AssociationId(original.id))
+        } returns listOf(tag)
+        nav.navigateTo(MainScreen)
+        viewModel.runAsyncTest { state ->
+            open(original)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            val detail = nav.currentScreen
+
+            viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+            startCopy()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            with(state()) {
+                title shouldBe "Warung Bu Sri"
+                description shouldBe "Lunch"
+                amount shouldBe 28.5
+                account shouldBe dollar
+                transactionAssociatedTags shouldBe listOf(tag.id)
+                dateTime shouldBe null
+                // It can be left without a question
+                hasUnsavedInput shouldBe false
+            }
+            delay(200)
+            writes.toList() shouldBe emptyList()
+            coVerify(exactly = 0) { tagRepository.associateTagToEntity(any(), any()) }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(30.0))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
+
+            eventually(5.seconds) { nav.currentScreen shouldBe detail }
+            val copy = saved.single() as Expense
+            (copy.id == TransactionId(original.id)) shouldBe false
+            copy.value.amount.value shouldBe 30.0
+            (copy.time == Instant.EPOCH) shouldBe false
+            coVerify { tagRepository.associateTagToEntity(AssociationId(copy.id.value), tag.id) }
+        }
+    }
+
+    @Test
+    fun `a new entry after a copy that was left is empty`() {
+        nav.navigateTo(MainScreen)
+        viewModel.runAsyncTest { state ->
+            open(expense("10.0").copy(title = "Lunch"))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+            startCopy()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            openNew()
+
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().title shouldBe null
+            state().amount shouldBe 0.0
         }
     }
 
@@ -369,6 +439,10 @@ class EditTransactionViewModelTest {
 
             viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(200_000.0))
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+            startCopy()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(state().amount))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) {
                 val copy = saved.single { it.id != TransactionId(transfer.id) } as Transfer
@@ -378,7 +452,7 @@ class EditTransactionViewModelTest {
     }
 
     @Test
-    fun `a transfer without a destination is not closed as if it was duplicated`() {
+    fun `a transfer without a destination cannot be copied`() {
         nav.navigateTo(MainScreen)
         viewModel.runAsyncTest { state ->
             open(expense("10.0"))
@@ -390,7 +464,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
             delay(300)
 
-            (nav.currentScreen is EditTransactionScreen) shouldBe true
+            (nav.currentScreen as EditTransactionScreen).initialTransactionId shouldNotBe null
         }
     }
 
@@ -403,7 +477,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Lunch"))
             viewModel.start(nav.currentScreen as EditTransactionScreen)
 
-            eventually(5.seconds) { state().initialTitle shouldBe "Lunch" }
+            eventually(5.seconds) { state().title shouldBe "Lunch" }
         }
     }
 
@@ -422,7 +496,7 @@ class EditTransactionViewModelTest {
             eventually(5.seconds) { state().isLoading shouldBe false }
             state().amount shouldBe 12.0
             state().transactionType shouldBe TransactionType.INCOME
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { saved.size shouldBe 1 }
             (saved.single() as Income).value.amount.value shouldBe 12.0
@@ -450,7 +524,7 @@ class EditTransactionViewModelTest {
             coVerify(exactly = 0) { tagRepository.associateTagToEntity(any(), any()) }
 
             viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(5.0))
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { saved.size shouldBe 1 }
             coVerify(exactly = 1) { tagRepository.associateTagToEntity(any(), any()) }
@@ -469,7 +543,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(2_500.0))
             viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(500_000.0))
 
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { nav.currentScreen shouldBe MainScreen }
             storedFees.toList() shouldBe listOf(StoredFee(saved.single(), 2_500.0))
@@ -509,8 +583,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(20.0))
             viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(dollar))
             viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(2_500.0))
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = false))
-            eventually(5.seconds) { saved.size shouldBeGreaterThanOrEqual 4 }
+            eventually(5.seconds) { saved.size shouldBe 3 }
             delay(200)
             storedFees.toList() shouldBe emptyList()
             state().fee shouldBe 2_500.0
@@ -534,9 +607,8 @@ class EditTransactionViewModelTest {
             open(transaction)
             eventually(5.seconds) { state().isLoading shouldBe false }
 
+            // The time is asked right after the date
             viewModel.onEvent(EditTransactionViewEvent.OnChangeDate)
-            eventually(5.seconds) { storedFees.size shouldBe 1 }
-            viewModel.onEvent(EditTransactionViewEvent.OnChangeTime)
             eventually(5.seconds) { storedFees.size shouldBe 2 }
 
             storedFees.map(StoredFee::amount) shouldBe listOf(2_500.0, 2_500.0)
@@ -563,7 +635,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.OnSetTransactionType(TransactionType.EXPENSE))
             // Enter in the empty fee sheet
             viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(0.0))
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { (nav.currentScreen is EditTransactionScreen) shouldBe false }
             dao.findById(parent.id)!!.accountId shouldBe withoutCurrency.id
@@ -636,7 +708,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.OnSetTransactionType(TransactionType.EXPENSE))
             state().fee shouldBe 2_500.0
             dao.findAll() shouldBe emptyList()
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { nav.currentScreen shouldBe MainScreen }
             dao.findAll().map { it.accountId to it.amount }.toSet() shouldBe
@@ -653,7 +725,7 @@ class EditTransactionViewModelTest {
             viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(2_500.0))
             viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(dollar))
             viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(10.0))
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = true))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { nav.currentScreen shouldBe MainScreen }
             dao.findAll().single().amount shouldBe 10.0
@@ -670,8 +742,12 @@ class EditTransactionViewModelTest {
             open(parent)
             eventually(5.seconds) { state().isLoading shouldBe false }
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
-            eventually(5.seconds) { nav.currentScreen shouldBe MainScreen }
-            dao.findAll().size shouldBe 4
+            startCopy()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().fee shouldBe 2.5
+            viewModel.onEvent(EditTransactionViewEvent.Save)
+            eventually(5.seconds) { dao.findAll().size shouldBe 4 }
+            nav.back()
 
             open(parent)
             eventually(5.seconds) { state().isLoading shouldBe false }
@@ -712,7 +788,7 @@ class EditTransactionViewModelTest {
             delay(200)
             viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Lunch"))
             viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(0.0))
-            viewModel.onEvent(EditTransactionViewEvent.Save(closeScreen = false))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
             delay(200)
             state().isLoading shouldBe true
@@ -759,9 +835,7 @@ class EditTransactionViewModelTest {
 
             viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(euro))
 
-            // The new exchange rate is saved on its own, before the account
-            eventually(5.seconds) { storedFees.size shouldBe 2 }
-            storedFees.map(StoredFee::amount) shouldBe listOf(null, null)
+            eventually(5.seconds) { storedFees.map(StoredFee::amount) shouldBe listOf(null) }
             state().fee shouldBe null
         }
     }
@@ -844,6 +918,9 @@ class EditTransactionViewModelTest {
             eventually(5.seconds) { state().isLoading shouldBe false }
 
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
+            startCopy()
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            viewModel.onEvent(EditTransactionViewEvent.Save)
 
             eventually(5.seconds) { writes.size shouldBe 3 }
             writes.toList() shouldBe listOf("transaction", "fee", "widget")
@@ -937,7 +1014,6 @@ class EditTransactionViewModelTest {
         }
     }
 
-    /** The form on a database, to see what is left there. */
     @Test
     fun `save as template keeps the entry open and does not save it`() {
         val original = expense("10.0").copy(
@@ -1033,6 +1109,237 @@ class EditTransactionViewModelTest {
         }
     }
 
+    @Test
+    fun `the other account of a transfer swaps both in one save`() {
+        coEvery { exchangeRatesLogic.convertAmount(any(), any(), any(), any()) } returns 15_000.0
+        viewModel.runAsyncTest { state ->
+            open(transferToDollar())
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(dollar))
+            eventually(5.seconds) { saved.size shouldBe 1 }
+            state().account shouldBe dollar
+            state().toAccount shouldBe rupiah
+            state().currency shouldBe "USD"
+            with(saved.single() as Transfer) {
+                fromAccount shouldBe AccountId(dollar.id)
+                toAccount shouldBe AccountId(rupiah.id)
+                toValue.amount.value shouldBe 100_000.0 * 15_000.0
+            }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnToAccountChanged(dollar))
+            eventually(5.seconds) { saved.size shouldBe 2 }
+            state().account shouldBe rupiah
+            state().toAccount shouldBe dollar
+            delay(200)
+            saved.size shouldBe 2
+        }
+    }
+
+    @Test
+    fun `a transfer cannot go to its own account`() {
+        viewModel.runAsyncTest { state ->
+            openNew(TransactionType.TRANSFER, rupiah)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnToAccountChanged(rupiah))
+            state().toAccount shouldBe null
+
+            // The transfer became an expense, and got the account that it went to
+            viewModel.onEvent(EditTransactionViewEvent.OnToAccountChanged(bank))
+            viewModel.onEvent(
+                EditTransactionViewEvent.OnSetTransactionType(TransactionType.EXPENSE)
+            )
+            viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(bank))
+            viewModel.onEvent(
+                EditTransactionViewEvent.OnSetTransactionType(TransactionType.TRANSFER)
+            )
+            state().toAccount shouldBe null
+        }
+    }
+
+    @Test
+    fun `what becomes a transfer keeps its type until it has a destination, but not the old amount`() {
+        coEvery { exchangeRatesLogic.convertAmount(any(), any(), any(), any()) } returns 2.0
+        viewModel.runAsyncTest { state ->
+            open(expense("10"))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(
+                EditTransactionViewEvent.OnSetTransactionType(TransactionType.TRANSFER)
+            )
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(25.0))
+            viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Tabungan"))
+
+            eventually(5.seconds) { saved.size shouldBe 3 }
+            with(saved.last() as Expense) {
+                value.amount.value shouldBe 25.0
+                title shouldBe NotBlankTrimmedString.unsafe("Tabungan")
+            }
+            state().transactionType shouldBe TransactionType.TRANSFER
+
+            viewModel.onEvent(EditTransactionViewEvent.OnToAccountChanged(rupiah))
+
+            eventually(5.seconds) { saved.size shouldBe 4 }
+            (saved.last() as Transfer).fromValue.amount.value shouldBe 25.0
+        }
+    }
+
+    @Test
+    fun `every change of a transfer is saved once`() {
+        coEvery { exchangeRatesLogic.convertAmount(any(), any(), any(), any()) } returns 2.0
+        viewModel.runAsyncTest { state ->
+            open(transferToDollar())
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(200_000.0))
+            viewModel.onEvent(EditTransactionViewEvent.OnDescriptionChanged("Kurs"))
+            viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Tabungan"))
+            eventually(5.seconds) { saved.size shouldBe 3 }
+            viewModel.onEvent(EditTransactionViewEvent.UpdateExchangeRate(0.5))
+            eventually(5.seconds) { saved.size shouldBe 4 }
+            viewModel.onEvent(EditTransactionViewEvent.OnToAccountChanged(euro))
+            eventually(5.seconds) { saved.size shouldBe 5 }
+            delay(200)
+
+            saved.size shouldBe 5
+            with(saved.last() as Transfer) {
+                title shouldBe NotBlankTrimmedString.unsafe("Tabungan")
+                description shouldBe NotBlankTrimmedString.unsafe("Kurs")
+                fromValue.amount.value shouldBe 200_000.0
+                toValue.amount.value shouldBe 400_000.0
+            }
+            (saved[3] as Transfer).toValue.amount.value shouldBe 100_000.0
+        }
+    }
+
+    @Test
+    fun `others with the same name are shown newest first`() {
+        useDatabase()
+        val shown = expense("1.0").copy(title = "Warung Bu Sri")
+        fun visit(day: Long, title: String = "Warung Bu Sri") = expense("$day.0").copy(
+            title = title,
+            dateTime = Instant.EPOCH.plusSeconds(day * SecondsOfDay)
+        )
+        viewModel.runAsyncTest { state ->
+            listOf(3L, 7L, 5L, 2L, 6L, 4L).forEach { store(visit(it), 0.5) }
+            store(visit(9, title = "Warung Bu Sri Dua"), 0.5)
+            store(visit(8, title = "warung bu sri"), 0.5)
+            store(shown, 0.5)
+
+            open(shown)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().others.map(OtherEntry::amount) shouldBe listOf(7.0, 6.0, 5.0, 4.0, 3.0)
+            state().others.first().currency shouldBe "USD"
+
+            viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Warung Bu Sri Dua"))
+            eventually(5.seconds) { state().others.map(OtherEntry::amount) shouldBe listOf(9.0) }
+            viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged(""))
+            eventually(5.seconds) { state().others shouldBe emptyList() }
+        }
+    }
+
+    @Test
+    fun `an unpaid planned payment with the same name is not one of the others`() {
+        useDatabase()
+        val shown = expense("1.0").copy(title = "IndiHome")
+        viewModel.runAsyncTest { state ->
+            store(shown.copy(id = UUID.randomUUID(), dateTime = null, dueDate = Instant.EPOCH), 0.5)
+            store(shown, 0.5)
+
+            open(shown)
+
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().others shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `a template fills a new entry, which is saved only by the user`() {
+        coEvery { categoryRepository.findById(any()) } returns null
+        viewModel.runAsyncTest { state ->
+            templateDao.save(
+                TransactionTemplateEntity(
+                    title = "Tabungan",
+                    type = TransactionType.TRANSFER,
+                    amount = 100_000.0,
+                    accountId = rupiah.id,
+                    toAccountId = dollar.id,
+                    toAmount = 6.5,
+                    categoryId = null,
+                    description = "Tiap bulan",
+                    id = UUID.randomUUID(),
+                )
+            )
+            openNew()
+            eventually(5.seconds) { state().templates.size shouldBe 1 }
+
+            viewModel.onEvent(
+                EditTransactionViewEvent.FillFromTemplate(state().templates.single())
+            )
+
+            eventually(5.seconds) { state().customExchangeRateState.showCard shouldBe true }
+            with(state()) {
+                transactionType shouldBe TransactionType.TRANSFER
+                amount shouldBe 100_000.0
+                account shouldBe rupiah
+                toAccount shouldBe dollar
+                title shouldBe "Tabungan"
+                description shouldBe "Tiap bulan"
+                customExchangeRateState.exchangeRate shouldBe 0.000065
+                hasUnsavedInput shouldBe false
+            }
+            saved.size shouldBe 0
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(200_000.0))
+            viewModel.onEvent(EditTransactionViewEvent.Save)
+
+            eventually(5.seconds) { saved.size shouldBe 1 }
+            (saved.single() as Transfer).toValue.amount.value shouldBe (13.0 plusOrMinus 1e-9)
+        }
+    }
+
+    @Test
+    fun `a new entry knows what would be lost`() = viewModel.runAsyncTest { state ->
+        openNew()
+        eventually(5.seconds) { state().isLoading shouldBe false }
+        state().hasUnsavedInput shouldBe false
+
+        viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Lunch"))
+        state().hasUnsavedInput shouldBe true
+        viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged(""))
+        state().hasUnsavedInput shouldBe false
+        viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(2.5))
+        state().hasUnsavedInput shouldBe true
+    }
+
+    @Test
+    fun `the day of a payment that is not paid yet can be changed`() {
+        val planned = expense("10.0").copy(dateTime = null, dueDate = Instant.EPOCH)
+        every { dateTimePicker.pickDate(any(), any()) } answers {
+            secondArg<(LocalDate) -> Unit>().invoke(LocalDate.of(2026, 12, 1))
+        }
+        viewModel.runAsyncTest { state ->
+            open(planned)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnChangeDate)
+
+            val noon = LocalDateTime.of(2026, 12, 1, 12, 0)
+            state().dueDate shouldBe with(timeConverter) { noon.toUTC() }
+            state().dateTime shouldBe null
+            eventually(5.seconds) { saved.size shouldBe 1 }
+        }
+    }
+
+    /** What the screen does that a copy opens. */
+    private fun startCopy() {
+        val screen = nav.currentScreen as EditTransactionScreen
+        screen.initialTransactionId shouldBe null
+        viewModel.start(screen)
+    }
+
+    /** The form on a database, to see what is left there. */
     private fun useDatabase() {
         val fees = TransactionFeeUseCase(database, categoryRepository)
         coEvery { categoryRepository.findById(any()) } returns null

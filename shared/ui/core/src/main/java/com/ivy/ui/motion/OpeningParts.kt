@@ -46,7 +46,7 @@ fun OpeningPart(parts: IntState, part: Int, content: @Composable () -> Unit) {
     if (isShown) content()
 }
 
-// Then a screen that grows out of its row has 5% of its way left
+// Then a page has 5% of its way left
 private const val MovementMillis = 200L
 
 // More rows than a phone shows at once
