@@ -3,11 +3,9 @@ package com.ivy.wallet.ui.theme.components
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -16,30 +14,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.utils.thenWhen
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
+import com.ivy.ui.R
 import java.util.concurrent.ConcurrentHashMap
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun ItemIconL(
-    modifier: Modifier = Modifier,
-    iconName: String?,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-    iconContentScale: ContentScale? = null,
-    Default: (@Composable () -> Unit)? = null
-) {
-    ItemIcon(
-        modifier = modifier
-            .size(64.dp),
-        size = "l",
-        iconName = iconName,
-        tint = tint,
-        iconContentScale = iconContentScale,
-        Default = Default
-    )
-}
+private val SmallIconSize = 24.dp
+private val MediumIconSize = 40.dp
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -49,38 +30,11 @@ fun ItemIconMDefaultIcon(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     @DrawableRes defaultIcon: Int
 ) {
-    ItemIconM(
-        modifier = modifier,
-        iconName = iconName,
-        tint = tint,
-        Default = {
-            Image(
-                modifier = modifier,
-                painter = painterResource(id = defaultIcon),
-                colorFilter = ColorFilter.tint(tint),
-                contentDescription = null
-            )
-        }
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-fun ItemIconM(
-    modifier: Modifier = Modifier,
-    iconName: String?,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-    iconContentScale: ContentScale? = null,
-    Default: (@Composable () -> Unit)? = null
-) {
     ItemIcon(
-        modifier = modifier
-            .size(48.dp),
-        size = "m",
+        modifier = modifier.size(MediumIconSize),
         iconName = iconName,
-        tint = tint,
-        iconContentScale = iconContentScale,
-        Default = Default
+        defaultIcon = defaultIcon,
+        tint = tint
     )
 }
 
@@ -92,18 +46,11 @@ fun ItemIconSDefaultIcon(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     @DrawableRes defaultIcon: Int
 ) {
-    ItemIconS(
-        modifier = modifier,
+    ItemIcon(
+        modifier = modifier.size(SmallIconSize),
         iconName = iconName,
-        tint = tint,
-        Default = {
-            Image(
-                modifier = modifier,
-                painter = painterResource(id = defaultIcon),
-                colorFilter = ColorFilter.tint(tint),
-                contentDescription = null
-            )
-        }
+        defaultIcon = defaultIcon,
+        tint = tint
     )
 }
 
@@ -113,70 +60,48 @@ fun ItemIconS(
     modifier: Modifier = Modifier,
     iconName: String?,
     tint: Color = MaterialTheme.colorScheme.onSurface,
-    iconContentScale: ContentScale? = null,
     Default: (@Composable () -> Unit)? = null
 ) {
-    ItemIcon(
-        modifier = modifier
-            .size(24.dp),
-        size = "s",
-        iconName = iconName,
-        tint = tint,
-        iconContentScale = iconContentScale,
-        Default = Default
-    )
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-@Composable
-private fun ItemIcon(
-    modifier: Modifier = Modifier,
-    iconName: String?,
-    size: String,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-    iconContentScale: ContentScale? = null,
-    Default: (@Composable () -> Unit)? = null
-) {
-    val context = LocalContext.current
-    val iconInfo = getCustomIconId(
-        context = context,
-        iconName = iconName,
-        size = size
-    )
-
-    if (iconInfo != null) {
-        Image(
-            modifier = modifier
-                .thenWhen {
-                    if (!iconInfo.newFormat) {
-                        // do nothing for the old format of icons
-                        return@thenWhen this
-                    }
-
-                    when (iconInfo.style) {
-                        IconStyle.L ->
-                            // 64.dp - 48.dp = 16.dp / 4 = 4.dp
-                            this.padding(all = 4.dp)
-                        IconStyle.M ->
-                            // 48.dp - 32.dp = 16.dp / 4 = 4.dp
-                            this.padding(all = 4.dp)
-                        IconStyle.S, IconStyle.UNKNOWN -> this
-                    }
-                },
-            painter = painterResource(id = iconInfo.iconId),
-            colorFilter = ColorFilter.tint(tint),
-            alignment = Alignment.Center,
-            contentScale = iconContentScale ?: if (iconInfo.newFormat || iconInfo.style == IconStyle.S) {
-                ContentScale.Fit
-            } else {
-                ContentScale.None
-            },
-            // Every caller shows or describes the name of the item
-            contentDescription = null
+    val iconId = getCustomIconId(LocalContext.current, iconName, size = "s")?.iconId
+    if (iconId != null) {
+        IconImage(
+            modifier = modifier.size(SmallIconSize),
+            iconId = iconId,
+            tint = tint
         )
     } else {
         Default?.invoke()
     }
+}
+
+@Composable
+private fun ItemIcon(
+    modifier: Modifier,
+    iconName: String?,
+    @DrawableRes defaultIcon: Int,
+    tint: Color
+) {
+    IconImage(
+        modifier = modifier,
+        iconId = getCustomIconIdS(iconName, defaultIcon),
+        tint = tint
+    )
+}
+
+@Composable
+private fun IconImage(
+    modifier: Modifier,
+    @DrawableRes iconId: Int,
+    tint: Color
+) {
+    Image(
+        modifier = modifier,
+        painter = painterResource(id = iconId),
+        colorFilter = ColorFilter.tint(tint),
+        contentScale = ContentScale.Fit,
+        // Every caller shows or describes the name of the item
+        contentDescription = null
+    )
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -195,123 +120,47 @@ fun getCustomIconIdS(
 }
 
 /** The lookup of a resource by its name is slow, and the rows of a list repeat a few icons. */
-private val customIcons = ConcurrentHashMap<Pair<String?, String>, IconInfo>()
+private val customIcons = ConcurrentHashMap<String, IconInfo>()
 
+/** Every icon is one vector for all sizes, so [size] doesn't change the result. */
+@Suppress("UnusedParameter")
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun getCustomIconId(
     context: Context,
     iconName: String?,
     size: String,
 ): IconInfo? {
-    val key = iconName to size
-    return customIcons[key]
-        ?: findCustomIcon(context, iconName, size)?.also { customIcons[key] = it }
+    if (iconName == null) return null
+    return customIcons[iconName]
+        ?: findIcon(context, iconName)?.also { customIcons[iconName] = it }
 }
 
-private fun findCustomIcon(
+private fun findIcon(
     context: Context,
-    iconName: String?,
-    size: String,
+    iconName: String,
 ): IconInfo? {
-    val iconStyle = when (size) {
-        "l" -> IconStyle.L
-        "m" -> IconStyle.M
-        "s" -> IconStyle.S
-        else -> IconStyle.UNKNOWN
-    }
+    val name = iconName
+        .replace(" ", "")
+        .trim()
+        .toLowerCaseLocal()
 
-    return iconName?.let {
-        try {
-            val iconNameNormalized = iconName
-                .replace(" ", "")
-                .trim()
-                .toLowerCaseLocal()
-
-            val itemId = context.resources.getIdentifier(
-                "ic_custom_${iconNameNormalized}_$size",
-                "drawable",
-                context.packageName
-            ).takeIf { it != 0 }
-
-            itemId?.let { nonNullId ->
-                IconInfo(
-                    iconId = nonNullId,
-                    style = iconStyle,
-                    newFormat = false
-                )
-            } ?: fallbackToNewIconFormat(
-                context = context,
-                iconName = iconName,
-                iconStyle = iconStyle
-            )
-        } catch (e: Exception) {
-            fallbackToNewIconFormat(
-                context = context,
-                iconName = iconName,
-                iconStyle = iconStyle
-            )
-        }
-    }
+    return sequenceOf("ic_custom_$name", name)
+        .map { context.resources.getIdentifier(it, "drawable", context.packageName) }
+        .firstOrNull { it != 0 }
+        ?.let(::IconInfo)
 }
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 data class IconInfo(
     @DrawableRes
-    val iconId: Int,
-    val style: IconStyle,
-    val newFormat: Boolean
+    val iconId: Int
 )
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-enum class IconStyle {
-    L, M, S, UNKNOWN
-}
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-fun fallbackToNewIconFormat(
-    iconStyle: IconStyle,
-    context: Context,
-    iconName: String?,
-): IconInfo? {
-    return iconName?.let {
-        try {
-            val iconNameNormalized = iconName
-                .replace(" ", "")
-                .trim()
-                .toLowerCaseLocal()
-
-            val iconId = context.resources.getIdentifier(
-                iconNameNormalized,
-                "drawable",
-                context.packageName
-            ).takeIf { it != 0 }
-
-            iconId?.let { nonNullId ->
-                IconInfo(
-                    iconId = nonNullId,
-                    style = iconStyle,
-                    newFormat = true
-                )
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun Preview_L() {
-    IvyWalletComponentPreview {
-        ItemIconL(iconName = "dna")
-    }
-}
 
 @Preview
 @Composable
 private fun Preview_M() {
     IvyWalletComponentPreview {
-        ItemIconM(iconName = "document")
+        ItemIconMDefaultIcon(iconName = "document", defaultIcon = R.drawable.ic_custom_category)
     }
 }
 

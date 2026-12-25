@@ -1,7 +1,7 @@
 package com.ivy.onboarding.steps
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Checkbox
@@ -42,8 +42,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
@@ -140,9 +139,8 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
                         )
                     },
                     leading = {
-                        ShapedIcon(
+                        IconCircle(
                             icon = R.drawable.ic_plus,
-                            shape = IconShapes.account,
                             size = 48.dp
                         )
                     }
@@ -182,7 +180,6 @@ private fun SuggestionItem(
         leading = {
             AccountIcon(
                 iconName = suggestion.icon,
-                color = suggestion.color,
                 size = 48.dp
             )
         },
@@ -210,7 +207,6 @@ private fun AccountItem(
         leading = {
             AccountIcon(
                 iconName = account.icon,
-                color = account.color.toComposeColor(),
                 size = 48.dp
             )
         },

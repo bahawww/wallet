@@ -1,34 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M18.5,4.79C15.9,9.34 10.89,11.95 5.67,11.48L2.5,11.19"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M5.5,19.37C8.1,14.82 13.11,12.21 18.33,12.68L21.5,12.97"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,22C17.5228,22 22,17.5228 22,12C22,6.4771 17.5228,2 12,2C6.4771,2 2,6.4771 2,12C2,17.5228 6.4771,22 12,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M7.6299,3L10.8099,6.95C12.9399,9.59 14.4499,12.66 15.2499,15.95L16.4599,20.94"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M93.27 36.86A4 4 0 0 1 94.09 29.67 103.94 103.94 0 0 1 182.75 39.62 4 4 0 0 1 183.75 45.49 153.32 153.32 0 0 1 141.86 82.49 169.43 169.43 0 0 0 93.27 36.86ZM127.58 90A153 153 0 0 0 71.58 43.09 3.94 3.94 0 0 0 67.58 43.42 104.41 104.41 0 0 0 29.24 95.42 4 4 0 0 0 32.24 100.58 152.34 152.34 0 0 0 64 104 151 151 0 0 0 127.58 90ZM231.38 116.69A103.81 103.81 0 0 0 202.19 55.2 4 4 0 0 0 196.19 55.54 169.15 169.15 0 0 1 150.5 95.94 167.73 167.73 0 0 1 164.05 125.84 167.64 167.64 0 0 1 208 120 169.35 169.35 0 0 1 227 121.07 4 4 0 0 0 231.38 116.72ZM168.47 141.19A167.7 167.7 0 0 1 172.92 179.66 168 168 0 0 1 168.81 216.51 4 4 0 0 0 174.5 221 104.25 104.25 0 0 0 231.07 141.75 4 4 0 0 0 227.58 137.26 152.44 152.44 0 0 0 168.47 141.26ZM148.83 130.74A151.76 151.76 0 0 0 136.44 103.53 167 167 0 0 1 64 120 168.4 168.4 0 0 1 29.12 116.35 4 4 0 0 0 24.31 119.91Q24 123.91 23.99 128A103.72 103.72 0 0 0 56.99 203.91 4 4 0 0 0 63.14 202.99 169 169 0 0 1 148.83 130.77ZM75.69 213.25A4 4 0 0 0 77.21 218.73 103.88 103.88 0 0 0 146.06 230.42 3.93 3.93 0 0 0 149.12 227.77 152.6 152.6 0 0 0 156.92 179.69 151.3 151.3 0 0 0 153.18 146.23 152.94 152.94 0 0 0 75.69 213.25Z" />
 </vector>

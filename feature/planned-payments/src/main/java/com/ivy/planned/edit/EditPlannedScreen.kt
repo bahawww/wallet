@@ -365,11 +365,10 @@ private fun BoxWithConstraintsScope.entryContent(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-@Suppress("MagicNumber")
 @Composable
 private fun PreviewUi(theme: Theme, isNew: Boolean) {
     IvyWalletPreview(theme) {
-        val account = Account(name = "Cash", color = 0xFF14CC9E.toInt(), icon = "cash")
+        val account = Account(name = "BCA", color = 0, currency = "IDR", icon = "bank")
         val content = entryContent(
             screen = EditPlannedScreen(
                 plannedPaymentRuleId = if (isNew) null else UUID.randomUUID(),
@@ -381,12 +380,12 @@ private fun PreviewUi(theme: Theme, isNew: Boolean) {
                 startDate = LocalDateTime.of(2027, 1, 5, 12, 0).takeUnless { isNew },
                 intervalN = 1,
                 intervalType = IntervalType.MONTH,
-                initialTitle = "Rent".takeUnless { isNew },
-                currency = "EUR",
+                initialTitle = "IndiHome".takeUnless { isNew },
+                currency = "IDR",
                 description = null,
                 category = null,
                 account = account,
-                amount = if (isNew) 0.0 else 850.0,
+                amount = if (isNew) 0.0 else 385_000.0,
                 transactionType = TransactionType.EXPENSE,
                 categories = persistentListOf(),
                 accounts = persistentListOf(account),

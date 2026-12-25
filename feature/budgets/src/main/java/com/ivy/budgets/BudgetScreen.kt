@@ -1,39 +1,26 @@
 package com.ivy.budgets
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,12 +30,12 @@ import com.ivy.budgets.model.DisplayBudget
 import com.ivy.data.model.Category
 import com.ivy.data.model.IntervalType
 import com.ivy.design.api.LocalTimeFormatter
-import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.rowAmount
+import com.ivy.design.system.rowDetail
+import com.ivy.design.system.rowTitle
+import com.ivy.design.system.spending
 import com.ivy.design.system.tabularNumbers
-import com.ivy.design.system.heroAccent
-import com.ivy.design.system.onHero
-import com.ivy.design.system.warning
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.datamodel.Budget
@@ -58,28 +45,30 @@ import com.ivy.legacy.domain.action.budget.BudgetSpent
 import com.ivy.legacy.domain.action.budget.CurrentBudgets
 import com.ivy.legacy.domain.action.budget.budgetLevel
 import com.ivy.legacy.ui.component.CategoryIcon
+import com.ivy.legacy.ui.component.transaction.Minus
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.AmountHero
+import com.ivy.ui.component.ActionChip
+import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.IconCircle
 import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.NumberHeader
+import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.motion.animatedLevel
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.abs
-
-private const val TrackAlpha = 0.24f
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun BoxWithConstraintsScope.BudgetScreen(screen: BudgetScreen) {
@@ -92,14 +81,12 @@ fun BoxWithConstraintsScope.BudgetScreen(screen: BudgetScreen) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: BudgetScreenState,
     onEvent: (BudgetScreenEvent) -> Unit = {}
 ) {
     val nav = navigation()
-    val timeFormatter = LocalTimeFormatter.current
     val openModal = { budget: Budget? ->
         onEvent(
             BudgetScreenEvent.OnBudgetModalData(
@@ -116,83 +103,30 @@ private fun BoxWithConstraintsScope.UI(
 
     WalletScaffold(
         title = stringResource(R.string.budgets),
-        subtitle = state.timeRange.takeIf { state.groups.size < 2 }?.toDisplay(timeFormatter),
         onBack = { nav.back() },
         actions = {
             if (state.groups.isNotEmpty()) {
-                IconButton(
+                BarIconButton(
                     modifier = Modifier.testTag("reorder_button"),
-                    shapes = IconButtonDefaults.shapes(),
+                    icon = R.drawable.ic_reorder,
+                    contentDescription = stringResource(R.string.reorder),
                     onClick = { onEvent(BudgetScreenEvent.OnReorderModalVisible(true)) }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_reorder),
-                        contentDescription = stringResource(R.string.reorder)
-                    )
-                }
-            }
-        },
-        floatingActionButton = {
-            if (state.groups.isNotEmpty()) {
-                ExtendedFloatingActionButton(
-                    onClick = { openModal(null) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = stringResource(R.string.add_budget)
-                        )
-                    },
-                    text = { Text(text = stringResource(R.string.add_budget)) }
+                )
+                ActionChip(
+                    text = stringResource(R.string.add),
+                    icon = R.drawable.ic_add,
+                    onClick = { openModal(null) }
                 )
             }
         }
     ) { innerPadding ->
         when {
             state.timeRange == null -> LoadingState(Modifier.padding(innerPadding))
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                // Room for the extended FAB over the last row.
-                contentPadding = innerPadding +
-                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = GroupedListArrangement
-            ) {
-                if (state.groups.isEmpty()) {
-                    item(key = "empty_state") {
-                        EmptyState(
-                            icon = R.drawable.ic_budget_xl,
-                            title = stringResource(R.string.no_budgets),
-                            text = stringResource(R.string.no_budgets_text)
-                        ) {
-                            Button(
-                                onClick = { openModal(null) },
-                                shapes = ButtonDefaults.shapes()
-                            ) {
-                                Text(text = stringResource(R.string.add_budget))
-                            }
-                        }
-                    }
-                }
-
-                state.groups.forEachIndexed { index, group ->
-                    // One item, so that the title of a second group doesn't open above the scroll position
-                    item(key = "header-${group.period}") {
-                        Column {
-                            if (state.groups.size > 1) {
-                                val dates = remember(group.range, timeFormatter) {
-                                    group.range.toDisplay(timeFormatter)
-                                }
-                                GroupTitle(text = "${periodName(group.period)} · $dates")
-                            }
-                            Header(
-                                group = group,
-                                currency = state.baseCurrency,
-                                main = index == 0
-                            )
-                        }
-                    }
-                    budgetRows(group, state, onClick = { openModal(it) })
-                }
-            }
+            else -> Budgets(
+                state = state,
+                contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                onClick = openModal
+            )
         }
     }
 
@@ -209,7 +143,7 @@ private fun BoxWithConstraintsScope.UI(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
             text = item.budget.name,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -229,12 +163,69 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
+@Composable
+private fun Budgets(
+    state: BudgetScreenState,
+    contentPadding: PaddingValues,
+    onClick: (Budget?) -> Unit,
+) {
+    val timeFormatter = LocalTimeFormatter.current
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = GroupedListArrangement
+    ) {
+        if (state.groups.isEmpty()) {
+            item(key = "empty_state") {
+                EmptyState(
+                    icon = R.drawable.ic_budget_xl,
+                    title = stringResource(R.string.no_budgets),
+                    text = stringResource(R.string.no_budgets_text)
+                ) {
+                    PrimaryButton(
+                        text = stringResource(R.string.add_budget),
+                        onClick = { onClick(null) }
+                    )
+                }
+            }
+        }
+
+        state.groups.forEachIndexed { index, group ->
+            // One item, so that the title of a second group doesn't open above the scroll position
+            item(key = "header-${group.period}", contentType = "header") {
+                Column {
+                    if (index == 0) {
+                        Header(group = group, currency = state.baseCurrency, only = state.groups.size == 1)
+                    }
+                    if (state.groups.size > 1) {
+                        val dates = remember(group.range, timeFormatter) {
+                            group.range.toDisplay(timeFormatter)
+                        }
+                        PeriodTitle(
+                            title = "${periodName(group.period)} · $dates",
+                            // The first group has its sums in the header
+                            total = group.total.takeIf { index > 0 }?.let {
+                                spentOfLimit(it.spent, it.limit, state.baseCurrency)
+                            }
+                        )
+                    }
+                }
+            }
+            budgetRows(group, state, onClick = { onClick(it) })
+        }
+    }
+}
+
 private fun LazyListScope.budgetRows(
     group: BudgetGroup,
     state: BudgetScreenState,
     onClick: (Budget) -> Unit,
 ) {
-    itemsIndexed(group.budgets, key = { _, item -> item.budget.id }) { index, item ->
+    itemsIndexed(
+        group.budgets,
+        key = { _, item -> item.budget.id },
+        contentType = { _, _ -> "budget" }
+    ) { index, item ->
         BudgetRow(
             modifier = Modifier.animateItem(),
             index = index,
@@ -247,81 +238,69 @@ private fun LazyListScope.budgetRows(
     }
 }
 
-/** The [main] group has the brand block, which is there once on a screen. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** What is left of the first group, which is the one number of the screen. */
 @Composable
-private fun Header(group: BudgetGroup, currency: String, main: Boolean) {
+private fun Header(group: BudgetGroup, currency: String, only: Boolean) {
+    val timeFormatter = LocalTimeFormatter.current
     val total = group.total
     val left = total.limit - total.spent
+    val colors = MaterialTheme.colorScheme
     val label = stringResource(
         if (left < 0) R.string.budget_exceeded_by else R.string.left_to_spend
     )
-    val amount = "${abs(left).format(currency)} $currency"
-    val colors = MaterialTheme.colorScheme
+    // The month is the one of the whole app, a week needs its dates
+    val dates = remember(group.range, timeFormatter) { group.range.toDisplay(timeFormatter) }
+    val showDates = only && group.period == IntervalType.WEEK
 
-    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-        if (main) {
-            AmountHero(label = label, amount = amount) {
-                TotalLevel(
-                    group = group,
-                    currency = currency,
-                    color = colors.heroAccent,
-                    trackColor = colors.onHero.copy(alpha = TrackAlpha)
-                )
-            }
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = colors.surfaceContainerHigh,
-                shape = MaterialTheme.shapes.extraLarge
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Text(text = label, style = MaterialTheme.typography.titleSmall)
-                    FitAmountText(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = amount,
-                        style = MaterialTheme.typography.headlineMediumEmphasized
-                    )
-                    TotalLevel(
-                        group = group,
-                        currency = currency,
-                        color = if (left < 0) colors.error else colors.primary,
-                        trackColor = colors.surfaceContainerHighest
-                    )
-                }
-            }
+    Column(modifier = Modifier.padding(bottom = if (only) 20.dp else 0.dp)) {
+        NumberHeader(label = if (showDates) "$label · $dates" else label) { style, place ->
+            FitAmountText(
+                modifier = place,
+                text = abs(left).format(currency),
+                style = style,
+                color = if (left < 0) colors.error else colors.onSurface
+            )
         }
-
-        BudgetSplit(group, currency)
+        Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp)) {
+            ProgressBar(
+                level = animatedLevel(
+                    "budget-total-${group.period}",
+                    progressOf(total.spent, total.limit)
+                ),
+                color = if (left < 0) colors.error else colors.spending
+            )
+            Text(
+                modifier = Modifier.padding(top = 8.dp),
+                text = spentOfLimit(total.spent, total.limit, currency),
+                style = MaterialTheme.typography.rowDetail.tabularNumbers(),
+                color = colors.onSurfaceVariant
+            )
+            BudgetSplit(group, currency)
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The title of a group when there are two, with its sums when the header doesn't have them. */
 @Composable
-private fun ColumnScope.TotalLevel(
-    group: BudgetGroup,
-    currency: String,
-    color: Color,
-    trackColor: Color,
-) {
-    val total = group.total
-    val level = animatedLevel(
-        "budget-total-${group.period}",
-        progressOf(total.spent, total.limit)
-    )
-    Spacer(Modifier.height(12.dp))
-    LinearWavyProgressIndicator(
-        progress = level,
-        modifier = Modifier.fillMaxWidth(),
-        color = color,
-        trackColor = trackColor,
-        waveSpeed = 0.dp
-    )
-    Spacer(Modifier.height(8.dp))
-    Text(
-        text = "${total.spent.format(currency)} / ${total.limit.format(currency)} $currency",
-        style = MaterialTheme.typography.bodyLarge.tabularNumbers()
-    )
+private fun PeriodTitle(title: String, total: String?) {
+    Row {
+        GroupTitle(
+            modifier = Modifier
+                .weight(1f)
+                .alignByBaseline(),
+            text = title
+        )
+        total?.let {
+            Text(
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .alignByBaseline(),
+                text = it,
+                style = MaterialTheme.typography.rowDetail.tabularNumbers(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 /** How the budgets are split between categories and the whole app. */
@@ -337,46 +316,13 @@ private fun BudgetSplit(group: BudgetGroup, currency: String) {
     )
     val app = stringResource(R.string.app_budget, group.appBudgetMax.format(currency), currency)
     Text(
-        modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-            .testTag("budgets_info_text"),
+        modifier = Modifier.testTag("budgets_info_text"),
         text = "$categories\n$app",
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.rowDetail,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 
-@Composable
-private fun BudgetPeriodText(displayBudget: DisplayBudget, categoriesCount: Int) {
-    val timeFormatter = LocalTimeFormatter.current
-    val dates = remember(displayBudget.dates, timeFormatter) {
-        displayBudget.dates?.toDisplay(timeFormatter)
-    }
-    val periodText = listOfNotNull(periodName(displayBudget.budget.period), dates).joinToString(", ")
-    Text(
-        text = "${determineBudgetType(categoriesCount)} · $periodText",
-        style = MaterialTheme.typography.bodyMedium
-    )
-}
-
-@Composable
-private fun CarriedText(displayBudget: DisplayBudget, baseCurrency: String) {
-    if (displayBudget.carried <= 0) return
-
-    Text(
-        text = stringResource(
-            if (displayBudget.budget.period == IntervalType.WEEK) {
-                R.string.budget_carried_week
-            } else {
-                R.string.budget_carried_month
-            },
-            "${displayBudget.carried.format(baseCurrency)} $baseCurrency"
-        ),
-        style = MaterialTheme.typography.bodyMedium
-    )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BudgetRow(
     index: Int,
@@ -388,20 +334,13 @@ private fun BudgetRow(
     modifier: Modifier = Modifier,
 ) {
     val budget = displayBudget.budget
-    val categoryIds = budget.parseCategoryIds()
-    val category = categoryIds.singleOrNull()?.let { id -> categories.find { it.id.value == id } }
+    val category = budget.parseCategoryIds().singleOrNull()
+        ?.let { id -> categories.find { it.id.value == id } }
     val spent = displayBudget.spentAmount
     val limit = displayBudget.limit
     val left = limit - spent
-    val ratio = progressOf(spent, limit)
+    val exceeded = budgetLevel(spent, limit) == BudgetLevel.EXCEEDED
     val colors = MaterialTheme.colorScheme
-    val (color, stateText) = when (budgetLevel(spent, limit)) {
-        BudgetLevel.EXCEEDED -> colors.error to stringResource(R.string.budget_exceeded_by)
-        BudgetLevel.NEAR -> colors.warning to stringResource(R.string.near_budget_limit)
-        null -> colors.primary to stringResource(R.string.left_to_spend)
-    }
-
-    val level = animatedLevel("budget-${budget.id}", ratio)
 
     GroupedListItem(
         modifier = modifier,
@@ -410,53 +349,68 @@ private fun BudgetRow(
         onClick = onClick,
         leading = {
             if (category != null) {
-                CategoryIcon(
-                    iconName = category.icon?.id,
-                    color = category.color.value.toComposeColor()
-                )
+                CategoryIcon(iconName = category.icon?.id)
             } else {
-                ShapedIcon(icon = R.drawable.ic_budget_xl)
+                IconCircle(icon = R.drawable.ic_budget_xl)
             }
         },
         supporting = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                BudgetPeriodText(displayBudget, categoryIds.size)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stateText,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = color
+                ProgressBar(
+                    modifier = Modifier.padding(vertical = 6.dp),
+                    level = animatedLevel("budget-${budget.id}", progressOf(spent, limit)),
+                    color = if (exceeded) colors.error else colors.spending
                 )
-                FitAmountText(
-                    text = "${abs(left).format(baseCurrency)} $baseCurrency",
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = if (left < 0) colors.error else colors.onSurface
-                )
-                LinearWavyProgressIndicator(
-                    progress = level,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    color = color,
-                    trackColor = colors.surfaceContainerHighest,
-                    waveSpeed = 0.dp
-                )
-                Text(
-                    text = "${spent.format(baseCurrency)} / ${limit.format(baseCurrency)} $baseCurrency",
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers()
-                )
-                CarriedText(displayBudget, baseCurrency)
+                BudgetDetails(displayBudget, baseCurrency)
             }
         }
     ) {
+        // An amount that does not fit next to the name goes below it
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text = budget.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                modifier = Modifier.weight(1f),
+                text = (if (left < 0) Minus else "") + abs(left).format(baseCurrency),
+                style = MaterialTheme.typography.rowAmount.tabularNumbers(),
+                color = if (left < 0) colors.error else colors.onSurface,
+                textAlign = TextAlign.End,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** One line, and a second one only for money that was carried over. */
+@Composable
+private fun BudgetDetails(displayBudget: DisplayBudget, baseCurrency: String) {
+    val timeFormatter = LocalTimeFormatter.current
+    // A week has its dates in the title of the screen or of its group, a month only when cut short
+    val dates = remember(displayBudget.dates, timeFormatter) {
+        displayBudget.dates
+            ?.takeIf { displayBudget.budget.period == IntervalType.MONTH }
+            ?.toDisplay(timeFormatter)
+    }
+    val sums = spentOfLimit(displayBudget.spentAmount, displayBudget.limit, baseCurrency)
+    Text(
+        text = listOfNotNull(sums, dates).joinToString(" · "),
+        style = MaterialTheme.typography.rowDetail.tabularNumbers()
+    )
+    if (displayBudget.carried > 0) {
         Text(
-            text = budget.name,
-            style = MaterialTheme.typography.bodyLargeEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            text = stringResource(
+                if (displayBudget.budget.period == IntervalType.WEEK) {
+                    R.string.budget_carried_week
+                } else {
+                    R.string.budget_carried_month
+                },
+                displayBudget.carried.format(baseCurrency)
+            )
         )
     }
 }
+
+private fun spentOfLimit(spent: Double, limit: Double, currency: String): String =
+    "${spent.format(currency)} / ${limit.format(currency)}"
 
 private fun progressOf(spent: Double, limit: Double): Float =
     if (limit > 0) (spent / limit).coerceIn(0.0, 1.0).toFloat() else 0f
@@ -499,15 +453,15 @@ private val previewWeek = FromToTimeRange(
 )
 
 private val previewMonthly = persistentListOf(
-    previewBudget("Groceries", 600.0, 210.5),
-    previewBudget("Eating out with friends and the whole family", 200.0, 178.0),
-    previewBudget("Shopping", 1_000_000_000_000.0, 1_200_000_000_000.0),
+    previewBudget("Makan", 1_500_000.0, 1_280_000.0),
+    previewBudget("Belanja", 800_000.0, 945_000.0),
+    previewBudget("Jalan-jalan dan liburan bersama keluarga besar", 1_000_000_000.0, 612_000_000.0),
 )
 
 private val previewMixed = persistentListOf(
-    previewBudget("Groceries", 600.0, 210.5, carried = 120.0),
-    previewBudget("Lunch", 50.0, 62.0, carried = 7.5, period = IntervalType.WEEK),
-    previewBudget("Transport", 30.0, 12.0, period = IntervalType.WEEK),
+    previewBudget("Belanja", 1_200_000.0, 945_000.0, carried = 150_000.0),
+    previewBudget("Makan siang", 250_000.0, 310_000.0, period = IntervalType.WEEK),
+    previewBudget("Transport", 200_000.0, 84_000.0, period = IntervalType.WEEK),
 )
 
 @Preview
@@ -516,14 +470,14 @@ private fun Preview(theme: Theme = Theme.LIGHT, budgets: ImmutableList<BudgetSpe
     IvyWalletPreview(theme) {
         UI(
             state = BudgetScreenState(
-                baseCurrency = "USD",
+                baseCurrency = "IDR",
                 groups = budgetGroups(
                     CurrentBudgets(
                         budgets = budgets,
                         month = previewMonth,
                         week = previewWeek,
                         periodStarts = emptySet(),
-                        baseCurrency = "USD",
+                        baseCurrency = "IDR",
                         accounts = persistentListOf()
                     )
                 ),

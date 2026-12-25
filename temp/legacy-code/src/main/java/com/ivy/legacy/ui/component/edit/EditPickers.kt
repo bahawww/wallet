@@ -1,6 +1,5 @@
 package com.ivy.legacy.ui.component.edit
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,7 +9,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,12 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -44,14 +37,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
+import com.ivy.design.system.active
+import com.ivy.design.system.numberLabel
+import com.ivy.design.system.onActive
+import com.ivy.design.system.rowDetail
 import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.ui.component.AccountIcon
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.ui.R
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.ActionChip
+import com.ivy.ui.component.IconCircle
+import com.ivy.ui.component.OptionChip
 
 private const val CategoriesThatFit = 5
+private val TileWidth = 80.dp
 
 /** Every category is one tap away. Long press edits it, a tap on the selected one clears it. */
 @Composable
@@ -78,7 +76,7 @@ fun CategoryStrip(
             item(key = "all") {
                 ActionTile(
                     label = stringResource(R.string.categories),
-                    icon = R.drawable.ic_search,
+                    icon = R.drawable.ic_search_line,
                     onClick = onShowAll
                 )
             }
@@ -94,7 +92,7 @@ fun CategoryStrip(
         item(key = "add") {
             ActionTile(
                 label = stringResource(R.string.add_new),
-                icon = R.drawable.ic_plus,
+                icon = R.drawable.ic_add,
                 onClick = onAdd
             )
         }
@@ -120,7 +118,6 @@ internal fun CategoryTile(
         icon = {
             CategoryIcon(
                 iconName = category.icon?.id,
-                color = Color(category.color.value),
                 size = 48.dp
             )
         }
@@ -140,11 +137,8 @@ internal fun ActionTile(
         isSelected = false,
         onClick = onClick,
         icon = {
-            ShapedIcon(
+            IconCircle(
                 icon = icon,
-                shape = IconShapes.category,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
                 size = 48.dp
             )
         }
@@ -163,10 +157,10 @@ private fun PickerTile(
 ) {
     Column(
         modifier = modifier
-            .width(80.dp)
+            .width(TileWidth * LocalDensity.current.fontScale.coerceAtLeast(1f))
             .clip(MaterialTheme.shapes.largeIncreased)
             .background(
-                if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+                if (isSelected) MaterialTheme.colorScheme.active else Color.Transparent
             )
             .combinedClickable(
                 role = Role.Button,
@@ -181,13 +175,9 @@ private fun PickerTile(
         icon()
         Text(
             text = label,
-            style = if (isSelected) {
-                MaterialTheme.typography.labelMediumEmphasized
-            } else {
-                MaterialTheme.typography.labelMedium
-            },
+            style = MaterialTheme.typography.rowDetail,
             color = if (isSelected) {
-                MaterialTheme.colorScheme.onSecondaryContainer
+                MaterialTheme.colorScheme.onActive
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -221,7 +211,7 @@ fun AccountStrip(
             Text(
                 modifier = Modifier.padding(horizontal = 24.dp),
                 text = shown,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.numberLabel,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -263,67 +253,30 @@ internal fun AccountChips(
             item(key = "other") {
                 ActionChip(
                     modifier = Modifier.testTag("transfer_to_other"),
-                    label = stringResource(R.string.someone_else),
-                    icon = R.drawable.ic_custom_people_s,
+                    text = stringResource(R.string.someone_else),
+                    icon = R.drawable.ic_custom_people,
                     onClick = onOther
                 )
             }
         }
         items(accounts, key = { it.id }) { account ->
-            FilterChip(
+            OptionChip(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
                     .widthIn(max = 200.dp)
                     .testTag(testTag),
-                selected = account.id == selected?.id,
-                onClick = { onSelect(account) },
-                shape = CircleShape,
-                label = {
-                    Text(
-                        text = account.name,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    AccountIcon(
-                        iconName = account.icon,
-                        color = Color(account.color),
-                        size = 28.dp
-                    )
-                }
+                text = account.name,
+                isSelected = account.id == selected?.id,
+                onClick = { onSelect(account) }
             )
         }
         item(key = "add") {
             ActionChip(
-                label = stringResource(R.string.add_account),
-                icon = R.drawable.ic_plus,
+                text = stringResource(R.string.add_account),
+                icon = R.drawable.ic_add,
                 onClick = onAdd
             )
         }
     }
-}
-
-@Composable
-private fun ActionChip(
-    label: String,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AssistChip(
-        modifier = modifier.heightIn(min = 40.dp),
-        onClick = onClick,
-        shape = CircleShape,
-        label = { Text(text = label) },
-        leadingIcon = {
-            Icon(
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
-                painter = painterResource(icon),
-                contentDescription = null
-            )
-        }
-    )
 }
 
 /** Brings the selected item into view, and leaves the row alone when it already is. */

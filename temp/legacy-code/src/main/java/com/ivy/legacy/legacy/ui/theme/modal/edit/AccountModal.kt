@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,8 +42,7 @@ import com.ivy.legacy.utils.toUpperCaseLocal
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconShapes
-import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.component.WalletSwitch
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.modal.ChooseIconModal
@@ -197,7 +195,6 @@ fun BoxWithConstraintsScope.AccountModal(
         visible = chooseIconModalVisible,
         initialIcon = icon ?: "account",
         color = color,
-        shape = IconShapes.account,
         dismiss = { chooseIconModalVisible = false }
     ) {
         icon = it
@@ -265,9 +262,8 @@ internal fun ColumnScope.AccountForm(
     ModalTitle(text = title)
     ItemPreviewAndName(
         hint = stringResource(R.string.account_name),
-        defaultIcon = R.drawable.ic_custom_account_m,
+        defaultIcon = R.drawable.ic_custom_account,
         color = color,
-        shape = IconShapes.account,
         icon = icon,
         autoFocusKeyboard = autoFocusKeyboard,
         name = name,
@@ -286,7 +282,6 @@ internal fun ColumnScope.AccountForm(
     InlineIconPicker(
         selectedIcon = icon ?: "account",
         color = color,
-        shape = IconShapes.account,
         onIconSelected = onIconChange,
         onShowAll = onShowAllIcons
     )
@@ -308,7 +303,6 @@ private fun MoneyRows(
     onCurrencyClick: () -> Unit,
     onBalanceClick: () -> Unit
 ) {
-    val colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)
     val balanceText = "${balance.format(currencyCode)} $currencyCode"
     val longBalance = balanceText.length * LocalDensity.current.fontScale > MaxTrailingChars
     val balanceContent: @Composable () -> Unit = {
@@ -326,7 +320,7 @@ private fun MoneyRows(
             modifier = Modifier.testTag("account_modal_currency"),
             index = 0,
             count = MONEY_ROWS,
-            colors = colors,
+            onSheet = true,
             onClick = onCurrencyClick,
             supporting = {
                 Text(
@@ -349,7 +343,7 @@ private fun MoneyRows(
             modifier = Modifier.testTag("amount_balance"),
             index = 1,
             count = MONEY_ROWS,
-            colors = colors,
+            onSheet = true,
             onClick = onBalanceClick,
             supporting = balanceContent.takeIf { longBalance },
             trailing = balanceContent.takeUnless { longBalance }
@@ -363,9 +357,9 @@ private fun MoneyRows(
             },
             index = 2,
             count = MONEY_ROWS,
-            colors = colors,
+            onSheet = true,
             onClick = { onIncludeInBalanceChange(!includeInBalance) },
-            trailing = { Switch(checked = includeInBalance, onCheckedChange = null) }
+            trailing = { WalletSwitch(checked = includeInBalance) }
         ) {
             Text(text = stringResource(R.string.include_in_total))
         }

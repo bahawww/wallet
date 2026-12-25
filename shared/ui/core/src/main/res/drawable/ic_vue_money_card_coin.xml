@@ -1,41 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M2,17.0601H12"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M4.22,13.5H9.78C11.56,13.5 12,13.94 12,15.7V19.81C12,21.57 11.56,22.01 9.78,22.01H4.22C2.44,22.01 2,21.57 2,19.81V15.7C2,13.94 2.44,13.5 4.22,13.5Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M22,15C22,18.87 18.87,22 15,22L16.05,20.25"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M2,9C2,5.13 5.13,2 9,2L7.95,3.75"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M18.5,11C20.9853,11 23,8.9853 23,6.5C23,4.0147 20.9853,2 18.5,2C16.0147,2 14,4.0147 14,6.5C14,8.9853 16.0147,11 18.5,11Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M168 128A40 40 0 1 1 128 88 40 40 0 0 1 168 128ZM248 64V192A8 8 0 0 1 240 200H16A8 8 0 0 1 8 192V64A8 8 0 0 1 16 56H240A8 8 0 0 1 248 64ZM232 110.35A56.78 56.78 0 0 1 193.65 72H62.35A56.78 56.78 0 0 1 24 110.35V145.65A56.78 56.78 0 0 1 62.35 184H193.65A56.78 56.78 0 0 1 232 145.65Z" />
 </vector>

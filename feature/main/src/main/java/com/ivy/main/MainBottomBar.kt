@@ -1,125 +1,135 @@
 package com.ivy.main
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.State
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.legacy.data.model.MainTab
-import com.ivy.ui.R
 import com.ivy.ui.motion.Backdrop
-import com.ivy.ui.motion.floatsAboveContainers
-import com.ivy.wallet.ui.theme.modal.AddModalBackHandling
-import java.util.UUID
+import com.ivy.ui.motion.movement
 
-internal val DockHeight = 64.dp
-internal val DockMargin = 16.dp
-private val DockSideMargin = 12.dp
-private val DockGap = 8.dp
-private const val DockShadowAlpha = 0.18f
-
-@Immutable
-class AddActions(
-    val expense: () -> Unit,
-    val income: () -> Unit,
-    val transfer: () -> Unit,
-    val plannedPayment: () -> Unit,
-    /** Null while there is no template. */
-    val fromTemplate: (() -> Unit)?,
-)
-
-/** The floating tabs with the add button beside them, and the add menu above. */
+/**
+ * The floating tabs with the add button beside them, and the add menu above. On a screen without tabs
+ * the add button glides to the end, and it goes down when the screen has no use for it.
+ */
 @Composable
 fun BoxScope.BottomBar(
+    floating: Floating,
     tab: MainTab,
     backdrop: Backdrop,
-    menuExpanded: Boolean,
+    addMenu: AddMenuState,
     menuPrepared: Boolean,
-    setMenuExpanded: (Boolean) -> Unit,
     selectTab: (MainTab) -> Unit,
     addActions: AddActions,
-    showAddAccountModal: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    AddModalBackHandling(
-        modalId = remember { UUID.randomUUID() },
-        visible = menuExpanded
-    ) {
-        setMenuExpanded(false)
+    val latestFloating by rememberUpdatedState(floating)
+    val hasTabs = floating == Floating.Tabs
+    val isThere = floating != Floating.Nothing
+    val tabsAlpha = visibility(hasTabs)
+    val barAlpha = visibility(isThere)
+    // 0 is beside the tabs, 1 is alone at the end
+    val alone = remember { Animatable(if (hasTabs) 0f else 1f) }
+    LaunchedEffect(hasTabs, isThere) {
+        val target = if (hasTabs) 0f else 1f
+        when {
+            // It goes down from where it is
+            !isThere -> Unit
+            barAlpha.value == 0f -> alone.snapTo(target)
+            else -> alone.animateTo(target, movement())
+        }
     }
 
-    AddMenu(
-        expanded = menuExpanded,
-        prepared = menuPrepared,
-        actions = addActions,
-        close = { setMenuExpanded(false) }
-    )
-
-    Row(
+    AddMenu(state = addMenu, actions = addActions, prepared = menuPrepared && isThere)
+    Layout(
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .floatsAboveContainers()
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = barAlpha.value
+                translationY = (1f - barAlpha.value) * HiddenBelow.toPx()
+                // Without it the shadows are cut off while the bar fades
+                clip = false
+            }
+            .placedOnlyIf { barAlpha.value > 0f }
             .navigationBarsPadding()
-            .padding(horizontal = DockSideMargin, vertical = DockMargin),
-        horizontalArrangement = Arrangement.spacedBy(DockGap)
-    ) {
-        DockTabs(
-            modifier = Modifier.weight(1f, fill = false),
-            selected = tab,
-            backdrop = backdrop,
-            onSelect = {
-                setMenuExpanded(false)
-                if (it != tab) {
-                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    selectTab(it)
+            .padding(bottom = AddMargin),
+        contents = listOf(
+            {
+                Box(
+                    Modifier
+                        .graphicsLayer { alpha = tabsAlpha.value }
+                        .placedOnlyIf { tabsAlpha.value > 0f }
+                ) {
+                    DockTabs(
+                        selected = tab,
+                        backdrop = backdrop,
+                        onSelect = {
+                            addMenu.expanded = false
+                            if (it != tab && latestFloating == Floating.Tabs) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                selectTab(it)
+                            }
+                        }
+                    )
                 }
-            }
+            },
+            { AddButton(state = addMenu, actions = addActions, enabled = isThere) }
         )
-        val addsAccount = tab == MainTab.ACCOUNTS
-        AddButton(
-            expanded = menuExpanded,
-            label = stringResource(
-                when {
-                    addsAccount -> R.string.add_account
-                    menuExpanded -> R.string.close
-                    else -> R.string.add_new
-                }
-            ),
-            swipeActions = addActions.takeUnless { addsAccount },
-            onClick = {
-                if (addsAccount) {
-                    showAddAccountModal()
-                } else {
-                    if (!menuExpanded) {
-                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    }
-                    setMenuExpanded(!menuExpanded)
-                }
+    ) { (dockBox, addBox), constraints ->
+        val gap = DockGap.roundToPx()
+        val add = addBox.single().measure(Constraints())
+        val room = constraints.maxWidth - 2 * DockSideMargin.roundToPx() - gap - add.width
+        val dock = dockBox.single().measure(Constraints(maxWidth = room.coerceAtLeast(0)))
+        val start = (constraints.maxWidth - dock.width - gap - add.width) / 2
+        val height = maxOf(dock.height, add.height)
+        layout(constraints.maxWidth, height) {
+            dock.placeRelative(start, (height - dock.height) / 2)
+            val beside = start + dock.width + gap
+            val end = constraints.maxWidth - AddEndMargin.roundToPx() - add.width
+            val towardsEnd = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
+            add.placeRelativeWithLayer(beside, (height - add.height) / 2) {
+                translationX = alone.value * (end - beside) * towardsEnd
             }
-        )
+        }
     }
 }
 
-internal fun Modifier.dockShadow(shape: Shape, color: Color): Modifier = dropShadow(
-    shape = shape,
-    shadow = Shadow(
-        radius = 16.dp,
-        color = color,
-        offset = DpOffset(x = 0.dp, y = 4.dp),
-        alpha = DockShadowAlpha
-    )
+@Composable
+private fun visibility(visible: Boolean): State<Float> = animateFloatAsState(
+    targetValue = if (visible) 1f else 0f,
+    animationSpec = tween(FadeMillis),
+    label = "bottom bar"
 )
+
+/** What is not placed is measured, but it is not drawn, touched or read by a screen reader. */
+internal fun Modifier.placedOnlyIf(shown: () -> Boolean): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { if (shown()) placeable.place(0, 0) }
+}
+
+private const val FadeMillis = 220
+private val HiddenBelow = 40.dp
+private val DockSideMargin = 12.dp
+private val DockGap = 8.dp
+private val AddEndMargin = 20.dp

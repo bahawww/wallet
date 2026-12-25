@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.data.model.Category
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.rowAmount
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.ui.component.edit.AccountStrip
@@ -39,7 +39,6 @@ import com.ivy.legacy.utils.format
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.groupedListItemColors
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalDelete
@@ -52,9 +51,9 @@ import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import com.ivy.wallet.ui.theme.modal.edit.ChooseCategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.rememberLastShown
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.serialization.json.Json
-import java.util.UUID
 
 /** A template in the sheet, together with what it points to. */
 @Suppress("DataClassFunctions") // the rules between the amounts and the accounts
@@ -310,29 +309,17 @@ internal fun ColumnScope.TemplateForm(
             index = categoryIndex,
             count = count,
             onClick = onCategoryClick,
-            colors = sheetRowColors(),
+            onSheet = true,
             leading = {
-                CategoryIcon(
-                    iconName = draft.category?.icon?.id,
-                    color = draft.category?.let { Color(it.color.value) }
-                        ?: MaterialTheme.colorScheme.outline
-                )
+                CategoryIcon(iconName = draft.category?.icon?.id)
             }
         ) {
-            Text(
-                text = draft.category?.name?.value ?: stringResource(R.string.add_category),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Text(text = draft.category?.name?.value ?: stringResource(R.string.add_category))
         }
     }
     Spacer(Modifier.height(16.dp))
 }
 
-@Composable
-private fun sheetRowColors(): ListItemColors =
-    groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AmountRow(
     index: Int,
@@ -345,9 +332,16 @@ private fun AmountRow(
         index = index,
         count = count,
         onClick = onClick,
-        colors = sheetRowColors(),
-        overline = { Text(text = label) }
+        onSheet = true,
+        trailing = {
+            FitAmountText(
+                modifier = Modifier.widthIn(max = 180.dp),
+                text = amount,
+                style = MaterialTheme.typography.rowAmount,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     ) {
-        FitAmountText(text = amount, style = MaterialTheme.typography.headlineSmall)
+        Text(text = label)
     }
 }

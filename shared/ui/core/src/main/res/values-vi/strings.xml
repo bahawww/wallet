@@ -8,7 +8,6 @@
     <string name="unlock">Mở khóa</string>
     <string name="add_budget">Thêm ngân sách</string>
     <string name="no_budgets">Không có ngân sách nào</string>
-    <string name="no_budgets_text">Bạn chưa thêm bất kỳ ngân sách nào.\nNhấn vào \"+ Thêm ngân sách\" để tạo một ngân sách mới.</string>
     <string name="budgets">Ngân sách</string>
     <string name="for_categories">%1$s %2$s cho các danh mục</string>
     <string name="app_budget">%1$s %2$s ngân sách ứng dụng</string>
@@ -90,7 +89,6 @@
     <string name="no_transactions_description">Bạn không có giao dịch nào trong %1$s.\nBạn có thêm giao dịch bằng cách nhấn vào nút \"+\".</string>
     <string name="add_loan">Thêm khoản vay</string>
     <string name="no_loans">Không có khoản vay nào</string>
-    <string name="no_loans_description">Bạn không có bất kỳ khoản vay nào.\nNhấn vào \"+ Thêm khoản vay\" để thêm một khoản vay.</string>
     <string name="loan_confirm_deletion_description">Lưu ý: Việc xóa khoản vay này sẽ xóa vĩnh viễn mọi giao dịch liên quan.</string>
     <string name="confirm_account_loan_change">Hãy chờ đợi, đang tính toán lại toàn bộ bản ghi khoản vay</string>
     <string name="paid">Đã thanh toán</string>
@@ -277,7 +275,6 @@
     <string name="sports">Thể thao</string>
     <string name="adjust_initial_balance">Điều chỉnh số dư ban đầu của bạn</string>
     <string name="to_accounts">Đến tài khoản</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Bắt đầu nào. Đến với tab \"Tài khoản\" -> Nhấn vào một loại tài khoản -> Nhấn vào số dư của nó -> Nhập số dư hiện tại. Chỉ cần vậy thôi!!]]></string>
     <string name="create_first_planned_payment">Tạo khoản thanh toán theo kế hoạch đầu tiên của bạn</string>
     <string name="create_first_planned_payment_description">Theo dõi các giao dịch thường xuyên của bạn, như các khoản đăng ký, tiền thuê nhà và tiền lương. Hãy luôn giữ kiểm soát về tài chính của bạn bằng cách biết trước số tiền bạn phải trả hoặc dự kiến nhận được.</string>
     <string name="did_you_know">Bạn biết không?</string>
@@ -343,7 +340,6 @@
     <string name="icons">Biểu tượng</string>
     <string name="do_not_use_for_backup_purposes">Không sử dụng cho mục đích sao lưu</string>
     <string name="done">Xong</string>
-    <string name="you_can_see_a_piechart">Bạn có thể xem Biểu đồ tròn cho các chi phí của mình! Nhấp vào thẻ Chi phí ở đầu trang của bảng điều khiển.</string>
     <string name="please_type_category_name">Vui lòng nhập \"%1$s\" để xóa danh mục của bạn.</string>
     <string name="manual_csv_import">Tải lên tệp CSV thủ công</string>
     <string name="csv_import_failed">Nếu điều này không hoạt động, hãy thử tải CSV bằng cách thủ công.</string>
@@ -433,7 +429,6 @@
     <string name="main_currency_description">Tổng số tiền được hiển thị bằng tiền tệ này. Mỗi tài khoản có thể dùng tiền tệ riêng.</string>
     <string name="add_accounts_description">Bạn giữ tiền ở đâu?</string>
     <string name="add_categories_description">Bạn chi tiền vào việc gì?</string>
-    <string name="spent_in_categories">Đã chi theo danh mục tháng này</string>
     <string name="no_matches">Không có kết quả</string>
     <string name="no_matches_description">Kiểm tra chính tả hoặc thử từ khác.</string>
     <string name="move_up">Di chuyển lên</string>
@@ -470,4 +465,25 @@
     <string name="icon_section_transport">Giao thông</string>
     <string name="icon_section_type">Văn bản</string>
     <string name="icon_section_weather">Thời tiết</string>
+    <string name="analysis">Phân tích</string>
+    <string name="planned_out_per_month">Chi mỗi tháng</string>
+    <string name="planned_every_one">Mỗi %1$s</string>
+    <string name="planned_every">Mỗi %1$d %2$s</string>
+    <string name="import_transactions_label">Giao dịch đã nhập</string>
+    <string name="use_amoled_dark_mode">Chế độ tối AMOLED</string>
+    <string name="no_budgets_text">Đặt hạn mức chi tiêu theo tháng hoặc tuần.</string>
+    <string name="no_loans_description">Ghi lại tiền bạn cho vay hoặc đi vay.</string>
+    <string name="no_categories_description">Danh mục cho biết tiền đi đâu.</string>
+    <string name="spent_in_categories">Chi tháng này</string>
+    <string name="goals_saved_total">Tổng đã tiết kiệm</string>
+    <string name="trends_average_per_day">Trung bình mỗi ngày</string>
+    <string name="trends_highest_day">Cao nhất: %1$s vào %2$s</string>
+    <string name="trends_balance_end_of">Số dư cuối %1$s</string>
+    <string name="trends_average_spending">Chi tiêu trung bình</string>
+    <string name="loan_record_increase">Cộng thêm vào khoản vay</string>
+    <string name="home_spent">Đã chi</string>
+    <string name="home_usually">Thường</string>
+    <string name="you_can_see_a_piechart">Biểu đồ cho biết danh mục nào tốn nhiều tiền nhất.</string>
+    <string name="adjust_initial_balance_description">Mở một tài khoản, chạm vào số dư và nhập số tiền hiện có.</string>
+    <string name="record_first_transaction">Ghi giao dịch đầu tiên</string>
 </resources>

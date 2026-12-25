@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -46,8 +45,6 @@ import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
 import com.ivy.ui.R
-import com.ivy.ui.motion.ContainerKeys
-import com.ivy.ui.motion.containerTransform
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -118,7 +115,6 @@ internal fun HomeHeader(
         )
 
         IconButton(
-            modifier = Modifier.containerTransform(ContainerKeys.Search, CircleShape),
             shapes = IconButtonDefaults.shapes(),
             onClick = onSearch
         ) {

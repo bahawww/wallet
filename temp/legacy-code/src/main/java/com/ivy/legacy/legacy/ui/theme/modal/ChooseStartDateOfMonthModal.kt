@@ -14,18 +14,19 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.active
+import com.ivy.design.system.onActive
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.ui.R
@@ -101,8 +102,8 @@ private fun DayCell(
         modifier = Modifier
             .size(48.dp)
             .padding(2.dp)
-            .clip(if (selected) MaterialShapes.Cookie9Sided.toShape() else CircleShape)
-            .background(if (selected) colors.primary else colors.surfaceContainerHigh)
+            .clip(CircleShape)
+            .background(if (selected) colors.active else Color.Transparent)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -117,7 +118,7 @@ private fun DayCell(
             } else {
                 MaterialTheme.typography.bodyLarge.tabularNumbers()
             },
-            color = if (selected) colors.onPrimary else colors.onSurface,
+            color = if (selected) colors.onActive else colors.onSurface,
             maxLines = 1
         )
     }

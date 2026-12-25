@@ -21,7 +21,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +47,6 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.animateAmountAsState
 import com.ivy.design.system.income
@@ -68,8 +66,6 @@ import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.motion.ContainerKeys
-import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import java.util.UUID
@@ -186,14 +182,7 @@ private fun BoxWithConstraintsScope.UI(
             contentType = { _, _ -> "account" }
         ) { index, accountData ->
             AccountRow(
-                modifier = animateRow()
-                    .containerTransform(
-                        key = ContainerKeys.account(accountData.account.id.value),
-                        shape = ListItemDefaults.segmentedShapes(
-                            index = index,
-                            count = state.accountsData.size
-                        ).shape
-                    ),
+                modifier = animateRow(),
                 index = index,
                 count = state.accountsData.size,
                 accountData = accountData,
@@ -333,7 +322,6 @@ private fun AccountRow(
         leading = {
             AccountIcon(
                 iconName = account.icon?.id,
-                color = account.color.value.toComposeColor(),
                 size = if (compact) 40.dp else 48.dp
             )
         },

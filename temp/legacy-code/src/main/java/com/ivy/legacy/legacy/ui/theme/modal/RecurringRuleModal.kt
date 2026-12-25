@@ -35,13 +35,12 @@ import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.forDisplay
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.ui.component.ConnectedChoice
 import com.ivy.legacy.utils.capitalizeLocal
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
+import com.ivy.ui.component.ConnectedChoice
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.groupedListItemColors
 import com.ivy.ui.time.TimeFormatter
 import java.time.LocalDateTime
 import java.util.UUID
@@ -150,7 +149,7 @@ internal fun RecurringRuleFields(
             index = 0,
             count = 1,
             onClick = onPickDate,
-            colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+            onSheet = true,
             leading = {
                 Icon(
                     painter = painterResource(R.drawable.ic_calendar),
@@ -171,6 +170,7 @@ internal fun RecurringRuleFields(
 
         if (!oneTime) {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth(),
                 value = intervalN,
                 onValueChange = { text ->

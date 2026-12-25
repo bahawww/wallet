@@ -8,7 +8,6 @@
     <string name="unlock">Разблокировать</string>
     <string name="add_budget">Добавить бюджет</string>
     <string name="no_budgets">Бюджетов нет</string>
-    <string name="no_budgets_text">У вас не настроены бюджеты.\nЧтобы добавить, нажмите \"+ Добавить бюджет\"</string>
     <string name="budgets">Бюджеты</string>
     <string name="for_categories">%1$s %2$s для категорий</string>
     <string name="app_budget">%1$s %2$s бюджет приложения</string>
@@ -99,7 +98,6 @@
     <string name="no_transactions_description">У вас нет ни одной транзакции за %1$s. Чтобы добавить, нажмите кнопку \"+\"</string>
     <string name="add_loan">Добавить кредит</string>
     <string name="no_loans">Кредитов нет</string>
-    <string name="no_loans_description">У вас нет ни одного кредита.\nЧтобы добавить, нажмите \"+ Добавить кредит\"</string>
     <string name="loan_confirm_deletion_description">Примечание: Удаление этого кредита приведёт к его полному удалению, включая все записи, связанные с этим кредитом</string>
     <string name="confirm_account_loan_change">Пожалуйста, подождите. Идет пересчитывание всех записей по кредиту</string>
     <string name="paid">Оплачено</string>
@@ -283,7 +281,6 @@
     <string name="sports">Спорт</string>
     <string name="adjust_initial_balance">Настройте исходный баланс</string>
     <string name="to_accounts">К просмотру счетов</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Давайте начнём. Перейдите в \"Счета\" -> Нажмите на счёт -> Нажмите на его баланс  -> Введите текущий баланс. Вот и всё!]]></string>
     <string name="create_first_planned_payment">Создайте свой первый запланированный платёж</string>
     <string name="create_first_planned_payment_description">Автоматизируйте отслеживание повторяющихся транзакций, таких как: подписки, арендная плата, заработная плата и т.д. Опережайте свои финансы, зная заранее, сколько вы должны заплатить/получить.</string>
     <string name="did_you_know">А вы знали?</string>
@@ -417,7 +414,6 @@
     <string name="main_currency_description">Итоги показываются в этой валюте. У каждого счёта может быть своя.</string>
     <string name="add_accounts_description">Где вы храните деньги?</string>
     <string name="add_categories_description">На что вы тратите деньги?</string>
-    <string name="spent_in_categories">Потрачено по категориям в этом месяце</string>
     <string name="no_matches">Ничего не найдено</string>
     <string name="no_matches_description">Проверьте написание или попробуйте другое слово.</string>
     <string name="move_up">Переместить вверх</string>
@@ -454,4 +450,25 @@
     <string name="icon_section_transport">Транспорт</string>
     <string name="icon_section_type">Текст</string>
     <string name="icon_section_weather">Погода</string>
+    <string name="analysis">Анализ</string>
+    <string name="planned_out_per_month">Расходы в месяц</string>
+    <string name="planned_every_one">Каждый %1$s</string>
+    <string name="planned_every">Каждые %1$d %2$s</string>
+    <string name="import_transactions_label">Импортировано операций</string>
+    <string name="use_amoled_dark_mode">Тёмная тема AMOLED</string>
+    <string name="no_budgets_text">Задайте лимит расходов на месяц или неделю.</string>
+    <string name="no_loans_description">Записывайте деньги, взятые и данные в долг.</string>
+    <string name="no_categories_description">Категории показывают, куда уходят деньги.</string>
+    <string name="spent_in_categories">Расходы за месяц</string>
+    <string name="goals_saved_total">Всего накоплено</string>
+    <string name="trends_average_per_day">В среднем за день</string>
+    <string name="trends_highest_day">Больше всего: %1$s, %2$s</string>
+    <string name="trends_balance_end_of">Баланс на конец %1$s</string>
+    <string name="trends_average_spending">Средние расходы</string>
+    <string name="loan_record_increase">Добавлено к займу</string>
+    <string name="home_spent">Потрачено</string>
+    <string name="home_usually">Обычно</string>
+    <string name="you_can_see_a_piechart">График показывает, на какие категории вы тратите больше всего.</string>
+    <string name="adjust_initial_balance_description">Откройте счёт, нажмите на его баланс и введите текущую сумму.</string>
+    <string name="record_first_transaction">Запишите первую операцию</string>
 </resources>

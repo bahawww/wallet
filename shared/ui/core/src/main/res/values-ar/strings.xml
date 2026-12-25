@@ -8,7 +8,6 @@
     <string name="unlock">إلغاء القفل</string>
     <string name="add_budget">أضف ميزانية</string>
     <string name="no_budgets">لا يوجد ميزانيات</string>
-    <string name="no_budgets_text">لا يوجد لديك اي ميزانيات محددة. اضغط على \"أضف ميزانية\" لإضافة واحدة.</string>
     <string name="budgets">الميزانيات</string>
     <string name="for_categories">للفئات %1$s %2$s</string>
     <string name="app_budget">%1$s %2$s ميزانية التطبيق</string>
@@ -105,7 +104,6 @@
     <string name="no_transactions_description">لا يوجد لديك معاملات في %1$s \n\"+\" يمكنك اضافة معاملة بالضغط على </string>
     <string name="add_loan">اضافة قرض</string>
     <string name="no_loans">لا يوجد قروض</string>
-    <string name="no_loans_description">لا يوجد لديك اي قروض.\n اضغط على "اضافة قرض +" للإضافة</string>
     <string name="loan_confirm_deletion_description">ملاحظة: حذف هذا القرض سيزيله نهائيا و يحذف جميع القروض التابعة له</string>
     <string name="confirm_account_loan_change">الرجاء الانتظار, يتم اعادة حساب كل سجلات القروض</string>
     <string name="paid">مدفوع</string>
@@ -289,7 +287,6 @@
     <string name="sports">رياضات</string>
     <string name="adjust_initial_balance">اضبط رصيدك المبدئي</string>
     <string name="to_accounts">انتقل الى الحسابات</string>
-    <string name="adjust_initial_balance_description"><![CDATA[هيا لنبدأ.  اذهب الى \"الحسابات\" -> اضغط على حساب -> اضغط على الرصيد -> ادخل رصيد الحساب. هذا كل شيء]]></string>
     <string name="create_first_planned_payment">قم بإنشاء أول دفعة مخططة</string>
     <string name="create_first_planned_payment_description">قم بأتمتة المعاملات المتكررة مثل الاشتراكات, الايجار, الراتب, الخ.. كن في معرفة بأموالك من خلال معرفة المبلغ الذي يتعين عليك دفعه/الحصول عليه مقدمًا</string>
     <string name="did_you_know">هل كنت تعلم؟</string>
@@ -423,7 +420,6 @@
     <string name="main_currency_description">تظهر إجمالياتك بهذه العملة. يمكن أن يكون لكل حساب عملته الخاصة.</string>
     <string name="add_accounts_description">أين تحتفظ بأموالك؟</string>
     <string name="add_categories_description">على ماذا تنفق أموالك؟</string>
-    <string name="spent_in_categories">المصروف حسب الفئات هذا الشهر</string>
     <string name="no_matches">لا توجد نتائج مطابقة</string>
     <string name="no_matches_description">تحقق من الإملاء أو جرّب كلمة أخرى.</string>
     <string name="move_up">نقل لأعلى</string>
@@ -460,4 +456,25 @@
     <string name="icon_section_transport">النقل</string>
     <string name="icon_section_type">النص</string>
     <string name="icon_section_weather">الطقس</string>
+    <string name="analysis">التحليل</string>
+    <string name="planned_out_per_month">المصروف شهريًا</string>
+    <string name="planned_every_one">كل %1$s</string>
+    <string name="planned_every">كل %1$d %2$s</string>
+    <string name="import_transactions_label">المعاملات المستوردة</string>
+    <string name="use_amoled_dark_mode">الوضع الداكن AMOLED</string>
+    <string name="no_budgets_text">حدد سقفًا للإنفاق لكل شهر أو أسبوع.</string>
+    <string name="no_loans_description">سجّل المال الذي تقرضه أو تقترضه.</string>
+    <string name="no_categories_description">تُظهر الفئات أين يذهب مالك.</string>
+    <string name="spent_in_categories">إنفاق هذا الشهر</string>
+    <string name="goals_saved_total">إجمالي المدخرات</string>
+    <string name="trends_average_per_day">المتوسط اليومي</string>
+    <string name="trends_highest_day">الأعلى: %1$s في %2$s</string>
+    <string name="trends_balance_end_of">الرصيد في نهاية %1$s</string>
+    <string name="trends_average_spending">متوسط الإنفاق</string>
+    <string name="loan_record_increase">إضافة إلى القرض</string>
+    <string name="home_spent">المصروف</string>
+    <string name="home_usually">عادةً</string>
+    <string name="you_can_see_a_piechart">يوضح الرسم البياني الفئات التي تنفق عليها أكثر.</string>
+    <string name="adjust_initial_balance_description">افتح حسابًا، واضغط على رصيده وأدخل رصيده الحالي.</string>
+    <string name="record_first_transaction">سجّل أول معاملة</string>
 </resources>

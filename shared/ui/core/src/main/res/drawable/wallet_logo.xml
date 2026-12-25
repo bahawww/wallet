@@ -18,7 +18,7 @@
             android:fillColor="#FFFFFF"
             android:pathData="M139.51 68.79A8 8 0 0 1 147.01 58.00L239.12 58.00A8 8 0 0 1 246.62 68.79L200.56 192.79A8 8 0 0 1 185.56 192.79Z" />
         <path
-            android:fillColor="#FFB688"
+            android:fillColor="#9CC0FF"
             android:pathData="M120.50 98.38A8 8 0 0 1 135.50 98.38L168.49 187.21A8 8 0 0 1 160.99 198.00L95.01 198.00A8 8 0 0 1 87.51 187.21Z" />
     </group>
 </vector>

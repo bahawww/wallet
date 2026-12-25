@@ -32,7 +32,7 @@ import com.ivy.legacy.rootScreen
 import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -86,11 +86,9 @@ fun CustomerJourneyCard(
         onClick = onCTA
     ) {
         Row(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 16.dp)) {
-            ShapedIcon(
+            IconCircle(
                 modifier = Modifier.padding(top = 8.dp),
                 icon = cardData.ctaIcon,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 size = 48.dp
             )
             Column(

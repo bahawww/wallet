@@ -29,7 +29,7 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.navigation
 import com.ivy.onboarding.components.OnboardingFrame
 import com.ivy.ui.R
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
 
 private val MaxCardHeight = 260.dp
 
@@ -59,7 +59,7 @@ fun OnboardingType(
                 PathCard(
                     title = stringResource(R.string.start_fresh),
                     text = stringResource(R.string.start_fresh_description),
-                    icon = R.drawable.ic_custom_star_s,
+                    icon = R.drawable.ic_custom_star,
                     minHeight = cardHeight,
                     containerColor = MaterialTheme.colorScheme.hero,
                     contentColor = MaterialTheme.colorScheme.onHero,
@@ -105,7 +105,7 @@ private fun PathCard(
                 .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            ShapedIcon(icon = icon, size = 56.dp)
+            IconCircle(icon = icon, size = 56.dp)
             Column(
                 modifier = Modifier.padding(top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)

@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,7 +102,6 @@ private fun ImportOption(
     description: String? = null,
 ) {
     GroupedListItem(
-        modifier = Modifier.padding(bottom = ListItemDefaults.SegmentedGap),
         index = index,
         count = count,
         onClick = onClick,

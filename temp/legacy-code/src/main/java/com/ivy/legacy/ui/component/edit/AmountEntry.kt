@@ -9,9 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +35,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.bigNumber
+import com.ivy.design.system.growsLess
 import com.ivy.design.system.income
+import com.ivy.design.system.numberLabel
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.format
@@ -122,7 +124,7 @@ private const val KickScale = 1.04f
 /** The number that the screen is about. A tap opens the keypad. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun AmountHero(
+internal fun AmountHeader(
     type: TransactionType,
     amount: Double,
     currency: String,
@@ -170,33 +172,46 @@ internal fun AmountHero(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            FitAmountText(
-                modifier = Modifier.graphicsLayer {
-                    scaleX = kick.value
-                    scaleY = kick.value
-                    transformOrigin = startOrigin(rtl = layoutDirection == LayoutDirection.Rtl)
-                },
-                text = "${if (type == TransactionType.INCOME && !isZero) "+" else ""}$number $currency",
-                style = MaterialTheme.typography.displayMediumEmphasized,
-                color = color
-            )
+            Row {
+                FitAmountText(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .alignByBaseline()
+                        .graphicsLayer {
+                            scaleX = kick.value
+                            scaleY = kick.value
+                            transformOrigin = startOrigin(rtl = layoutDirection == LayoutDirection.Rtl)
+                        },
+                    text = number,
+                    style = MaterialTheme.typography.bigNumber.growsLess(),
+                    color = color
+                )
+                Text(
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .alignByBaseline(),
+                    text = currency,
+                    style = MaterialTheme.typography.titleMedium.growsLess(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
             if (convertedAmount != null) {
                 Text(
                     text = convertedAmount,
-                    style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
+                    style = MaterialTheme.typography.numberLabel.tabularNumbers(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        FilledTonalIconButton(
+        IconButton(
             modifier = Modifier
                 .padding(start = 8.dp)
                 .testTag("btn_calculator"),
-            shapes = IconButtonDefaults.shapes(),
             onClick = onCalculator
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_custom_calculator_s),
+                painter = painterResource(R.drawable.ic_custom_calculator),
                 contentDescription = stringResource(R.string.calculator)
             )
         }

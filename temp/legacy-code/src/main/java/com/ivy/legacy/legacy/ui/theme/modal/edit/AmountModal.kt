@@ -13,17 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +40,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.action
+import com.ivy.design.system.bigNumber
+import com.ivy.design.system.cardNumber
+import com.ivy.design.system.chip
+import com.ivy.design.system.growsLess
 import com.ivy.domain.di.FeaturesEntryPoint
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.amountToDoubleOrNull
@@ -57,6 +56,9 @@ import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.localDecimalSeparator
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
+import com.ivy.ui.component.NeutralIconButton
+import com.ivy.ui.component.NumberHeader
+import com.ivy.ui.component.PrimaryButton
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import dagger.hilt.android.EntryPointAccessors
 import java.util.UUID
@@ -98,25 +100,10 @@ fun BoxWithConstraintsScope.AmountModal(
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            FilledTonalIconButton(
-                modifier = Modifier.testTag("btn_calculator"),
-                shapes = IconButtonDefaults.shapes(),
-                onClick = {
-                    calculatorModalVisible = true
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_custom_calculator_s),
-                    contentDescription = stringResource(R.string.calculator)
-                )
-            }
-
-            Spacer(Modifier.width(8.dp))
-
             val value = confirmedAmount(amount, isEmptyZero)
-            Button(
+            PrimaryButton(
                 enabled = value != null,
-                shapes = ButtonDefaults.shapes(),
+                text = stringResource(R.string.enter),
                 onClick = {
                     try {
                         onAmountChanged(checkNotNull(value))
@@ -125,22 +112,21 @@ fun BoxWithConstraintsScope.AmountModal(
                         e.printStackTrace()
                     }
                 }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(text = stringResource(R.string.enter))
-            }
+            )
         },
         SecondaryActions = {
+            NeutralIconButton(
+                modifier = Modifier.testTag("btn_calculator"),
+                onClick = { calculatorModalVisible = true }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_custom_calculator),
+                    contentDescription = stringResource(R.string.calculator)
+                )
+            }
             if (showPlusMinus) {
-                Spacer(Modifier.width(8.dp))
-                FilledTonalButton(
+                NeutralIconButton(
                     modifier = Modifier.testTag("plus_minus"),
-                    shapes = ButtonDefaults.shapes(),
                     onClick = {
                         when {
                             amount.firstOrNull() == '-' -> {
@@ -153,7 +139,7 @@ fun BoxWithConstraintsScope.AmountModal(
                         }
                     }
                 ) {
-                    Text(text = "+/-")
+                    Text(text = "+/\u2212", style = MaterialTheme.typography.action)
                 }
             }
         }
@@ -212,7 +198,7 @@ private fun AmountCurrency(
             .fillMaxWidth()
             .padding(horizontal = 24.dp),
         text = "${amount.ifBlank { "0" }} $currency".trim(),
-        style = MaterialTheme.typography.displayMediumEmphasized,
+        style = MaterialTheme.typography.bigNumber.growsLess(),
         color = if (amount.isBlank()) {
             MaterialTheme.colorScheme.onSurfaceVariant
         } else {
@@ -222,7 +208,7 @@ private fun AmountCurrency(
     )
 }
 
-/** Read-only amount card that opens the amount sheet. */
+/** An amount in a form. A tap opens the amount sheet. */
 @Composable
 internal fun AmountSection(
     label: String,
@@ -230,32 +216,16 @@ internal fun AmountSection(
     amount: Double,
     onClick: () -> Unit,
 ) {
-    OutlinedCard(
+    NumberHeader(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = 16.dp)
             .testTag("amount_balance"),
-        colors = CardDefaults.outlinedCardColors(containerColor = Color.Transparent),
+        label = label,
+        currency = currency,
+        style = MaterialTheme.typography.cardNumber,
         onClick = onClick
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(4.dp))
-            FitAmountText(
-                text = "${amount.format(currency)} $currency",
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center
-            )
-        }
+    ) { style, place ->
+        FitAmountText(modifier = place, text = amount.format(currency), style = style)
     }
 }
 
@@ -432,7 +402,7 @@ internal fun RowScope.KeypadKey(
     text: String,
     testTag: String,
     height: Dp = DefaultKeyHeight,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    containerColor: Color = MaterialTheme.colorScheme.chip,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
@@ -456,8 +426,8 @@ internal fun RowScope.KeypadIconKey(
     Key(
         testTag = testTag,
         height = height,
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        containerColor = MaterialTheme.colorScheme.chip,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         onClick = onClick
     ) {
         Icon(

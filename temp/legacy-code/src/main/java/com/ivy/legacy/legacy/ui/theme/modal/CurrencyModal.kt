@@ -56,7 +56,7 @@ fun BoxWithConstraintsScope.CurrencyModal(
             modifier = Modifier.weight(1f),
             selected = currency,
             onSelect = { currency = it },
-            rowColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            onSheet = true
         )
     }
 }

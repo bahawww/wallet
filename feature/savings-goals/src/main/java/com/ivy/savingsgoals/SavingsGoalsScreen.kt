@@ -44,16 +44,16 @@ import com.ivy.ui.R
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.IconCircle
 import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.ShapedIcon
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.motion.animatedLevel
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.ui.theme.components.getCustomIconIdS
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Suppress("UnusedParameter")
 @Composable
@@ -131,7 +131,7 @@ private fun BoxWithConstraintsScope.UI(
 @Composable
 private fun NoGoals(onEvent: (SavingsGoalsEvent) -> Unit) {
     EmptyState(
-        icon = R.drawable.ic_custom_safe_l,
+        icon = R.drawable.ic_custom_safe,
         title = stringResource(R.string.no_savings_goals),
         text = stringResource(R.string.no_savings_goals_text)
     ) {
@@ -202,11 +202,9 @@ internal fun GoalIcon(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
 ) {
-    ShapedIcon(
-        icon = getCustomIconIdS(icon, R.drawable.ic_custom_safe_s),
+    IconCircle(
+        icon = getCustomIconIdS(icon, R.drawable.ic_custom_safe),
         modifier = modifier,
-        containerColor = userColor(color),
-        contentColor = OnUserColor,
         size = size
     )
 }

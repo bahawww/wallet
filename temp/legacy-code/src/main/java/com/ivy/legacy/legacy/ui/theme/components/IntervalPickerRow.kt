@@ -13,6 +13,7 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +60,7 @@ fun IntervalPickerRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         OutlinedTextField(
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier.width(120.dp),
             value = interNTextFieldValue,
             onValueChange = {
@@ -82,6 +84,7 @@ fun IntervalPickerRow(
             onExpandedChange = { typeMenuExpanded = it }
         ) {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier
                     .fillMaxWidth()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),

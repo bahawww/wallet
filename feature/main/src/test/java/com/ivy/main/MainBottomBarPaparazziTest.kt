@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -40,7 +39,7 @@ class MainBottomBarPaparazziTest(
     fun home() = dock(MainTab.HOME)
 
     @Test
-    fun accounts() = dock(MainTab.ACCOUNTS)
+    fun analysis() = dock(MainTab.ANALYSIS)
 
     @Test
     fun more() = dock(MainTab.MORE)
@@ -54,10 +53,17 @@ class MainBottomBarPaparazziTest(
 
     @Test
     fun `narrow screen with large font`() =
-        dock(MainTab.ACCOUNTS, menuExpanded = false, width = 320.dp, fontScale = 1.3f)
+        dock(MainTab.ANALYSIS, width = 360.dp, fontScale = 1.3f)
+
+    @Test
+    fun `only the add button`() = dock(MainTab.HOME, floating = Floating.AddButton())
+
+    @Test
+    fun `nothing floats`() = dock(MainTab.HOME, floating = Floating.Nothing)
 
     private fun dock(
         tab: MainTab,
+        floating: Floating = Floating.Tabs,
         menuExpanded: Boolean = false,
         hasTemplates: Boolean = false,
         width: Dp = Dp.Unspecified,
@@ -68,12 +74,12 @@ class MainBottomBarPaparazziTest(
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 Box(Modifier.width(width).fillMaxSize()) {
                     val backdrop = rememberBackdrop()
-                    val menuProgress = remember { mutableFloatStateOf(if (menuExpanded) 1f else 0f) }
+                    val addMenu = remember { AddMenuState().apply { expanded = menuExpanded } }
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .backdropSource(backdrop)
-                            .behindMenu(menuProgress)
+                            .behindAddMenu(addMenu)
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
@@ -89,15 +95,14 @@ class MainBottomBarPaparazziTest(
                         }
                     }
                     BottomBar(
+                        floating = floating,
                         tab = tab,
                         backdrop = backdrop,
-                        menuExpanded = menuExpanded,
+                        addMenu = addMenu,
                         // Must not be seen while the menu is closed
                         menuPrepared = true,
-                        setMenuExpanded = {},
                         selectTab = {},
-                        addActions = AddActions({}, {}, {}, {}, {}.takeIf { hasTemplates }),
-                        showAddAccountModal = {}
+                        addActions = AddActions({}, {}, {}, {}, {}.takeIf { hasTemplates })
                     )
                 }
             }

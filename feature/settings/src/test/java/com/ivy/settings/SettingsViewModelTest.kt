@@ -3,12 +3,16 @@ package com.ivy.settings
 import android.net.Uri
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.appContext
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.backup.AutoBackup
+import com.ivy.legacy.datamodel.Settings
+import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.ui.R
+import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -19,6 +23,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -58,11 +63,31 @@ class SettingsViewModelTest {
         verify { sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, true) }
     }
 
+    @Test
+    fun `a picked theme is stored and applies at once`() {
+        appContext = mockk(relaxed = true)
+        val ivyContext = IvyWalletCtx()
+        val settings = Settings(Theme.AUTO, "USD", BigDecimal.ZERO, "Me")
+        val settingsAct = mockk<SettingsAct> { coEvery { getSettings() } returns settings }
+        val updateSettingsAct = mockk<UpdateSettingsAct>(relaxed = true)
+
+        createViewModel(
+            ivyContext = ivyContext,
+            settingsAct = settingsAct,
+            updateSettingsAct = updateSettingsAct,
+        ).onEvent(SettingsEvent.SetTheme(Theme.DARK))
+
+        ivyContext.theme shouldBe Theme.DARK
+        coVerify { updateSettingsAct(settings.copy(theme = Theme.DARK)) }
+    }
+
     private fun createViewModel(
         ivyContext: IvyWalletCtx = mockk(),
         sharedPrefs: SharedPrefs = mockk(),
         autoBackup: AutoBackup = mockk(),
         toaster: Toaster = mockk(),
+        settingsAct: SettingsAct = mockk(),
+        updateSettingsAct: UpdateSettingsAct = mockk(),
     ) = SettingsViewModel(
         settingsDao = mockk(),
         ivyContext = ivyContext,
@@ -72,8 +97,8 @@ class SettingsViewModelTest {
         startDayOfMonthAct = mockk(),
         updateStartDayOfMonthAct = mockk(),
         syncExchangeRatesUseCase = mockk(),
-        settingsAct = mockk(),
-        updateSettingsAct = mockk(),
+        settingsAct = settingsAct,
+        updateSettingsAct = updateSettingsAct,
         settingsWriter = mockk(),
         exportCsvUseCase = mockk(),
         toaster = toaster,

@@ -48,29 +48,31 @@ class TrendsViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<TrendsState, TrendsEvent>() {
 
-    private var loaded by mutableStateOf<Loaded?>(null)
+    /** The charts of every range, and none without transactions. Null until they are loaded. */
+    private var charts by mutableStateOf<Map<TrendsRange, TrendsContent.Chart>?>(null)
     private var error by mutableStateOf<String?>(null)
     private var range by mutableStateOf(TrendsRange.SixMonths)
 
     // Null is the current month
     private var selected by mutableStateOf<YearMonth?>(null)
+    private var day by mutableStateOf<Int?>(null)
     private var loadJob: Job? = null
 
-    private val content by derivedStateOf { content() }
+    private val state by derivedStateOf { state() }
 
     @Composable
     override fun uiState(): TrendsState {
         LaunchedEffect(Unit) {
             load()
         }
-        return TrendsState(range = range, content = content)
+        return state
     }
 
     override fun onEvent(event: TrendsEvent) {
         when (event) {
-            // All ranges are a part of what is loaded
             is TrendsEvent.SelectRange -> range = event.range
             is TrendsEvent.SelectMonth -> select(event.index)
+            is TrendsEvent.ReadDay -> day = event.index
             TrendsEvent.Retry -> {
                 error = null
                 load()
@@ -78,9 +80,10 @@ class TrendsViewModel @Inject constructor(
         }
     }
 
-    private fun select(index: Int) {
-        val chart = content as? TrendsContent.Chart ?: return
-        chart.months.getOrNull(index)?.let { selected = it.month }
+    private fun select(index: Int?) {
+        val months = charts?.get(range)?.months ?: return
+        if (index != null && index !in months.indices) return
+        selected = index?.takeIf { it != months.lastIndex }?.let { months[it].month }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -88,7 +91,7 @@ class TrendsViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             try {
-                loaded = withContext(Dispatchers.Default) { read() }
+                charts = withContext(Dispatchers.Default) { read() }
                 error = null
             } catch (e: CancellationException) {
                 throw e
@@ -99,7 +102,7 @@ class TrendsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun read(): Loaded {
+    private suspend fun read(): Map<TrendsRange, TrendsContent.Chart> {
         val baseCurrency = baseCurrencyAct(Unit)
         val currencyOfAccount = accountsAct(Unit)
             .filter { it.includeInBalance }
@@ -121,46 +124,46 @@ class TrendsViewModel @Inject constructor(
                 getExchangeRate = { _, from -> rates[from] }
             ).orZero()
         }
-        return Loaded(
-            history = history,
-            currency = baseCurrency,
-            hideBalance = shouldHideBalanceAct(Unit),
-            hideIncome = shouldHideIncomeAct(Unit),
-        )
-    }
-
-    private fun content(): TrendsContent {
-        val failure = error
-        val data = loaded
-        return when {
-            failure != null -> TrendsContent.Failed(failure)
-            data == null -> TrendsContent.Loading
-            else -> data.history.firstWithData?.let { chart(data, it) } ?: TrendsContent.Empty
+        val firstWithData = history.firstWithData ?: return emptyMap()
+        val hideBalance = shouldHideBalanceAct(Unit)
+        val hideIncome = shouldHideIncomeAct(Unit)
+        return TrendsRange.entries.associateWith { range ->
+            val count = range.months ?: (history.months.size - firstWithData).coerceAtLeast(ShortestRange)
+            val months = history.months.takeLast(count)
+            val hidden = history.months.size - months.size
+            TrendsContent.Chart(
+                days = history.days,
+                months = months.toImmutableList(),
+                balanceScale = chartScale(months.map { it.balance }),
+                flowScale = chartScale(
+                    months.map { it.expense } + if (hideIncome) emptyList() else months.map { it.income }
+                ),
+                averageExpense = months.drop((firstWithData - hidden).coerceAtLeast(0))
+                    // The current month is not over, so it would lower the average
+                    .dropLast(1)
+                    .takeIf { it.isNotEmpty() }
+                    ?.map { it.expense }
+                    ?.average(),
+                currency = baseCurrency,
+                hideBalance = hideBalance,
+                hideIncome = hideIncome,
+            )
         }
     }
 
-    private fun chart(data: Loaded, firstWithData: Int): TrendsContent.Chart {
-        val all = data.history.months
-        val count = range.months ?: (all.size - firstWithData).coerceAtLeast(ShortestRange)
-        val months = all.takeLast(count)
-        val withHistory = months.drop((firstWithData - (all.size - months.size)).coerceAtLeast(0))
-        // The current month is not over, so it would lower the average
-        val averaged = withHistory.dropLast(1)
-        return TrendsContent.Chart(
-            months = months.toImmutableList(),
-            selected = months.indexOfFirst { it.month == selected }
-                .takeIf { it >= 0 } ?: months.lastIndex,
-            averageExpense = averaged.takeIf { it.isNotEmpty() }?.map { it.expense }?.average(),
-            currency = data.currency,
-            hideBalance = data.hideBalance,
-            hideIncome = data.hideIncome,
+    private fun state(): TrendsState {
+        val failure = error
+        val loaded = charts
+        val chart = loaded?.get(range)
+        return TrendsState(
+            range = range,
+            content = when {
+                failure != null -> TrendsContent.Failed(failure)
+                loaded == null -> TrendsContent.Loading
+                else -> chart ?: TrendsContent.Empty
+            },
+            month = chart?.months?.indexOfFirst { it.month == selected }?.takeIf { it >= 0 },
+            day = day
         )
     }
-
-    private class Loaded(
-        val history: History,
-        val currency: String,
-        val hideBalance: Boolean,
-        val hideIncome: Boolean,
-    )
 }

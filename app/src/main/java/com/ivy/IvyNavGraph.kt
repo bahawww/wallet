@@ -4,8 +4,8 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
+import com.ivy.accounts.AccountsScreenImpl
 import com.ivy.attributions.AttributionsScreenImpl
-import com.ivy.balance.BalanceScreen
 import com.ivy.budgets.BudgetScreen
 import com.ivy.categories.CategoriesScreen
 import com.ivy.disclaimer.DisclaimerScreenImpl
@@ -16,8 +16,8 @@ import com.ivy.importdata.csvimport.ImportCSVScreen
 import com.ivy.loans.loan.LoansScreen
 import com.ivy.loans.loandetails.LoanDetailsScreen
 import com.ivy.main.MainScreen
+import com.ivy.navigation.AccountsScreen
 import com.ivy.navigation.AttributionsScreen
-import com.ivy.navigation.BalanceScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.CategoriesScreen
@@ -33,26 +33,22 @@ import com.ivy.navigation.MainScreen
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.PlannedPaymentsScreen
-import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SearchScreen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.TemplatesScreen
 import com.ivy.navigation.TransactionsScreen
-import com.ivy.navigation.TrendsScreen
 import com.ivy.onboarding.OnboardingScreen
 import com.ivy.piechart.PieChartStatisticScreen
 import com.ivy.planned.edit.EditPlannedScreen
 import com.ivy.planned.list.PlannedPaymentsScreen
-import com.ivy.reports.ReportScreen
 import com.ivy.savingsgoals.SavingsGoalsScreen
 import com.ivy.search.SearchScreen
 import com.ivy.settings.SettingsScreen
 import com.ivy.templates.TemplatesScreenImpl
 import com.ivy.transaction.EditTransactionScreen
 import com.ivy.transactions.TransactionsScreen
-import com.ivy.trends.TrendsScreenImpl
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -74,16 +70,14 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         is SettingsScreen -> SettingsScreen()
         is PlannedPaymentsScreen -> PlannedPaymentsScreen(screen = screen)
         is EditPlannedScreen -> EditPlannedScreen(screen = screen)
-        is BalanceScreen -> BalanceScreen(screen = screen)
+        is AccountsScreen -> AccountsScreenImpl()
         is ImportScreen -> ImportCSVScreen(screen = screen)
-        is ReportScreen -> ReportScreen(screen = screen)
         is BudgetScreen -> BudgetScreen(screen = screen)
         is SavingsGoalsScreen -> SavingsGoalsScreen(screen = screen)
         is LoansScreen -> LoansScreen(screen = screen)
         is LoanDetailsScreen -> LoanDetailsScreen(screen = screen)
         is SearchScreen -> SearchScreen(screen = screen)
         is CSVScreen -> CSVScreen(screen = screen)
-        TrendsScreen -> TrendsScreenImpl()
         TemplatesScreen -> TemplatesScreenImpl()
         FeaturesScreen -> FeaturesScreenImpl()
         AttributionsScreen -> AttributionsScreenImpl()

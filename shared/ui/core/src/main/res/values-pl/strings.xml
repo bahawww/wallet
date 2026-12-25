@@ -8,7 +8,6 @@
     <string name="unlock">Odblokuj</string>
     <string name="add_budget">Dodaj budżet</string>
     <string name="no_budgets">Brak budżetu</string>
-    <string name="no_budgets_text">Nie masz ustawionych żadnych budżetów.\nDotknij \"+ Dodaj budżet\" aby go dodać.</string>
     <string name="budgets">Budżety</string>
     <string name="for_categories">%1$s %2$s dla kategorii</string>
     <string name="app_budget">%1$s %2$s aplikacja do budżetu</string>
@@ -99,7 +98,6 @@
     <string name="no_transactions_description">Nie masz żadnych transakcji w %1$s.\nMożesz je dodać przyciskiem \"+\".</string>
     <string name="add_loan">Dodaj pożyczkę</string>
     <string name="no_loans">Brak pożyczek</string>
-    <string name="no_loans_description">Nie masz żadnych pożyczek.\nDotknij przycisk \"+ Dodaj pożyczkę\" Aby ją dodać.</string>
     <string name="loan_confirm_deletion_description">Uwaga: Usunięcie tej pożyczki spowoduje jej trwałe usunięcie i usunięcie wszystkich powiązanych z nią rekordów pożyczek.</string>
     <string name="confirm_account_loan_change">Proszę czekać, przeliczanie wszystkich rekordów pożyczek</string>
     <string name="paid">Zapłać</string>
@@ -286,7 +284,6 @@
     <string name="sports">Sporty</string>
     <string name="adjust_initial_balance">Dostosuj swoje początkowe saldo</string>
     <string name="to_accounts">Do kont</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Zacznijmy. Przejdź do \"Konta\" -> Dotnkij na konto -> Dotknij jego saldo -> Wprowadź aktualne saldo. To tyle!]]></string>
     <string name="create_first_planned_payment">Utwórz swoją pierwszą zaplanowaną płatność</string>
     <string name="create_first_planned_payment_description">Zautomatyzuj śledzenie powtarzających się transakcji, takich jak abonamenty, czynsz, wynagrodzenie itp. Bądź o krok przed swoimi finansami, wiedząc, ile musisz zapłacić/otrzymać z góry.</string>
     <string name="did_you_know">Czy wiedziałeś?</string>
@@ -420,7 +417,6 @@
     <string name="main_currency_description">Sumy są pokazywane w tej walucie. Każde konto może mieć własną.</string>
     <string name="add_accounts_description">Gdzie trzymasz pieniądze?</string>
     <string name="add_categories_description">Na co wydajesz pieniądze?</string>
-    <string name="spent_in_categories">Wydane w kategoriach w tym miesiącu</string>
     <string name="no_matches">Brak wyników</string>
     <string name="no_matches_description">Sprawdź pisownię lub spróbuj innego słowa.</string>
     <string name="move_up">Przesuń w górę</string>
@@ -457,4 +453,25 @@
     <string name="icon_section_transport">Transport</string>
     <string name="icon_section_type">Tekst</string>
     <string name="icon_section_weather">Pogoda</string>
+    <string name="analysis">Analiza</string>
+    <string name="planned_out_per_month">Wydatki miesięcznie</string>
+    <string name="planned_every_one">Co %1$s</string>
+    <string name="planned_every">Co %1$d %2$s</string>
+    <string name="import_transactions_label">Zaimportowane transakcje</string>
+    <string name="use_amoled_dark_mode">Ciemny motyw AMOLED</string>
+    <string name="no_budgets_text">Ustaw limit wydatków na miesiąc lub tydzień.</string>
+    <string name="no_loans_description">Zapisuj pożyczone i udzielone pieniądze.</string>
+    <string name="no_categories_description">Kategorie pokazują, na co idą pieniądze.</string>
+    <string name="spent_in_categories">Wydatki w tym miesiącu</string>
+    <string name="goals_saved_total">Łącznie odłożone</string>
+    <string name="trends_average_per_day">Średnio dziennie</string>
+    <string name="trends_highest_day">Najwięcej: %1$s, %2$s</string>
+    <string name="trends_balance_end_of">Saldo na koniec %1$s</string>
+    <string name="trends_average_spending">Średnie wydatki</string>
+    <string name="loan_record_increase">Dodane do pożyczki</string>
+    <string name="home_spent">Wydano</string>
+    <string name="home_usually">Zwykle</string>
+    <string name="you_can_see_a_piechart">Wykres pokazuje, na które kategorie wydajesz najwięcej.</string>
+    <string name="adjust_initial_balance_description">Otwórz konto, dotknij salda i wpisz jego obecną wartość.</string>
+    <string name="record_first_transaction">Zapisz pierwszą transakcję</string>
 </resources>

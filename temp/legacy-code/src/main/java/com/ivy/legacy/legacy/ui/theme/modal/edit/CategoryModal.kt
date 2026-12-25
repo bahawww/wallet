@@ -27,7 +27,6 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
-import com.ivy.ui.component.IconShapes
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.ui.theme.modal.ChooseIconModal
 import com.ivy.wallet.ui.theme.modal.InlineIconPicker
@@ -138,9 +137,8 @@ internal fun ColumnScope.CategoryForm(
     ModalTitle(text = title)
     ItemPreviewAndName(
         hint = stringResource(R.string.category_name),
-        defaultIcon = R.drawable.ic_custom_category_m,
+        defaultIcon = R.drawable.ic_custom_category,
         color = color,
-        shape = IconShapes.category,
         icon = icon,
         autoFocusKeyboard = autoFocusKeyboard,
         name = name,
@@ -151,7 +149,6 @@ internal fun ColumnScope.CategoryForm(
     InlineIconPicker(
         selectedIcon = icon ?: "category",
         color = color,
-        shape = IconShapes.category,
         onIconSelected = onIconChange,
         onShowAll = onShowAllIcons
     )

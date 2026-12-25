@@ -17,6 +17,10 @@ enum class TrendsRange(val months: Int?) {
 data class TrendsState(
     val range: TrendsRange,
     val content: TrendsContent,
+    /** The selected one of the months of the chart. Null is the current month. */
+    val month: Int?,
+    /** The day under the finger, and null without one. */
+    val day: Int?,
 )
 
 @Immutable
@@ -27,11 +31,13 @@ sealed interface TrendsContent {
 
     @Immutable
     data class Chart(
+        val days: DayTrend,
+        /** The last one is the current month. */
         val months: ImmutableList<MonthTrend>,
-        /** An index of [months]. The last one is the current month. */
-        val selected: Int,
-        /** Over the months with history that are over, or the current one if there is no other. */
-        /** Null while no month with data is over. */
+        val balanceScale: ChartScale,
+        /** Of income and expenses, or of only the expenses if the income is hidden. */
+        val flowScale: ChartScale,
+        /** Over the months with history that are over. Null while there is none. */
         val averageExpense: Double?,
         val currency: String,
         val hideBalance: Boolean,
@@ -41,6 +47,9 @@ sealed interface TrendsContent {
 
 sealed interface TrendsEvent {
     data class SelectRange(val range: TrendsRange) : TrendsEvent
-    data class SelectMonth(val index: Int) : TrendsEvent
+
+    /** Null goes back to the current month. */
+    data class SelectMonth(val index: Int?) : TrendsEvent
+    data class ReadDay(val index: Int?) : TrendsEvent
     data object Retry : TrendsEvent
 }

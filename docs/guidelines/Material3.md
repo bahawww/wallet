@@ -1,78 +1,69 @@
-# Material 3 Expressive guidelines
+# UI guidelines (2.0)
 
-One look: Material 3 Expressive with the Wallet scheme (lapis blue, one terracotta accent, near-neutral surfaces) and Google Sans Flex.
-`MaterialTheme` is the source of truth. The legacy `UI.colors`, `UI.typo` and `UI.shapes` are aliases of it. Do not use them in new or rewritten code.
-Reference screens: `HomeTab`, `HomeHero`, `MoreTab`, `AccountsTab`, `TransactionCard`.
+`MaterialTheme` is the source of truth. The names below that Material does not have are extensions of it in `com.ivy.design.system` (`WalletColors.kt`, `WalletTextStyles.kt`). The legacy `UI.colors`, `UI.typo` and `UI.shapes` are aliases. Do not use them in new or rewritten code.
+Reference screens: `HomeTab`, `AccountsScreen`, `TransactionsScreen`, `MoreTab`.
 
 ## The idea
 
-1. Each screen has one big number or one big title. It is the largest thing on the screen. Everything else is quiet.
-2. Rows of one topic form one connected group. Groups are separated by space and a title, not by lines or boxes in boxes.
-3. Color carries meaning. The brand block (`hero`) appears at most once on a screen.
-4. Shape carries meaning too: see `IconShapes`.
-5. Motion explains where something comes from. Specs come from `MaterialTheme.motionScheme`. No looping decoration. See [Motion](#motion).
+1. Each screen has one skeleton: a bar, one big number or one title, then cards. Everything else is quiet.
+2. Delete text that repeats what is visible. No subtitles, no helper text, no badge that is always there.
+3. Only Beranda has a colored area: one solid blue panel with paper grain and white content, from the top to the end of its chart. Every other screen is neutral.
+4. Color explains a chart, or marks income, an error or the chosen option. Icons are solid and neutral.
+5. The whole row is the button. Nothing moves when a value changes.
 
 ## Color roles
 
 | Meaning | Role |
 |---|---|
-| The number the screen is about | `colorScheme.hero` / `onHero`, second chart color on it `heroAccent` |
-| Primary action, selected | `primary` / `primaryContainer` |
-| Income | `colorScheme.income` / `incomeContainer` / `onIncomeContainer`, amount with a leading `+` |
-| Expense | `onSurface` (amount), `userColor(outline)` (icon) |
-| Transfer | `userColor(secondary)` (icon), `onSurface` (amount) |
-| Upcoming, near a limit | `colorScheme.warning` / `warningContainer` |
-| Overdue, delete, over a limit | `error` / `errorContainer` |
-| Secondary text and icons | `onSurfaceVariant` |
-| Screen / row or card / raised | `surface` / `surfaceContainerLow` / `surfaceContainerHigh` |
+| Screen / card / sheet and menu | `surface` / `surfaceContainerLow` / `sheet` |
+| Text / secondary text | `onSurface` / `onSurfaceVariant` |
+| Chosen option, tab or chip | `active` / `onActive` |
+| Chips, neutral buttons, keypad keys | `chip` |
+| Main action | `primary` / `onPrimary` |
+| Icon circle | `iconCircle` / `onIconCircle` |
+| Lines between rows, tracks of progress bars | `divider`, `track` |
+| Blue panel / its text, labels, line, dots | `hero` / `onHero`, `onHeroVariant`, `heroAccent`, `heroDots`. Inside `OnBluePaper` the usual roles are white |
+| Charts: spending, area below, average, income | `spending`, `belowSpending`, `usualSpending`, `incomeLine` |
+| Parts of the total balance | `partOfTotal(index)`, four neutral tones |
+| Income | `income`. Expenses are `onSurface`, transfers are `onSurfaceVariant` without a sign |
+| Upcoming, near a limit / overdue, delete, over a limit | `warning` / `error` |
 
-- Always pair a container with its own `on…` color. For a color the user picked (account, category, loan), fill with `userColor(color)` and draw the icon in `OnUserColor`: icons are always white, and `userColor` darkens a color that is too light for them. Bars and charts use `userColor` too, so they match the icon.
-- A user color fills an icon shape or a chart part. It never fills a whole card, bar or screen.
-- Never write a hex color, `White`, `Black`, `Gray`, `Ivy`, `Green` or `Red` in a screen.
-- No gradients, glow or colored shadows.
-- Blur is only for what floats over scrolling content: the dock, the top bar and the page behind the add menu. Use `Modifier.backdropBlur`. It is solid before Android 12.
+- A color that the user picked goes through `userColor(color)`, and only where it explains a chart on the same screen.
+- Never write a hex color, `White`, `Black` or `Gray` in a screen. No gradients, glow or colored shadows.
+- Blur is only for what floats over scrolling content: the tabs, the top bar and the page behind the add menu. Before Android 12 these are solid.
 
 ## Components
 
 | Need | Use |
 |---|---|
-| Frame of a screen opened over the tabs | `WalletScaffold` (large title that collapses, `BackButton`) |
-| Rows, settings, transactions | `GroupedListItem` in a `Column`/`LazyColumn` with `GroupedListArrangement`, title `GroupTitle` |
+| Frame of a tab / of a screen over the tabs | `TabScaffold` / `WalletScaffold`. Both have the blurred `TopBar` |
+| The number that the screen is about | `NumberHeader` |
+| Card / rows of a card | `WalletCard` / `GroupedListItem`, title `GroupTitle` |
 | On/off row | `GroupedSwitchItem` |
-| Icon of an account / category / feature | `AccountIcon`, `CategoryIcon`, `ShapedIcon` |
-| Nothing to show / loading | `EmptyState`, `LoadingState` |
-| Main tabs and adding an entry | `BottomBar`: a floating dock with the add button beside it. The icon of the selected tab is filled: every tab has an outlined and a filled drawable |
-| Main action of a screen | `FloatingActionButton`, `ExtendedFloatingActionButton`, or one full-width `Button` (56dp) at the bottom |
-| Other actions | `FilledTonalButton`, `OutlinedButton`, `TextButton`, `IconButton`, always with `shapes = ButtonDefaults.shapes()` / `IconButtonDefaults.shapes()` |
-| Two to four exclusive options | connected button group: `ToggleButton` with `ButtonGroupDefaults.connected…ButtonShapes()` |
-| Filters and tags | `FilterChip`, `AssistChip`, `InputChip` |
-| Text input | `OutlinedTextField` with a label |
-| Sheets | `IvyModal` (it wraps `ModalBottomSheet`) |
-| Confirm | `AlertDialog` |
-| Level against a limit | `LinearWavyProgressIndicator` with `waveSpeed = 0.dp` |
-| Parts of a whole | row of 12dp round bars with 4dp gaps, as in `HomeHero`. A ratio bar always has a text label (`SpentOfIncome`) |
-
-Expressive APIs need `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
+| Blue panel | `Modifier.bluePaper()` with `OnBluePaper` |
+| Icon of an account / category / feature | `AccountIcon`, `CategoryIcon`, `IconCircle` |
+| Parts of a whole | `PartsStrip` |
+| Two to four exclusive options | `ConnectedChoice` |
+| Chips: opens a choice / small action in a bar / option / active filter | `ChoiceChip` / `ActionChip` / `OptionChip` / `RemovableChip` |
+| Main action / other actions | one full-width `PrimaryButton` / `NeutralButton`, `NeutralIconButton` |
+| Tabs and the add button | `WalletFrame` owns them, above all screens. A screen never draws its own. The button is round, and wavy only while its menu is open |
+| Sheets | `IvyModal`. Its rows use `onSheet = true` |
+| No transaction at all / nothing to show / loading | `FirstTransactionRow` / `EmptyState` / `LoadingState` |
+| Line charts | `LineChart`: hold, then drag to read. A quick swipe still changes the tab. Shapes may be softened with `softTotal` and `softDays`, shown numbers never |
+| White status bar icons over a dark area | `DarkBelowStatusBar` |
 
 ## Type and layout
 
-- Big number: home tab `displayMediumEmphasized`, other hero blocks `headlineLargeEmphasized` (`AmountHero`), without a block `displaySmallEmphasized`. Tab title `headlineSmallEmphasized`, group title `titleSmall`, row title `bodyLargeEmphasized`, row amount `bodyLargeEmphasized` or `titleMediumEmphasized`, secondary text `bodyMedium`, labels `labelLarge`.
-- Weight comes from the emphasized styles. Do not set `fontWeight`. Sentence case only: no ALL CAPS, no emoji.
-- Amounts read "amount CURRENCY" and use `FitAmountText`: tabular digits, and it shrinks instead of cutting the number.
-- Short amounts come from `shortenAmount` with their currency. Rupiah reads `10 jt`, `460 rb`, `3 M`, `2 T` in every language.
-- Side margin 16dp. Gaps 4, 8, 12, 16, 24dp. Corners come from `MaterialTheme.shapes`: hero `extraLargeIncreased` on the home tab and `extraLarge` elsewhere, card `extraLarge`, tile `largeIncreased`.
+- Styles: `tabTitle`, `screenTitle`, `bigNumber`, `cardNumber`, `pairNumber`, `numberLabel`, `rowTitle`, `rowDetail`, `rowAmount`, `rowValue`, `action`. Do not set `fontWeight`. Sentence case only.
+- Large text uses `growsLess()`, so a large font size does not push everything else away.
+- Amounts use `FitAmountText`: tabular digits, and it shrinks instead of cutting the number. An amount is never cut.
+- Short amounts come from `shortenAmount`. Rupiah reads `10 jt`, `460 rb`, `3 M`, `2 T` in every language.
+- Side margin 16dp, text of a header or a group title 24dp. Cards have `CardRadius`.
+- Every screen fits 360dp with a font scale of 1.3, and right-to-left.
 - Touch targets are at least 48dp. Every icon-only button has a `contentDescription` from `strings.xml`.
-- Long names use `maxLines` with `TextOverflow.Ellipsis`. An amount is never cut.
 - Content is at most 640dp wide on large screens. `IvyUI` does this for every screen.
-- Screens draw edge to edge. Bottom content respects the navigation bar and the keyboard.
-- Lists pass the scaffold insets as `contentPadding = innerPadding + PaddingValues(...)`, so rows scroll under the system bars.
-- Icons are 24dp in lists and 18dp in buttons and chips.
+- Lists pass the scaffold insets as `contentPadding`, so rows scroll under the bars.
 - Counts come from plurals (`R.plurals.transactions_count`), never from a joined string.
-
-## Sheets
-
-- `IvyModal` content has 24dp side padding. `ModalTitle` already includes it.
-- Rows in a sheet are `GroupedListItem` with `groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh)` and 16dp side margin.
 - To focus a field when a sheet or screen opens, use `FocusOnStart(focusRequester)`. An earlier `requestFocus()` misses the focus ring.
 
 ## Navigation
@@ -80,9 +71,14 @@ Expressive APIs need `@OptIn(ExperimentalMaterial3ExpressiveApi::class)`.
 `NavigationRoot` gives each screen its own `ViewModelStore` and clears it when the screen leaves. Legacy screens share the activity store.
 
 ## Motion
-- A row, card or button that opens a screen grows into it. Put `Modifier.containerTransform` on it and give the screen the same `containerKey`. Every other screen slides in from the edge, opaque, so texts never overlap.
+
+- Everything that moves uses `movement()`: one curve, no bounce. Material components get the same curve from `WalletMotion`. Only position and opacity change, so nothing is measured again.
+- A page comes in from the end while the one below moves back a little. A screen with `rises` (a new transaction or planned payment) comes from the bottom. Back is the same movement in reverse, and the list is where it was. `NavigationRoot` does all of it, so a screen has no entrance animation of its own.
+- The tabs and the add button stay on the display while the pages below them change.
+- A new tap replaces the running animation. Nothing waits for an animation to end.
+- Charts are drawn once per start of the app, see `rememberChartDrawing`.
 - A screen shows its frame and the data it already has from the first frame. A spinner appears only when loading takes long.
 - Screens share view models. A screen must never show the state of another one while it opens or closes.
-- List items use `listItemMotion()` with stable keys, custom buttons use `pressScale()`, and chart bars use `animatedLevel()`.
+- List items use `listItemMotion()` with stable keys.
 - Read animated values while drawing (`graphicsLayer`, `drawBehind`), not in composition.
-- Entrance animations start settled when `LocalInspectionMode` is on, so screenshot tests show the final state.
+- Animations start settled when `LocalInspectionMode` is on, so screenshot tests show the final state.

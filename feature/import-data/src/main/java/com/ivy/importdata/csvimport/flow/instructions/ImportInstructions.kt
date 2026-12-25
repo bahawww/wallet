@@ -10,23 +10,23 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.plus
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,16 +35,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ivy.importdata.csvimport.flow.ImportFrame
 import com.ivy.importdata.csvimport.flow.ImportSteps
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.legacy.rootScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.importdata.csvimport.flow.ImportFrame
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.ShapedIcon
-import com.ivy.ui.component.groupedListItemColors
+import com.ivy.ui.component.IconCircle
 
 @ExperimentalFoundationApi
 @Composable
@@ -121,8 +120,8 @@ fun InstructionButton(
         index = 0,
         count = 1,
         onClick = onClick,
-        colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
-        leading = icon?.let { { ShapedIcon(it) } },
+        onSheet = true,
+        leading = icon?.let { { IconCircle(it) } },
         supporting = { Text(text = caption) }
     ) {
         Text(text = text, maxLines = 1, overflow = TextOverflow.Ellipsis)

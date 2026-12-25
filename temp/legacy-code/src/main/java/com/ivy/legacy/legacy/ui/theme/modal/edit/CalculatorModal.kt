@@ -24,6 +24,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.active
+import com.ivy.design.system.cardNumber
+import com.ivy.design.system.growsLess
+import com.ivy.design.system.onActive
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.formatForInput
 import com.ivy.legacy.utils.formatInputAmount
@@ -76,7 +80,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
             Text(
                 modifier = Modifier.padding(horizontal = 24.dp),
                 text = stringResource(R.string.calculator_empty_expression),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.cardNumber.growsLess(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
@@ -85,7 +89,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp),
                 text = expression,
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style = MaterialTheme.typography.cardNumber,
                 textAlign = TextAlign.End
             )
         }
@@ -175,8 +179,8 @@ private fun RowScope.OperatorKey(
     KeypadKey(
         text = text,
         testTag = testTag,
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        containerColor = MaterialTheme.colorScheme.active,
+        contentColor = MaterialTheme.colorScheme.onActive,
         onClick = onClick
     )
 }

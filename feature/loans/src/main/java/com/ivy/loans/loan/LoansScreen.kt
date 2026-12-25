@@ -3,29 +3,14 @@ package com.ivy.loans.loan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,53 +18,58 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.LoanType
-import com.ivy.design.l0_system.toComposeColor
 import com.ivy.design.system.FitAmountText
-import com.ivy.design.system.OnUserColor
+import com.ivy.design.system.pairNumber
+import com.ivy.design.system.rowAmount
+import com.ivy.design.system.rowDetail
+import com.ivy.design.system.rowTitle
+import com.ivy.design.system.spending
 import com.ivy.design.system.tabularNumbers
-import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.ivyWalletCtx
+import com.ivy.legacy.ui.component.transaction.Minus
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
+import com.ivy.loans.ProgressBar
 import com.ivy.loans.loan.Constants.SWIPE_HORIZONTAL_THRESHOLD
 import com.ivy.loans.loan.data.DisplayLoan
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.ui.component.AmountHero
+import com.ivy.ui.component.ActionChip
+import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.ConnectedChoice
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
+import com.ivy.ui.component.NumberHeader
+import com.ivy.ui.component.OptionChip
+import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletScaffold
-import com.ivy.ui.motion.ContainerKeys
 import com.ivy.ui.motion.animatedLevel
-import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import com.ivy.wallet.ui.theme.modal.LoanModal
 import java.time.Instant
 import java.time.LocalDateTime
-import kotlin.math.roundToInt
+import kotlin.math.abs
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -92,7 +82,6 @@ fun BoxWithConstraintsScope.LoansScreen(screen: LoansScreen) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: LoanScreenState,
@@ -121,27 +110,16 @@ private fun BoxWithConstraintsScope.UI(
         title = stringResource(R.string.loans),
         onBack = { nav.back() },
         actions = {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
+            BarIconButton(
+                icon = R.drawable.ic_reorder,
+                contentDescription = stringResource(R.string.reorder),
                 onClick = { onEventHandler(LoanScreenEvent.OnReOrderModalShow(show = true)) }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_reorder),
-                    contentDescription = stringResource(R.string.reorder)
-                )
-            }
-        },
-        floatingActionButton = {
+            )
             if (!emptyWithAction) {
-                ExtendedFloatingActionButton(
-                    onClick = { onEventHandler(LoanScreenEvent.OnAddLoan(type)) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = stringResource(R.string.add_loan)
-                        )
-                    },
-                    text = { Text(text = stringResource(R.string.add_loan)) }
+                ActionChip(
+                    text = stringResource(R.string.add),
+                    icon = R.drawable.ic_add,
+                    onClick = { onEventHandler(LoanScreenEvent.OnAddLoan(type)) }
                 )
             }
         }
@@ -168,11 +146,10 @@ private fun BoxWithConstraintsScope.UI(
                     }
                 ),
             state = scrollState,
-            contentPadding = innerPadding +
-                    PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = GroupedListArrangement
         ) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 Header(
                     totals = openTotals(allLoans, type, state.baseCurrency),
                     type = type,
@@ -182,17 +159,18 @@ private fun BoxWithConstraintsScope.UI(
                 )
             }
 
-            itemsIndexed(loans, key = { _, item -> item.loan.id }) { index, item ->
+            itemsIndexed(
+                loans,
+                key = { _, item -> item.loan.id },
+                contentType = { _, _ -> "loan" }
+            ) { index, item ->
                 LoanRow(
                     modifier = Modifier
-                        .animateItem()
-                        .containerTransform(
-                            key = ContainerKeys.loan(item.loan.id),
-                            shape = ListItemDefaults.segmentedShapes(index, loans.size).shape
-                        ),
+                        .animateItem(),
                     index = index,
                     count = loans.size,
                     displayLoan = item,
+                    baseCurrency = state.baseCurrency,
                     onClick = { nav.navigateTo(LoanDetailsScreen(loanId = item.loan.id)) }
                 )
             }
@@ -200,17 +178,15 @@ private fun BoxWithConstraintsScope.UI(
             if (loans.isEmpty() && !state.isLoading) {
                 item(key = "empty_state") {
                     EmptyState(
-                        icon = R.drawable.ic_custom_loan_l,
+                        icon = R.drawable.ic_custom_loan,
                         title = stringResource(R.string.no_loans),
                         text = stringResource(R.string.no_loans_description)
                     ) {
                         if (emptyWithAction) {
-                            Button(
-                                onClick = { onEventHandler(LoanScreenEvent.OnAddLoan(type)) },
-                                shapes = ButtonDefaults.shapes()
-                            ) {
-                                Text(text = stringResource(R.string.add_loan))
-                            }
+                            PrimaryButton(
+                                text = stringResource(R.string.add_loan),
+                                onClick = { onEventHandler(LoanScreenEvent.OnAddLoan(type)) }
+                            )
                         }
                     }
                 }
@@ -234,7 +210,7 @@ private fun BoxWithConstraintsScope.UI(
                 .padding(end = 24.dp)
                 .padding(vertical = 8.dp),
             text = item.loan.name,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -274,7 +250,7 @@ private fun Header(
     onTypeSelected: (LoanType) -> Unit,
     onTabSelected: (LoanTab) -> Unit
 ) {
-    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
         ConnectedChoice(
             options = listOf(LoanType.LEND, LoanType.BORROW),
             selected = type,
@@ -284,55 +260,55 @@ private fun Header(
             onSelect = onTypeSelected
         )
 
-        Spacer(Modifier.height(12.dp))
-
         val (mainCurrency, mainAmount) = totals.first()
-        AmountHero(
+        NumberHeader(
+            modifier = Modifier.padding(top = 20.dp),
             label = stringResource(R.string.loans_still_open),
-            amount = "${mainAmount.format(mainCurrency)} $mainCurrency"
-        ) {
-            totals.drop(1).forEach { (currency, amount) ->
-                FitAmountText(
-                    text = "${amount.format(currency)} $currency",
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
+            number = mainAmount.format(mainCurrency),
+            currency = mainCurrency
+        )
+        totals.drop(1).forEach { (currency, amount) ->
+            FitAmountText(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                text = "${amount.format(currency)} $currency",
+                style = MaterialTheme.typography.pairNumber
+            )
         }
 
-        Spacer(Modifier.height(8.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+        FlowRow(
+            modifier = Modifier.padding(top = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OptionChip(
                 modifier = Modifier.testTag("pending"),
-                selected = tab == LoanTab.PENDING,
-                onClick = { onTabSelected(LoanTab.PENDING) },
-                label = { Text(text = stringResource(R.string.loans_pending)) }
+                text = stringResource(R.string.loans_pending),
+                isSelected = tab == LoanTab.PENDING,
+                onClick = { onTabSelected(LoanTab.PENDING) }
             )
-            FilterChip(
+            OptionChip(
                 modifier = Modifier.testTag("completed"),
-                selected = tab == LoanTab.COMPLETED,
-                onClick = { onTabSelected(LoanTab.COMPLETED) },
-                label = { Text(text = stringResource(R.string.loans_completed)) }
+                text = stringResource(R.string.loans_completed),
+                isSelected = tab == LoanTab.COMPLETED,
+                onClick = { onTabSelected(LoanTab.COMPLETED) }
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoanRow(
     index: Int,
     count: Int,
     displayLoan: DisplayLoan,
+    baseCurrency: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val loan = displayLoan.loan
     val currency = displayLoan.currencyCode ?: getDefaultFIATCurrency().currencyCode
     val leftToPay = displayLoan.loanTotalAmount - displayLoan.amountPaid
-    val color = loan.color.toComposeColor()
-
-    val level = animatedLevel("loan-${loan.id}", displayLoan.percentPaid.toFloat())
+    val left = (if (leftToPay < 0) Minus else "") + abs(leftToPay).format(currency)
 
     GroupedListItem(
         modifier = modifier.testTag("loan_item"),
@@ -340,46 +316,34 @@ private fun LoanRow(
         count = count,
         onClick = onClick,
         leading = {
-            ShapedIcon(
-                icon = getCustomIconIdS(loan.icon, R.drawable.ic_custom_loan_s),
-                containerColor = userColor(color),
-                contentColor = OnUserColor
-            )
+            IconCircle(icon = getCustomIconIdS(loan.icon, R.drawable.ic_custom_loan))
         },
         supporting = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                FitAmountText(
-                    text = stringResource(R.string.left_to_pay, leftToPay.format(currency), currency),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface
+                ProgressBar(
+                    modifier = Modifier.padding(vertical = 6.dp),
+                    level = animatedLevel("loan-${loan.id}", displayLoan.percentPaid.toFloat()),
+                    color = MaterialTheme.colorScheme.spending
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinearWavyProgressIndicator(
-                        progress = level,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(vertical = 8.dp),
-                        waveSpeed = 0.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = "${(displayLoan.percentPaid * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
                 Text(
-                    text = displayLoan.formattedDisplayText,
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers()
+                    text = "${displayLoan.amountPaid.format(currency)} / " +
+                        displayLoan.loanTotalAmount.format(currency),
+                    style = MaterialTheme.typography.rowDetail.tabularNumbers()
                 )
             }
         }
     ) {
-        Text(
-            text = loan.name,
-            style = MaterialTheme.typography.bodyLargeEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        // An amount that does not fit next to the name goes below it
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text = loan.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                modifier = Modifier.weight(1f),
+                text = if (currency == baseCurrency) left else "$left $currency",
+                style = MaterialTheme.typography.rowAmount.tabularNumbers(),
+                textAlign = TextAlign.End,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -391,28 +355,16 @@ private val testDateTime = LocalDateTime.of(2023, 4, 20, 0, 35)
 private fun Preview(theme: Theme = Theme.LIGHT) {
     val loanColor = MaterialTheme.colorScheme.tertiary.toArgb()
     val state = LoanScreenState(
-                    isLoading = false,
-        baseCurrency = "BGN",
+        isLoading = false,
+        baseCurrency = "IDR",
         selectedTab = LoanTab.PENDING,
         completedLoans = persistentListOf(
-            DisplayLoan(
-                loan = Loan(
-                    name = "Loan 3",
-                    icon = "bank",
-                    color = loanColor,
-                    amount = 7000.0,
-                    type = LoanType.LEND,
-                    dateTime = testDateTime
-                ),
-                loanTotalAmount = 7000.0,
-                amountPaid = 8000.0,
-                percentPaid = 0.8
-            ),
+            previewLoan("Sari", loanColor, 750_000.0, 750_000.0),
         ),
         pendingLoans = persistentListOf(
-            previewLoan("Car loan for my brother", loanColor, 7000.0, 2500.0),
-            previewLoan("Alex", loanColor, 1_000_000_000_000.0, 10.0),
-            previewLoan("Rent deposit that I paid for the flat mates", loanColor, 900.0, 720.0),
+            previewLoan("Andi", loanColor, 7_000_000.0, 2_500_000.0),
+            previewLoan("Budi", loanColor, 1_000_000_000_000.0, 10_000.0),
+            previewLoan("Uang muka kontrakan untuk teman serumah", loanColor, 900_000.0, 720_000.0),
         ),
         accounts = persistentListOf(),
         loanModalData = null,
@@ -449,7 +401,6 @@ private fun previewLoan(name: String, color: Int, total: Double, paid: Double) =
     ),
     loanTotalAmount = total,
     amountPaid = paid,
-    currencyCode = "BGN",
-    formattedDisplayText = "${paid.format("BGN")} BGN / ${total.format("BGN")} BGN",
+    currencyCode = "IDR",
     percentPaid = paid / total
 )

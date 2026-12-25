@@ -63,7 +63,7 @@ class CustomerJourneyCardsProvider @Inject constructor(
       title = stringRes(R.string.adjust_initial_balance),
       description = stringRes(R.string.adjust_initial_balance_description),
       cta = stringRes(R.string.to_accounts),
-      ctaIcon = R.drawable.ic_custom_account_s,
+      ctaIcon = R.drawable.ic_custom_account,
       hasDismiss = false,
       onAction = { _, ivyContext, _ ->
         ivyContext.selectMainTab(MainTab.ACCOUNTS)
@@ -113,7 +113,7 @@ class CustomerJourneyCardsProvider @Inject constructor(
       title = stringRes(R.string.did_you_know),
       description = stringRes(R.string.you_can_see_a_piechart),
       cta = stringRes(R.string.expenses_piechart),
-      ctaIcon = R.drawable.ic_custom_bills_s,
+      ctaIcon = R.drawable.ic_custom_bills,
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE))

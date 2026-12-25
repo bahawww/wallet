@@ -8,7 +8,6 @@
     <string name="unlock">解锁</string>
     <string name="add_budget">添加预算</string>
     <string name="no_budgets">无预算</string>
-    <string name="no_budgets_text">您尚未设置任何预算。\n点击“+ 添加预算”添加一个。</string>
     <string name="budgets">预算</string>
     <string name="for_categories">%1$s %2$s 用于类别</string>
     <string name="app_budget">%1$s %2$s 应用预算</string>
@@ -90,7 +89,6 @@
     <string name="no_transactions_description">您在%1$s没有任何交易。\n您可以通过点击“+”按钮添加一笔。</string>
     <string name="add_loan">添加贷款</string>
     <string name="no_loans">无贷款</string>
-    <string name="no_loans_description">您没有任何贷款。\n点击“+ 添加贷款”添加一笔。</string>
     <string name="loan_confirm_deletion_description">注意：删除此贷款将永久删除所有关联的交易。</string>
     <string name="confirm_account_loan_change">请稍候，正在重新计算所有贷款记录</string>
     <string name="paid">已支付</string>
@@ -277,7 +275,6 @@
     <string name="sports">运动</string>
     <string name="adjust_initial_balance">调整初始余额</string>
     <string name="to_accounts">前往“账户”</string>
-    <string name="adjust_initial_balance_description"><![CDATA[让我们开始吧。进入“账户” -> 点击一个账户 -> 点击其余额 -> 输入当前余额。就这样！]]></string>
     <string name="create_first_planned_payment">创建您的第一个计划支付</string>
     <string name="create_first_planned_payment_description">跟踪您的常规交易，如订阅、租金和工资。提前了解您欠款或预期收入的金额，以便更好地掌握您的财务状况。</string>
     <string name="did_you_know">您知道吗？</string>
@@ -343,7 +340,6 @@
     <string name="icons">图标</string>
     <string name="do_not_use_for_backup_purposes">请勿用于备份目的</string>
     <string name="done">完成</string>
-    <string name="you_can_see_a_piechart">通过点击上方适当的卡片，您可以查看收入和支出的饼图！</string>
     <string name="please_type_category_name">请键入“%1$s”以删除您的类别。</string>
     <string name="manual_csv_import">手动导入 CSV 文件</string>
     <string name="csv_import_failed">如果这不起作用，请尝试手动导入 CSV 文件。</string>
@@ -433,7 +429,6 @@
     <string name="main_currency_description">总额以此货币显示。每个账户可以使用自己的货币。</string>
     <string name="add_accounts_description">您的钱放在哪里？</string>
     <string name="add_categories_description">您的钱花在哪些方面？</string>
-    <string name="spent_in_categories">本月各类别支出</string>
     <string name="no_matches">没有匹配结果</string>
     <string name="no_matches_description">请检查拼写或换个词试试。</string>
     <string name="move_up">上移</string>
@@ -470,4 +465,25 @@
     <string name="icon_section_transport">交通</string>
     <string name="icon_section_type">文字</string>
     <string name="icon_section_weather">天气</string>
+    <string name="analysis">分析</string>
+    <string name="planned_out_per_month">每月支出</string>
+    <string name="planned_every_one">每%1$s</string>
+    <string name="planned_every">每%1$d%2$s</string>
+    <string name="import_transactions_label">已导入交易</string>
+    <string name="use_amoled_dark_mode">AMOLED 深色模式</string>
+    <string name="no_budgets_text">为每月或每周设定支出上限。</string>
+    <string name="no_loans_description">记录借出或借入的钱。</string>
+    <string name="no_categories_description">分类让你看清钱花在哪里。</string>
+    <string name="spent_in_categories">本月支出</string>
+    <string name="goals_saved_total">已存总额</string>
+    <string name="trends_average_per_day">每日平均</string>
+    <string name="trends_highest_day">最高:%2$s,%1$s</string>
+    <string name="trends_balance_end_of">%1$s底余额</string>
+    <string name="trends_average_spending">平均支出</string>
+    <string name="loan_record_increase">追加借款</string>
+    <string name="home_spent">已支出</string>
+    <string name="home_usually">通常</string>
+    <string name="you_can_see_a_piechart">图表显示您在哪些类别上花费最多。</string>
+    <string name="adjust_initial_balance_description">打开账户，点按余额，然后输入当前金额。</string>
+    <string name="record_first_transaction">记录第一笔交易</string>
 </resources>

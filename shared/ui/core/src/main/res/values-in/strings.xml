@@ -8,7 +8,6 @@
     <string name="unlock">Buka kunci</string>
     <string name="add_budget">Tambah anggaran</string>
     <string name="no_budgets">Belum ada anggaran</string>
-    <string name="no_budgets_text">Belum ada anggaran.\nKetuk \"+ Tambah anggaran\" untuk membuatnya.</string>
     <string name="budgets">Anggaran</string>
     <string name="for_categories">%1$s %2$s untuk kategori</string>
     <string name="app_budget">Anggaran aplikasi %1$s %2$s</string>
@@ -90,7 +89,6 @@
     <string name="no_transactions_description">Belum ada transaksi untuk %1$s.\nKetuk tombol \"+\" untuk menambah.</string>
     <string name="add_loan">Tambah pinjaman</string>
     <string name="no_loans">Belum ada pinjaman</string>
-    <string name="no_loans_description">Belum ada pinjaman.\nKetuk \"+ Tambah pinjaman\" untuk membuatnya.</string>
     <string name="loan_confirm_deletion_description">Catatan: Menghapus pinjaman ini akan menghapus permanen semua transaksi terkait.</string>
     <string name="confirm_account_loan_change">Harap tunggu, menghitung ulang semua catatan pinjaman</string>
     <string name="paid">Dibayar</string>
@@ -280,7 +278,6 @@
     <string name="sports">Olahraga</string>
     <string name="adjust_initial_balance">Atur saldo awal Anda</string>
     <string name="to_accounts">Ke akun</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Mari kita mulai. Buka "Akun" -> Ketuk akun tertentu -> Ketuk saldonya -> Masukkan saldo saat ini. Itu saja!]]></string>
     <string name="create_first_planned_payment">Buat pembayaran terencana pertama Anda</string>
     <string name="create_first_planned_payment_description">Pantau transaksi rutin seperti langganan, sewa, dan gaji. Ketahui berapa yang harus Anda bayar atau akan Anda terima.</string>
     <string name="did_you_know">Tahukah Anda?</string>
@@ -350,7 +347,6 @@
     <string name="record_amount">Jumlah catatan</string>
     <string name="search_categories">Cari kategori</string>
     <string name="no_categories">Belum ada kategori</string>
-    <string name="no_categories_description">Ketuk \"Tambah kategori\" untuk membuatnya.</string>
     <string name="no_accounts">Belum ada akun</string>
     <string name="no_accounts_description">Ketuk \"Tambah akun\" untuk membuatnya.</string>
     <string name="budget_amount">Jumlah</string>
@@ -483,7 +479,6 @@
     <string name="main_currency_description">Total ditampilkan dalam mata uang ini. Setiap akun bisa memakai mata uang sendiri.</string>
     <string name="add_accounts_description">Di mana Anda menyimpan uang?</string>
     <string name="add_categories_description">Untuk apa saja uang Anda dipakai?</string>
-    <string name="spent_in_categories">Pengeluaran per kategori bulan ini</string>
     <string name="no_matches">Tidak ada yang cocok</string>
     <string name="no_matches_description">Periksa ejaan atau coba kata lain.</string>
     <string name="move_up">Pindah ke atas</string>
@@ -536,7 +531,6 @@
     <string name="icons">Ikon</string>
     <string name="do_not_use_for_backup_purposes">Bukan untuk cadangan</string>
     <string name="done">Selesai</string>
-    <string name="you_can_see_a_piechart">Ketuk kartu di atas untuk melihat diagram lingkaran pemasukan dan pengeluaran Anda!</string>
     <string name="please_type_category_name">Ketik \"%1$s\" untuk menghapus kategori.</string>
     <string name="manual_csv_import">Impor CSV manual</string>
     <string name="csv_import_failed">Jika tidak berhasil, coba impor CSV manual.</string>
@@ -557,7 +551,6 @@
     <string name="goal_left">Kurang %1$s</string>
     <string name="goal_deadline">Tenggat (opsional)</string>
     <string name="goal_target">Target: %1$s</string>
-    <string name="use_amoled_dark_mode">Pakai mode gelap AMOLED</string>
     <string name="use_amoled_dark_mode_description">Tema gelap jadi hitam pekat, lebih hemat baterai di layar OLED</string>
     <string name="trends">Tren</string>
     <plurals name="trends_months">
@@ -566,7 +559,6 @@
     <string name="trends_all">Semua</string>
     <string name="trends_income_and_expenses">Pemasukan dan pengeluaran</string>
     <string name="trends_difference">Selisih</string>
-    <string name="trends_average_spending">Rata-rata pengeluaran per bulan, tanpa bulan ini: %1$s</string>
     <string name="trends_now">Saat ini</string>
     <string name="trends_end_of">Akhir %1$s</string>
     <string name="trends_previous_month">Bulan sebelumnya</string>
@@ -634,4 +626,25 @@
     <string name="fee_short">Biaya</string>
     <string name="add_admin_fee">Tambah biaya admin</string>
     <string name="categories_without_transactions">Tidak ada transaksi bulan ini</string>
+    <string name="analysis">Analisis</string>
+    <string name="planned_out_per_month">Keluar per bulan</string>
+    <string name="planned_every_one">Tiap %1$s</string>
+    <string name="planned_every">Tiap %1$d %2$s</string>
+    <string name="import_transactions_label">Transaksi diimpor</string>
+    <string name="use_amoled_dark_mode">Mode gelap AMOLED</string>
+    <string name="no_budgets_text">Batasi pengeluaran per bulan atau per minggu.</string>
+    <string name="no_loans_description">Catat uang yang dipinjamkan atau dipinjam.</string>
+    <string name="no_categories_description">Kategori menunjukkan ke mana uang pergi.</string>
+    <string name="spent_in_categories">Pengeluaran bulan ini</string>
+    <string name="goals_saved_total">Total terkumpul</string>
+    <string name="trends_average_per_day">Rata-rata per hari</string>
+    <string name="trends_highest_day">Tertinggi: %1$s pada %2$s</string>
+    <string name="trends_balance_end_of">Saldo akhir %1$s</string>
+    <string name="trends_average_spending">Rata-rata pengeluaran</string>
+    <string name="loan_record_increase">Tambahan pinjaman</string>
+    <string name="home_spent">Terpakai</string>
+    <string name="home_usually">Biasanya</string>
+    <string name="you_can_see_a_piechart">Lihat kategori mana yang paling banyak menghabiskan uang.</string>
+    <string name="adjust_initial_balance_description">Buka akun, ketuk saldonya, lalu masukkan saldo saat ini.</string>
+    <string name="record_first_transaction">Catat transaksi pertama</string>
 </resources>

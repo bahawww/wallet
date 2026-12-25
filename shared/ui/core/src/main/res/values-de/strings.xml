@@ -8,7 +8,6 @@
     <string name="unlock">Entsperren</string>
     <string name="add_budget">Budget hinzufügen</string>
     <string name="no_budgets">Keine Budgets</string>
-    <string name="no_budgets_text">Du hast keine Budgets festgelegt.\nTippe auf \"+ Budget hinzufügen\", um eines hinzuzufügen.</string>
     <string name="budgets">Budgets</string>
     <string name="for_categories">%1$s %2$s für Kategorien</string>
     <string name="app_budget">%1$s %2$s App-Budget</string>
@@ -93,7 +92,6 @@
     <string name="no_transactions_description">Du hast keine Transaktionen für %1$s.\nDu kannst eine hinzufügen, indem du auf die Schaltfläche \"+\" tippst.</string>
     <string name="add_loan">Darlehen hinzufügen</string>
     <string name="no_loans">Keine Darlehen</string>
-    <string name="no_loans_description">Du hast keine Darlehen.\nTippe auf \"+ Darlehen hinzufügen\", um eines hinzuzufügen.</string>
     <string name="loan_confirm_deletion_description">Hinweis: Wenn du dieses Darlehen löschst, wird es dauerhaft entfernt und alle damit verbundenen Darlehenseinträge werden gelöscht.</string>
     <string name="confirm_account_loan_change">Bitte warten, alle Darlehenseinträge werden neu berechnet</string>
     <string name="paid">Bezahlt</string>
@@ -280,7 +278,6 @@
     <string name="sports">Sport</string>
     <string name="adjust_initial_balance">Passe deine Anfangsbilanz an</string>
     <string name="to_accounts">Zu Konten</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Los geht\'s. Geh zu \"Konten\" -> Tippe auf ein Konto -> Tippe auf den Kontostand -> Gib den aktuellen Kontostand ein. Das war\'s!]]></string>
     <string name="create_first_planned_payment">Erstelle deine erste geplante Zahlung</string>
     <string name="create_first_planned_payment_description">Automatisiere die Verfolgung von wiederkehrenden Transaktionen wie Abonnements, Miete, Gehalt usw. Behalte den Überblick über deine Finanzen, indem du weißt, wie viel du im Voraus bezahlen/bekommen musst.</string>
     <string name="did_you_know">Wusstest du schon?</string>
@@ -346,7 +343,6 @@
     <string name="this_transaction_is_associated_with_loan_record">* Diese Transaktion ist verbundenen mit einer Darlehensaufzeichnung für Kredit : %1$s</string>
     <string name="note_transaction_associated_with_loan_record_of_loan">Hinweiß: Diese Transaktion ist verbundenen mit einer Darlehensaufzeichnung für Kredit : %1$s\nDu versuchts das Konto für diesen Kredit auf ein Konto mit einer anderen Währung zu ändern\nDie Darlehensaufzeichnung wird mir mit dem Wechselkurse der neuen Währung erneut berechnet</string>
     <string name="note_you_are_trying_to_change_the_account_associated_with_the_loan">Hinweiß: Du versuchst das Konto für den Kredit %1$s aus ein Konto mit anderer Wähung zu ändern.\nAlle Kredite werden mit dem aktuellen Wechselkurs neu berechnet</string>
-    <string name="you_can_see_a_piechart">Sie dir eine Kuchendiagramm einen Einnahmen und Ausgaben an in dem zu auf die entsprechende Karte tippst!</string>
     <string name="please_type_category_name">Bitte gib \"%1$s\" ein um die Kategorie zu löschen.</string>
     <string name="manual_csv_import">Manueller CSV Import</string>
     <string name="csv_import_failed">Das hat nicht geklappt. Versuche einen manuellen CSV Import.</string>
@@ -436,7 +432,6 @@
     <string name="main_currency_description">Deine Summen werden in dieser Währung angezeigt. Jedes Konto kann eine eigene haben.</string>
     <string name="add_accounts_description">Wo bewahrst du dein Geld auf?</string>
     <string name="add_categories_description">Wofür gibst du Geld aus?</string>
-    <string name="spent_in_categories">Diesen Monat in Kategorien ausgegeben</string>
     <string name="no_matches">Keine Treffer</string>
     <string name="no_matches_description">Prüfe die Schreibweise oder versuche ein anderes Wort.</string>
     <string name="move_up">Nach oben</string>
@@ -473,4 +468,25 @@
     <string name="icon_section_transport">Verkehr</string>
     <string name="icon_section_type">Text</string>
     <string name="icon_section_weather">Wetter</string>
+    <string name="analysis">Analyse</string>
+    <string name="planned_out_per_month">Ausgaben pro Monat</string>
+    <string name="planned_every_one">Jeden %1$s</string>
+    <string name="planned_every">Alle %1$d %2$s</string>
+    <string name="import_transactions_label">Importierte Transaktionen</string>
+    <string name="use_amoled_dark_mode">AMOLED-Dunkelmodus</string>
+    <string name="no_budgets_text">Lege ein Ausgabenlimit pro Monat oder Woche fest.</string>
+    <string name="no_loans_description">Behalte verliehenes und geliehenes Geld im Blick.</string>
+    <string name="no_categories_description">Kategorien zeigen, wohin dein Geld geht.</string>
+    <string name="spent_in_categories">Ausgaben diesen Monat</string>
+    <string name="goals_saved_total">Insgesamt gespart</string>
+    <string name="trends_average_per_day">Durchschnitt pro Tag</string>
+    <string name="trends_highest_day">Höchster Tag: %1$s am %2$s</string>
+    <string name="trends_balance_end_of">Saldo Ende %1$s</string>
+    <string name="trends_average_spending">Durchschnittliche Ausgaben</string>
+    <string name="loan_record_increase">Zum Kredit hinzugefügt</string>
+    <string name="home_spent">Ausgegeben</string>
+    <string name="home_usually">Üblich</string>
+    <string name="you_can_see_a_piechart">Ein Diagramm zeigt, welche Kategorien am meisten kosten.</string>
+    <string name="adjust_initial_balance_description">Öffne ein Konto, tippe auf den Kontostand und gib den aktuellen Betrag ein.</string>
+    <string name="record_first_transaction">Erste Transaktion erfassen</string>
 </resources>

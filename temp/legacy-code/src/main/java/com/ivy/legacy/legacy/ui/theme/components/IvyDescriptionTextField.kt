@@ -35,6 +35,7 @@ fun IvyDescriptionTextField(
 ) {
     val view = LocalView.current
     OutlinedTextField(
+        shape = MaterialTheme.shapes.large,
         modifier = modifier
             .then(textModifier)
             .testTag(testTag),

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.ivy.design.system.chip
 import com.ivy.ui.R
 
 /** Filters the list below it. */
@@ -27,7 +28,7 @@ fun SearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val surface = MaterialTheme.colorScheme.surfaceContainerHigh
+    val surface = MaterialTheme.colorScheme.chip
     TextField(
         modifier = modifier.fillMaxWidth(),
         value = query,
@@ -38,7 +39,7 @@ fun SearchField(
         },
         leadingIcon = {
             Icon(
-                painter = painterResource(R.drawable.ic_search),
+                painter = painterResource(R.drawable.ic_search_line),
                 contentDescription = null
             )
         },
@@ -49,7 +50,7 @@ fun SearchField(
                     onClick = { onQueryChange("") }
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_outline_clear_24),
+                        painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.clear_search)
                     )
                 }

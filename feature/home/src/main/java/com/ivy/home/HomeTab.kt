@@ -116,7 +116,7 @@ fun BoxWithConstraintsScope.HomeUi(
                 sensitivity = SWIPE_HORIZONTAL_THRESHOLD,
                 state = rememberSwipeListenerState(),
                 onSwipeLeft = {
-                    ivyContext.selectMainTab(MainTab.ACCOUNTS)
+                    ivyContext.selectMainTab(MainTab.ANALYSIS)
                 },
                 onSwipeRight = {
                     ivyContext.selectMainTab(MainTab.MORE)

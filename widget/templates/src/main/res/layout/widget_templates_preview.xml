@@ -44,7 +44,7 @@
                 android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_custom_restaurant_s"
+                android:src="@drawable/ic_custom_restaurant"
                 android:tint="#FFFFFFFF" />
         </FrameLayout>
 
@@ -101,7 +101,7 @@
                 android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_custom_transport_s"
+                android:src="@drawable/ic_custom_transport"
                 android:tint="#FFFFFFFF" />
         </FrameLayout>
 

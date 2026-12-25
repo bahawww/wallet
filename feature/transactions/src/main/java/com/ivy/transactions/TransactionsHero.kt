@@ -228,12 +228,9 @@ private fun HeroIcon(state: TransactionsState) {
         contentAlignment = Alignment.Center
     ) {
         if (account != null) {
-            AccountIcon(iconName = account.icon, color = account.color.toComposeColor())
+            AccountIcon(iconName = account.icon)
         } else if (category != null) {
-            CategoryIcon(
-                iconName = category.icon?.id,
-                color = category.color.value.toComposeColor()
-            )
+            CategoryIcon(iconName = category.icon?.id)
         }
     }
 }

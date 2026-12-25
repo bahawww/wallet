@@ -1,21 +1,11 @@
 package com.ivy.wallet.ui.theme.modal
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,21 +15,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,28 +29,26 @@ import com.ivy.data.model.LoanType
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.l0_system.Green
-import com.ivy.design.system.OnUserColor
-import com.ivy.design.system.userColor
 import com.ivy.domain.legacy.ui.IvyColorPicker
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.legacy.ui.theme.components.DateTimeRow
 import com.ivy.legacy.ui.component.edit.AccountChips
-import com.ivy.legacy.utils.FocusOnStart
-import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.ui.component.ConnectedChoice
+import com.ivy.ui.component.GroupedSwitchItem
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
-import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
+import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import com.ivy.wallet.ui.theme.modal.edit.AmountSection
+import com.ivy.wallet.ui.theme.modal.edit.ItemPreviewAndName
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -195,10 +175,8 @@ fun BoxWithConstraintsScope.LoanModal(
 
         Spacer(Modifier.height(16.dp))
 
-        Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            text = if (modal?.loan != null) stringResource(R.string.edit_loan) else stringResource(R.string.new_loan),
-            style = MaterialTheme.typography.headlineSmall
+        ModalTitle(
+            text = stringResource(if (modal?.loan != null) R.string.edit_loan else R.string.new_loan)
         )
 
         Spacer(Modifier.height(16.dp))
@@ -210,19 +188,15 @@ fun BoxWithConstraintsScope.LoanModal(
 
         Spacer(Modifier.height(16.dp))
 
-        LoanNameRow(
+        ItemPreviewAndName(
             hint = stringResource(R.string.loan_name),
-            defaultIcon = R.drawable.ic_custom_loan_m,
+            defaultIcon = R.drawable.ic_custom_loan,
             color = color,
             icon = icon,
-
             autoFocusKeyboard = modal?.autoFocusKeyboard ?: true,
-
-            nameTextFieldValue = nameTextFieldValue,
-            setNameTextFieldValue = { nameTextFieldValue = it },
-            showChooseIconModal = {
-                chooseIconModalVisible = true
-            }
+            name = nameTextFieldValue,
+            onNameChange = { nameTextFieldValue = it },
+            onIconClick = { chooseIconModalVisible = true }
         )
 
         Spacer(Modifier.height(16.dp))
@@ -261,7 +235,7 @@ fun BoxWithConstraintsScope.LoanModal(
 
         Spacer(Modifier.height(8.dp))
 
-        LoanCheckRow(
+        LoanSwitchRow(
             text = stringResource(R.string.create_main_transaction),
             checked = createLoanTrans
         ) {
@@ -279,6 +253,7 @@ fun BoxWithConstraintsScope.LoanModal(
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
+            shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
@@ -346,7 +321,6 @@ fun BoxWithConstraintsScope.LoanModal(
         title = stringResource(R.string.confirm_account_change),
         description = stringResource(R.string.confirm_account_change_warning),
         buttonText = stringResource(R.string.confirm),
-        iconStart = R.drawable.ic_agreed,
         dismiss = {
             selectedAccId = modal?.selectedAccount?.id ?: selectedAccId
             currencyCode = modal?.baseCurrency ?: currencyCode
@@ -380,107 +354,26 @@ internal fun ModalSectionTitle(text: String) {
     Text(
         modifier = Modifier.padding(horizontal = 24.dp),
         text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary
+        style = MaterialTheme.typography.titleSmall
     )
 }
 
 @Composable
-private fun LoanNameRow(
-    hint: String,
-    defaultIcon: Int,
-    color: Color,
-    icon: String?,
-
-    autoFocusKeyboard: Boolean,
-
-    nameTextFieldValue: TextFieldValue,
-    setNameTextFieldValue: (TextFieldValue) -> Unit,
-
-    showChooseIconModal: () -> Unit
-) {
-    val chooseIconLabel = stringResource(R.string.choose_icon)
-    val nameFocus = remember { FocusRequester() }
-    FocusOnStart(nameFocus, enabled = autoFocusKeyboard)
-
-    val view = LocalView.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        FilledIconButton(
-            modifier = Modifier
-                .padding(top = 8.dp) // the text field reserves this space for its label
-                .size(56.dp)
-                .semantics { contentDescription = chooseIconLabel }
-                .testTag("modal_item_icon"),
-            onClick = showChooseIconModal,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = userColor(color),
-                contentColor = OnUserColor
-            )
-        ) {
-            ItemIconMDefaultIcon(
-                iconName = icon,
-                tint = OnUserColor,
-                defaultIcon = defaultIcon
-            )
-        }
-
-        OutlinedTextField(
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(nameFocus),
-            value = nameTextFieldValue,
-            onValueChange = setNameTextFieldValue,
-            label = { Text(text = hint) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Done,
-                keyboardType = KeyboardType.Text,
-                autoCorrect = true
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    hideKeyboard(view)
-                }
-            ),
-        )
-    }
-}
-
-/** Full-width row with a checkbox. The whole row toggles. */
-@Composable
-internal fun LoanCheckRow(
+internal fun LoanSwitchRow(
     text: String,
     checked: Boolean,
-    modifier: Modifier = Modifier,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    ListItem(
-        modifier = modifier
-            .fillMaxWidth()
-            .toggleable(
-                value = checked,
-                role = Role.Checkbox,
-                onValueChange = onCheckedChange
-            )
-            .padding(horizontal = 8.dp),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = {
-            Text(text = text)
-        },
-        trailingContent = {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = null
-            )
-        }
-    )
+    GroupedSwitchItem(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        index = 0,
+        count = 1,
+        checked = checked,
+        onSheet = true,
+        onCheckedChange = onCheckedChange
+    ) {
+        Text(text = text)
+    }
 }
 
 @Composable

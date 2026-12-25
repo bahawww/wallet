@@ -8,7 +8,6 @@
     <string name="unlock">खोले</string>
     <string name="add_budget">बजट जोड़ें</string>
     <string name="no_budgets">कोई बजट नहीं</string>
-    <string name="no_budgets_text">आपके पास कोई बजट सेट नहीं है। जोड़ने के लिए + बटन पर टैप करें।</string>
     <string name="budgets">बजट</string>
     <string name="for_categories">%1$s %2$s श्रेणियों के लिए</string>
     <string name="app_budget">%1$s %2$s ऐप बजट</string>
@@ -92,7 +91,6 @@
     <string name="no_transactions_description">आपने %1$s के लिए कोई लेन-देन नहीं किया है। जोड़ने के लिए \"+\" बटन पर टैप करे।</string>
     <string name="add_loan">लोन जोड़े</string>
     <string name="no_loans">कोई लोन नहीं</string>
-    <string name="no_loans_description">आपके पास कोई लोन नहीं है। जोड़ने के लिए \"+\" बटन पर टैप करे।</string>
     <string name="loan_confirm_deletion_description">नोट: इस लोन को हटाने से यह स्थायी रूप से हट जाएगा और इससे जुड़े सभी लोन रिकॉर्ड हटा दिए जाएंगे।</string>
     <string name="confirm_account_loan_change">कृपया प्रतीक्षा करें, सभी लोन रिकॉर्ड की पुन: गणना की जा रही है</string>
     <string name="paid">भुगतान किया गया</string>
@@ -318,7 +316,6 @@
     <string name="no_transactions_for_your_filter">आपके पास इस फ़िल्टर के लिए कोई लेन-देन नहीं है।</string>
     <string name="no_filter">कोई फिल्टर नहीं</string>
     <string name="invalid_filter_warning">रिपोर्ट जनरेट करने के लिए आपको पहले एक मान्य फ़िल्टर सेट करना होगा।</string>
-    <string name="adjust_initial_balance_description"><![CDATA[आइए आरंभ करें। \"खाते\" पर जाएं -> किसी खाते पर टैप करें -> उसके शेष पर टैप करें -> वर्तमान शेष राशि दर्ज करें। बस इतना ही!]]></string>
     <string name="widget_description">Wallet में एक विजेट है जो आपको अपने होम स्क्रीन से 1-क्लिक के साथ आय/व्यय/हस्तांतरण लेनदेन जोड़ने देता है</string>
     <string name="transfers_as_income_expense_description">खाता स्थानान्तरण को खाता स्क्रीन में आय या व्यय के रूप में मानता है</string>
     <string name="wallet_balance">वॉलेट बैलेंस</string>
@@ -411,7 +408,6 @@
     <string name="main_currency_description">आपका कुल योग इस मुद्रा में दिखाया जाता है। हर खाते की अपनी मुद्रा हो सकती है।</string>
     <string name="add_accounts_description">आप अपना पैसा कहाँ रखते हैं?</string>
     <string name="add_categories_description">आप किन चीज़ों पर पैसा खर्च करते हैं?</string>
-    <string name="spent_in_categories">इस महीने श्रेणियों में खर्च</string>
     <string name="no_matches">कोई मेल नहीं</string>
     <string name="no_matches_description">वर्तनी जाँचें या कोई दूसरा शब्द आज़माएँ।</string>
     <string name="move_up">ऊपर ले जाएँ</string>
@@ -448,4 +444,25 @@
     <string name="icon_section_transport">परिवहन</string>
     <string name="icon_section_type">टेक्स्ट</string>
     <string name="icon_section_weather">मौसम</string>
+    <string name="analysis">विश्लेषण</string>
+    <string name="planned_out_per_month">हर महीने खर्च</string>
+    <string name="planned_every_one">हर %1$s</string>
+    <string name="planned_every">हर %1$d %2$s</string>
+    <string name="import_transactions_label">आयात किए गए लेन-देन</string>
+    <string name="use_amoled_dark_mode">AMOLED डार्क मोड</string>
+    <string name="no_budgets_text">हर महीने या हफ़्ते के खर्च की सीमा तय करें।</string>
+    <string name="no_loans_description">उधार दिया या लिया पैसा दर्ज करें।</string>
+    <string name="no_categories_description">श्रेणियाँ बताती हैं कि पैसा कहाँ जाता है।</string>
+    <string name="spent_in_categories">इस महीने का खर्च</string>
+    <string name="goals_saved_total">कुल बचत</string>
+    <string name="trends_average_per_day">प्रतिदिन औसत</string>
+    <string name="trends_highest_day">सबसे ज़्यादा: %2$s को %1$s</string>
+    <string name="trends_balance_end_of">%1$s के अंत में बैलेंस</string>
+    <string name="trends_average_spending">औसत खर्च</string>
+    <string name="loan_record_increase">ऋण में जोड़ा गया</string>
+    <string name="home_spent">खर्च हुआ</string>
+    <string name="home_usually">आमतौर पर</string>
+    <string name="you_can_see_a_piechart">चार्ट दिखाता है कि किन श्रेणियों पर सबसे ज़्यादा खर्च होता है।</string>
+    <string name="adjust_initial_balance_description">कोई खाता खोलें, उसके बैलेंस पर टैप करें और मौजूदा राशि दर्ज करें।</string>
+    <string name="record_first_transaction">पहला लेन-देन दर्ज करें</string>
 </resources>

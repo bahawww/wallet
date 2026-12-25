@@ -46,11 +46,11 @@ class TemplatesScreenPaparazziTest(
     // Paparazzi does not draw the window of a sheet, so the content is drawn on its own
     @Test
     fun form() {
-        val bank = Account(name = "Bank", color = 0xFF2456A6.toInt(), currency = "IDR")
+        val bank = Account(name = "BCA", color = 0xFF2456A6.toInt(), currency = "IDR")
         val wise = Account(name = "Wise", color = 0xFF2E7D32.toInt(), currency = "USD")
         val draft = TemplateDraft(
             entity = TransactionTemplateEntity(
-                title = "Send home",
+                title = "Kirim uang",
                 type = TransactionType.TRANSFER,
                 amount = 1_000_000.0,
                 accountId = bank.id,

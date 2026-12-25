@@ -3,17 +3,19 @@ package com.ivy.templates
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -25,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -45,24 +48,29 @@ import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.income
+import com.ivy.design.system.rowAmount
+import com.ivy.design.system.rowDetail
+import com.ivy.design.system.rowTitle
 import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.ui.component.transaction.Minus
 import com.ivy.legacy.ui.component.transaction.TransactionIcon
 import com.ivy.legacy.ui.component.transaction.label
-import com.ivy.legacy.utils.formatAmounts
+import com.ivy.legacy.utils.format
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import java.util.UUID
 
 @Composable
 fun BoxWithConstraintsScope.TemplatesScreenImpl() {
@@ -77,7 +85,6 @@ fun BoxWithConstraintsScope.TemplatesScreenImpl() {
 @Composable
 internal fun Template.displayName(): String = name ?: stringResource(entity.type.label())
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: TemplatesState,
@@ -94,16 +101,12 @@ private fun BoxWithConstraintsScope.UI(
         onBack = { nav.back() },
         actions = {
             if (templates != null && templates.size > 1) {
-                IconButton(
+                BarIconButton(
                     modifier = Modifier.testTag("reorder_button"),
-                    shapes = IconButtonDefaults.shapes(),
+                    icon = R.drawable.ic_reorder,
+                    contentDescription = stringResource(R.string.reorder),
                     onClick = { onEvent(TemplatesEvent.SetReordering(true)) }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_reorder),
-                        contentDescription = stringResource(R.string.reorder)
-                    )
-                }
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbar) }
@@ -116,25 +119,30 @@ private fun BoxWithConstraintsScope.UI(
                 modifier = Modifier.fillMaxSize(),
                 // Room for the snackbar below the last row.
                 contentPadding = innerPadding +
-                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                        PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = GroupedListArrangement
             ) {
                 if (templates.isEmpty()) {
                     item(key = "empty_state") {
                         EmptyState(
-                            icon = R.drawable.ic_vue_edu_bookmark,
+                            icon = R.drawable.ic_line_bookmark,
                             title = stringResource(R.string.no_templates),
                             text = stringResource(R.string.no_templates_text)
                         )
                     }
                 }
 
-                itemsIndexed(templates, key = { _, item -> item.template.entity.id }) { index, item ->
+                itemsIndexed(
+                    items = templates,
+                    key = { _, item -> item.template.entity.id },
+                    contentType = { _, _ -> "template" }
+                ) { index, item ->
                     TemplateRow(
                         modifier = Modifier.animateItem(),
                         index = index,
                         count = templates.size,
                         template = item.template,
+                        baseCurrency = state.baseCurrency,
                         onClick = { onEvent(TemplatesEvent.Record(item.template)) },
                         onEdit = { onEvent(TemplatesEvent.Edit(item.template)) }
                     )
@@ -158,7 +166,7 @@ private fun BoxWithConstraintsScope.UI(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
             text = item.template.displayName(),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -199,60 +207,93 @@ private fun Message(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TemplateRow(
     index: Int,
     count: Int,
     template: Template,
+    baseCurrency: String,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val entity = template.entity
     GroupedListItem(
         modifier = modifier,
         index = index,
         count = count,
         onClick = onClick,
-        leading = { TransactionIcon(type = entity.type, category = template.category) },
+        leading = { TransactionIcon(type = template.entity.type, category = template.category) },
         trailing = {
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = stringResource(R.string.edit_template)
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TemplateAmount(template, baseCurrency)
+                // The button has its own room around the icon
+                IconButton(
+                    modifier = Modifier.offset(x = EditButtonOverhang),
+                    onClick = onEdit
+                ) {
+                    Icon(
+                        modifier = Modifier.size(20.dp),
+                        painter = painterResource(R.drawable.ic_pencil),
+                        contentDescription = stringResource(R.string.edit_template)
+                    )
+                }
             }
         },
         supporting = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = template.accountNames(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val isIncome = entity.type == TransactionType.INCOME
-                FitAmountText(
-                    text = (if (isIncome) "+" else "") + template.formatAmounts(),
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = if (isIncome) {
-                        MaterialTheme.colorScheme.income
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    }
-                )
-            }
+            Text(
+                text = template.accountNames(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     ) {
         Text(
             text = template.displayName(),
-            style = MaterialTheme.typography.bodyLargeEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
+
+/** What is recorded, and below it what arrives when that is another currency. */
+@Composable
+private fun TemplateAmount(template: Template, baseCurrency: String) {
+    val entity = template.entity
+    val currency = template.account?.asset?.code ?: baseCurrency
+    val toCurrency = template.toAccount?.asset?.code ?: baseCurrency
+    // The code is only news when it is not the currency of the screen
+    val code = if (currency == baseCurrency) "" else " $currency"
+    val sign = when (entity.type) {
+        TransactionType.INCOME -> "+"
+        TransactionType.EXPENSE -> Minus
+        TransactionType.TRANSFER -> ""
+    }
+    val received = entity.toAmount?.takeIf { template.toAccount != null && toCurrency != currency }
+
+    Column(
+        modifier = Modifier.widthIn(max = AmountMaxWidth),
+        horizontalAlignment = Alignment.End
+    ) {
+        FitAmountText(
+            text = sign + entity.amount.format(currency) + code,
+            style = MaterialTheme.typography.rowAmount,
+            color = if (entity.type == TransactionType.INCOME) {
+                MaterialTheme.colorScheme.income
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
+        received?.let {
+            FitAmountText(
+                text = "\u2192 ${it.format(toCurrency)} $toCurrency",
+                style = MaterialTheme.typography.rowDetail
+            )
+        }
+    }
+}
+
+private val AmountMaxWidth = 128.dp
+private val EditButtonOverhang = 12.dp
 
 @Composable
 private fun Template.accountNames(): String {
@@ -302,29 +343,30 @@ private fun previewTemplate(
 
 private val PreviewTemplates: ImmutableList<TemplateItem> = run {
     val goPay = previewAccount("GoPay", "IDR")
-    val bank = previewAccount("Bank Central Asia savings account", "IDR")
+    val bank = previewAccount("BCA", "IDR")
     val wise = previewAccount("Wise", "USD")
-    val food = Category(
+    fun category(name: String, icon: String) = Category(
         id = CategoryId(UUID.randomUUID()),
-        name = NotBlankTrimmedString.unsafe("Food"),
-        color = ColorInt(0xFFFF7043.toInt()),
-        icon = IconAsset.unsafe("restaurant"),
+        name = NotBlankTrimmedString.unsafe(name),
+        color = ColorInt(0),
+        icon = IconAsset.unsafe(icon),
         orderNum = 0.0,
     )
+    val food = category("Food", "restaurant")
     listOf(
-        previewTemplate("Coffee", 18_000.0, goPay, category = food),
-        previewTemplate(null, 45_000.0, bank, category = food),
-        previewTemplate("Pocket money", 1_500_000.0, bank, TransactionType.INCOME),
-        previewTemplate("Top up", 100_000.0, bank, TransactionType.TRANSFER, toAccount = goPay),
+        previewTemplate("Kopi Kenangan", 24_000.0, goPay, category = food),
+        previewTemplate("Warung Bu Sri", 28_000.0, goPay, category = food),
+        previewTemplate("Gaji", 10_000_000.0, bank, TransactionType.INCOME),
+        previewTemplate("Isi saldo GoPay", 500_000.0, bank, TransactionType.TRANSFER, toAccount = goPay),
         previewTemplate(
-            title = "Money for the family that lives on the other side of the world",
-            amount = 9_999_999_999.0,
+            title = "Kirim untuk keluarga di luar negeri",
+            amount = 1_000_000.0,
             account = bank,
             type = TransactionType.TRANSFER,
             toAccount = wise,
-            toAmount = 612_345.67
+            toAmount = 61.0
         ),
-        previewTemplate("Old wallet", 5_000.0, account = null),
+        previewTemplate("Dompet lama", 5_000.0, account = null),
     ).toImmutableList()
 }
 

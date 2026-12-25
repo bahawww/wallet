@@ -25,8 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.rowTitle
+import com.ivy.ui.R
 import kotlinx.coroutines.delay
 
 private const val SpinnerDelayMillis = 250L
@@ -61,7 +64,7 @@ fun EmptyState(
             .padding(horizontal = 32.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        ShapedIcon(
+        IconCircle(
             modifier = Modifier.graphicsLayer {
                 val scale = EntranceScale + (1f - EntranceScale) * entrance.value
                 scaleX = scale
@@ -110,5 +113,22 @@ fun LoadingState(modifier: Modifier = Modifier) {
         ) {
             ContainedLoadingIndicator()
         }
+    }
+}
+
+/** The only row of a screen while there is no transaction at all. */
+@Composable
+fun FirstTransactionRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    GroupedListItem(
+        modifier = modifier,
+        index = 0,
+        count = 1,
+        onClick = onClick,
+        leading = { IconCircle(icon = R.drawable.ic_add) }
+    ) {
+        Text(
+            text = stringResource(R.string.record_first_transaction),
+            style = MaterialTheme.typography.rowTitle
+        )
     }
 }

@@ -95,7 +95,6 @@ fun BoxWithConstraintsScope.DeleteConfirmationModal(
     dismiss: () -> Unit,
     hint: String = stringResource(id = R.string.account_name),
     buttonText: String = stringResource(R.string.delete),
-    iconStart: Int = R.drawable.ic_delete,
     onDelete: () -> Unit,
 ) {
     var deletionTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
@@ -108,7 +107,6 @@ fun BoxWithConstraintsScope.DeleteConfirmationModal(
         PrimaryAction = {
             ModalNegativeButton(
                 text = buttonText,
-                iconStart = iconStart,
                 enabled = enableDeletionButton
             ) {
                 onDelete()

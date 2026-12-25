@@ -164,7 +164,6 @@ internal fun SuggestionChips(
             ) {
                 CategoryIcon(
                     iconName = suggestion.icon,
-                    color = suggestion.color,
                     size = 32.dp
                 )
                 Spacer(Modifier.width(8.dp))
@@ -207,10 +206,7 @@ private fun CategoryItem(
         count = count,
         onClick = onClick,
         leading = {
-            CategoryIcon(
-                iconName = category.icon?.id,
-                color = category.color.value.toComposeColor()
-            )
+            CategoryIcon(iconName = category.icon?.id)
         },
         trailing = {
             Icon(

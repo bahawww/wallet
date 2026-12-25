@@ -12,17 +12,13 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.data.model.Category
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.utils.onScreenStart
-import com.ivy.legacy.utils.setStatusBarDarkTextCompat
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.onboarding.steps.OnboardingAccounts
 import com.ivy.onboarding.steps.OnboardingCategories
@@ -30,12 +26,12 @@ import com.ivy.onboarding.steps.OnboardingSetCurrency
 import com.ivy.onboarding.steps.OnboardingSplashLogin
 import com.ivy.onboarding.steps.OnboardingType
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
+import com.ivy.ui.component.DarkBelowStatusBar
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import kotlinx.collections.immutable.ImmutableList
 
-private const val LightSurfaceLuminance = 0.5f
 private const val SlidePart = 4
 
 @Composable
@@ -83,7 +79,9 @@ private fun BoxWithConstraintsScope.UI(
 
     onEvent: (OnboardingEvent) -> Unit = {}
 ) {
-    StatusBarStyle(onboardingState)
+    DarkBelowStatusBar {
+        onboardingState == OnboardingState.SPLASH || onboardingState == OnboardingState.LOGIN
+    }
 
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
@@ -158,17 +156,5 @@ private fun BoxWithConstraintsScope.UI(
                 )
             }
         }
-    }
-}
-
-/** The hero of the first screen needs light status bar icons. */
-@Composable
-private fun StatusBarStyle(state: OnboardingState) {
-    val view = LocalView.current
-    val lightTheme = MaterialTheme.colorScheme.surface.luminance() > LightSurfaceLuminance
-    val onHero = state == OnboardingState.SPLASH || state == OnboardingState.LOGIN
-    DisposableEffect(view, lightTheme, onHero) {
-        setStatusBarDarkTextCompat(view = view, darkText = lightTheme && !onHero)
-        onDispose { setStatusBarDarkTextCompat(view = view, darkText = lightTheme) }
     }
 }

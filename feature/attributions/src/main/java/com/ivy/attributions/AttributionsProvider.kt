@@ -16,6 +16,10 @@ class AttributionsProvider @Inject constructor() {
             name = "coolicons",
             link = "https://coolicons.cool"
         ),
+        AttributionItem.Attribution(
+            name = "Phosphor Icons (MIT License)",
+            link = "https://phosphoricons.com"
+        ),
 
         AttributionItem.Divider(sectionName = "Tech Stack"),
         AttributionItem.Attribution(

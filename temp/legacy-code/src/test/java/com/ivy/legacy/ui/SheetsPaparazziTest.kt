@@ -81,7 +81,7 @@ class SheetsPaparazziTest(
         CurrencyPicker(
             selected = requireNotNull(IvyCurrency.fromCode("IDR")),
             onSelect = {},
-            rowColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            onSheet = true
         )
     }
 
@@ -107,7 +107,7 @@ class SheetsPaparazziTest(
                 .withIndex().toList(),
             onMove = { _, _ -> }
         ) { _, name ->
-            CategoryIcon(iconName = "groceries", color = Orange)
+            CategoryIcon(iconName = "groceries")
             Text(modifier = Modifier.padding(start = 16.dp), text = name)
         }
     }

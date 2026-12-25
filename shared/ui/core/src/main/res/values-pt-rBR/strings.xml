@@ -8,7 +8,6 @@
     <string name="unlock">Desbloquear</string>
     <string name="add_budget">Adicionar orçamento</string>
     <string name="no_budgets">Sem orçamentos</string>
-    <string name="no_budgets_text">Você não tem nenhum orçamento definido.\nClique em \"+ Adicionar Orçamento\" para adicionar um.</string>
     <string name="budgets">Orçamentos</string>
     <string name="for_categories">%1$s %2$s para categorias</string>
     <string name="app_budget">%1$s %2$s de orçamento da aplicação</string>
@@ -96,7 +95,6 @@
     <string name="no_transactions_description">Você não tem nenhuma transação para %1$s.\nVocê pode adicionar uma tocando no botão \"+\".</string>
     <string name="add_loan">Adicionar empréstimo</string>
     <string name="no_loans">Nenhum empréstimo</string>
-    <string name="no_loans_description">Você não tem empréstimos.\nToque em \"+ Adicionar empréstimo\" para adicionar um.</string>
     <string name="loan_confirm_deletion_description">Nota: a exclusão deste empréstimo removerá permanentemente todas as transações associadas.</string>
     <string name="confirm_account_loan_change">Aguarde, recalculando todos os registros de empréstimo</string>
     <string name="paid">Pago</string>
@@ -283,7 +281,6 @@
     <string name="sports">Esportes</string>
     <string name="adjust_initial_balance">Ajuste seu saldo inicial</string>
     <string name="to_accounts">Contas</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Vamos começar. Vá para \"Contas\" -> Toque em uma conta -> Toque em seu saldo -> Insira o saldo atual. É isso!]]></string>
     <string name="create_first_planned_payment">Crie seu primeiro pagamento planejado</string>
     <string name="create_first_planned_payment_description">Acompanhe suas transações regulares, como assinaturas, aluguel e contracheques. Fique por dentro de suas finanças sabendo antecipadamente quanto você deve ou espera receber.</string>
     <string name="did_you_know">Você sabia?</string>
@@ -349,7 +346,6 @@
     <string name="icons">Ícones</string>
     <string name="do_not_use_for_backup_purposes">Não use para fins de backup</string>
     <string name="done">Concluído</string>
-    <string name="you_can_see_a_piechart">Veja um gráfico de pizza com suas receitas e despesas tocando no cartão apropriado acima!</string>
     <string name="please_type_category_name">Por favor digite \"%1$s\" para excluir sua categoria.</string>
     <string name="manual_csv_import">Importação manual de CSV</string>
     <string name="csv_import_failed">Se isso não funcionar, tente a importação manual de CSV.</string>
@@ -440,7 +436,6 @@
     <string name="main_currency_description">Seus totais são mostrados nesta moeda. Cada conta pode ter a sua.</string>
     <string name="add_accounts_description">Onde você guarda seu dinheiro?</string>
     <string name="add_categories_description">Com o que você gasta dinheiro?</string>
-    <string name="spent_in_categories">Gasto em categorias este mês</string>
     <string name="no_matches">Nenhum resultado</string>
     <string name="no_matches_description">Verifique a ortografia ou tente outra palavra.</string>
     <string name="move_up">Mover para cima</string>
@@ -477,4 +472,25 @@
     <string name="icon_section_transport">Transporte</string>
     <string name="icon_section_type">Texto</string>
     <string name="icon_section_weather">Clima</string>
+    <string name="analysis">Análise</string>
+    <string name="planned_out_per_month">Saídas por mês</string>
+    <string name="planned_every_one">A cada %1$s</string>
+    <string name="planned_every">A cada %1$d %2$s</string>
+    <string name="import_transactions_label">Transações importadas</string>
+    <string name="use_amoled_dark_mode">Modo escuro AMOLED</string>
+    <string name="no_budgets_text">Defina um limite de gastos por mês ou semana.</string>
+    <string name="no_loans_description">Registre o dinheiro que você empresta ou pega emprestado.</string>
+    <string name="no_categories_description">As categorias mostram para onde vai o dinheiro.</string>
+    <string name="spent_in_categories">Gasto neste mês</string>
+    <string name="goals_saved_total">Total guardado</string>
+    <string name="trends_average_per_day">Média por dia</string>
+    <string name="trends_highest_day">Maior: %1$s em %2$s</string>
+    <string name="trends_balance_end_of">Saldo no fim de %1$s</string>
+    <string name="trends_average_spending">Despesa média</string>
+    <string name="loan_record_increase">Adicionado ao empréstimo</string>
+    <string name="home_spent">Gasto</string>
+    <string name="home_usually">Normalmente</string>
+    <string name="you_can_see_a_piechart">Um gráfico mostra em quais categorias você gasta mais.</string>
+    <string name="adjust_initial_balance_description">Abra uma conta, toque no saldo e informe o valor atual.</string>
+    <string name="record_first_transaction">Registre a primeira transação</string>
 </resources>

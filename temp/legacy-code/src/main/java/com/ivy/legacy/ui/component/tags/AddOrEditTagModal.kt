@@ -89,7 +89,6 @@ fun BoxWithConstraintsScope.AddOrEditTagModal(
                     onDismiss()
                 },
                 text = stringResource(R.string.done),
-                iconStart = R.drawable.ic_check,
                 enabled = filename.isNotBlank()
             )
         }

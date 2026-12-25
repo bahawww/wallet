@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -41,7 +40,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,9 +88,7 @@ import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
 import com.ivy.ui.component.groupedListItemColors
-import com.ivy.ui.motion.ContainerKeys
 import com.ivy.ui.motion.animatedLevel
-import com.ivy.ui.motion.containerTransform
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.wallet.PeriodSelector
@@ -240,11 +236,7 @@ internal fun BoxWithConstraintsScope.PieChartStatisticUi(
                     val categoryId = slice.category?.id?.value
                     CategoryRow(
                         modifier = Modifier
-                            .animateItem()
-                            .containerTransform(
-                                key = categoryId?.let(ContainerKeys::category),
-                                shape = ListItemDefaults.segmentedShapes(index, slices.size).shape
-                            ),
+                            .animateItem(),
                         barKey = "share-${state.transactionType}-$categoryId",
                         index = index,
                         count = slices.size,
@@ -437,7 +429,7 @@ private fun CategoryRow(
             if (selected) scheme.surfaceContainerHigh else scheme.surfaceContainerLow
         ),
         leading = {
-            CategoryIcon(iconName = slice.category?.icon?.id, color = color)
+            CategoryIcon(iconName = slice.category?.icon?.id)
         },
         supporting = {
             Column {

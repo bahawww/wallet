@@ -2,20 +2,15 @@ package com.ivy.legacy.ui.component.edit
 
 import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -23,30 +18,23 @@ import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -62,17 +50,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.legacy.ui.component.pressScale
+import com.ivy.design.system.dockEdge
+import com.ivy.design.system.sheet
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.formatForInput
 import com.ivy.ui.R
 import com.ivy.ui.component.BackButton
 import com.ivy.ui.component.ConnectedChoice
+import com.ivy.ui.component.PrimaryButton
 import com.ivy.wallet.ui.theme.modal.edit.AmountInput
 import com.ivy.wallet.ui.theme.modal.edit.CalculatorModal
 
@@ -248,7 +237,7 @@ fun BoxWithConstraintsScope.EditMoneyScaffold(
                         onTypeChange = onTypeChange
                     )
                 }
-                AmountHero(
+                AmountHeader(
                     modifier = Modifier.graphicsLayer {
                         // The amount of a new entry is there from the start
                         alpha = if (actions == null) 1f else loadedAlpha()
@@ -343,7 +332,8 @@ private fun EntryPanel(
     }
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.sheet,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.dockEdge),
         shape = if (isLandscape) {
             MaterialTheme.shapes.extraLarge
         } else {
@@ -377,37 +367,15 @@ private fun EntryPanel(
                     setAmount = entry::type
                 )
             }
-            val interactionSource = remember { MutableInteractionSource() }
-            Button(
+            PrimaryButton(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
-                    .pressScale(interactionSource)
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
                     .testTag(action.testTag),
+                text = action.label,
                 enabled = !isAmountKnown || entry.value(amount) > 0,
-                shapes = ButtonDefaults.shapes(),
-                interactionSource = interactionSource,
                 onClick = action.onClick
-            ) {
-                val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-                AnimatedContent(
-                    targetState = action.icon to action.label,
-                    transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
-                    contentAlignment = Alignment.Center,
-                    label = "action"
-                ) { (icon, label) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            modifier = Modifier.size(ButtonDefaults.IconSize),
-                            painter = painterResource(icon),
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(text = label, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
+            )
         }
     }
 }

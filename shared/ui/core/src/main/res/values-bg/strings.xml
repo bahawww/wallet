@@ -8,7 +8,6 @@
     <string name="unlock">Отключи</string>
     <string name="add_budget">Добави бюджет</string>
     <string name="no_budgets">Няма бюджети</string>
-    <string name="no_budgets_text">Нямате бюджети.\nНатиснете \"+ Добави бюджет\", за да създатете.</string>
     <string name="budgets">Бюджети</string>
     <string name="for_categories">%1$s %2$s за категории</string>
     <string name="app_budget">%1$s %2$s бюджет</string>
@@ -93,7 +92,6 @@
     <string name="no_transactions_description">Нямате транзакции за %1$s.\nМоже да добавите такива като натиснете \"+\" бутона.</string>
     <string name="add_loan">Добави заем</string>
     <string name="no_loans">Няма заеми</string>
-    <string name="no_loans_description">Нямате заемо.\nЗа да добавите натиснете \"+ Добави заемо\" бутона.</string>
     <string name="loan_confirm_deletion_description">Важно: Ако изтриете заема всички записи свързани с него ще бъдат изтрити.</string>
     <string name="confirm_account_loan_change">Моля изчакайте, пресмятане</string>
     <string name="paid">Платено</string>
@@ -277,7 +275,6 @@
     <string name="sports">Спорт</string>
     <string name="adjust_initial_balance">Задайте начален баланс</string>
     <string name="to_accounts">До сметка</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Let\'s get started. Go to \"Accounts\" -> Tap an account -> Tap its balance -> Enter current balance. That\'s it!]]></string>
     <string name="create_first_planned_payment">Create your first planned payment</string>
     <string name="create_first_planned_payment_description">Automate the tracking of recurring transactions like your subscriptions, rent, salary, etc. Stay ahead of your finances by knowing how much you have to pay/get in advance.</string>
     <string name="did_you_know">Знаехте ли че?</string>
@@ -411,7 +408,6 @@
     <string name="main_currency_description">Общите суми се показват в тази валута. Всяка сметка може да има своя.</string>
     <string name="add_accounts_description">Къде държиш парите си?</string>
     <string name="add_categories_description">За какво харчиш пари?</string>
-    <string name="spent_in_categories">Похарчено по категории този месец</string>
     <string name="no_matches">Няма съвпадения</string>
     <string name="no_matches_description">Провери правописа или опитай с друга дума.</string>
     <string name="move_up">Премести нагоре</string>
@@ -448,4 +444,25 @@
     <string name="icon_section_transport">Транспорт</string>
     <string name="icon_section_type">Текст</string>
     <string name="icon_section_weather">Време</string>
+    <string name="analysis">Анализ</string>
+    <string name="planned_out_per_month">Разходи на месец</string>
+    <string name="planned_every_one">Всеки %1$s</string>
+    <string name="planned_every">На всеки %1$d %2$s</string>
+    <string name="import_transactions_label">Импортирани транзакции</string>
+    <string name="use_amoled_dark_mode">Тъмен режим AMOLED</string>
+    <string name="no_budgets_text">Задайте лимит за разходите за месец или седмица.</string>
+    <string name="no_loans_description">Следете парите, които давате или взимате назаем.</string>
+    <string name="no_categories_description">Категориите показват къде отиват парите.</string>
+    <string name="spent_in_categories">Разходи този месец</string>
+    <string name="goals_saved_total">Общо спестено</string>
+    <string name="trends_average_per_day">Средно на ден</string>
+    <string name="trends_highest_day">Най-много: %1$s на %2$s</string>
+    <string name="trends_balance_end_of">Баланс в края на %1$s</string>
+    <string name="trends_average_spending">Средни разходи</string>
+    <string name="loan_record_increase">Добавено към заема</string>
+    <string name="home_spent">Похарчено</string>
+    <string name="home_usually">Обикновено</string>
+    <string name="you_can_see_a_piechart">Графиката показва за кои категории харчите най-много.</string>
+    <string name="adjust_initial_balance_description">Отворете сметка, докоснете баланса ѝ и въведете текущата сума.</string>
+    <string name="record_first_transaction">Запишете първата транзакция</string>
 </resources>

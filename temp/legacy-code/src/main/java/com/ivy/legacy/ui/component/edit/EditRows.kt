@@ -4,16 +4,14 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -21,14 +19,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -51,8 +45,11 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -64,17 +61,22 @@ import com.ivy.data.model.Category
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
+import com.ivy.design.system.action
+import com.ivy.design.system.rowTitle
 import com.ivy.design.system.tabularNumbers
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatRate
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.component.ActionChip
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.OptionChip
+import com.ivy.ui.component.cardBackground
 import com.ivy.ui.time.TimeFormatter
-import kotlinx.coroutines.flow.collectLatest
 import java.time.Instant
+import kotlinx.coroutines.flow.collectLatest
 
 private const val SuggestionsLimit = 10
 
@@ -120,12 +122,11 @@ fun TitleRow(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .staysAboveKeyboard(active = isFocused),
-        shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+            .staysAboveKeyboard(active = isFocused)
+            .cardBackground(index, count)
     ) {
         Column {
             TextField(
@@ -157,7 +158,7 @@ fun TitleRow(
                     RowIcon(R.drawable.ic_edit, Modifier.padding(start = 4.dp))
                 },
                 trailingIcon = trailing,
-                textStyle = MaterialTheme.typography.bodyLargeEmphasized,
+                textStyle = MaterialTheme.typography.rowTitle,
                 singleLine = true,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
@@ -181,13 +182,14 @@ fun TitleRow(
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     suggestions.take(SuggestionsLimit).forEach { suggestion ->
-                        SuggestionChip(
-                            onClick = { onTitleChange(selectEndTextFieldValue(suggestion)) },
-                            label = { Text(text = suggestion) }
+                        OptionChip(
+                            text = suggestion,
+                            isSelected = false,
+                            onClick = { onTitleChange(selectEndTextFieldValue(suggestion)) }
                         )
                     }
                 }
@@ -247,7 +249,7 @@ fun TagsRow(
         modifier = Modifier.testTag("trn_tags"),
         index = index,
         count = count,
-        icon = R.drawable.ic_vue_dev_hashtag,
+        icon = R.drawable.ic_line_hashtag,
         text = tags.takeIf { it.isNotEmpty() }?.joinToString(separator = "  ") { "#$it" },
         placeholder = stringResource(R.string.add_tags),
         onClick = onClick
@@ -271,7 +273,7 @@ fun FeeRow(
         modifier = modifier.testTag("trn_fee"),
         index = index,
         count = count,
-        icon = R.drawable.ic_custom_bills_s,
+        icon = R.drawable.ic_custom_bills,
         text = amount,
         placeholder = label,
         supporting = amount?.let {
@@ -290,26 +292,22 @@ fun AddFeeButton(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.add_admin_fee)
-    FilledTonalButton(
+    ActionChip(
         modifier = modifier
-            .padding(start = 4.dp, end = 8.dp)
-            .testTag("add_fee"),
-        shapes = ButtonDefaults.shapes(),
-        contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
+            .padding(start = 4.dp, end = 12.dp)
+            .testTag("add_fee")
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick {
+                    onClick()
+                    true
+                }
+            },
+        text = stringResource(R.string.fee_short),
+        icon = R.drawable.ic_add,
         onClick = onClick
-    ) {
-        Icon(
-            modifier = Modifier.size(ButtonDefaults.IconSize),
-            painter = painterResource(R.drawable.ic_plus),
-            contentDescription = null
-        )
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(
-            modifier = Modifier.clearAndSetSemantics { contentDescription = description },
-            text = stringResource(R.string.fee_short),
-            maxLines = 1
-        )
-    }
+    )
 }
 
 /** A transfer rarely has a category, so there it is a row and not the strip. */
@@ -330,7 +328,6 @@ fun CategoryRow(
             {
                 CategoryIcon(
                     iconName = it.icon?.id,
-                    color = Color(it.color.value),
                     size = 24.dp
                 )
             }
@@ -362,7 +359,7 @@ fun DateTimeRow(
             TextButton(onClick = onEditTime, shapes = ButtonDefaults.shapes()) {
                 Text(
                     text = with(formatter) { local.toLocalTime().format() },
-                    style = MaterialTheme.typography.labelLarge.tabularNumbers()
+                    style = MaterialTheme.typography.action.tabularNumbers()
                 )
             }
         }
@@ -448,14 +445,12 @@ fun DetailRow(
             Text(
                 modifier = textModifier,
                 text = text,
-                style = MaterialTheme.typography.bodyLargeEmphasized,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         } else {
             Text(
                 text = placeholder,
-                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

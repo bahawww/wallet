@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -18,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -34,8 +34,8 @@ import com.ivy.design.system.userColor
 import com.ivy.legacy.utils.FocusOnStart
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.IvyOutlinedTextField
 import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
+import com.ivy.wallet.ui.theme.components.IvyOutlinedTextField
 
 /** How the account or the category will look, and its name. */
 @Composable
@@ -43,7 +43,6 @@ internal fun ItemPreviewAndName(
     hint: String,
     @DrawableRes defaultIcon: Int,
     color: Color,
-    shape: Shape,
     icon: String?,
     autoFocusKeyboard: Boolean,
     name: TextFieldValue,
@@ -60,8 +59,8 @@ internal fun ItemPreviewAndName(
         Box(
             modifier = Modifier
                 .padding(top = 16.dp, bottom = 8.dp)
-                .size(96.dp)
-                .clip(shape)
+                .size(80.dp)
+                .clip(CircleShape)
                 .background(userColor(color))
                 .clickable(role = Role.Button, onClick = onIconClick)
                 .semantics { contentDescription = chooseIconLabel }

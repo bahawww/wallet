@@ -73,9 +73,9 @@ import com.ivy.wallet.ui.theme.modal.AddModalBackHandling
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import java.util.UUID
 
 private enum class FilterModal {
     MIN_AMOUNT, MAX_AMOUNT, INCLUDE_KEYWORD, EXCLUDE_KEYWORD, INCLUDE_TAGS, EXCLUDE_TAGS
@@ -329,7 +329,6 @@ private fun AccountsFilter(
                 leadingIcon = {
                     AccountIcon(
                         iconName = account.icon,
-                        color = account.color.toComposeColor(),
                         size = 24.dp
                     )
                 }
@@ -365,7 +364,6 @@ private fun CategoriesFilter(
                 leadingIcon = {
                     CategoryIcon(
                         iconName = category.icon?.id,
-                        color = category.color.value.toComposeColor(),
                         size = 24.dp
                     )
                 }

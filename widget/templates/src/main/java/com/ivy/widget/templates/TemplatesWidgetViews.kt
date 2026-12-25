@@ -95,7 +95,7 @@ private fun templateRowViews(context: Context, row: TemplateRow): RemoteViews =
 @DrawableRes
 private fun iconOf(context: Context, row: TemplateRow): Int = when {
     row.categoryColor != null -> getCustomIconId(context, row.categoryIcon, "s")?.iconId
-        ?: R.drawable.ic_custom_category_s
+        ?: R.drawable.ic_custom_category
 
     row.type == TransactionType.TRANSFER -> R.drawable.ic_transfer
     row.type == TransactionType.INCOME -> R.drawable.ic_income

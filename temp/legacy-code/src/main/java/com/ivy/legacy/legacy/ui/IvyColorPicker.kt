@@ -53,7 +53,7 @@ fun ColumnScope.IvyColorPicker(
             .semantics { heading() },
         text = stringResource(R.string.choose_color),
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary
+        color = MaterialTheme.colorScheme.onSurface
     )
 
     LazyHorizontalGrid(

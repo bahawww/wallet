@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
+import com.ivy.data.model.Account as DomainAccount
 import com.ivy.data.model.Category
 import com.ivy.data.model.TransactionId
 import com.ivy.data.repository.AccountRepository
@@ -25,13 +26,12 @@ import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import com.ivy.data.model.Account as DomainAccount
 
 @Stable
 @HiltViewModel

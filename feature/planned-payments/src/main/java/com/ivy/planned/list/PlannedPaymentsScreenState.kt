@@ -3,11 +3,11 @@ package com.ivy.planned.list
 import com.ivy.data.model.Category
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableMap
 import java.time.Instant
 import java.util.UUID
 import javax.annotation.concurrent.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 
 @Immutable
 data class PlannedPaymentsScreenState(

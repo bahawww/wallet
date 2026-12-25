@@ -8,7 +8,6 @@
     <string name="unlock">Онгойлгох</string>
     <string name="add_budget">Төсөв нэмэх</string>
     <string name="no_budgets">Төсөв алга</string>
-    <string name="no_budgets_text">Танд төсөв алга байна.\n\"+ Төсөв нэмэх\" товч дээр .</string>
     <string name="budgets">Төсвүүд</string>
     <string name="for_categories">%1$s %2$s-г ангиллуудад</string>
     <string name="app_budget">%1$s %2$s нийт</string>
@@ -93,7 +92,6 @@
     <string name="no_transactions_description">%1$s-д хийсэн гүйлгээ алга байна.\nТа \"+\" товчийг дарж гүйлгээ нэмэх боломжтой.</string>
     <string name="add_loan">Зээл нэмэх</string>
     <string name="no_loans">Зээл алга</string>
-    <string name="no_loans_description">Танд өглөг, авлага байхгүй байна. \"+ Зээл нэмэх\" товч дээр дарж шинийг нэмэх боломжтой.</string>
     <string name="loan_confirm_deletion_description">Санамж: Энэ зээлийг устгавал холбогдох бүх тооцоо хамт үүрд устах болно.</string>
     <string name="confirm_account_loan_change">Түр хүлээнэ үү, зээлийн түүхийг дахин тооцоолж байна</string>
     <string name="paid">Төлсөн</string>
@@ -277,7 +275,6 @@
     <string name="sports">Спорт</string>
     <string name="adjust_initial_balance">Эхний үлдэгдэл өөрчлөх</string>
     <string name="to_accounts">Данснуудруу очих</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Эхний алхамаа хийцгээе. \"Данснууд\" -> Дансан дээр дарах -> Үлдэгдэл дээр дарах -> Шинэ үлдэгдлээ оруулах. Ингээд л болоо!]]></string>
     <string name="create_first_planned_payment">Анхны төлөвлөгөөт гүйлгээгээ үүсгэх</string>
     <string name="create_first_planned_payment_description">Давтамжтай хийгддэг гүйлгээнүүдээ (цалин, түрээс, төлбөрүүд гэх мэт) автоматаар бүртгээрэй. Ингэснээр та ирээдүйд авах орлого болон тооцоонуудаа урьдчилж мэдэх юм.</string>
     <string name="did_you_know">Үүнийг мэдэх үү?</string>
@@ -411,7 +408,6 @@
     <string name="main_currency_description">Нийт дүнг энэ валютаар харуулна. Данс бүр өөрийн валюттай байж болно.</string>
     <string name="add_accounts_description">Та мөнгөө хаана хадгалдаг вэ?</string>
     <string name="add_categories_description">Та мөнгөө юунд зарцуулдаг вэ?</string>
-    <string name="spent_in_categories">Энэ сард ангиллаар зарцуулсан</string>
     <string name="no_matches">Тохирох зүйл алга</string>
     <string name="no_matches_description">Зөв бичсэн эсэхээ шалгах эсвэл өөр үг туршина уу.</string>
     <string name="move_up">Дээш зөөх</string>
@@ -448,4 +444,25 @@
     <string name="icon_section_transport">Тээвэр</string>
     <string name="icon_section_type">Текст</string>
     <string name="icon_section_weather">Цаг агаар</string>
+    <string name="analysis">Шинжилгээ</string>
+    <string name="planned_out_per_month">Сарын зарлага</string>
+    <string name="planned_every_one">%1$s бүр</string>
+    <string name="planned_every">%1$d %2$s тутам</string>
+    <string name="import_transactions_label">Импортолсон гүйлгээ</string>
+    <string name="use_amoled_dark_mode">AMOLED харанхуй горим</string>
+    <string name="no_budgets_text">Сар эсвэл долоо хоногийн зарлагын хязгаар тогтоо.</string>
+    <string name="no_loans_description">Зээлсэн, зээлүүлсэн мөнгөө тэмдэглэ.</string>
+    <string name="no_categories_description">Ангилал мөнгө хаашаа зарцуулагдсаныг харуулна.</string>
+    <string name="spent_in_categories">Энэ сарын зарлага</string>
+    <string name="goals_saved_total">Нийт хуримтлал</string>
+    <string name="trends_average_per_day">Өдрийн дундаж</string>
+    <string name="trends_highest_day">Хамгийн өндөр: %1$s, %2$s</string>
+    <string name="trends_balance_end_of">Эцсийн үлдэгдэл: %1$s</string>
+    <string name="trends_average_spending">Дундаж зарлага</string>
+    <string name="loan_record_increase">Зээлд нэмсэн</string>
+    <string name="home_spent">Зарцуулсан</string>
+    <string name="home_usually">Ихэвчлэн</string>
+    <string name="you_can_see_a_piechart">График аль ангилалд хамгийн их зарцуулдгийг харуулна.</string>
+    <string name="adjust_initial_balance_description">Данс нээж, үлдэгдэл дээр нь дарж, одоогийн дүнг оруулна уу.</string>
+    <string name="record_first_transaction">Анхны гүйлгээгээ бүртгэх</string>
 </resources>

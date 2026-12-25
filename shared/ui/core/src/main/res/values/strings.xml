@@ -8,7 +8,6 @@
     <string name="unlock">Unlock</string>
     <string name="add_budget">Add budget</string>
     <string name="no_budgets">No budgets</string>
-    <string name="no_budgets_text">You don\'t have any budgets set.\nTap the \"+ Add budget\" to add one.</string>
     <string name="budgets">Budgets</string>
     <string name="for_categories">%1$s %2$s for categories</string>
     <string name="app_budget">%1$s %2$s app budget</string>
@@ -93,7 +92,6 @@
     <string name="no_transactions_description">You don\'t have any transactions for %1$s.\nYou can add one by tapping the \"+\" button.</string>
     <string name="add_loan">Add loan</string>
     <string name="no_loans">No loans</string>
-    <string name="no_loans_description">You don\'t have any loans.\nTap the \"+ Add loan\" to add one.</string>
     <string name="loan_confirm_deletion_description">Note: Deleting this loan will permanently remove all related transactions.</string>
     <string name="confirm_account_loan_change">Please wait, recalculating all loan records</string>
     <string name="paid">Paid</string>
@@ -283,7 +281,6 @@
     <string name="sports">Sports</string>
     <string name="adjust_initial_balance">Adjust your initial balance</string>
     <string name="to_accounts">To accounts</string>
-    <string name="adjust_initial_balance_description"><![CDATA[Let\'s get started. Go to \"Accounts\" -> Tap an account -> Tap its balance -> Enter current balance. That\'s it!]]></string>
     <string name="create_first_planned_payment">Create your first planned payment</string>
     <string name="create_first_planned_payment_description">Track your recurring transactions, like subscriptions, rent, and paychecks. Stay on top of your finances by being aware of how much you owe or expect to receive.</string>
     <string name="did_you_know">Did you know?</string>
@@ -349,7 +346,6 @@
     <string name="icons">Icons</string>
     <string name="do_not_use_for_backup_purposes">Not intended for backup use</string>
     <string name="done">Done</string>
-    <string name="you_can_see_a_piechart">Tap the appropriate card above to view a pie chart of your income and expenses!</string>
     <string name="please_type_category_name">Please type \"%1$s\" in order to delete your category.</string>
     <string name="manual_csv_import">Manual CSV import</string>
     <string name="csv_import_failed">If this doesn\'t work, consider using manual CSV import.</string>
@@ -379,7 +375,6 @@
     <string name="record_amount">Record amount</string>
     <string name="search_categories">Search categories</string>
     <string name="no_categories">No categories</string>
-    <string name="no_categories_description">Tap \"Add category\" to create one.</string>
     <string name="no_accounts">No accounts</string>
     <string name="no_accounts_description">Tap \"Add account\" to create one.</string>
     <string name="budget_amount">Amount</string>
@@ -512,7 +507,6 @@
     <string name="main_currency_description">Your totals are shown in this currency. Each account can have its own.</string>
     <string name="add_accounts_description">Where do you keep your money?</string>
     <string name="add_categories_description">What do you spend money on?</string>
-    <string name="spent_in_categories">Spent in categories this month</string>
     <string name="no_matches">No matches</string>
     <string name="no_matches_description">Check the spelling or try another word.</string>
     <string name="move_up">Move up</string>
@@ -561,7 +555,6 @@
     <string name="goal_left">%1$s to go</string>
     <string name="goal_deadline">Deadline (optional)</string>
     <string name="goal_target">Target: %1$s</string>
-    <string name="use_amoled_dark_mode">Use AMOLED dark mode</string>
     <string name="use_amoled_dark_mode_description">The dark theme turns pure black, which saves battery on OLED screens</string>
     <string name="trends">Trends</string>
     <plurals name="trends_months">
@@ -571,7 +564,6 @@
     <string name="trends_all">All</string>
     <string name="trends_income_and_expenses">Income and expenses</string>
     <string name="trends_difference">Difference</string>
-    <string name="trends_average_spending">Average spending per month, without this month: %1$s</string>
     <string name="trends_now">Now</string>
     <string name="trends_end_of">End of %1$s</string>
     <string name="trends_previous_month">Previous month</string>
@@ -639,4 +631,25 @@
     <string name="fee_short">Fee</string>
     <string name="add_admin_fee">Add admin fee</string>
     <string name="categories_without_transactions">No transactions this month</string>
+    <string name="analysis">Analysis</string>
+    <string name="planned_out_per_month">Out per month</string>
+    <string name="planned_every_one">Every %1$s</string>
+    <string name="planned_every">Every %1$d %2$s</string>
+    <string name="import_transactions_label">Transactions imported</string>
+    <string name="use_amoled_dark_mode">AMOLED dark mode</string>
+    <string name="no_budgets_text">Set a spending limit per month or week.</string>
+    <string name="no_loans_description">Track money you lend or borrow.</string>
+    <string name="no_categories_description">They show where your money goes.</string>
+    <string name="spent_in_categories">Spent this month</string>
+    <string name="goals_saved_total">Total saved</string>
+    <string name="trends_average_per_day">Average per day</string>
+    <string name="trends_highest_day">Highest: %1$s on %2$s</string>
+    <string name="trends_balance_end_of">Balance at the end of %1$s</string>
+    <string name="trends_average_spending">Average spending</string>
+    <string name="loan_record_increase">Added to the loan</string>
+    <string name="home_spent">Spent</string>
+    <string name="home_usually">Usually</string>
+    <string name="you_can_see_a_piechart">A chart shows which categories cost you the most.</string>
+    <string name="adjust_initial_balance_description">Open an account, tap its balance and enter what it holds now.</string>
+    <string name="record_first_transaction">Record your first transaction</string>
 </resources>

@@ -33,7 +33,7 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.ui.component.ShapedIcon
+import com.ivy.ui.component.IconCircle
 import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -77,18 +77,8 @@ fun ImportResultUI(
                 .padding(innerPadding + PaddingValues(horizontal = 16.dp, vertical = 16.dp)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ShapedIcon(
+            IconCircle(
                 icon = if (success) R.drawable.ic_check else R.drawable.ic_delete,
-                containerColor = if (success) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.errorContainer
-                },
-                contentColor = if (success) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onErrorContainer
-                },
                 size = 96.dp
             )
             Spacer(Modifier.height(24.dp))

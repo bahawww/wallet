@@ -24,10 +24,15 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,9 +49,13 @@ import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.appDesign
 import com.ivy.legacy.utils.activityForResultLauncher
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
+import com.ivy.main.WalletFrame
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
 import com.ivy.ui.R
+import com.ivy.ui.component.LocalStatusBarGround
+import com.ivy.ui.component.StatusBarGround
+import com.ivy.ui.component.SystemBarIcons
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.ui.applocked.AppLockedScreen
@@ -55,8 +64,8 @@ import com.ivy.widget.templates.TemplatesWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
-import timber.log.Timber
 import javax.inject.Inject
+import timber.log.Timber
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -101,54 +110,60 @@ class RootActivity : AppCompatActivity(), RootScreen {
             LaunchedEffect(isSystemInDarkTheme) { viewModel.start(isSystemInDarkTheme, intent) }
 
             val appLocked by viewModel.appLocked.collectAsState()
-            IvyMaterial3Theme(
-                dark = isDarkThemeEnabled(
-                    ivyDesign = appDesign(ivyContext),
-                    systemDarkTheme = isSystemInDarkTheme
-                ),
-                isTrueBlack = ivyContext.amoledDark
-            ) {
-                when (appLocked) {
-                    null -> Unit // display nothing
-                    true -> {
-                        IvyUI(
-                            design = appDesign(ivyContext),
-                            timeConverter = timeConverter,
-                            timeProvider = timeProvider,
-                            timeFormatter = timeFormatter,
-                        ) {
-                            AppLockedScreen(
-                                onShowOSBiometricsModal = {
-                                    authenticateWithOSBiometricsModal(
-                                        biometricPromptCallback = viewModel.handleBiometricAuthResult()
-                                    )
-                                },
-                                onContinueWithoutAuthentication = {
-                                    viewModel.unlockApp()
-                                }
-                            )
+            val statusBarGround = remember { StatusBarGround() }
+            CompositionLocalProvider(LocalStatusBarGround provides statusBarGround) {
+                IvyMaterial3Theme(
+                    dark = isDarkThemeEnabled(
+                        ivyDesign = appDesign(ivyContext),
+                        systemDarkTheme = isSystemInDarkTheme
+                    ),
+                    isTrueBlack = ivyContext.amoledDark
+                ) {
+                    SystemBarIcons(statusBarGround)
+                    when (appLocked) {
+                        null -> Unit // display nothing
+                        true -> {
+                            IvyUI(
+                                design = appDesign(ivyContext),
+                                timeConverter = timeConverter,
+                                timeProvider = timeProvider,
+                                timeFormatter = timeFormatter,
+                            ) {
+                                AppLockedScreen(
+                                    onShowOSBiometricsModal = {
+                                        authenticateWithOSBiometricsModal(
+                                            biometricPromptCallback = viewModel.handleBiometricAuthResult()
+                                        )
+                                    },
+                                    onContinueWithoutAuthentication = {
+                                        viewModel.unlockApp()
+                                    }
+                                )
+                            }
                         }
-                    }
 
-                    false -> {
-                        LaunchedEffect(Unit) { requestNotificationPermission() }
-                        // The window follows the system theme and the app can have another one
-                        Surface {
-                            NavigationRoot(navigation = navigation) { screen ->
-                                IvyUI(
-                                    design = appDesign(ivyContext),
-                                    timeConverter = timeConverter,
-                                    timeProvider = timeProvider,
-                                    timeFormatter = timeFormatter,
-                                ) {
-                                    IvyNavGraph(screen)
+                        false -> {
+                            LaunchedEffect(Unit) { requestNotificationPermission() }
+                            IvyUI(
+                                design = appDesign(ivyContext),
+                                timeConverter = timeConverter,
+                                timeProvider = timeProvider,
+                                timeFormatter = timeFormatter,
+                            ) {
+                                WalletFrame(navigation) {
+                                    NavigationRoot(navigation) { screen ->
+                                        // Each screen covers the one below it
+                                        Surface {
+                                            Box(Modifier.fillMaxSize()) { IvyNavGraph(screen) }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                dateTimePicker.Content()
+                    dateTimePicker.Content()
+                }
             }
         }
     }

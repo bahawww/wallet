@@ -1,47 +1,28 @@
 package com.ivy.categories
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,7 +32,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Category
@@ -60,8 +40,11 @@ import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.l0_system.toComposeColor
-import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.income
+import com.ivy.design.system.onIconCircle
+import com.ivy.design.system.rowAmount
+import com.ivy.design.system.rowDetail
+import com.ivy.design.system.rowTitle
 import com.ivy.design.system.tabularNumbers
 import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
@@ -74,17 +57,20 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.ActionChip
+import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.EmptyState
-import com.ivy.ui.component.GroupedListArrangement
-import com.ivy.ui.component.SearchField
 import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
+import com.ivy.ui.component.IconCircleSize
+import com.ivy.ui.component.NeutralButton
+import com.ivy.ui.component.NumberHeader
+import com.ivy.ui.component.PartsStrip
+import com.ivy.ui.component.SearchField
+import com.ivy.ui.component.StripPart
 import com.ivy.ui.component.WalletScaffold
-import com.ivy.ui.component.groupedListItemColors
-import com.ivy.ui.motion.ContainerKeys
-import com.ivy.ui.motion.animatedLevel
-import com.ivy.ui.motion.containerTransform
-import com.ivy.ui.motion.startOrigin
+import com.ivy.ui.component.visibleShares
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.data.SortOrder
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
@@ -95,6 +81,7 @@ import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
@@ -107,7 +94,6 @@ fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: CategoriesScreenState = CategoriesScreenState(
@@ -133,6 +119,11 @@ private fun BoxWithConstraintsScope.UI(
     val groups = remember(state.categories, state.sortOrder) {
         groupByUse(state.categories, state.sortOrder)
     }
+    // The colors are needed only to tell the parts of the strip apart
+    val shares = remember(groups.expenses) {
+        if (groups.expenses.size > 1) spendingShares(groups.expenses, MaxShares) else emptyList()
+    }
+    val tinted = remember(shares) { shares.mapNotNull { it.category?.category?.id }.toSet() }
     // A group title brings its own space above it
     val titled = groups.expenses.isNotEmpty() || groups.income.isNotEmpty()
     val openCategory: (CategoryData) -> Unit = {
@@ -148,62 +139,38 @@ private fun BoxWithConstraintsScope.UI(
         title = stringResource(R.string.categories),
         onBack = { nav.back() },
         actions = {
-            IconButton(
-                shapes = IconButtonDefaults.shapes(),
+            BarIconButton(
+                icon = R.drawable.ic_sort_by_alpha_24,
+                contentDescription = stringResource(R.string.sort_by),
                 onClick = {
                     onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = true))
                 }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_sort_by_alpha_24),
-                    contentDescription = stringResource(R.string.sort_by)
-                )
-            }
-            IconButton(
-                modifier = Modifier.testTag("reorder_button"),
-                shapes = IconButtonDefaults.shapes(),
-                onClick = {
-                    onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
-                }
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_reorder),
-                    contentDescription = stringResource(R.string.reorder)
-                )
-            }
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
+            )
+            ActionChip(
+                text = stringResource(R.string.add),
+                icon = R.drawable.ic_add,
                 onClick = {
                     onEvent(
                         CategoriesScreenEvent.OnCategoryModalVisible(
                             CategoryModalData(category = null)
                         )
                     )
-                },
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_plus),
-                        contentDescription = stringResource(R.string.add_category)
-                    )
-                },
-                text = { Text(text = stringResource(R.string.add_category)) }
+                }
             )
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            // Room for the extended FAB over the last row.
-            contentPadding = innerPadding +
-                PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = GroupedListArrangement
         ) {
             if (query.isBlank() && groups.expenses.isNotEmpty()) {
                 item(key = "spent") {
                     SpentThisMonth(
-                        modifier = Modifier.padding(bottom = if (state.showCategorySearchBar) 24.dp else 0.dp),
+                        modifier = Modifier.padding(bottom = if (state.showCategorySearchBar) 20.dp else 0.dp),
                         expenses = groups.expenses,
+                        shares = shares,
                         currency = state.baseCurrency
                     )
                 }
@@ -235,6 +202,7 @@ private fun BoxWithConstraintsScope.UI(
                 categories = groups.expenses,
                 currency = state.baseCurrency,
                 compact = state.compactCategoriesModeEnabled,
+                tinted = tinted,
                 onClick = openCategory
             )
             categoryGroup(
@@ -243,6 +211,7 @@ private fun BoxWithConstraintsScope.UI(
                 categories = groups.income,
                 currency = state.baseCurrency,
                 compact = state.compactCategoriesModeEnabled,
+                tinted = tinted,
                 onClick = openCategory
             )
             categoryGroup(
@@ -252,6 +221,7 @@ private fun BoxWithConstraintsScope.UI(
                 categories = groups.unused,
                 currency = state.baseCurrency,
                 compact = state.compactCategoriesModeEnabled,
+                tinted = tinted,
                 onClick = openCategory
             )
         }
@@ -269,14 +239,11 @@ private fun BoxWithConstraintsScope.UI(
             onEvent(CategoriesScreenEvent.OnReorder(it))
         }
     ) { _, item ->
-        CategoryIcon(
-            iconName = item.category.icon?.id,
-            color = item.category.color.value.toComposeColor()
-        )
+        CategoryIcon(iconName = item.category.icon?.id)
         Text(
-            modifier = Modifier.padding(start = 16.dp),
+            modifier = Modifier.padding(start = 14.dp),
             text = item.category.name.value,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.rowTitle,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -301,17 +268,20 @@ private fun BoxWithConstraintsScope.UI(
         },
         onSortOrderChange = {
             onEvent(CategoriesScreenEvent.OnSortOrderChange(it))
+        },
+        onReorder = {
+            onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
         }
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.categoryGroup(
     titleKey: String,
     @StringRes title: Int?,
     categories: ImmutableList<CategoryData>,
     currency: String,
     compact: Boolean,
+    tinted: Set<CategoryId>,
     onClick: (CategoryData) -> Unit,
 ) {
     if (categories.isEmpty()) return
@@ -323,89 +293,55 @@ private fun LazyListScope.categoryGroup(
     }
     itemsIndexed(
         items = categories,
-        key = { _, it -> it.category.id.value }
+        key = { _, it -> it.category.id.value },
+        contentType = { _, _ -> "category" }
     ) { index, categoryData ->
         CategoryRow(
             modifier = Modifier
-                .animateItem()
-                .containerTransform(
-                    key = ContainerKeys.category(categoryData.category.id.value),
-                    shape = ListItemDefaults.segmentedShapes(index, categories.size).shape
-                ),
+                .animateItem(),
             index = index,
             count = categories.size,
             categoryData = categoryData,
             currency = currency,
             compact = compact,
+            tinted = categoryData.category.id in tinted,
             onClick = { onClick(categoryData) }
         )
     }
 }
 
 /** What the categories cost this month, split by the colors of their icons. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SpentThisMonth(
     expenses: ImmutableList<CategoryData>,
+    shares: List<SpendingShare>,
     currency: String,
     modifier: Modifier = Modifier,
 ) {
-    val total = expenses.sumOf { it.monthlyExpenses }
-    Column(modifier = modifier.padding(start = 8.dp, end = 8.dp)) {
-        Text(
-            text = stringResource(R.string.spent_in_categories),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier = modifier) {
+        NumberHeader(
+            label = stringResource(R.string.spent_in_categories),
+            number = expenses.sumOf { it.monthlyExpenses }.format(currency)
         )
-        FitAmountText(
-            text = "${total.format(currency)} $currency",
-            style = MaterialTheme.typography.displaySmallEmphasized
-        )
-        if (expenses.size > 1) {
-            val grown = animatedLevel("categories-spent", 1f)
-            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            Row(
-                modifier = Modifier
-                    .graphicsLayer {
-                        scaleX = grown()
-                        transformOrigin = startOrigin(rtl)
-                    }
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-                    .height(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                spendingShares(expenses, MaxShares).forEach { share ->
-                    Share(
-                        amount = share.amount,
-                        total = total,
+        if (shares.isNotEmpty()) {
+            val others = MaterialTheme.colorScheme.outlineVariant
+            val widths = visibleShares(shares.map { it.amount })
+            PartsStrip(
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp),
+                parts = shares.mapIndexed { index, share ->
+                    StripPart(
+                        key = share.category?.category?.id?.value?.toString().orEmpty(),
+                        share = widths[index],
                         color = share.category
                             ?.let { userColor(it.category.color.value.toComposeColor()) }
-                            ?: MaterialTheme.colorScheme.outlineVariant
+                            ?: others
                     )
-                }
-            }
+                }.toImmutableList()
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun RowScope.Share(amount: Double, total: Double, color: Color) {
-    val weight by animateFloatAsState(
-        targetValue = (amount / total).toFloat().coerceAtLeast(MinShare),
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "Share"
-    )
-    Box(
-        modifier = Modifier
-            .weight(weight)
-            .fillMaxHeight()
-            .background(color = color, shape = CircleShape)
-    )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryRow(
     index: Int,
@@ -413,6 +349,7 @@ private fun CategoryRow(
     categoryData: CategoryData,
     currency: String,
     compact: Boolean,
+    tinted: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -424,17 +361,17 @@ private fun CategoryRow(
     val amountColor: Color
     when {
         spent -> {
-            amountText = "${categoryData.monthlyExpenses.format(currency)} $currency"
+            amountText = categoryData.monthlyExpenses.format(currency)
             amountColor = MaterialTheme.colorScheme.onSurface
         }
 
         earned -> {
-            amountText = "+${categoryData.monthlyIncome.format(currency)} $currency"
+            amountText = "+${categoryData.monthlyIncome.format(currency)}"
             amountColor = MaterialTheme.colorScheme.income
         }
 
         else -> {
-            amountText = "${0.0.format(currency)} $currency"
+            amountText = 0.0.format(currency)
             amountColor = MaterialTheme.colorScheme.onSurfaceVariant
         }
     }
@@ -442,6 +379,11 @@ private fun CategoryRow(
     val longAmount = amountText.length * LocalDensity.current.fontScale > MaxTrailingChars
     val amount: @Composable () -> Unit = {
         MonthAmount(text = amountText, color = amountColor)
+    }
+    val income: @Composable () -> Unit = {
+        if (showIncome) {
+            AlsoIncome(income = categoryData.monthlyIncome, currency = currency)
+        }
     }
 
     GroupedListItem(
@@ -452,27 +394,37 @@ private fun CategoryRow(
         leading = {
             CategoryIcon(
                 iconName = category.icon?.id,
-                color = category.color.value.toComposeColor(),
-                size = if (compact) 40.dp else 48.dp
+                size = if (compact) 40.dp else IconCircleSize,
+                tint = if (tinted) {
+                    userColor(category.color.value.toComposeColor())
+                } else {
+                    MaterialTheme.colorScheme.onIconCircle
+                }
             )
         },
-        supporting = if (showIncome || longAmount) {
+        supporting = if (longAmount) {
             {
                 Column {
-                    if (longAmount) amount()
-                    if (showIncome) {
-                        AlsoIncome(income = categoryData.monthlyIncome, currency = currency)
-                    }
+                    amount()
+                    income()
                 }
             }
         } else {
             null
         },
-        trailing = amount.takeUnless { longAmount }
+        trailing = if (longAmount) {
+            null
+        } else {
+            {
+                Column(horizontalAlignment = Alignment.End) {
+                    amount()
+                    income()
+                }
+            }
+        }
     ) {
         Text(
             text = category.name.value,
-            style = MaterialTheme.typography.bodyLargeEmphasized,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -484,10 +436,11 @@ private const val MaxTrailingChars = 16
 
 @Composable
 private fun MonthAmount(text: String, color: Color) {
-    FitAmountText(
+    Text(
         text = text,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        color = color
+        style = MaterialTheme.typography.rowAmount.tabularNumbers(),
+        color = color,
+        maxLines = 1
     )
 }
 
@@ -500,8 +453,8 @@ private fun AlsoIncome(income: Double, currency: String) {
         income.format(currency)
     }
     Text(
-        text = "+$amount $currency",
-        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+        text = "+$amount",
+        style = MaterialTheme.typography.rowDetail.tabularNumbers(),
         color = MaterialTheme.colorScheme.income
     )
 }
@@ -530,11 +483,22 @@ fun BoxWithConstraintsScope.SortModal(
     initialType: SortOrder,
     dismiss: () -> Unit,
     onSortOrderChange: (SortOrder) -> Unit,
+    onReorder: () -> Unit,
 ) {
     IvyModal(
         visible = visible,
         dismiss = dismiss,
-        PrimaryAction = { }
+        PrimaryAction = {
+            NeutralButton(
+                modifier = Modifier.testTag("reorder_button"),
+                text = stringResource(R.string.reorder),
+                icon = R.drawable.ic_reorder,
+                onClick = {
+                    dismiss()
+                    onReorder()
+                }
+            )
+        }
     ) {
         ModalTitle(text = stringResource(R.string.sort_by))
 
@@ -572,23 +536,19 @@ private fun SortOrderRow(
         },
         index = index,
         count = count,
-        colors = groupedListItemColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+        onSheet = true,
         onClick = onClick,
-        leading = {
-            Icon(
-                modifier = Modifier.size(24.dp),
-                painter = painterResource(
-                    when (sortOrder) {
-                        SortOrder.DEFAULT -> R.drawable.ic_reorder
-                        SortOrder.BALANCE_AMOUNT -> R.drawable.ic_vue_money_coins
-                        SortOrder.EXPENSES -> R.drawable.ic_expense
-                        SortOrder.ALPHABETICAL -> R.drawable.ic_sort_by_alpha_24
-                    }
-                ),
-                contentDescription = null
-            )
-        },
-        trailing = { RadioButton(selected = selected, onClick = null) }
+        trailing = if (selected) {
+            {
+                Icon(
+                    painter = painterResource(R.drawable.ic_done),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else {
+            null
+        }
     ) {
         Text(
             text = stringResource(
@@ -604,7 +564,6 @@ private fun SortOrderRow(
 }
 
 private const val MaxShares = 8
-private const val MinShare = 0.02f
 
 @Preview
 @Composable
@@ -627,7 +586,7 @@ private fun Preview(
 ) {
     IvyWalletPreview(theme) {
         val state = CategoriesScreenState(
-            baseCurrency = "BGN",
+            baseCurrency = "IDR",
             compactCategoriesModeEnabled = compactModeEnabled,
             showCategorySearchBar = displaySearchBarEnabled,
             categories = previewCategories(),
@@ -645,7 +604,7 @@ private fun PreviewWithSearchBarEnabled(
 ) {
     IvyWalletPreview(theme) {
         val state = CategoriesScreenState(
-            baseCurrency = "BGN",
+            baseCurrency = "IDR",
             compactCategoriesModeEnabled = compactModeEnabled,
             showCategorySearchBar = displaySearchBarEnabled,
             categories = previewCategories(),
@@ -654,80 +613,32 @@ private fun PreviewWithSearchBarEnabled(
     }
 }
 
-@Composable
+private fun previewCategory(
+    name: String,
+    icon: String,
+    color: Long,
+    expenses: Double,
+    income: Double = 0.0,
+) = CategoryData(
+    category = Category(
+        id = CategoryId(UUID.nameUUIDFromBytes(name.toByteArray())),
+        name = NotBlankTrimmedString.unsafe(name),
+        color = ColorInt(color.toInt()),
+        icon = IconAsset.unsafe(icon),
+        orderNum = 0.0,
+    ),
+    monthlyBalance = income - expenses,
+    monthlyExpenses = expenses,
+    monthlyIncome = income
+)
+
 private fun previewCategories(): ImmutableList<CategoryData> = persistentListOf(
-    CategoryData(
-        category = Category(
-            id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Groceries"),
-            color = ColorInt(MaterialTheme.colorScheme.primary.toArgb()),
-            icon = IconAsset.unsafe("groceries"),
-            orderNum = 0.0,
-        ),
-        monthlyBalance = -920.0,
-        monthlyExpenses = 920.0,
-        monthlyIncome = 0.0
-    ),
-    CategoryData(
-        category = Category(
-            id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Fun"),
-            color = ColorInt(MaterialTheme.colorScheme.tertiary.toArgb()),
-            icon = IconAsset.unsafe("game"),
-            orderNum = 0.0,
-        ),
-        monthlyBalance = -750.0,
-        monthlyExpenses = 750.0,
-        monthlyIncome = 0.0
-    ),
-    CategoryData(
-        category = Category(
-            id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Salary"),
-            color = ColorInt(MaterialTheme.colorScheme.secondary.toArgb()),
-            icon = IconAsset.unsafe("work"),
-            orderNum = 0.0,
-        ),
-        monthlyBalance = 5000.0,
-        monthlyExpenses = 0.0,
-        monthlyIncome = 5000.0
-    ),
-    CategoryData(
-        category = Category(
-            id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Food"),
-            color = ColorInt(MaterialTheme.colorScheme.error.toArgb()),
-            icon = IconAsset.unsafe("restaurant"),
-            orderNum = 0.0,
-        ),
-        monthlyBalance = -1350.5,
-        monthlyExpenses = 1350.5,
-        monthlyIncome = 0.0
-    ),
-    CategoryData(
-        category = Category(
-            id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Gifts"),
-            color = ColorInt(MaterialTheme.colorScheme.inversePrimary.toArgb()),
-            icon = IconAsset.unsafe("gift"),
-            orderNum = 0.0,
-        ),
-        monthlyBalance = 0.0,
-        monthlyExpenses = 0.0,
-        monthlyIncome = 0.0
-    ),
-    CategoryData(
-        category = Category(
-            id = CategoryId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Friends"),
-            color = ColorInt(MaterialTheme.colorScheme.outline.toArgb()),
-            icon = IconAsset.unsafe("people"),
-            orderNum = 0.0,
-        ),
-        monthlyBalance = -250.0,
-        monthlyExpenses = 400.0,
-        monthlyIncome = 150.0
-    ),
+    previewCategory("Makan", "restaurant", 0xFFD65F27, expenses = 1_280_000.0),
+    previewCategory("Belanja", "groceries", 0xFF14935F, expenses = 945_000.0),
+    previewCategory("Tagihan", "bills", 0xFF7048D8, expenses = 850_000.0),
+    previewCategory("Transport", "transport", 0xFF2F6BE0, expenses = 612_000.0, income = 50_000.0),
+    previewCategory("Gaji", "work", 0xFF2F8F4E, expenses = 0.0, income = 10_000_000.0),
+    previewCategory("Hadiah untuk keluarga besar", "gift", 0xFFD43D7C, expenses = 0.0),
 )
 
 /** For screenshot testing */
