@@ -1,5 +1,7 @@
 package com.ivy.transaction
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,8 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,11 +62,12 @@ import com.ivy.ui.R
 import com.ivy.ui.component.BackButton
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.NumberHeader
-import com.ivy.ui.component.OptionChip
 import com.ivy.ui.component.PrimaryButton
+import com.ivy.ui.component.QuickChip
 import com.ivy.ui.component.TopBar
 import com.ivy.ui.component.TopBarGap
 import com.ivy.ui.component.TopBarTitle
+import com.ivy.ui.component.isPast
 import com.ivy.ui.component.rememberScrolledDistance
 import com.ivy.ui.motion.backdropSource
 import com.ivy.ui.motion.rememberBackdrop
@@ -74,6 +77,7 @@ import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import java.util.UUID
 
 private val SideSpace = 16.dp
+private const val AppearMillis = 160
 
 /**
  * A transaction that exists. Every change is saved at once.
@@ -94,8 +98,11 @@ internal fun BoxWithConstraintsScope.EntryDetail(
         ?: state?.category?.name?.value
         ?: stringResource(type.label())
 
+    // All of it appears at once, because a fee or a rate has a row of its own
+    val alpha = animateFloatAsState(if (state == null) 0f else 1f, tween(AppearMillis), label = "detail")
     DetailFrame(
         title = if (state == null) "" else name,
+        alpha = { alpha.value },
         onTitle = { if (state != null) sheets.open = EntrySheet.Name },
         onBack = nav::leaveEntry,
         onCopy = { onEvent(EditTransactionViewEvent.Duplicate) },
@@ -166,6 +173,8 @@ internal fun BoxWithConstraintsScope.EntryDetail(
     DeleteSheet(
         visible = sheets.open == EntrySheet.Delete,
         name = name,
+        // The name can be the one of a category, which stays
+        description = "${stringResource(type.label())} · ${state.amount.format(state.currency)} ${state.currency}",
         onDelete = { onEvent(EditTransactionViewEvent.Delete) },
         dismiss = { sheets.close(EntrySheet.Delete) }
     )
@@ -180,6 +189,7 @@ internal fun BoxWithConstraintsScope.EntryDetail(
 @Composable
 private fun DetailFrame(
     title: String,
+    alpha: () -> Float,
     onTitle: () -> Unit,
     onBack: () -> Unit,
     onCopy: () -> Unit,
@@ -189,15 +199,15 @@ private fun DetailFrame(
 ) {
     val backdrop = rememberBackdrop()
     val scrolled = rememberScrolledDistance()
-    val scrimFrom = with(LocalDensity.current) { 24.dp.toPx() }
     Scaffold(
         modifier = Modifier.nestedScroll(scrolled),
         topBar = {
-            TopBar(backdrop = backdrop, isScrolled = { scrolled.pixels > scrimFrom }) {
+            TopBar(backdrop = backdrop, isScrolled = scrolled.isPast()) {
                 BackButton(onClick = onBack)
                 TopBarTitle(
                     modifier = Modifier
                         .testTag("entry_title")
+                        .graphicsLayer { this.alpha = alpha() }
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(onClickLabel = stringResource(R.string.edit), onClick = onTitle)
                         .heightIn(min = 48.dp)
@@ -221,6 +231,7 @@ private fun DetailFrame(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    .graphicsLayer { this.alpha = alpha() }
                     .padding(innerPadding)
                     .padding(top = TopBarGap, bottom = 24.dp)
             ) {
@@ -366,6 +377,7 @@ private fun BoxWithConstraintsScope.AmountSheet(
         currency = state.currency,
         initialAmount = state.amount,
         dismiss = { sheets.close(EntrySheet.Amount) },
+        mustBePositive = true,
         confirmLabel = stringResource(R.string.save),
         Header = if (types.isEmpty()) {
             null
@@ -375,10 +387,9 @@ private fun BoxWithConstraintsScope.AmountSheet(
         amountSpacerTop = 16.dp,
         Shortcuts = if (state.canHaveFee && state.fee == null) {
             {
-                OptionChip(
+                QuickChip(
                     modifier = Modifier.testTag("add_fee"),
                     text = stringResource(R.string.add_admin_fee),
-                    isSelected = false,
                     onClick = { sheets.isFeeOpen = true }
                 )
             }

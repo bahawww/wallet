@@ -171,6 +171,7 @@ fun BoxWithConstraintsScope.AccountModal(
         currency = currencyCode,
         initialAmount = amount,
         showPlusMinus = true,
+        isEmptyZero = true,
         dismiss = { amountModalVisible = false }
     ) { newAmount ->
         amount = newAmount

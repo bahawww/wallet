@@ -3,6 +3,7 @@ package com.ivy.ui.component
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +60,9 @@ import com.ivy.ui.motion.progressiveBlur
 /** Below the status bar. */
 val TopBarHeight: Dp = 60.dp
 
+/** The bar gets its background when the content is scrolled further than this. */
+val BarScrimFrom: Dp = 24.dp
+
 /** Content starts this far below the bar on every screen. */
 val TopBarGap: Dp = 8.dp
 
@@ -85,13 +89,29 @@ fun rememberScrolledDistance(): ScrolledDistance = rememberSaveable(
     saver = Saver(save = { it.pixels }, restore = { ScrolledDistance(it) })
 ) { ScrolledDistance() }
 
+/** True as soon as the content is scrolled further than [distance]. */
+@Composable
+fun ScrolledDistance.isPast(distance: Dp = BarScrimFrom): () -> Boolean {
+    val from = with(LocalDensity.current) { distance.toPx() }
+    val scrolled = remember(this, from) { derivedStateOf { pixels > from } }
+    return { scrolled.value }
+}
+
 /** True as soon as the list is scrolled further than [distance]. */
 @Composable
-fun LazyListState.isScrolledPast(distance: Dp): () -> Boolean {
+fun LazyListState.isScrolledPast(distance: Dp = BarScrimFrom): () -> Boolean {
     val pixels = with(LocalDensity.current) { distance.toPx() }
     val scrolled = remember(this, pixels) {
         derivedStateOf { firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > pixels }
     }
+    return { scrolled.value }
+}
+
+/** The same for a screen with a plain scroll. */
+@Composable
+fun ScrollState.isScrolledPast(distance: Dp = BarScrimFrom): () -> Boolean {
+    val pixels = with(LocalDensity.current) { distance.toPx() }
+    val scrolled = remember(this, pixels) { derivedStateOf { value > pixels } }
     return { scrolled.value }
 }
 

@@ -56,6 +56,7 @@ import io.mockk.verify
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -224,6 +225,27 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `the eye that is tapped during a load keeps the balance hidden`() {
+        coEvery { hideBalanceAct(Unit) } returns false
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            setBalance(10.0)
+            coEvery { historyAct(any()) } coAnswers {
+                delay(300)
+                persistentListOf()
+            }
+
+            viewModel.onEvent(HomeEvent.SelectNextMonth)
+            delay(100)
+            coEvery { hideBalanceAct(Unit) } returns true
+            viewModel.onEvent(HomeEvent.SetHideBalance(true))
+
+            eventually(5.seconds) { state().balance shouldBe 10.0 }
+            state().hideBalance shouldBe true
+        }
+    }
+
+    @Test
     fun `slow numbers of an earlier month do not replace the current ones`() {
         val calls = AtomicInteger()
         coEvery { accountDataAct(any()) } coAnswers {
@@ -233,12 +255,18 @@ class HomeViewModelTest {
         }
         viewModel.runAsyncTest { state ->
             eventually(5.seconds) { state().balance shouldBe 1.0 }
+            val first = state().period
             viewModel.onEvent(HomeEvent.SelectNextMonth)
             eventually(5.seconds) { calls.get() shouldBe 2 }
+            // The name of a month is never above the numbers of another one
+            state().period shouldBe first
             viewModel.onEvent(HomeEvent.SelectNextMonth)
             delay(1000)
 
             state().balance shouldBe 3.0
+            // The second tap counts from the first one, also before its numbers are there
+            val shown = YearMonth.of(checkNotNull(first.year), checkNotNull(first.month).monthValue)
+            state().period.month?.monthValue shouldBe shown.plusMonths(2).monthValue
         }
     }
 

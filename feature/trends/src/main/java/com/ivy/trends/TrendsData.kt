@@ -55,8 +55,17 @@ data class Spending(
     val days: ImmutableList<DaySpending>,
     /** How many [days] there are when the period is over. */
     val count: Int,
+    /** The last 7 days start 7 times 24 hours ago, which is in the middle of a day. */
+    val startsWithinDay: Boolean = false,
 ) {
+    /** Of one of the [days], which has more than one day when the period is long. */
     val average: Double = if (days.isEmpty()) 0.0 else days.sumOf { it.amount } / days.size
+    val averagePerDay: Double = if (days.isEmpty()) {
+        0.0
+    } else {
+        val whole = daysBetween(from, days.last().to) + if (startsWithinDay) 0 else 1
+        days.sumOf { it.amount } / whole.coerceAtLeast(1)
+    }
     val highest: DaySpending? = days.maxByOrNull { it.amount }
     val isPerDay: Boolean get() = count == daysBetween(from, to) + 1
 }
@@ -156,7 +165,8 @@ internal class TrendsCalculator(
                 val first = from.plusDays(index.toLong() * step)
                 DaySpending(first, minOf(first.plusDays(step - 1L), to), sum(amount))
             }.toImmutableList(),
-            count = count
+            count = count,
+            startsWithinDay = range.from?.let { it > startOf(from) } == true
         )
     }
 
@@ -166,6 +176,8 @@ internal class TrendsCalculator(
     ).toRange(startDayOfMonth, timeConverter, timeProvider)
 
     private fun dateOf(time: Instant): LocalDate = with(timeConverter) { time.toLocalDate() }
+
+    private fun startOf(day: LocalDate): Instant = with(timeConverter) { day.atStartOfDay().toUTC() }
 
     private suspend fun sum(amounts: Map<String, BigDecimal>): Double {
         var sum = BigDecimal.ZERO

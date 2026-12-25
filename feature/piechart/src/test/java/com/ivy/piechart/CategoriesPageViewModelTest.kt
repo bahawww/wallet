@@ -63,8 +63,8 @@ class CategoriesPageViewModelTest {
                 delay(100)
                 onEvent(CategoriesPageEvent.OnSetPeriod(monthOfThisYear(6)))
 
-                state().period shouldBe monthOfThisYear(6)
                 eventually(5.seconds) { state().chart?.total shouldBe 6.0 }
+                state().period shouldBe monthOfThisYear(6)
                 delay(600)
                 state().chart?.total shouldBe 6.0
                 context.selectedPeriod shouldBe monthOfThisYear(6)
@@ -73,7 +73,7 @@ class CategoriesPageViewModelTest {
     }
 
     @Test
-    fun `the amounts stay until those of the new period are there`() {
+    fun `the period and its amounts stay until those of the new one are there`() {
         viewModel().run {
             runAsyncTest { state ->
                 onEvent(CategoriesPageEvent.OnSetPeriod(monthOfThisYear(5)))
@@ -82,7 +82,9 @@ class CategoriesPageViewModelTest {
                 onEvent(CategoriesPageEvent.OnSetPeriod(monthOfThisYear(6)))
                 delay(100)
                 state().chart?.total shouldBe 5.0
+                state().period shouldBe monthOfThisYear(5)
                 eventually(5.seconds) { state().chart?.total shouldBe 6.0 }
+                state().period shouldBe monthOfThisYear(6)
             }
         }
     }

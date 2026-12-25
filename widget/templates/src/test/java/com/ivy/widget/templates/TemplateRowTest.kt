@@ -9,9 +9,9 @@ import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.domain.usecase.template.Template
 import io.kotest.matchers.shouldBe
-import org.junit.Test
 import java.util.Locale
 import java.util.UUID
+import org.junit.Test
 
 class TemplateRowTest {
     init {

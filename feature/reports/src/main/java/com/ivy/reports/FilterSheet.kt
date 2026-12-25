@@ -43,6 +43,7 @@ import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.ui.R
 import com.ivy.ui.component.OptionChip
 import com.ivy.ui.component.PrimaryButton
+import com.ivy.ui.component.QuickChip
 import com.ivy.wallet.ui.theme.modal.AddKeywordModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
@@ -225,9 +226,8 @@ private fun FilterOption(
 
 @Composable
 private fun InputChip(input: FilterInput, onClick: () -> Unit) {
-    OptionChip(
+    QuickChip(
         text = stringResource(input.label),
-        isSelected = false,
         onClick = onClick,
         icon = {
             Icon(

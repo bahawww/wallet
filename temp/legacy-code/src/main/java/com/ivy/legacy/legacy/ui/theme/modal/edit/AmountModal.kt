@@ -66,6 +66,7 @@ fun BoxWithConstraintsScope.AmountModal(
     Header: (@Composable () -> Unit)? = null,
     amountSpacerTop: Dp = 8.dp,
     isEmptyZero: Boolean = false,
+    mustBePositive: Boolean = false,
     label: String = stringResource(
         if (currency.isEmpty()) R.string.exchange_rate else R.string.budget_amount
     ),
@@ -85,9 +86,10 @@ fun BoxWithConstraintsScope.AmountModal(
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            val canConfirm by remember(entry, amount, currency, isEmptyZero) {
+            val canConfirm by remember(entry, amount, currency, isEmptyZero, mustBePositive) {
                 derivedStateOf {
-                    confirmedAmount(entry.text(amount, currency), isEmptyZero) != null
+                    val confirmed = confirmedAmount(entry.text(amount, currency), isEmptyZero)
+                    confirmed != null && (confirmed > 0 || !mustBePositive)
                 }
             }
             PrimaryButton(

@@ -133,6 +133,7 @@ internal fun HomePanel(
                 parts = state.parts,
                 isEmpty = !state.hasTransactions,
                 width = width,
+                currency = currency,
                 amountText = amountText,
                 onAccountClick = onAccountClick,
                 onOtherAccountsClick = onOtherAccountsClick,
@@ -166,6 +167,7 @@ private fun AccountsLegend(
     parts: ImmutableList<PartOfTotal>,
     isEmpty: Boolean,
     width: Dp,
+    currency: String,
     amountText: (Double) -> String,
     onAccountClick: (UUID) -> Unit,
     onOtherAccountsClick: () -> Unit,
@@ -177,7 +179,12 @@ private fun AccountsLegend(
     // With four accounts the user knows how to add one
     val offersAccount = isEmpty && parts.size < PartsOfTotal
     val count = parts.size + if (offersAccount) 1 else 0
-    val isOneRow = if (offersAccount) count <= 2 else fitInOneRow(names, amounts, width)
+    val isOneRow = if (offersAccount) {
+        count <= 2
+    } else {
+        // Hidden amounts are shorter, and nothing may move when they are shown
+        fitInOneRow(names, amounts = parts.map { it.amount.shown(currency) }, width = width)
+    }
     val columns = if (isOneRow) count else 2
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier.heightIn(min = LegendHeight)) {

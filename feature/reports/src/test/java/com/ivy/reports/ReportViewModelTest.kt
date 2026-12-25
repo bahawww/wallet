@@ -370,6 +370,34 @@ class ReportViewModelTest {
     }
 
     @Test
+    fun `two taps on a chip remove its filter, and a new period does not bring it back`() {
+        coEvery { transactionRepository.findAll() } coAnswers {
+            delay(100)
+            listOf(
+                income(100.0, settled = true),
+                income(50.0, settled = true).copy(account = AccountId(bank.id))
+            )
+        }
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().categories.size shouldBe 1 }
+            viewModel.onEvent(ReportScreenEvent.OnFilter(filter(state().categories)))
+            eventually(5.seconds) { state().income shouldBe 100.0 }
+
+            val ever = TimePeriod(fromToRange = FromToTimeRange(Instant.EPOCH.plusSeconds(1), null))
+            repeat(2) {
+                viewModel.onEvent(ReportScreenEvent.OnRemovePart(FilterPart.InAccount(cash)))
+            }
+            delay(20)
+            viewModel.onEvent(ReportScreenEvent.OnPeriod(ever))
+
+            eventually(5.seconds) { state().filter?.period shouldBe ever }
+            state().income shouldBe 150.0
+            state().parts() shouldBe listOf(FilterPart.OfType(TransactionType.INCOME))
+        }
+    }
+
+    @Test
     fun `removing all chips keeps the period`() {
         val period = TimePeriod(fromToRange = FromToTimeRange(Instant.EPOCH, null))
         coEvery { transactionRepository.findAll() } returns listOf(

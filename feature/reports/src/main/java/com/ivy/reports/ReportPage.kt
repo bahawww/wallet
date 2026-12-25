@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +55,6 @@ import com.ivy.ui.component.NumberHeader
 import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.TabBottomSpace
 import com.ivy.ui.component.TabScaffold
-import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
@@ -76,7 +76,7 @@ internal fun BoxWithConstraintsScope.ReportUi(
     onEvent: (ReportScreenEvent) -> Unit
 ) {
     var periodModal by remember { mutableStateOf<ChoosePeriodModalData?>(null) }
-    val listState = rememberScrollPositionListState(key = "reports")
+    val listState = rememberLazyListState()
     StartAtTop(filter = state.filter, listState = listState)
 
     TabScaffold(
@@ -137,7 +137,7 @@ internal fun BoxWithConstraintsScope.ReportUi(
         dismiss = { periodModal = null },
         updateSharedPeriod = false
     ) { period ->
-        state.filter?.let { onEvent(ReportScreenEvent.OnFilter(it.copy(period = period))) }
+        onEvent(ReportScreenEvent.OnPeriod(period))
     }
 
     FilterSheet(state = state, onEvent = onEvent)

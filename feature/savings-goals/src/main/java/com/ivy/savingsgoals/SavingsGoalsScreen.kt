@@ -27,6 +27,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.rowDetail
 import com.ivy.design.system.rowValue
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.SavingsGoalsScreen
@@ -148,7 +149,7 @@ private fun GoalRow(
         index = index,
         count = count,
         onClick = onClick,
-        leading = { GoalIcon(icon = goal.icon, color = Color(goal.color)) },
+        leading = { GoalIcon(icon = goal.icon) },
         supporting = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -185,7 +186,6 @@ private fun GoalRow(
 @Composable
 internal fun GoalIcon(
     icon: String?,
-    color: Color,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
 ) {
@@ -212,7 +212,7 @@ private fun Progress(goal: SavingsGoalItem) {
         ProgressBar(
             modifier = Modifier.padding(vertical = 6.dp),
             level = animatedLevel("savings-goal-${goal.accountId}", ratio),
-            color = if (passed) colors.error else colors.primary
+            color = if (passed) colors.error else userColor(Color(goal.color))
         )
         Text(
             text = statusOf(goal, reached),

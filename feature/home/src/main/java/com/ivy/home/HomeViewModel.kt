@@ -194,11 +194,10 @@ class HomeViewModel @Inject constructor(
         reloadJob?.cancel()
         reloadJob = currentCoroutineContext()[Job]
 
-        // The label of the period answers the tap at once, and a second tap counts from it
-        period = timePeriod
+        // Later, its name is shown together with its numbers
+        if (isLoading) period = timePeriod
 
         val settings = settingsAct(Unit)
-        val newHideBalance = shouldHideBalanceAct(Unit)
 
         // This method is used to restore the theme when user imports locally backed up data
         ivyContext.switchTheme(theme = settings.theme)
@@ -244,9 +243,13 @@ class HomeViewModel @Inject constructor(
             currency = settings.baseCurrency
         )
         val card = ioThread { customerJourneyLogic.loadCard() }
+        ivyContext.updateBalances(accountData)
+        // As late as possible: the eye can be tapped while this loads
+        val newHideBalance = shouldHideBalanceAct(Unit)
 
         // All at once: the screen never mixes the numbers of two loads
         Snapshot.withMutableSnapshot {
+            period = timePeriod
             hideBalance = newHideBalance
             baseData = AppBaseData(
                 baseCurrency = settings.baseCurrency,
@@ -387,8 +390,10 @@ class HomeViewModel @Inject constructor(
 
     /** Nothing happens when the period is not a month. */
     private suspend fun selectMonthAfter(months: Long) {
-        val month = period.month ?: return
-        val year = period.year ?: dateNowLocal().year
+        // A second tap can come before the numbers of the first one
+        val selected = ivyContext.selectedPeriod
+        val month = selected.month ?: return
+        val year = selected.year ?: dateNowLocal().year
         reload(month.incrementMonthPeriod(ivyContext, months, year = year))
     }
 

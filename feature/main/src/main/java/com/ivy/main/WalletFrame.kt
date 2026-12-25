@@ -21,6 +21,7 @@ import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.Screen
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.canAdd
 import com.ivy.ui.component.LocalStatusBarGround
 import com.ivy.ui.motion.backdropSource
 import com.ivy.ui.motion.rememberBackdrop
@@ -93,7 +94,7 @@ sealed interface Floating {
 private fun floatingOn(screen: Screen?): Floating = when (screen) {
     MainScreen -> Floating.Tabs
     AccountsScreen -> Floating.AddButton()
-    is TransactionsScreen -> if (screen.accountId != null || screen.categoryId != null) {
+    is TransactionsScreen -> if (screen.canAdd) {
         Floating.AddButton(screen.accountId, screen.categoryId)
     } else {
         Floating.Nothing

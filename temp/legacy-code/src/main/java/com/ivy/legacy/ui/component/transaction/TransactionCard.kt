@@ -55,7 +55,7 @@ import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.IconCircle
-import com.ivy.ui.component.OptionChip
+import com.ivy.ui.component.QuickChip
 import com.ivy.ui.time.TimeFormatter
 import java.time.ZoneOffset
 import java.util.UUID
@@ -273,7 +273,7 @@ private fun DueActions(
 
 @Composable
 private fun DueAction(@StringRes text: Int, onClick: () -> Unit) {
-    OptionChip(text = stringResource(text), isSelected = false, onClick = onClick)
+    QuickChip(text = stringResource(text), onClick = onClick)
 }
 
 @Composable

@@ -30,6 +30,7 @@ import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.TabBottomSpace
 import com.ivy.ui.component.TabScaffold
+import com.ivy.ui.component.isScrolledPast
 import com.ivy.ui.rememberScrollPositionState
 
 @Composable
@@ -39,11 +40,15 @@ fun BoxWithConstraintsScope.MoreTab() {
 
 @Composable
 private fun MoreUi() {
-    TabScaffold(title = stringResource(R.string.more)) { innerPadding ->
+    val scroll = rememberScrollPositionState(key = "more")
+    TabScaffold(
+        title = stringResource(R.string.more),
+        isScrolled = scroll.isScrolledPast()
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollPositionState(key = "more"))
+                .verticalScroll(scroll)
                 .padding(innerPadding)
                 .padding(start = 16.dp, end = 16.dp, bottom = TabBottomSpace)
                 .navigationBarsPadding()

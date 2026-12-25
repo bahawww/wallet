@@ -2,9 +2,11 @@ package com.ivy.reports
 
 import android.content.Context
 import com.ivy.data.model.Transaction
+import com.ivy.legacy.data.model.TimePeriod
 
 sealed class ReportScreenEvent {
     data class OnFilter(val filter: ReportFilter?) : ReportScreenEvent()
+    data class OnPeriod(val period: TimePeriod) : ReportScreenEvent()
     data class OnRemovePart(val part: FilterPart) : ReportScreenEvent()
     data object OnRemoveAllParts : ReportScreenEvent()
     data class OnExport(val context: Context) : ReportScreenEvent()

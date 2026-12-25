@@ -111,6 +111,7 @@ private fun BoxWithConstraintsScope.UI(
                 )
             }
             val noRates = state.manual.isEmpty() && state.automatic.isEmpty()
+            if (noRates && state.isLoading) return@LazyColumn
             if (noRates && query.isBlank()) {
                 item(key = "empty") {
                     EmptyState(

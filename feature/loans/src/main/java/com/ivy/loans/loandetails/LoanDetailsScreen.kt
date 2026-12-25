@@ -39,8 +39,8 @@ import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.system.income
 import com.ivy.design.system.rowAmount
 import com.ivy.design.system.rowDetail
-import com.ivy.design.system.spending
 import com.ivy.design.system.tabularNumbers
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -294,7 +294,7 @@ private fun LoanHeader(state: LoanDetailsScreenState, loan: Loan) {
         Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp)) {
             ProgressBar(
                 level = animatedLevel("loan-hero-${loan.id}", percentPaid.toFloat()),
-                color = MaterialTheme.colorScheme.spending
+                color = userColor(Color(loan.color))
             )
             Text(
                 modifier = Modifier

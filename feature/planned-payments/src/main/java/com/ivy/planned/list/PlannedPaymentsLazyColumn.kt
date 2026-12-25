@@ -147,9 +147,15 @@ private fun SectionTitle(
             .semantics {
                 heading()
                 if (expanded) {
-                    collapse { setExpanded(false); true }
+                    collapse {
+                        setExpanded(false)
+                        true
+                    }
                 } else {
-                    expand { setExpanded(true); true }
+                    expand {
+                        setExpanded(true)
+                        true
+                    }
                 }
             }
             .padding(start = 8.dp, top = 10.dp, end = 8.dp, bottom = 9.dp),

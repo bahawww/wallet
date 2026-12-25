@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import arrow.core.toOption
 import com.ivy.base.time.TimeConverter
@@ -58,10 +59,7 @@ class TrendsViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): TrendsState {
-        LaunchedEffect(Unit) {
-            period = ivyContext.selectedPeriod
-            load()
-        }
+        LaunchedEffect(Unit) { load() }
         return TrendsState(
             period = period,
             range = range,
@@ -74,7 +72,6 @@ class TrendsViewModel @Inject constructor(
             is TrendsEvent.SelectRange -> range = event.range
             is TrendsEvent.SelectPeriod -> {
                 ivyContext.updateSelectedPeriodInMemory(event.period)
-                period = event.period
                 load()
             }
 
@@ -88,15 +85,20 @@ class TrendsViewModel @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private fun load() {
         loadJob?.cancel()
-        val shownPeriod = period
+        val newPeriod = ivyContext.selectedPeriod
         loadJob = viewModelScope.launch {
-            content = try {
-                withContext(Dispatchers.Default) { read(shownPeriod) }
+            val loaded = try {
+                withContext(Dispatchers.Default) { read(newPeriod) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Loading the trends failed")
                 everyRange(TrendsContent.Failed(e.localizedMessage ?: e.javaClass.simpleName))
+            }
+            // Together, so that a month is never above the numbers of another one
+            Snapshot.withMutableSnapshot {
+                period = newPeriod
+                content = loaded
             }
         }
     }

@@ -23,6 +23,7 @@ import com.ivy.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +40,7 @@ class ExchangeRatesViewModel @Inject constructor(
     private var searchQuery by mutableStateOf("")
     private var baseCurrency by mutableStateOf<AssetCode?>(null)
     private var lastRates = emptyList<ExchangeRate>()
+    private var ratesLoaded by mutableStateOf(false)
 
     private fun toUi(exchangeRate: ExchangeRate): RateUi = RateUi(
         from = exchangeRate.baseCurrency.code,
@@ -63,13 +65,14 @@ class ExchangeRatesViewModel @Inject constructor(
         return RatesState(
             baseCurrency = baseCurrency?.code ?: "",
             manual = rates.filter { it.manualOverride }.map(::toUi).toImmutableList(),
-            automatic = rates.filter { !it.manualOverride }.map(::toUi).toImmutableList()
+            automatic = rates.filter { !it.manualOverride }.map(::toUi).toImmutableList(),
+            isLoading = baseCurrency == null || !ratesLoaded
         )
     }
 
     @Composable
     private fun getRates(): List<ExchangeRate> {
-        val rates by remember { exchangeRatesRepo.findAll().onEach { lastRates = it } }
+        val rates by remember { loadedRates() }
             .collectAsState(initial = lastRates)
 
         return rates.filter {
@@ -79,6 +82,11 @@ class ExchangeRatesViewModel @Inject constructor(
                 true
             }
         }.filter { baseCurrency == it.baseCurrency }
+    }
+
+    private fun loadedRates(): Flow<List<ExchangeRate>> = exchangeRatesRepo.findAll().onEach {
+        lastRates = it
+        ratesLoaded = true
     }
 
     // region Event Handling

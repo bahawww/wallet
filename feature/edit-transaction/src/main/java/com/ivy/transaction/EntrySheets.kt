@@ -34,8 +34,8 @@ import com.ivy.legacy.utils.format
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.IconCircle
-import com.ivy.ui.component.OptionChip
 import com.ivy.ui.component.PrimaryButton
+import com.ivy.ui.component.QuickChip
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
@@ -133,9 +133,8 @@ internal fun BoxWithConstraintsScope.CommonSheets(
         Shortcuts = if (state.currency == QuickFeeCurrency) {
             {
                 QuickFeeAmounts.forEach { fee ->
-                    OptionChip(
+                    QuickChip(
                         text = fee.format(QuickFeeCurrency),
-                        isSelected = false,
                         onClick = {
                             sheets.isFeeOpen = false
                             onEvent(EditTransactionViewEvent.OnFeeChanged(fee))
@@ -157,10 +156,9 @@ internal fun BoxWithConstraintsScope.CommonSheets(
         decimalCountMax = RateDecimals,
         confirmLabel = stringResource(R.string.save),
         Shortcuts = {
-            OptionChip(
+            QuickChip(
                 modifier = Modifier.testTag("reset_rate"),
                 text = stringResource(R.string.reset_exchange_rate),
-                isSelected = false,
                 onClick = {
                     sheets.close(EntrySheet.Rate)
                     onEvent(EditTransactionViewEvent.UpdateExchangeRate(null))

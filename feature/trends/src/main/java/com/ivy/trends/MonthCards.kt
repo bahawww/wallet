@@ -67,7 +67,6 @@ import kotlin.math.round
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-
 /** The total balance at the end of every month. [heldAtFirst] is for screenshots. */
 @Composable
 internal fun BalanceCard(

@@ -31,7 +31,8 @@ fun DateTimeRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         NeutralButton(
-            modifier = Modifier.weight(1f),
+            // The date is the longer one, and it has an icon
+            modifier = Modifier.weight(DateWeight),
             text = dateTime.formatNicely(),
             icon = R.drawable.ic_calendar_line,
             onClick = onEditDate
@@ -43,3 +44,5 @@ fun DateTimeRow(
         )
     }
 }
+
+private const val DateWeight = 1.7f

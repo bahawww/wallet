@@ -324,7 +324,6 @@
     <string name="reminder_channel_description">Lời nhắc hằng ngày để ghi lại giao dịch</string>
     <string name="feature_sort_categories">Sắp xếp danh mục</string>
     <string name="feature_sort_categories_description">Hiện danh mục từ A đến Z khi thêm giao dịch</string>
-    <string name="feature_compact_accounts">Thẻ tài khoản thu gọn</string>
     <string name="feature_compact_categories">Thẻ danh mục thu gọn</string>
     <string name="feature_title_suggestions">Gợi ý tiêu đề</string>
     <string name="feature_title_suggestions_description">Gợi ý tiêu đề cũ khi thêm giao dịch</string>
@@ -402,7 +401,6 @@
     <string name="planned_out_per_month">Chi mỗi tháng</string>
     <string name="planned_every_one">Mỗi %1$s</string>
     <string name="planned_every">Mỗi %1$d %2$s</string>
-    <string name="import_transactions_label">Giao dịch đã nhập</string>
     <string name="use_amoled_dark_mode">Chế độ tối AMOLED</string>
     <string name="no_budgets_text">Đặt hạn mức chi tiêu theo tháng hoặc tuần.</string>
     <string name="no_loans_description">Ghi lại tiền bạn cho vay hoặc đi vay.</string>
@@ -436,8 +434,6 @@
     <string name="money_out">Tiền ra</string>
     <string name="money_in_this_month">Tiền vào tháng này</string>
     <string name="money_out_this_month">Tiền ra tháng này</string>
-    <string name="delete_account">Xóa tài khoản</string>
-    <string name="delete_category">Xóa danh mục</string>
     <string name="new_transaction">Giao dịch mới</string>
     <string name="new_planned_payment">Khoản thanh toán dự kiến mới</string>
     <string name="delete_named">Xóa %1$s?</string>

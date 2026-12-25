@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,8 +37,8 @@ import com.ivy.design.system.pairNumber
 import com.ivy.design.system.rowAmount
 import com.ivy.design.system.rowDetail
 import com.ivy.design.system.rowTitle
-import com.ivy.design.system.spending
 import com.ivy.design.system.tabularNumbers
+import com.ivy.design.system.userColor
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.ivyWalletCtx
@@ -64,6 +65,7 @@ import com.ivy.ui.component.NumberHeader
 import com.ivy.ui.component.OptionChip
 import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.isScrolledPast
 import com.ivy.ui.motion.animatedLevel
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
@@ -73,6 +75,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import kotlin.math.abs
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 fun BoxWithConstraintsScope.LoansScreen(screen: LoansScreen) {
@@ -108,9 +111,18 @@ private fun BoxWithConstraintsScope.UI(
     val loans = tabLoans.filter { it.loan.type == type }
     val emptyWithAction = !state.isLoading && loans.isEmpty() && state.selectedTab == LoanTab.PENDING
 
+    val scrollState = rememberScrollPositionListState(
+        key = "loans_lazy_column",
+        initialFirstVisibleItemIndex = ivyWalletCtx()
+            .loanListState?.firstVisibleItemIndex ?: 0,
+        initialFirstVisibleItemScrollOffset = ivyWalletCtx()
+            .loanListState?.firstVisibleItemScrollOffset ?: 0
+    )
+
     WalletScaffold(
         title = stringResource(R.string.loans),
         onBack = { nav.back() },
+        isScrolled = scrollState.isScrolledPast(),
         actions = {
             BarIconButton(
                 icon = R.drawable.ic_reorder,
@@ -126,14 +138,6 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
     ) { innerPadding ->
-        val scrollState = rememberScrollPositionListState(
-            key = "loans_lazy_column",
-            initialFirstVisibleItemIndex = ivyWalletCtx()
-                .loanListState?.firstVisibleItemIndex ?: 0,
-            initialFirstVisibleItemScrollOffset = ivyWalletCtx()
-                .loanListState?.firstVisibleItemScrollOffset ?: 0
-        )
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -325,7 +329,7 @@ private fun LoanRow(
                 ProgressBar(
                     modifier = Modifier.padding(vertical = 6.dp),
                     level = animatedLevel("loan-${loan.id}", displayLoan.percentPaid.toFloat()),
-                    color = MaterialTheme.colorScheme.spending
+                    color = userColor(Color(loan.color))
                 )
                 Text(
                     text = "${displayLoan.amountPaid.format(currency)} / " +
@@ -358,18 +362,18 @@ private val testDateTime = LocalDateTime.of(2023, 4, 20, 0, 35)
 @Composable
 private fun Preview(theme: Theme = Theme.LIGHT, empty: Boolean = false) {
     val loanColor = MaterialTheme.colorScheme.tertiary.toArgb()
+    val loans = listOf(
+        previewLoan("Sari", loanColor, 750_000.0, 750_000.0),
+        previewLoan("Andi", loanColor, 7_000_000.0, 2_500_000.0),
+        previewLoan("Budi", loanColor, 1_000_000_000_000.0, 10_000.0),
+        previewLoan("Uang muka kontrakan untuk teman serumah", loanColor, 900_000.0, 720_000.0),
+    ).filterNot { empty }
     val state = LoanScreenState(
         isLoading = false,
         baseCurrency = "IDR",
         selectedTab = LoanTab.PENDING,
-        completedLoans = if (empty) persistentListOf() else persistentListOf(
-            previewLoan("Sari", loanColor, 750_000.0, 750_000.0),
-        ),
-        pendingLoans = if (empty) persistentListOf() else persistentListOf(
-            previewLoan("Andi", loanColor, 7_000_000.0, 2_500_000.0),
-            previewLoan("Budi", loanColor, 1_000_000_000_000.0, 10_000.0),
-            previewLoan("Uang muka kontrakan untuk teman serumah", loanColor, 900_000.0, 720_000.0),
-        ),
+        completedLoans = loans.filter { it.percentPaid >= 1 }.toImmutableList(),
+        pendingLoans = loans.filter { it.percentPaid < 1 }.toImmutableList(),
         accounts = persistentListOf(),
         loanModalData = null,
         reorderModalVisible = false,

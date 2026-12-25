@@ -67,10 +67,10 @@ class CategoriesPageViewModel @Inject constructor(
      * are there, but another screen must not start with it.
      */
     fun open(screen: PieChartStatisticScreen) {
-        period = ivyContext.selectedPeriod
         if (screen === this.screen) return
         loadJob?.cancel()
         this.screen = screen
+        period = ivyContext.selectedPeriod
         chart = null
         income = persistentListOf()
         selectedKey = null
@@ -99,7 +99,6 @@ class CategoriesPageViewModel @Inject constructor(
 
             is CategoriesPageEvent.OnSetPeriod -> {
                 ivyContext.updateSelectedPeriodInMemory(event.timePeriod)
-                period = event.timePeriod
                 load()
             }
 
@@ -109,12 +108,13 @@ class CategoriesPageViewModel @Inject constructor(
 
     private fun load() {
         val screen = screen
-        val period = period
+        val newPeriod = ivyContext.selectedPeriod
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) { read(screen, period) }
+            val loaded = withContext(Dispatchers.IO) { read(screen, newPeriod) }
             // Together, so that the amounts of two months are never next to each other
             Snapshot.withMutableSnapshot {
+                period = newPeriod
                 baseCurrency = loaded.baseCurrency
                 hideIncome = loaded.hideIncome
                 chart = loaded.chart

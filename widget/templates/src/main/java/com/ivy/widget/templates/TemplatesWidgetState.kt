@@ -4,8 +4,8 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.model.TransactionId
 import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.utils.formatAmounts
-import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 @Suppress("DataClassTypedIDs") // it is typed
 internal data class TemplatesWidgetState(

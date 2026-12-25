@@ -324,7 +324,6 @@
     <string name="reminder_channel_description">每天提醒你记录交易</string>
     <string name="feature_sort_categories">类别排序</string>
     <string name="feature_sort_categories_description">添加交易时按 A 到 Z 显示类别</string>
-    <string name="feature_compact_accounts">紧凑账户卡片</string>
     <string name="feature_compact_categories">紧凑类别卡片</string>
     <string name="feature_title_suggestions">标题建议</string>
     <string name="feature_title_suggestions_description">添加交易时推荐以往标题</string>
@@ -402,7 +401,6 @@
     <string name="planned_out_per_month">每月支出</string>
     <string name="planned_every_one">每%1$s</string>
     <string name="planned_every">每%1$d%2$s</string>
-    <string name="import_transactions_label">已导入交易</string>
     <string name="use_amoled_dark_mode">AMOLED 深色模式</string>
     <string name="no_budgets_text">为每月或每周设定支出上限。</string>
     <string name="no_loans_description">记录借出或借入的钱。</string>
@@ -436,8 +434,6 @@
     <string name="money_out">流出</string>
     <string name="money_in_this_month">本月流入</string>
     <string name="money_out_this_month">本月流出</string>
-    <string name="delete_account">删除账户</string>
-    <string name="delete_category">删除类别</string>
     <string name="new_transaction">新交易</string>
     <string name="new_planned_payment">新的计划付款</string>
     <string name="delete_named">删除%1$s?</string>

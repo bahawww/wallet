@@ -545,6 +545,22 @@ class TransactionsViewModelTest {
         state.balanceBaseCurrency shouldBe 8.0
     }
 
+    @Test
+    fun `new balances reach the rows of the accounts, and the others stay`() {
+        val (cash, bank) = List(2) { domainAccount(AccountId(UUID.randomUUID())) }
+        ivyContext.accountsData = listOf(
+            AccountData(cash, balance = 7.0, balanceBaseCurrency = null, 1.0, 2.0),
+            AccountData(bank, balance = 5.0, balanceBaseCurrency = null, 0.0, 0.0),
+        )
+
+        ivyContext.updateBalances(listOf(AccountData(cash, 9.0, 10.0, 0.0, 0.0)))
+
+        ivyContext.accountsData shouldBe listOf(
+            AccountData(cash, balance = 9.0, balanceBaseCurrency = 10.0, 1.0, 2.0),
+            AccountData(bank, balance = 5.0, balanceBaseCurrency = null, 0.0, 0.0),
+        )
+    }
+
     private fun TransactionsState.numbers() = listOf(balance, income, expenses, upcomingIncome)
 
     /** Every step of a load takes [StepMillis], so a state between two steps can't be missed. */

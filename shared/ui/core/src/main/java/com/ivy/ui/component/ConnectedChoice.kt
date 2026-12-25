@@ -53,7 +53,7 @@ import com.ivy.ui.motion.movement
 @Composable
 fun <T> ConnectedChoice(
     options: List<T>,
-    selected: T,
+    selected: T?,
     onSelect: (T) -> Unit,
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
@@ -158,7 +158,7 @@ private fun DrawScope.drawMark(places: ChoicePlaces, position: Float, color: Col
 
 /** Where the mark of a [ConnectedChoice] is, counted in options. */
 @Composable
-fun <T> rememberChoiceMark(options: List<T>, selected: T): State<Float> = animateFloatAsState(
+fun <T> rememberChoiceMark(options: List<T>, selected: T?): State<Float> = animateFloatAsState(
     targetValue = options.indexOf(selected).coerceAtLeast(0).toFloat(),
     animationSpec = movement(MarkMillis),
     label = "Chosen option"

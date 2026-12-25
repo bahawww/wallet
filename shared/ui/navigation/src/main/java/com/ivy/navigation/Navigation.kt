@@ -8,6 +8,7 @@ import java.util.Stack
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 
 @Stable
 @Singleton
@@ -26,7 +27,12 @@ class Navigation @Inject constructor() {
   val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableMapOf()
 
   private val backStack: Stack<ScreenEntry> = Stack()
-  private var opened = 0
+
+  /**
+   * The states of the screens are saved by this number. Android restores them after it ended the app,
+   * so a number of that time must not come back for another screen.
+   */
+  private var opened = Random.nextInt(until = Int.MAX_VALUE / 2)
   var lastScreen: Screen? = null
     private set
 

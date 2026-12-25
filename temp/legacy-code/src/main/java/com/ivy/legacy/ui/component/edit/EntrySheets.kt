@@ -47,8 +47,8 @@ import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.IconCircle
-import com.ivy.ui.component.OptionChip
 import com.ivy.ui.component.PrimaryButton
+import com.ivy.ui.component.QuickChip
 import com.ivy.wallet.ui.theme.components.IvyOutlinedTextField
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalTitle
@@ -348,9 +348,8 @@ internal fun NameForm(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             suggestions.take(SuggestionsLimit).forEach { suggestion ->
-                OptionChip(
+                QuickChip(
                     text = suggestion,
-                    isSelected = false,
                     onClick = { onSuggestion(suggestion) }
                 )
             }

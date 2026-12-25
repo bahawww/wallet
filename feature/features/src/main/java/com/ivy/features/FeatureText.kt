@@ -15,7 +15,6 @@ internal val featureTexts: Map<String, FeatureText> = mapOf(
         R.string.feature_sort_categories,
         R.string.feature_sort_categories_description
     ),
-    "compact_account_ui" to FeatureText(R.string.feature_compact_accounts),
     "compact_category_ui" to FeatureText(R.string.feature_compact_categories),
     "show_title_suggestions" to FeatureText(
         R.string.feature_title_suggestions,

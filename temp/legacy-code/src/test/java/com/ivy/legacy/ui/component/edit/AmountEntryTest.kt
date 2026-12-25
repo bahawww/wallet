@@ -2,10 +2,10 @@ package com.ivy.legacy.ui.component.edit
 
 import androidx.compose.runtime.mutableStateOf
 import io.kotest.matchers.shouldBe
+import java.util.Locale
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.util.Locale
 
 class AmountEntryTest {
     private val locale = Locale.getDefault()

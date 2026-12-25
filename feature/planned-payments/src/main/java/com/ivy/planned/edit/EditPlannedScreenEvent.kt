@@ -23,7 +23,6 @@ sealed interface EditPlannedScreenEvent {
     data class OnSetTransactionType(val newTransactionType: TransactionType) :
         EditPlannedScreenEvent
 
-
     /** The [amount] can still be in the keypad. */
     data class OnSave(val amount: Double) : EditPlannedScreenEvent
     data object OnDelete : EditPlannedScreenEvent

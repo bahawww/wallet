@@ -191,7 +191,11 @@ class ReportViewModel @Inject constructor(
     override fun onEvent(event: ReportScreenEvent) {
         when (event) {
             is ReportScreenEvent.OnFilter -> inBackground { setFilter(event.filter) }
-            is ReportScreenEvent.OnRemovePart -> inBackground { changeFilter { it.toggled(event.part) } }
+            is ReportScreenEvent.OnRemovePart -> inBackground {
+                // The chip can be tapped again until the new report is there
+                changeFilter { if (event.part in it.parts()) it.toggled(event.part) else it }
+            }
+            is ReportScreenEvent.OnPeriod -> inBackground { changeFilter { it.copy(period = event.period) } }
             is ReportScreenEvent.OnRemoveAllParts -> inBackground { changeFilter { it.withoutParts() } }
             is ReportScreenEvent.OnExport -> inBackground { export(event.context) }
             is ReportScreenEvent.OnPayOrGet -> inBackground { payOrGet(event.transaction) }

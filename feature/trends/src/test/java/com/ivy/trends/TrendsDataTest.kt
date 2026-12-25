@@ -188,6 +188,7 @@ class TrendsDataTest {
         spending.days.last().from shouldBe LocalDate.of(2026, 12, 24)
         spending.total shouldBe 34.0
         spending.average shouldBe 34.0 / 24
+        spending.averagePerDay shouldBe 34.0 / 24
         spending.highest?.from shouldBe LocalDate.of(2026, 12, 1)
     }
 
@@ -223,6 +224,7 @@ class TrendsDataTest {
         spending.count shouldBe 31
         spending.total shouldBe 0.0
         spending.average shouldBe 0.0
+        spending.averagePerDay shouldBe 0.0
         spending.highest shouldBe null
     }
 
@@ -267,6 +269,7 @@ class TrendsDataTest {
         spending.days.size shouldBe spending.count
         (spending.count <= MaxPoints) shouldBe true
         spending.isPerDay shouldBe false
+        spending.averagePerDay shouldBe 3.0 / 3653
         spending.total shouldBe 3.0
         spending.days.first().amount shouldBe 1.0
         spending.days.last().amount shouldBe 2.0
@@ -287,11 +290,14 @@ class TrendsDataTest {
     fun `the last days end today`() = runTest {
         val spending = spending(
             expense(bank, 5.0, time.at("2026-12-20T10:00")),
+            expense(bank, 2.0, time.at("2026-12-17T23:00")),
             period = TimePeriod(lastNRange = LastNTimeRange(7, IntervalType.DAY))
         )
 
         spending.from shouldBe LocalDate.of(2026, 12, 17)
         spending.to shouldBe LocalDate.of(2026, 12, 24)
         spending.days[3].amount shouldBe 5.0
+        // Seven days that touch eight dates
+        spending.averagePerDay shouldBe 1.0
     }
 }

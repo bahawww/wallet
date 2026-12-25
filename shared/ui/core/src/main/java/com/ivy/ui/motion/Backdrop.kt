@@ -123,7 +123,8 @@ fun Modifier.progressiveBlur(
     tint: () -> Color,
     visible: () -> Boolean = { true },
 ): Modifier {
-    val layers = BlurSteps.map { rememberGraphicsLayer() }
+    // The same list again, or every recomposition would record the four blurs
+    val layers = BlurSteps.map { rememberGraphicsLayer() }.let { remember(it) { it } }
     return this.drawWithCache {
         if (canBlur()) {
             BlurSteps.forEachIndexed { index, step ->

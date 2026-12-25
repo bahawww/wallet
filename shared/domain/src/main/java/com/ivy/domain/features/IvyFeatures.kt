@@ -12,12 +12,6 @@ class IvyFeatures @Inject constructor() : Features {
         defaultValue = false
     )
 
-    override val compactAccountsMode = BoolFeature(
-        key = "compact_account_ui",
-        group = FeatureGroup.Account,
-        defaultValue = false
-    )
-
     override val compactCategoriesMode = BoolFeature(
         key = "compact_category_ui",
         group = FeatureGroup.Category,
@@ -69,7 +63,6 @@ class IvyFeatures @Inject constructor() : Features {
     override val allFeatures: List<BoolFeature>
         get() = listOf(
             sortCategoriesAscending,
-            compactAccountsMode,
             compactCategoriesMode,
             showTitleSuggestions,
             showCategorySearchBar,

@@ -37,6 +37,7 @@ import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListArrangement
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.OptionChip
+import com.ivy.ui.component.QuickChip
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
@@ -150,10 +151,9 @@ internal fun SuggestionChips(
                 icon = { CategoryIcon(iconName = suggestion.icon, size = 28.dp) }
             )
         }
-        OptionChip(
+        QuickChip(
             modifier = Modifier.heightIn(min = 48.dp),
             text = stringResource(R.string.add_new),
-            isSelected = false,
             onClick = onAddNew,
             icon = {
                 Icon(

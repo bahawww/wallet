@@ -1159,6 +1159,33 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `what becomes a transfer keeps its type until it has a destination, but not the old amount`() {
+        coEvery { exchangeRatesLogic.convertAmount(any(), any(), any(), any()) } returns 2.0
+        viewModel.runAsyncTest { state ->
+            open(expense("10"))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(
+                EditTransactionViewEvent.OnSetTransactionType(TransactionType.TRANSFER)
+            )
+            viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(25.0))
+            viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged("Tabungan"))
+
+            eventually(5.seconds) { saved.size shouldBe 3 }
+            with(saved.last() as Expense) {
+                value.amount.value shouldBe 25.0
+                title shouldBe NotBlankTrimmedString.unsafe("Tabungan")
+            }
+            state().transactionType shouldBe TransactionType.TRANSFER
+
+            viewModel.onEvent(EditTransactionViewEvent.OnToAccountChanged(rupiah))
+
+            eventually(5.seconds) { saved.size shouldBe 4 }
+            (saved.last() as Transfer).fromValue.amount.value shouldBe 25.0
+        }
+    }
+
+    @Test
     fun `every change of a transfer is saved once`() {
         coEvery { exchangeRatesLogic.convertAmount(any(), any(), any(), any()) } returns 2.0
         viewModel.runAsyncTest { state ->

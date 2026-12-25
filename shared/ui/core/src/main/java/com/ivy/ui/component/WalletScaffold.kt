@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,7 +30,8 @@ import com.ivy.ui.motion.rememberBackdrop
 
 /**
  * Frame of every screen that is opened on top of the main tabs. Pass the given padding to the list as
- * `contentPadding`, so rows scroll under the system bars.
+ * `contentPadding`, so rows scroll under the system bars. A list that can open at a place further down
+ * must tell whether it [isScrolled], because the frame only sees it move.
  */
 @Composable
 fun WalletScaffold(
@@ -43,6 +43,7 @@ fun WalletScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
+    isScrolled: (() -> Boolean)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     val typography = MaterialTheme.typography
@@ -75,19 +76,21 @@ fun WalletScaffold(
         floatingActionButton = floatingActionButton,
         bottomBar = bottomBar,
         snackbarHost = snackbarHost,
+        isScrolled = isScrolled,
         content = content
     )
 }
 
 /**
  * Frame of a tab. The dock floats over it, so lists end with [TabBottomSpace]. The title has the same
- * place on every tab.
+ * place on every tab. [isScrolled] is like the one of [WalletScaffold].
  */
 @Composable
 fun TabScaffold(
     title: String,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    isScrolled: (() -> Boolean)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     ScreenFrame(
@@ -97,6 +100,7 @@ fun TabScaffold(
             TopBarTitle(text = title, style = MaterialTheme.typography.tabTitle)
             actions()
         },
+        isScrolled = isScrolled,
         content = content
     )
 }
@@ -108,17 +112,17 @@ private fun ScreenFrame(
     floatingActionButton: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
+    isScrolled: (() -> Boolean)? = null,
     backdrop: Backdrop = rememberBackdrop(),
     content: @Composable (PaddingValues) -> Unit
 ) {
     val scrolled = rememberScrolledDistance()
-    val scrimFrom = with(LocalDensity.current) { ScrimFrom.toPx() }
     Scaffold(
         modifier = modifier.nestedScroll(scrolled),
         topBar = {
             TopBar(
                 backdrop = backdrop,
-                isScrolled = { scrolled.pixels > scrimFrom },
+                isScrolled = isScrolled ?: scrolled.isPast(),
                 content = bar
             )
         },
@@ -151,5 +155,4 @@ private data class BelowBar(private val frame: PaddingValues) : PaddingValues {
 /** Below the last row of a tab, so that the dock does not cover it. Without the navigation bar. */
 val TabBottomSpace: Dp = 112.dp
 
-private val ScrimFrom = 24.dp
 private val TabTitleInset = 12.dp

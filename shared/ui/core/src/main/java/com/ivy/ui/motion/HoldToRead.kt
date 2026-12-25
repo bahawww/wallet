@@ -39,6 +39,7 @@ fun Modifier.holdToRead(onRead: (x: Float?) -> Unit): Modifier {
     }
 }
 
+@Suppress("ComplexCondition")
 private suspend fun AwaitPointerEventScope.staysFor(millis: Long, down: PointerInputChange): Boolean {
     val moved = withTimeoutOrNull(millis) {
         while (true) {

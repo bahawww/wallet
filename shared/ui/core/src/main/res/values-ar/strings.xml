@@ -318,7 +318,6 @@
     <string name="reminder_channel_description">تذكير يومي بتسجيل معاملاتك</string>
     <string name="feature_sort_categories">ترتيب الفئات</string>
     <string name="feature_sort_categories_description">عرض الفئات أبجديًا عند إضافة معاملة</string>
-    <string name="feature_compact_accounts">بطاقات حسابات مضغوطة</string>
     <string name="feature_compact_categories">بطاقات فئات مضغوطة</string>
     <string name="feature_title_suggestions">اقتراحات العناوين</string>
     <string name="feature_title_suggestions_description">اقتراح عناوين سابقة عند إضافة معاملة</string>
@@ -397,7 +396,6 @@
     <string name="planned_out_per_month">المصروف شهريًا</string>
     <string name="planned_every_one">كل %1$s</string>
     <string name="planned_every">كل %1$d %2$s</string>
-    <string name="import_transactions_label">المعاملات المستوردة</string>
     <string name="use_amoled_dark_mode">الوضع الداكن AMOLED</string>
     <string name="no_budgets_text">حدد سقفًا للإنفاق لكل شهر أو أسبوع.</string>
     <string name="no_loans_description">سجّل المال الذي تقرضه أو تقترضه.</string>
@@ -431,8 +429,6 @@
     <string name="money_out">الصادر</string>
     <string name="money_in_this_month">الوارد هذا الشهر</string>
     <string name="money_out_this_month">الصادر هذا الشهر</string>
-    <string name="delete_account">حذف الحساب</string>
-    <string name="delete_category">حذف الفئة</string>
     <string name="new_transaction">معاملة جديدة</string>
     <string name="new_planned_payment">دفعة مخططة جديدة</string>
     <string name="delete_named">حذف %1$s؟</string>

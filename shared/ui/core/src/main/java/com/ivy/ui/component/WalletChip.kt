@@ -98,6 +98,20 @@ fun OptionChip(
     }
 }
 
+/** Looks like an [OptionChip], but it does something and is never selected. */
+@Composable
+fun QuickChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable (() -> Unit)? = null,
+) {
+    BaseChip(modifier = modifier, minHeight = 44, onClick = onClick) {
+        icon?.invoke()
+        ChipText(text)
+    }
+}
+
 /** Something that limits what the screen shows. A tap removes it. */
 @Composable
 fun RemovableChip(

@@ -392,7 +392,6 @@
     <string name="budget_channel_description">When a budget reaches 80% or goes over its limit</string>
     <string name="feature_sort_categories">Sort categories</string>
     <string name="feature_sort_categories_description">Show categories from A to Z when you add a transaction</string>
-    <string name="feature_compact_accounts">Compact account cards</string>
     <string name="feature_compact_categories">Compact category cards</string>
     <string name="feature_title_suggestions">Title suggestions</string>
     <string name="feature_title_suggestions_description">Suggest earlier titles when you add a transaction</string>
@@ -525,7 +524,6 @@
     <string name="planned_out_per_month">Out per month</string>
     <string name="planned_every_one">Every %1$s</string>
     <string name="planned_every">Every %1$d %2$s</string>
-    <string name="import_transactions_label">Transactions imported</string>
     <string name="use_amoled_dark_mode">AMOLED dark mode</string>
     <string name="no_budgets_text">Set a spending limit per month or week.</string>
     <string name="no_loans_description">Track money you lend or borrow.</string>
@@ -559,8 +557,6 @@
     <string name="money_out">Money out</string>
     <string name="money_in_this_month">In this month</string>
     <string name="money_out_this_month">Out this month</string>
-    <string name="delete_account">Delete account</string>
-    <string name="delete_category">Delete category</string>
     <string name="new_transaction">New transaction</string>
     <string name="new_planned_payment">New planned payment</string>
     <string name="delete_named">Delete %1$s?</string>

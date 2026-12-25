@@ -367,7 +367,6 @@
     <string name="budget_channel_description">Saat anggaran terpakai 80 persen atau melebihi batasnya</string>
     <string name="feature_sort_categories">Urutkan kategori</string>
     <string name="feature_sort_categories_description">Tampilkan kategori dari A ke Z saat menambah transaksi</string>
-    <string name="feature_compact_accounts">Kartu akun ringkas</string>
     <string name="feature_compact_categories">Kartu kategori ringkas</string>
     <string name="feature_title_suggestions">Saran judul</string>
     <string name="feature_title_suggestions_description">Sarankan judul sebelumnya saat menambah transaksi</string>
@@ -522,7 +521,6 @@
     <string name="planned_out_per_month">Keluar per bulan</string>
     <string name="planned_every_one">Tiap %1$s</string>
     <string name="planned_every">Tiap %1$d %2$s</string>
-    <string name="import_transactions_label">Transaksi diimpor</string>
     <string name="use_amoled_dark_mode">Mode gelap AMOLED</string>
     <string name="no_budgets_text">Batasi pengeluaran per bulan atau per minggu.</string>
     <string name="no_loans_description">Catat uang yang dipinjamkan atau dipinjam.</string>
@@ -556,8 +554,6 @@
     <string name="money_out">Keluar</string>
     <string name="money_in_this_month">Masuk bulan ini</string>
     <string name="money_out_this_month">Keluar bulan ini</string>
-    <string name="delete_account">Hapus akun</string>
-    <string name="delete_category">Hapus kategori</string>
     <string name="new_transaction">Transaksi baru</string>
     <string name="new_planned_payment">Rencana baru</string>
     <string name="delete_named">Hapus %1$s?</string>

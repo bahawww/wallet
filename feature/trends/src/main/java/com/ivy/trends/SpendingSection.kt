@@ -35,7 +35,10 @@ import com.ivy.ui.component.WalletCard
 import java.time.LocalDate
 import kotlinx.collections.immutable.persistentListOf
 
-/** What is spent on a usual day of the period, or what was spent on the day under the finger. [heldAtFirst] is for screenshots. */
+/**
+ * What is spent on a usual day of the period, or what was spent on the day under the finger.
+ * [heldAtFirst] is for screenshots.
+ */
 @Composable
 internal fun SpendingSection(
     chart: SpendingChart,
@@ -49,12 +52,13 @@ internal fun SpendingSection(
     // The setting changes every amount
     val decimals = hideZeroDecimalsOfIdr
     val widest = remember(spending, currency, decimals) {
-        (spending.days.map { it.amount } + spending.average).map { it.format(currency) }.maxBy { it.length }
+        (spending.days.map { it.amount.format(currency) } + averageText(spending.averagePerDay, currency))
+            .maxBy { it.length }
     }
     Column(modifier) {
         SpendingHeader(
             label = day?.let { nameOf(it, spending.today) } ?: stringResource(R.string.trends_average_per_day),
-            amount = (day?.amount ?: spending.average).format(currency),
+            amount = day?.amount?.format(currency) ?: averageText(spending.averagePerDay, currency),
             widest = widest
         )
         WalletCard {
@@ -149,7 +153,7 @@ private fun nameOf(day: DaySpending, today: LocalDate): String {
 private fun descriptionOf(spending: Spending, currency: String): String {
     val total = "${stringResource(R.string.expenses)}: ${spending.total.format(currency)}"
     val highest = spending.highest?.takeIf { it.amount > 0.0 && spending.isPerDay } ?: return total
-    val average = "${stringResource(R.string.trends_average_per_day)}: ${averageText(spending.average, currency)}"
+    val average = "${stringResource(R.string.trends_average_per_day)}: ${averageText(spending.averagePerDay, currency)}"
     val most = stringResource(
         R.string.trends_highest_day,
         highest.amount.format(currency),

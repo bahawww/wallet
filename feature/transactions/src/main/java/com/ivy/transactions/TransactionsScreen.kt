@@ -54,6 +54,7 @@ import com.ivy.legacy.utils.rememberSwipeListenerState
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.canAdd
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -174,6 +175,7 @@ private fun BoxWithConstraintsScope.UI(
             ?: category?.name?.value
             ?: if (screen.unspecifiedCategory == true) stringResource(R.string.unspecified) else "",
         onBack = { nav.back() },
+        isScrolled = listState.isScrolledPast(),
         actions = {
             PeriodOrTotal(
                 // Transactions that were picked by another screen do not follow a period
@@ -222,8 +224,6 @@ private fun BoxWithConstraintsScope.UI(
         val emptyStateTitle = stringResource(R.string.no_transactions)
         val emptyStateText = stringResource(R.string.no_transactions_for_period, period)
         val historyParts = rememberHistoryParts(state.isLoading)
-        // The add button of the app floats over these screens
-        val hasAddButton = screen.accountId != null || screen.categoryId != null
 
         LazyColumn(
             modifier = Modifier
@@ -232,7 +232,7 @@ private fun BoxWithConstraintsScope.UI(
             state = listState,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
-                bottom = innerPadding.calculateBottomPadding() + if (hasAddButton) TabBottomSpace else 24.dp
+                bottom = innerPadding.calculateBottomPadding() + if (screen.canAdd) TabBottomSpace else 24.dp
             ),
         ) {
             item(key = "header") {

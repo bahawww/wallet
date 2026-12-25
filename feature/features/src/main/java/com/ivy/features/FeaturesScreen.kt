@@ -79,7 +79,6 @@ fun FeaturesScreenUiTest(isDark: Boolean) {
                     FeatureGroupViewState(
                         R.string.accounts,
                         persistentListOf(
-                            feature("compact_account_ui", false),
                             feature("hide_total_balance", true),
                         )
                     ),

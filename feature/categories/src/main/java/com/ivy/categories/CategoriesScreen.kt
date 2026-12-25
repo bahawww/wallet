@@ -70,6 +70,7 @@ import com.ivy.ui.component.PartsStrip
 import com.ivy.ui.component.SearchField
 import com.ivy.ui.component.StripPart
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.isScrolledPast
 import com.ivy.ui.component.visibleShares
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.data.SortOrder
@@ -138,6 +139,7 @@ private fun BoxWithConstraintsScope.UI(
     WalletScaffold(
         title = stringResource(R.string.categories),
         onBack = { nav.back() },
+        isScrolled = listState.isScrolledPast(),
         actions = {
             BarIconButton(
                 icon = R.drawable.ic_sort_by_alpha_24,

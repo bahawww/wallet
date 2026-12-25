@@ -30,6 +30,7 @@ import com.ivy.ui.component.ActionChip
 import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.isScrolledPast
 import com.ivy.ui.rememberScrollPositionListState
 import java.time.Instant
 import java.time.LocalDate
@@ -67,9 +68,11 @@ private fun UI(
         )
     }
 
+    val listState = rememberScrollPositionListState(key = "plannedPayments")
     WalletScaffold(
         title = stringResource(R.string.planned_payments_inline),
         onBack = { nav.back() },
+        isScrolled = listState.isScrolledPast(),
         actions = {
             // The empty state has its own button
             if (state.hasPayments) AddAction(onClick = addPayment)
@@ -83,7 +86,7 @@ private fun UI(
                 state = state,
                 onEvent = onEvent,
                 onAdd = addPayment,
-                listState = rememberScrollPositionListState(key = "plannedPayments")
+                listState = listState
             )
         }
     }

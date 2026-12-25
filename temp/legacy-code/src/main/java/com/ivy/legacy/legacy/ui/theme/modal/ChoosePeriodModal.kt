@@ -408,7 +408,7 @@ private fun LastN(
         )
         ConnectedChoice(
             options = IntervalType.entries,
-            selected = range?.periodType ?: unit,
+            selected = range?.periodType,
             onSelect = { type ->
                 unit = type
                 if (periodN == 0) number = "1"

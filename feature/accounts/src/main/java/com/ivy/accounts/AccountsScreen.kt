@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import com.ivy.ui.component.EmptyState
 import com.ivy.ui.component.NumberHeader
 import com.ivy.ui.component.TabBottomSpace
 import com.ivy.ui.component.WalletScaffold
+import com.ivy.ui.component.isScrolledPast
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
@@ -72,9 +74,11 @@ private fun BoxWithConstraintsScope.UI(
     var duePaymentsVisible by remember { mutableStateOf(false) }
     var reserveToEdit by remember { mutableStateOf<ReserveSheetData?>(null) }
 
+    val listState = rememberScrollPositionListState(key = "accounts_lazy_column")
     WalletScaffold(
         title = stringResource(R.string.accounts),
         onBack = { nav.back() },
+        isScrolled = listState.isScrolledPast(),
         actions = {
             if (state.accountsData.size > 1) {
                 BarIconButton(
@@ -100,6 +104,7 @@ private fun BoxWithConstraintsScope.UI(
     ) { innerPadding ->
         AccountsList(
             state = state,
+            listState = listState,
             innerPadding = innerPadding,
             onDuePayments = { duePaymentsVisible = true },
             onReserve = {
@@ -154,6 +159,7 @@ private fun BoxWithConstraintsScope.UI(
 @Composable
 private fun AccountsList(
     state: AccountsState,
+    listState: LazyListState,
     innerPadding: PaddingValues,
     onDuePayments: () -> Unit,
     onReserve: () -> Unit,
@@ -166,7 +172,7 @@ private fun AccountsList(
     val showReserve = state.hasTransactions || state.reserve > 0
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        state = rememberScrollPositionListState(key = "accounts_lazy_column"),
+        state = listState,
         contentPadding = PaddingValues(
             start = 16.dp,
             top = innerPadding.calculateTopPadding(),

@@ -12,6 +12,8 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Test
 
@@ -40,6 +42,32 @@ class ExchangeRatesViewModelTest {
 
         viewModel.runAsyncTest { state ->
             eventually(3.seconds) { state().automatic.size shouldBe 1 }
+        }
+    }
+
+    @Test
+    fun `no rates are only reported after they were read`() {
+        val currencyRepository = mockk<CurrencyRepository>()
+        coEvery { currencyRepository.getBaseCurrency() } returns AssetCode.unsafe("USD")
+        val rates = MutableSharedFlow<List<ExchangeRate>>()
+        val ratesRepository = mockk<ExchangeRatesRepository>()
+        every { ratesRepository.findAll() } returns rates
+        val viewModel = ExchangeRatesViewModel(
+            syncExchangeRatesUseCase = mockk(relaxed = true),
+            currencyRepo = currencyRepository,
+            exchangeRatesRepo = ratesRepository,
+            dispatchers = mockk(),
+            toaster = mockk(),
+        )
+
+        viewModel.runAsyncTest { state ->
+            eventually(3.seconds) { state().baseCurrency shouldBe "USD" }
+            state().isLoading shouldBe true
+
+            rates.subscriptionCount.first { it > 0 }
+            rates.emit(emptyList())
+
+            eventually(3.seconds) { state().isLoading shouldBe false }
         }
     }
 }

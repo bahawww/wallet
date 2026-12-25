@@ -22,23 +22,18 @@
     <ID>ClassNaming:Migration123to124_LoanIncludeDateTime.kt$Migration123to124_LoanIncludeDateTime : Migration</ID>
     <ID>ClassNaming:Migration124to125_LoanEditDateTime.kt$Migration124to125_LoanEditDateTime : Migration</ID>
     <ID>ClassNaming:Migration129to130_LoanIncludeNote.kt$Migration129to130_LoanIncludeNote : Migration</ID>
-    <ID>ComplexCondition:EditTransactionScreen.kt$isNew &amp;&amp; dueDate == null &amp;&amp; transactionType != TransactionType.TRANSFER &amp;&amp; dateTime == null</ID>
     <ID>ComplexCondition:Transactions.kt$(upcoming == null || upcoming.trns.isEmpty()) &amp;&amp; (overdue == null || overdue.trns.isEmpty()) &amp;&amp; history.isEmpty()</ID>
     <ID>ComposableNaming:Compose.kt$onEvent</ID>
     <ID>ComposableNaming:ComposeExt.kt$onScreenStart</ID>
     <ID>ComposableNaming:Keyboard.kt$hideKeyboard</ID>
     <ID>ComposableNaming:OnScreenStart.kt$onScreenStart</ID>
-    <ID>ComposableNaming:UIExt.kt$setStatusBarDarkTextCompat</ID>
     <ID>ComposableParamOrder:Button.kt$Button</ID>
     <ID>ComposableParamOrder:ButtonWithIcon.kt$Button</ID>
     <ID>ComposableParamOrder:Checkbox.kt$Checkbox</ID>
     <ID>ComposableParamOrder:Checkbox.kt$CheckboxWithText</ID>
-    <ID>ComposableParamOrder:ChooseIconModal.kt$ChooseIconModal</ID>
+    <ID>ComposableParamOrder:DescriptionModal.kt$DescriptionModal</ID>
     <ID>ComposableParamOrder:IconButton.kt$IconButton</ID>
     <ID>ComposableParamOrder:IntervalPickerRow.kt$IntervalPickerRow</ID>
-    <ID>ComposableParamOrder:ItemIcon.kt$ItemIcon</ID>
-    <ID>ComposableParamOrder:ItemIcon.kt$ItemIconL</ID>
-    <ID>ComposableParamOrder:ItemIcon.kt$ItemIconM</ID>
     <ID>ComposableParamOrder:ItemIcon.kt$ItemIconMDefaultIcon</ID>
     <ID>ComposableParamOrder:ItemIcon.kt$ItemIconS</ID>
     <ID>ComposableParamOrder:ItemIcon.kt$ItemIconSDefaultIcon</ID>
@@ -53,7 +48,9 @@
     <ID>ComposableParamOrder:Shapes.kt$Shape</ID>
     <ID>ComposableParamOrder:Shapes.kt$ShapeOutlined</ID>
     <ID>ComposableParamOrder:Switch.kt$Switch</ID>
+    <ID>ComposableParamOrder:WalletChip.kt$RemovableChip</ID>
     <ID>ComposableParamOrder:WrapContentRow.kt$WrapContentRow</ID>
+    <ID>CompositionLocalAllowlist:HiddenAmounts.kt$LocalAmountsHidden</ID>
     <ID>CompositionLocalAllowlist:IvyTheme.kt$LocalIvyColors</ID>
     <ID>CompositionLocalAllowlist:IvyTheme.kt$LocalIvyShapes</ID>
     <ID>CompositionLocalAllowlist:IvyTheme.kt$LocalIvyTypography</ID>
@@ -62,7 +59,8 @@
     <ID>ConstructorParameterNaming:LoanTransactionsLogic.kt$LoanTransactionsLogic$val Loan: LTLoanMapper</ID>
     <ID>ConstructorParameterNaming:LoanTransactionsLogic.kt$LoanTransactionsLogic$val LoanRecord: LTLoanRecordMapper</ID>
     <ID>CyclomaticComplexMethod:CSVViewModel.kt$CSVViewModel$private suspend fun handleEvent(event: CSVEvent)</ID>
-    <ID>CyclomaticComplexMethod:ReportViewModel.kt$ReportViewModel$private suspend fun filterTransactions( baseCurrency: String, accounts: List&lt;Account&gt;, filter: ReportFilter, ): ImmutableList&lt;Transaction&gt;</ID>
+    <ID>CyclomaticComplexMethod:ReportViewModel.kt$ReportViewModel$private suspend fun filterTransactions( transactions: List&lt;Transaction&gt;, baseCurrency: String, accounts: List&lt;Account&gt;, categories: List&lt;Category&gt;, filter: ReportFilter, ): ImmutableList&lt;Transaction&gt;</ID>
+    <ID>CyclomaticComplexMethod:TransactionsScreen.kt$@Suppress("LongMethod") @Composable private fun BoxWithConstraintsScope.UI( state: TransactionsState, onEvent: (TransactionsEvent) -&gt; Unit = {}, )</ID>
     <ID>DataClassDefaultValues:Account.kt$Account$val currency: String? = null</ID>
     <ID>DataClassDefaultValues:Account.kt$Account$val icon: String? = null</ID>
     <ID>DataClassDefaultValues:Account.kt$Account$val id: UUID = UUID.randomUUID()</ID>
@@ -75,7 +73,6 @@
     <ID>DataClassDefaultValues:AccountModal.kt$AccountModalData$val autoFocusKeyboard: Boolean = true</ID>
     <ID>DataClassDefaultValues:AccountModal.kt$AccountModalData$val forceNonZeroBalance: Boolean = false</ID>
     <ID>DataClassDefaultValues:AccountModal.kt$AccountModalData$val id: UUID = UUID.randomUUID()</ID>
-    <ID>DataClassDefaultValues:AccountsState.kt$AccountsState$val isLoading: Boolean = false</ID>
     <ID>DataClassDefaultValues:AttributionItem.kt$AttributionItem.Attribution$val link: String? = null</ID>
     <ID>DataClassDefaultValues:Background.kt$Background.Outlined$val width: Dp = 1.dp</ID>
     <ID>DataClassDefaultValues:Budget.kt$Budget$val id: UUID = UUID.randomUUID()</ID>
@@ -83,7 +80,6 @@
     <ID>DataClassDefaultValues:Budget.kt$Budget$val isSynced: Boolean = false</ID>
     <ID>DataClassDefaultValues:BudgetModal.kt$BudgetModalData$val autoFocusKeyboard: Boolean = true</ID>
     <ID>DataClassDefaultValues:BudgetModal.kt$BudgetModalData$val id: UUID = UUID.randomUUID()</ID>
-    <ID>DataClassDefaultValues:BufferModal.kt$BufferModalData$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassDefaultValues:CategoriesScreenState.kt$CategoriesScreenState$val baseCurrency: String = ""</ID>
     <ID>DataClassDefaultValues:CategoriesScreenState.kt$CategoriesScreenState$val categories: ImmutableList&lt;CategoryData&gt; = persistentListOf()</ID>
     <ID>DataClassDefaultValues:CategoriesScreenState.kt$CategoriesScreenState$val categoryModalData: CategoryModalData? = null</ID>
@@ -114,9 +110,7 @@
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val fromCurrencyCode: String? = null</ID>
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val showCard: Boolean = false</ID>
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val toCurrencyCode: String? = null</ID>
-    <ID>DataClassDefaultValues:CustomerJourneyCardModel.kt$CustomerJourneyCardModel$val hasDismiss: Boolean = true</ID>
     <ID>DataClassDefaultValues:DisplayLoan.kt$DisplayLoan$val currencyCode: String? = getDefaultFIATCurrency().currencyCode</ID>
-    <ID>DataClassDefaultValues:DisplayLoan.kt$DisplayLoan$val formattedDisplayText: String = ""</ID>
     <ID>DataClassDefaultValues:DisplayLoan.kt$DisplayLoan$val percentPaid: Double = 0.0</ID>
     <ID>DataClassDefaultValues:DisplayLoanRecord.kt$DisplayLoanRecord$val account: Account? = null</ID>
     <ID>DataClassDefaultValues:DisplayLoanRecord.kt$DisplayLoanRecord$val loanCurrencyCode: String = ""</ID>
@@ -124,15 +118,20 @@
     <ID>DataClassDefaultValues:DisplayLoanRecord.kt$DisplayLoanRecord$val loanRecordTransaction: Boolean = false</ID>
     <ID>DataClassDefaultValues:EditLoanRecordData.kt$EditLoanRecordData$val createLoanRecordTransaction: Boolean = false</ID>
     <ID>DataClassDefaultValues:EditLoanRecordData.kt$EditLoanRecordData$val reCalculateLoanAmount: Boolean = false</ID>
-    <ID>DataClassDefaultValues:EditPlannedScreenEvent.kt$EditPlannedScreenEvent.OnSave$val closeScreen: Boolean = true</ID>
     <ID>DataClassDefaultValues:EditTransactionDisplayLoan.kt$EditTransactionDisplayLoan$val isLoan: Boolean = false</ID>
     <ID>DataClassDefaultValues:EditTransactionDisplayLoan.kt$EditTransactionDisplayLoan$val isLoanRecord: Boolean = false</ID>
     <ID>DataClassDefaultValues:EditTransactionDisplayLoan.kt$EditTransactionDisplayLoan$val loanCaption: String? = null</ID>
     <ID>DataClassDefaultValues:EditTransactionDisplayLoan.kt$EditTransactionDisplayLoan$val loanWarningDescription: String = ""</ID>
+    <ID>DataClassDefaultValues:EditTransactionViewModel.kt$EntryStart$val description: String? = null</ID>
+    <ID>DataClassDefaultValues:EditTransactionViewModel.kt$EntryStart$val fee: PositiveDouble? = null</ID>
+    <ID>DataClassDefaultValues:EditTransactionViewModel.kt$EntryStart$val title: String? = null</ID>
     <ID>DataClassDefaultValues:Exchange.kt$ExchangeData$val toCurrency: String = baseCurrency</ID>
     <ID>DataClassDefaultValues:ExchangeRateEntity.kt$ExchangeRateEntity$@SerialName("manualOverride") val manualOverride: Boolean = false</ID>
+    <ID>DataClassDefaultValues:FeatureText.kt$FeatureText$/** Only for what the name does not already say. */ @StringRes val description: Int? = null</ID>
     <ID>DataClassDefaultValues:HomeState.kt$HomeState$/** Nothing is known yet: an amount of 0 would look like lost money. */ val isLoading: Boolean = false</ID>
     <ID>DataClassDefaultValues:ImportResult.kt$ImportResult$val duplicateRows: Int = 0</ID>
+    <ID>DataClassDefaultValues:LineChart.kt$ChartFill$val endHeight: Float? = null</ID>
+    <ID>DataClassDefaultValues:LineChart.kt$ChartPlot$val sides: Dp = 0.dp</ID>
     <ID>DataClassDefaultValues:LoanModal.kt$LoanModalData$val autoFocusKeyboard: Boolean = true</ID>
     <ID>DataClassDefaultValues:LoanModal.kt$LoanModalData$val autoOpenAmountModal: Boolean = false</ID>
     <ID>DataClassDefaultValues:LoanModal.kt$LoanModalData$val createLoanTransaction: Boolean = false</ID>
@@ -160,9 +159,11 @@
     <ID>DataClassDefaultValues:PlannedPaymentRule.kt$PlannedPaymentRule$val isDeleted: Boolean = false</ID>
     <ID>DataClassDefaultValues:PlannedPaymentRule.kt$PlannedPaymentRule$val isSynced: Boolean = false</ID>
     <ID>DataClassDefaultValues:PlannedPaymentRule.kt$PlannedPaymentRule$val title: String? = null</ID>
+    <ID>DataClassDefaultValues:RatesState.kt$RatesState$val isLoading: Boolean = false</ID>
     <ID>DataClassDefaultValues:RecurringRuleModal.kt$RecurringRuleModalData$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassDefaultValues:RecurringRuleModal.kt$RecurringRuleModalData$val initialOneTime: Boolean = false</ID>
     <ID>DataClassDefaultValues:RememberScrollPosition.kt$KeyParams$val params: String = ""</ID>
+    <ID>DataClassDefaultValues:ReportFilter.kt$ReportFilter$/** What moved between accounts is income of one and an expense of the other */ val countsTransfers: Boolean = false</ID>
     <ID>DataClassDefaultValues:ReportFilter.kt$ReportFilter$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassDefaultValues:RowMapping.kt$RowMapping$/** * @param transaction - the final mapped transaction * @param category - category object because Transaction#categoryId but no Category * @param csvAmount - the original amount from the CSV file (can be negative, too) */ val transformTransaction: (Transaction, Category?, csvAmount: Double) -&gt; Transaction = { transaction, _, _ -&gt; transaction }</ID>
     <ID>DataClassDefaultValues:RowMapping.kt$RowMapping$val accountColor: Int? = null</ID>
@@ -212,7 +213,10 @@
     <ID>DataClassDefaultValues:TimePeriod.kt$TimePeriod$val month: Month? = null</ID>
     <ID>DataClassDefaultValues:TimePeriod.kt$TimePeriod$val year: Int? = null</ID>
     <ID>DataClassDefaultValues:Transaction.kt$TransactionMetadata$val loanId: UUID? = null</ID>
+    <ID>DataClassDefaultValues:TrendsData.kt$Spending$/** The last 7 days start 7 times 24 hours ago, which is in the middle of a day. */ val startsWithinDay: Boolean = false</ID>
     <ID>DataClassDefaultValues:UserEntity.kt$UserEntity$@SerialName("testUser") @ColumnInfo(name = "testUser") val testUser: Boolean = false</ID>
+    <ID>DataClassDefaultValues:WalletFrame.kt$Floating.AddButton$val accountId: UUID? = null</ID>
+    <ID>DataClassDefaultValues:WalletFrame.kt$Floating.AddButton$val categoryId: UUID? = null</ID>
     <ID>DataClassFunctions:Account.kt$Account$fun toEntity(): AccountEntity</ID>
     <ID>DataClassFunctions:Budget.kt$Budget$fun parseAccountIds(): List&lt;UUID&gt;</ID>
     <ID>DataClassFunctions:Budget.kt$Budget$fun parseCategoryIds(): List&lt;UUID&gt;</ID>
@@ -232,18 +236,20 @@
     <ID>DataClassFunctions:ReportFilter.kt$ReportFilter$fun validate(): Boolean</ID>
     <ID>DataClassFunctions:Screens.kt$EditPlannedScreen$fun mandatoryFilled(): Boolean</ID>
     <ID>DataClassFunctions:Settings.kt$Settings$fun toEntity(): SettingsEntity</ID>
+    <ID>DataClassFunctions:Spending.kt$Spending$fun indexAt(x: Float): Int?</ID>
     <ID>DataClassTypedIDs:Account.kt$Account$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassTypedIDs:AccountModal.kt$AccountModalData$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassTypedIDs:Budget.kt$Budget$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassTypedIDs:Budget.kt$Budget$val orderId: Double</ID>
     <ID>DataClassTypedIDs:BudgetModal.kt$BudgetModalData$val id: UUID = UUID.randomUUID()</ID>
-    <ID>DataClassTypedIDs:BufferModal.kt$BufferModalData$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassTypedIDs:CatValueFunctions.kt$CategoryValueFunctions.Argument$val categoryId: UUID?</ID>
     <ID>DataClassTypedIDs:Category.kt$Category$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassTypedIDs:CategoryModal.kt$CategoryModalData$val id: UUID = UUID.randomUUID()</ID>
     <ID>DataClassTypedIDs:CategoryTrnsBetweenAct.kt$CategoryTrnsBetweenAct.Input$val categoryId: UUID</ID>
     <ID>DataClassTypedIDs:ChoosePeriodModal.kt$ChoosePeriodModalData$val id: UUID = UUID.randomUUID()</ID>
-    <ID>DataClassTypedIDs:CustomerJourneyCardModel.kt$CustomerJourneyCardModel$val id: String</ID>
+    <ID>DataClassTypedIDs:CustomerJourneyCardModel.kt$CustomerJourneyCardModel$/** Also the name under which it is stored that the card was dismissed */ val id: String</ID>
+    <ID>DataClassTypedIDs:DuePayments.kt$DuePayment$val id: UUID</ID>
+    <ID>DataClassTypedIDs:EditTransactionViewEvent.kt$OtherEntry$val id: UUID</ID>
     <ID>DataClassTypedIDs:ItemIcon.kt$IconInfo$@DrawableRes val iconId: Int</ID>
     <ID>DataClassTypedIDs:Loan.kt$Loan$val accountId: UUID? = null</ID>
     <ID>DataClassTypedIDs:Loan.kt$Loan$val id: UUID = UUID.randomUUID()</ID>
@@ -276,6 +282,8 @@
     <ID>DataClassTypedIDs:Transaction.kt$Transaction$val loanRecordId: UUID? = null</ID>
     <ID>DataClassTypedIDs:Transaction.kt$Transaction$val recurringRuleId: UUID? = null</ID>
     <ID>DataClassTypedIDs:Transaction.kt$Transaction$val toAccountId: UUID? = null</ID>
+    <ID>DataClassTypedIDs:WalletFrame.kt$Floating.AddButton$val accountId: UUID? = null</ID>
+    <ID>DataClassTypedIDs:WalletFrame.kt$Floating.AddButton$val categoryId: UUID? = null</ID>
     <ID>EmptyCatchBlock:CSVImporter.kt$CSVImporter${ }</ID>
     <ID>EmptyCatchBlock:IntervalPickerRow.kt${ }</ID>
     <ID>EmptyFunctionBlock:TestIdlingResource.kt$TestIdlingResource${ }</ID>
@@ -288,9 +296,8 @@
     <ID>ExplicitItLambdaParameter:TransactionsViewModelTest.kt$TransactionsViewModelTest${ sum, it -&gt; sum + it.amount }</ID>
     <ID>Filename:DetermineAction.kt$ivy.automate.issue.DetermineAction.kt</ID>
     <ID>ForEachOnRange:ChooseStartDateOfMonthModal.kt$(1..DAYS).chunked(DaysInRow)</ID>
-    <ID>FunctionNaming:CustomerJourneyCardsProvider.kt$CustomerJourneyCardsProvider.Companion$fun didYouKnow_expensesPieChart()</ID>
-    <ID>FunctionNaming:CustomerJourneyCardsProvider.kt$CustomerJourneyCardsProvider.Companion$fun didYouKnow_pinAddTransactionWidgetCard()</ID>
     <ID>FunctionParameterNaming:AmountModal.kt$Header: (@Composable () -&gt; Unit)? = null</ID>
+    <ID>FunctionParameterNaming:AmountModal.kt$Shortcuts: (@Composable () -&gt; Unit)? = null</ID>
     <ID>FunctionParameterNaming:FRPComposable.kt$UI: @Composable BoxWithConstraintsScope.( state: S, onEvent: (E) -&gt; Unit ) -&gt; Unit</ID>
     <ID>FunctionParameterNaming:ItemIcon.kt$Default: (@Composable () -&gt; Unit)? = null</ID>
     <ID>FunctionParameterNaming:IvyComposeApp.kt$Content: @Composable BoxScope.() -&gt; Unit</ID>
@@ -314,13 +321,10 @@
     <ID>InvalidPackageDeclaration:BalanceRow.kt$package com.ivy.wallet.ui.theme.components</ID>
     <ID>InvalidPackageDeclaration:BaseCurrencyAct.kt$package com.ivy.wallet.domain.action.settings</ID>
     <ID>InvalidPackageDeclaration:BudgetsAct.kt$package com.ivy.wallet.domain.action.budget</ID>
-    <ID>InvalidPackageDeclaration:BufferBattery.kt$package com.ivy.wallet.ui.theme.components</ID>
-    <ID>InvalidPackageDeclaration:BufferModal.kt$package com.ivy.wallet.ui.theme.modal</ID>
     <ID>InvalidPackageDeclaration:CSVMapper.kt$package com.ivy.wallet.domain.deprecated.logic.csv</ID>
     <ID>InvalidPackageDeclaration:CSVNormalizer.kt$package com.ivy.wallet.domain.deprecated.logic.csv</ID>
     <ID>InvalidPackageDeclaration:CalcAccBalanceAct.kt$package com.ivy.wallet.domain.action.account</ID>
     <ID>InvalidPackageDeclaration:CalcAccIncomeExpenseAct.kt$package com.ivy.wallet.domain.action.account</ID>
-    <ID>InvalidPackageDeclaration:CalcBufferDiffAct.kt$package com.ivy.wallet.domain.action.settings</ID>
     <ID>InvalidPackageDeclaration:CalcIncomeExpenseAct.kt$package com.ivy.wallet.domain.action.wallet</ID>
     <ID>InvalidPackageDeclaration:CalcTrnsIncomeExpenseAct.kt$package com.ivy.wallet.domain.action.transaction</ID>
     <ID>InvalidPackageDeclaration:CalcWalletBalanceAct.kt$package com.ivy.wallet.domain.action.wallet</ID>
@@ -385,6 +389,7 @@
     <ID>InvalidPackageDeclaration:IvyNotification.kt$package com.ivy.wallet.android.notification</ID>
     <ID>InvalidPackageDeclaration:IvyNotificationChannel.kt$package com.ivy.wallet.android.notification</ID>
     <ID>InvalidPackageDeclaration:IvyOutlinedTextField.kt$package com.ivy.wallet.ui.theme.components</ID>
+    <ID>InvalidPackageDeclaration:Keypad.kt$package com.ivy.wallet.ui.theme.modal.edit</ID>
     <ID>InvalidPackageDeclaration:LTLoanMapper.kt$package com.ivy.wallet.domain.deprecated.logic.loantrasactions</ID>
     <ID>InvalidPackageDeclaration:LTLoanRecordMapper.kt$package com.ivy.wallet.domain.deprecated.logic.loantrasactions</ID>
     <ID>InvalidPackageDeclaration:LoanByIdAct.kt$package com.ivy.wallet.domain.action.loan</ID>
@@ -415,7 +420,6 @@
     <ID>InvalidPackageDeclaration:NameModal.kt$package com.ivy.wallet.ui.theme.modal</ID>
     <ID>InvalidPackageDeclaration:NotificationService.kt$package com.ivy.wallet.android.notification</ID>
     <ID>InvalidPackageDeclaration:OverdueAct.kt$package com.ivy.wallet.domain.action.viewmodel.home</ID>
-    <ID>InvalidPackageDeclaration:PeriodSelector.kt$package com.ivy.wallet.ui.theme.wallet</ID>
     <ID>InvalidPackageDeclaration:PlannedPaymentsGenerator.kt$package com.ivy.wallet.domain.deprecated.logic</ID>
     <ID>InvalidPackageDeclaration:PlannedPaymentsLogic.kt$package com.ivy.wallet.domain.deprecated.logic</ID>
     <ID>InvalidPackageDeclaration:PreloadDataLogic.kt$package com.ivy.wallet.domain.deprecated.logic</ID>
@@ -455,12 +459,14 @@
     <ID>InvalidPackageDeclaration:WalletValueFunctions.kt$package com.ivy.wallet.domain.pure.transaction</ID>
     <ID>InvalidPackageDeclaration:WidgetBase.kt$package com.ivy.widgets</ID>
     <ID>InvalidPackageDeclaration:WrapContentRow.kt$package com.ivy.wallet.ui.theme.components</ID>
-    <ID>LargeClass:TransactionsViewModel.kt$TransactionsViewModel : ComposeViewModel</ID>
-    <ID>LongMethod:CategoriesScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun BoxWithConstraintsScope.UI( state: CategoriesScreenState = CategoriesScreenState( compactCategoriesModeEnabled = false, showCategorySearchBar = false ), onEvent: (CategoriesScreenEvent) -&gt; Unit = {} )</ID>
+    <ID>LambdaParameterInRestartableEffect:EntrySheets.kt$onType</ID>
+    <ID>LongMethod:CategoriesScreen.kt$@Composable private fun BoxWithConstraintsScope.UI( state: CategoriesScreenState = CategoriesScreenState( compactCategoriesModeEnabled = false, showCategorySearchBar = false ), onEvent: (CategoriesScreenEvent) -&gt; Unit = {} )</ID>
     <ID>LongMethod:ChooseIconModal.kt$fun ivyIcons(): List&lt;Any&gt;</ID>
-    <ID>LongMethod:LoanDetailsScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun BoxWithConstraintsScope.UI( state: LoanDetailsScreenState, onEventHandler: (LoanDetailsScreenEvent) -&gt; Unit = {} )</ID>
-    <ID>LongMethod:LoansScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun BoxWithConstraintsScope.UI( state: LoanScreenState, onEventHandler: (LoanScreenEvent) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:AccountModal.kt$( title: String, name: TextFieldValue, color: Color, icon: String?, currencyCode: String, balance: Double, includeInBalance: Boolean, autoFocusKeyboard: Boolean, onNameChange: (TextFieldValue) -&gt; Unit, onColorChange: (Color) -&gt; Unit, onIconChange: (String) -&gt; Unit, onIncludeInBalanceChange: (Boolean) -&gt; Unit, onCurrencyClick: () -&gt; Unit, onBalanceClick: () -&gt; Unit, onShowAllIcons: () -&gt; Unit )</ID>
+    <ID>LongParameterList:ReportViewModel.kt$ReportViewModel$( total: ReportTotal, income: Double, expense: Double, upcomingIncomeExpenseTransferPair: IncomeExpenseTransferPair, overDueIncomeExpenseTransferPair: IncomeExpenseTransferPair, history: ImmutableList&lt;TransactionHistoryItem&gt;, upcomingTransactions: ImmutableList&lt;LegacyTransaction&gt;, overdueTransactions: ImmutableList&lt;LegacyTransaction&gt;, accounts: ImmutableList&lt;Account&gt;, categories: ImmutableList&lt;Category&gt;, reportFilter: ReportFilter?, hasTransactions: Boolean, transactions: ImmutableList&lt;LegacyTransaction&gt; )</ID>
+    <ID>LoopWithTooManyJumpStatements:Spending.kt$for</ID>
+    <ID>MagicNumber:AccountsScreen.kt$12</ID>
+    <ID>MagicNumber:AccountsScreen.kt$2099</ID>
     <ID>MagicNumber:AmountFormatting.kt$0.009</ID>
     <ID>MagicNumber:AmountFormatting.kt$100</ID>
     <ID>MagicNumber:AmountFormatting.kt$100.0</ID>
@@ -473,18 +479,18 @@
     <ID>MagicNumber:BackupDataUseCase.kt$BackupDataUseCase$0.7</ID>
     <ID>MagicNumber:BackupDataUseCase.kt$BackupDataUseCase$0.8</ID>
     <ID>MagicNumber:BackupDataUseCase.kt$BackupDataUseCase$0.9</ID>
-    <ID>MagicNumber:BudgetScreen.kt$178.0</ID>
-    <ID>MagicNumber:BudgetScreen.kt$1_000_000_000_000.0</ID>
-    <ID>MagicNumber:BudgetScreen.kt$1_200_000_000_000.0</ID>
-    <ID>MagicNumber:BudgetScreen.kt$200.0</ID>
-    <ID>MagicNumber:BudgetScreen.kt$210.5</ID>
-    <ID>MagicNumber:BudgetScreen.kt$600.0</ID>
     <ID>MagicNumber:CSVImporter.kt$CSVImporter$0.5</ID>
     <ID>MagicNumber:CSVImporter.kt$CSVImporter$12</ID>
     <ID>MagicNumber:CSVImporterV2.kt$CSVImporterV2$0.5</ID>
     <ID>MagicNumber:CSVScreen.kt$10</ID>
     <ID>MagicNumber:CSVViewModel.kt$CSVViewModel$100</ID>
     <ID>MagicNumber:CSVViewModel.kt$CSVViewModel$3</ID>
+    <ID>MagicNumber:CategoriesScreen.kt$0xFF14935F</ID>
+    <ID>MagicNumber:CategoriesScreen.kt$0xFF2F6BE0</ID>
+    <ID>MagicNumber:CategoriesScreen.kt$0xFF2F8F4E</ID>
+    <ID>MagicNumber:CategoriesScreen.kt$0xFF7048D8</ID>
+    <ID>MagicNumber:CategoriesScreen.kt$0xFFD43D7C</ID>
+    <ID>MagicNumber:CategoriesScreen.kt$0xFFD65F27</ID>
     <ID>MagicNumber:Colors.kt$0.1f</ID>
     <ID>MagicNumber:Colors.kt$0.4f</ID>
     <ID>MagicNumber:Colors.kt$0.5</ID>
@@ -492,7 +498,9 @@
     <ID>MagicNumber:Colors.kt$0.6f</ID>
     <ID>MagicNumber:Colors.kt$0.8f</ID>
     <ID>MagicNumber:Colors.kt$3</ID>
-    <ID>MagicNumber:EditTransactionScreen.kt$12</ID>
+    <ID>MagicNumber:EntryChoice.kt$26</ID>
+    <ID>MagicNumber:EntryChoice.kt$58</ID>
+    <ID>MagicNumber:EntryColors.kt$0.5f</ID>
     <ID>MagicNumber:ExchangeRatesScreen.kt$0.0000061234</ID>
     <ID>MagicNumber:ExchangeRatesScreen.kt$0.43012</ID>
     <ID>MagicNumber:ExchangeRatesScreen.kt$0.51129</ID>
@@ -504,19 +512,23 @@
     <ID>MagicNumber:FileSystem.kt$0xEF</ID>
     <ID>MagicNumber:FileSystem.kt$0xFE</ID>
     <ID>MagicNumber:FileSystem.kt$0xFF</ID>
+    <ID>MagicNumber:HomePanel.kt$450</ID>
     <ID>MagicNumber:HomeViewModel.kt$HomeViewModel$5000</ID>
     <ID>MagicNumber:ImportViewModel.kt$ImportViewModel$100</ID>
     <ID>MagicNumber:IvyMaterial3Theme.kt$0.5f</ID>
     <ID>MagicNumber:LoanDetailsScreen.kt$100</ID>
+    <ID>MagicNumber:LoanDetailsScreen.kt$1_250_000.0</ID>
+    <ID>MagicNumber:LoanDetailsScreen.kt$3</ID>
+    <ID>MagicNumber:LoanDetailsScreen.kt$500_000.0</ID>
+    <ID>MagicNumber:LoanDetailsScreen.kt$750_000.0</ID>
     <ID>MagicNumber:LoanTransactionsCore.kt$LoanTransactionsCore$12</ID>
-    <ID>MagicNumber:LoansScreen.kt$10.0</ID>
+    <ID>MagicNumber:LoansScreen.kt$10_000.0</ID>
     <ID>MagicNumber:LoansScreen.kt$1_000_000_000_000.0</ID>
-    <ID>MagicNumber:LoansScreen.kt$2500.0</ID>
-    <ID>MagicNumber:LoansScreen.kt$7000.0</ID>
-    <ID>MagicNumber:LoansScreen.kt$720.0</ID>
-    <ID>MagicNumber:LoansScreen.kt$900.0</ID>
-    <ID>MagicNumber:MainBottomBar.kt$40</ID>
-    <ID>MagicNumber:MainBottomBar.kt$60</ID>
+    <ID>MagicNumber:LoansScreen.kt$2_500_000.0</ID>
+    <ID>MagicNumber:LoansScreen.kt$720_000.0</ID>
+    <ID>MagicNumber:LoansScreen.kt$750_000.0</ID>
+    <ID>MagicNumber:LoansScreen.kt$7_000_000.0</ID>
+    <ID>MagicNumber:LoansScreen.kt$900_000.0</ID>
     <ID>MagicNumber:Migration105to106_TrnRecurringRules.kt$Migration105to106_TrnRecurringRules$105</ID>
     <ID>MagicNumber:Migration105to106_TrnRecurringRules.kt$Migration105to106_TrnRecurringRules$106</ID>
     <ID>MagicNumber:Migration106to107_Wishlist.kt$Migration106to107_Wishlist$106</ID>
@@ -570,54 +582,96 @@
     <ID>MagicNumber:NotificationService.kt$NotificationService$1000</ID>
     <ID>MagicNumber:NotificationService.kt$NotificationService$200</ID>
     <ID>MagicNumber:OnboardingRouter.kt$OnboardingRouter$1000</ID>
-    <ID>MagicNumber:ParseFields.kt$0.0001</ID>
-    <ID>MagicNumber:ParseFields.kt$0.001</ID>
-    <ID>MagicNumber:ParseFields.kt$0.01</ID>
-    <ID>MagicNumber:ParseFields.kt$0.1</ID>
-    <ID>MagicNumber:ParseFields.kt$10</ID>
-    <ID>MagicNumber:ParseFields.kt$10.0</ID>
-    <ID>MagicNumber:ParseFields.kt$100</ID>
-    <ID>MagicNumber:ParseFields.kt$100.0</ID>
-    <ID>MagicNumber:ParseFields.kt$10_000</ID>
-    <ID>MagicNumber:ParseFields.kt$10_000.0</ID>
-    <ID>MagicNumber:ParseFields.kt$1_000</ID>
-    <ID>MagicNumber:ParseFields.kt$1_000.0</ID>
-    <ID>MagicNumber:ParseFields.kt$1_0000</ID>
-    <ID>MagicNumber:PieChartStatisticScreen.kt$100</ID>
+    <ID>MagicNumber:PlannedPaymentsLazyColumn.kt$90f</ID>
     <ID>MagicNumber:PlannedPaymentsLogic.kt$PlannedPaymentsLogic$12</ID>
     <ID>MagicNumber:PlannedPaymentsLogic.kt$PlannedPaymentsLogic$7</ID>
-    <ID>MagicNumber:PlannedPaymentsScreen.kt$1_750_000.0</ID>
-    <ID>MagicNumber:PlannedPaymentsScreen.kt$3_500_000.0</ID>
-    <ID>MagicNumber:PlannedPaymentsScreen.kt$600_000.0</ID>
-    <ID>MagicNumber:PlannedPaymentsScreen.kt$8_000_000.0</ID>
+    <ID>MagicNumber:PlannedPaymentsScreen.kt$10_000_000.0</ID>
+    <ID>MagicNumber:PlannedPaymentsScreen.kt$115_000.0</ID>
+    <ID>MagicNumber:PlannedPaymentsScreen.kt$186_000.0</ID>
+    <ID>MagicNumber:PlannedPaymentsScreen.kt$250_000.0</ID>
+    <ID>MagicNumber:PlannedPaymentsScreen.kt$385_000.0</ID>
     <ID>MagicNumber:RecurringRuleModal.kt$12</ID>
     <ID>MagicNumber:SearchScreen.kt$12</ID>
-    <ID>MagicNumber:SearchScreen.kt$2023</ID>
-    <ID>MagicNumber:SearchScreen.kt$380_000.0</ID>
-    <ID>MagicNumber:SearchScreen.kt$380_000L</ID>
-    <ID>MagicNumber:SearchScreen.kt$450_000.0</ID>
-    <ID>MagicNumber:SearchScreen.kt$450_000L</ID>
-    <ID>MagicNumber:SearchScreen.kt$5</ID>
+    <ID>MagicNumber:SearchScreen.kt$2020</ID>
+    <ID>MagicNumber:SearchScreen.kt$21</ID>
+    <ID>MagicNumber:SearchScreen.kt$22_000L</ID>
+    <ID>MagicNumber:SearchScreen.kt$24</ID>
+    <ID>MagicNumber:SearchScreen.kt$3L</ID>
+    <ID>MagicNumber:SearchScreen.kt$45_000.0</ID>
+    <ID>MagicNumber:SearchScreen.kt$45_000L</ID>
+    <ID>MagicNumber:SearchScreen.kt$55_000L</ID>
+    <ID>MagicNumber:SearchScreen.kt$77_000.0</ID>
+    <ID>MagicNumber:SmoothLine.kt$3</ID>
     <ID>MagicNumber:SortOrder.kt$SortOrder.ALPHABETICAL$3</ID>
+    <ID>MagicNumber:ThemePicker.kt$0.1f</ID>
+    <ID>MagicNumber:ThemePicker.kt$1.5f</ID>
+    <ID>MagicNumber:ThemePicker.kt$108f</ID>
+    <ID>MagicNumber:ThemePicker.kt$110f</ID>
+    <ID>MagicNumber:ThemePicker.kt$160f</ID>
+    <ID>MagicNumber:ThemePicker.kt$16f</ID>
+    <ID>MagicNumber:ThemePicker.kt$192f</ID>
+    <ID>MagicNumber:ThemePicker.kt$20f</ID>
+    <ID>MagicNumber:ThemePicker.kt$210f</ID>
+    <ID>MagicNumber:ThemePicker.kt$224f</ID>
+    <ID>MagicNumber:ThemePicker.kt$227f</ID>
+    <ID>MagicNumber:ThemePicker.kt$231f</ID>
+    <ID>MagicNumber:ThemePicker.kt$234f</ID>
+    <ID>MagicNumber:ThemePicker.kt$242f</ID>
+    <ID>MagicNumber:ThemePicker.kt$245f</ID>
+    <ID>MagicNumber:ThemePicker.kt$246f</ID>
+    <ID>MagicNumber:ThemePicker.kt$24f</ID>
+    <ID>MagicNumber:ThemePicker.kt$252f</ID>
+    <ID>MagicNumber:ThemePicker.kt$258f</ID>
+    <ID>MagicNumber:ThemePicker.kt$260f</ID>
+    <ID>MagicNumber:ThemePicker.kt$266f</ID>
+    <ID>MagicNumber:ThemePicker.kt$285f</ID>
+    <ID>MagicNumber:ThemePicker.kt$304f</ID>
+    <ID>MagicNumber:ThemePicker.kt$309f</ID>
+    <ID>MagicNumber:ThemePicker.kt$30f</ID>
+    <ID>MagicNumber:ThemePicker.kt$316f</ID>
+    <ID>MagicNumber:ThemePicker.kt$318f</ID>
+    <ID>MagicNumber:ThemePicker.kt$320.5f</ID>
+    <ID>MagicNumber:ThemePicker.kt$320f</ID>
+    <ID>MagicNumber:ThemePicker.kt$322f</ID>
+    <ID>MagicNumber:ThemePicker.kt$326f</ID>
+    <ID>MagicNumber:ThemePicker.kt$328f</ID>
+    <ID>MagicNumber:ThemePicker.kt$370f</ID>
+    <ID>MagicNumber:ThemePicker.kt$374f</ID>
+    <ID>MagicNumber:ThemePicker.kt$380f</ID>
+    <ID>MagicNumber:ThemePicker.kt$382f</ID>
+    <ID>MagicNumber:ThemePicker.kt$396f</ID>
+    <ID>MagicNumber:ThemePicker.kt$3f</ID>
+    <ID>MagicNumber:ThemePicker.kt$40f</ID>
+    <ID>MagicNumber:ThemePicker.kt$416f</ID>
+    <ID>MagicNumber:ThemePicker.kt$449.5f</ID>
+    <ID>MagicNumber:ThemePicker.kt$46f</ID>
+    <ID>MagicNumber:ThemePicker.kt$484f</ID>
+    <ID>MagicNumber:ThemePicker.kt$518f</ID>
+    <ID>MagicNumber:ThemePicker.kt$524f</ID>
+    <ID>MagicNumber:ThemePicker.kt$52f</ID>
+    <ID>MagicNumber:ThemePicker.kt$544f</ID>
+    <ID>MagicNumber:ThemePicker.kt$554f</ID>
+    <ID>MagicNumber:ThemePicker.kt$60f</ID>
+    <ID>MagicNumber:ThemePicker.kt$80f</ID>
+    <ID>MagicNumber:ThemePicker.kt$96f</ID>
+    <ID>MagicNumber:ThemePicker.kt$9f</ID>
     <ID>MagicNumber:TransactionCard.kt$5</ID>
-    <ID>MagicNumber:TransactionReminderLogic.kt$TransactionReminderLogic$20</ID>
     <ID>MagicNumber:TransactionReminderLogic.kt$TransactionReminderLogic$24</ID>
     <ID>MagicNumber:TransactionReminderLogic.kt$TransactionReminderLogic$5</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$11</ID>
     <ID>MagicNumber:TransactionsScreen.kt$12</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$12_000.0</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$12_000L</ID>
     <ID>MagicNumber:TransactionsScreen.kt$2023</ID>
     <ID>MagicNumber:TransactionsScreen.kt$250_000L</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$3L</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$450_000L</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$4L</ID>
-    <ID>MagicNumber:TransactionsScreen.kt$8_000_000L</ID>
+    <ID>MagicNumber:TransactionsScreen.kt$2_000_000.0</ID>
+    <ID>MagicNumber:TransactionsScreen.kt$3</ID>
+    <ID>MagicNumber:TransactionsScreen.kt$7L</ID>
+    <ID>MagicNumber:TransactionsScreen.kt$9</ID>
+    <ID>MagicNumber:TransactionsScreen.kt$9_999_999_999_999.0</ID>
     <ID>MagicNumber:UpdateStartDayOfMonthAct.kt$UpdateStartDayOfMonthAct$31</ID>
     <ID>MagicNumber:WalletAccountLogic.kt$WalletAccountLogic$0.009</ID>
     <ID>MagicNumber:WalletBalanceWidgetContent.kt$14</ID>
     <ID>MagicNumber:WalletBalanceWidgetContent.kt$20</ID>
     <ID>MagicNumber:WalletBalanceWidgetContent.kt$30</ID>
+    <ID>MagicNumber:WalletColors.kt$0.5f</ID>
     <ID>MaxLineLength:FortuneCitySteps.kt$articleUrl = "https://fourdesire.helpshift.com/hc/en/5-fortune-city/faq/242-can-i-export-my-fortune-city-records/"</ID>
     <ID>MaxLineLength:IvyDescriptionTextField.kt$"Cur habitio favere? Sunt navises promissio grandis, primus accolaes. Yes, there is chaos, it contacts with light."</ID>
     <ID>MaxLineLength:LoanModal.kt$// enabled = nameTextFieldValue.text.isNotNullOrBlank() &amp;&amp; amount &gt; 0 &amp;&amp; ((createLoanTrans &amp;&amp; selectedAcc != null) || !createLoanTrans)</ID>
@@ -631,9 +685,7 @@
     <ID>MaxLineLength:Migration118to119_Loans.kt$Migration118to119_Loans$"CREATE TABLE IF NOT EXISTS `$LOANS_TABLE` (`name` TEXT NOT NULL, `amount` REAL NOT NULL, `type` TEXT NOT NULL, `color` INTEGER NOT NULL, `icon` TEXT, `orderNum` REAL NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `id` TEXT NOT NULL, PRIMARY KEY(`id`))"</ID>
     <ID>MaxLineLength:Migration118to119_Loans.kt$Migration118to119_Loans$"CREATE TABLE IF NOT EXISTS `$LOAN_RECORDS_TABLE` (`loanId` TEXT NOT NULL, `amount` REAL NOT NULL, `note` TEXT, `dateTime` INTEGER NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `id` TEXT NOT NULL, PRIMARY KEY(`id`))"</ID>
     <ID>MaxLineLength:Migration124to125_LoanEditDateTime.kt$Migration124to125_LoanEditDateTime$"CREATE TABLE `${LOANS_TEMP_TABLE}` (`name` TEXT NOT NULL, `amount` REAL NOT NULL, `type` TEXT NOT NULL, `color` INTEGER NOT NULL, `icon` TEXT, `orderNum` REAL NOT NULL, `accountId` TEXT, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, `dateTime` INTEGER, `id` TEXT NOT NULL, PRIMARY KEY(`id`))"</ID>
-    <ID>MaxLineLength:PieChartAct.kt$PieChartAct$if</ID>
     <ID>MaxLineLength:PlannedPaymentRuleDao.kt$PlannedPaymentRuleDao$"SELECT * FROM planned_payment_rules WHERE isDeleted = 0 AND oneTime = :oneTime ORDER BY amount DESC, startDate ASC"</ID>
-    <ID>MaxLineLength:ReportViewModel.kt$ReportViewModel$return incomeExpenseTransferPair.income + incomeExpenseTransferPair.transferIncome - incomeExpenseTransferPair.expense - incomeExpenseTransferPair.transferExpense</ID>
     <ID>MaxLineLength:TransactionDao.kt$TransactionDao$"SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND dateTime &gt;= :startDate AND dateTime &lt;= :endDate ORDER BY dateTime DESC"</ID>
     <ID>MaxLineLength:TransactionDao.kt$TransactionDao$"SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND type = :type AND dateTime &gt;= :startDate AND dateTime &lt;= :endDate ORDER BY dateTime DESC"</ID>
     <ID>MaxLineLength:TransactionDao.kt$TransactionDao$"SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId IS NULL) AND dateTime &gt;= :startDate AND dateTime &lt;= :endDate ORDER BY dateTime DESC"</ID>
@@ -664,13 +716,15 @@
     <ID>MaximumLineLength:Migration117to118_Budgets.kt$Migration117to118_Budgets$ </ID>
     <ID>MaximumLineLength:Migration118to119_Loans.kt$Migration118to119_Loans$ </ID>
     <ID>MaximumLineLength:Migration124to125_LoanEditDateTime.kt$Migration124to125_LoanEditDateTime$ </ID>
-    <ID>MaximumLineLength:PieChartAct.kt$PieChartAct$ </ID>
     <ID>MaximumLineLength:PlannedPaymentRuleDao.kt$PlannedPaymentRuleDao$ </ID>
-    <ID>MaximumLineLength:ReportViewModel.kt$ReportViewModel$ </ID>
     <ID>MaximumLineLength:TransactionDao.kt$TransactionDao$ </ID>
     <ID>MaximumLineLength:WalletByBudgetBakersSteps.kt$ </ID>
     <ID>ModifierClickableOrder:IvyColorPicker.kt$selectable( selected = selected, role = Role.RadioButton, onClick = onClick )</ID>
-    <ID>ModifierComposable:MainBottomBar.kt$quickAddGestures</ID>
+    <ID>ModifierComposable:Card.kt$cardBackground</ID>
+    <ID>ModifierComposable:Card.kt$floatingShadow</ID>
+    <ID>ModifierComposable:GroupedList.kt$rowDivider</ID>
+    <ID>ModifierComposable:TopBar.kt$topBarScrimHeight</ID>
+    <ID>ModifierMissing:AccountsScreen.kt$AccountsScreenImpl</ID>
     <ID>ModifierMissing:AddKeywordModal.kt$AddKeywordModal</ID>
     <ID>ModifierMissing:AddRateModal.kt$AddRateModal</ID>
     <ID>ModifierMissing:AmountCurrency.kt$AmountCurrencyB1</ID>
@@ -693,7 +747,9 @@
     <ID>ModifierMissing:Dividers.kt$DividerH</ID>
     <ID>ModifierMissing:Dividers.kt$DividerV</ID>
     <ID>ModifierMissing:Dividers.kt$DividerW</ID>
-    <ID>ModifierMissing:HistoryDateDivider.kt$HistoryDateDivider</ID>
+    <ID>ModifierMissing:EntryInputFrame.kt$CopyEntryButton</ID>
+    <ID>ModifierMissing:EntryInputFrame.kt$DeleteEntryButton</ID>
+    <ID>ModifierMissing:EntrySheets.kt$NameSheet</ID>
     <ID>ModifierMissing:ImportFrame.kt$ImportFrame</ID>
     <ID>ModifierMissing:ImportFrom.kt$ImportFrom</ID>
     <ID>ModifierMissing:ImportInstructions.kt$ImportInstructions</ID>
@@ -713,6 +769,7 @@
     <ID>ModifierMissing:LoanModal.kt$LoanModal</ID>
     <ID>ModifierMissing:LoanRecordModal.kt$LoanRecordModal</ID>
     <ID>ModifierMissing:MainBottomBar.kt$BottomBar</ID>
+    <ID>ModifierMissing:MainScreen.kt$MainScreen</ID>
     <ID>ModifierMissing:NameModal.kt$NameModal</ID>
     <ID>ModifierMissing:OnboardingAccounts.kt$OnboardingAccounts</ID>
     <ID>ModifierMissing:OnboardingCategories.kt$OnboardingCategories</ID>
@@ -720,7 +777,6 @@
     <ID>ModifierMissing:OnboardingSetCurrency.kt$OnboardingSetCurrency</ID>
     <ID>ModifierMissing:OnboardingSplashLogin.kt$OnboardingSplashLogin</ID>
     <ID>ModifierMissing:OnboardingType.kt$OnboardingType</ID>
-    <ID>ModifierMissing:PlannedPaymentCard.kt$PlannedPaymentCard</ID>
     <ID>ModifierMissing:PlannedPaymentsLazyColumn.kt$PlannedPaymentsLazyColumn</ID>
     <ID>ModifierMissing:RecurringRuleModal.kt$RecurringRuleModal</ID>
     <ID>ModifierMissing:ReorderModal.kt$ReorderModalSingleType</ID>
@@ -728,17 +784,18 @@
     <ID>ModifierMissing:Spacers.kt$SpacerHor</ID>
     <ID>ModifierMissing:Spacers.kt$SpacerVer</ID>
     <ID>ModifierMissing:Spacers.kt$SpacerWeight</ID>
-    <ID>ModifierMissing:TransactionSectionDivider.kt$SectionDivider</ID>
     <ID>ModifierMissing:WalletBalanceWidgetContent.kt$WalletBalanceWidgetContent</ID>
-    <ID>ModifierNotUsedAtRoot:ItemIcon.kt$modifier = modifier</ID>
-    <ID>ModifierReused:ItemIcon.kt$Image( modifier = modifier, painter = painterResource(id = defaultIcon), colorFilter = ColorFilter.tint(tint), contentDescription = null )</ID>
-    <ID>ModifierReused:ItemIcon.kt$ItemIconM( modifier = modifier, iconName = iconName, tint = tint, Default = { Image( modifier = modifier, painter = painterResource(id = defaultIcon), colorFilter = ColorFilter.tint(tint), contentDescription = null ) } )</ID>
-    <ID>ModifierReused:ItemIcon.kt$ItemIconS( modifier = modifier, iconName = iconName, tint = tint, Default = { Image( modifier = modifier, painter = painterResource(id = defaultIcon), colorFilter = ColorFilter.tint(tint), contentDescription = null ) } )</ID>
+    <ID>ModifierMissing:WalletFrame.kt$WalletFrame</ID>
+    <ID>ModifierNaming:MoreTab.kt$titleModifier</ID>
+    <ID>ModifierNotUsedAtRoot:EntrySheets.kt$modifier = modifier .fillMaxWidth() .padding(start = 20.dp, top = 16.dp, end = 20.dp) .testTag("input_field")</ID>
+    <ID>ModifierWithoutDefault:ItemIcon.kt$modifier</ID>
     <ID>ModifierWithoutDefault:ItemShapedIcon.kt$modifier</ID>
     <ID>MultipleEmitters:AmountCurrency.kt$AmountCurrencyB1</ID>
     <ID>MultipleEmitters:AmountCurrency.kt$AmountCurrencyCaption</ID>
     <ID>MultipleEmitters:AmountCurrency.kt$AmountCurrencyH1</ID>
+    <ID>MultipleEmitters:AutoBackupRows.kt$AutoBackupRows</ID>
     <ID>MultipleEmitters:BudgetModal.kt$CategoriesRow</ID>
+    <ID>MultipleEmitters:BudgetScreen.kt$BudgetDetails</ID>
     <ID>MultipleEmitters:CSVScreen.kt$AmountMetadata</ID>
     <ID>MultipleEmitters:CSVScreen.kt$DateMetadataUI</ID>
     <ID>MultipleEmitters:CSVScreen.kt$TypeMetadata</ID>
@@ -746,19 +803,26 @@
     <ID>MultipleEmitters:ChoosePeriodModal.kt$CustomRange</ID>
     <ID>MultipleEmitters:ChoosePeriodModal.kt$LastN</ID>
     <ID>MultipleEmitters:ChoosePeriodModal.kt$Months</ID>
-    <ID>MultipleEmitters:CustomerJourney.kt$CustomerJourney</ID>
+    <ID>MultipleEmitters:EntrySheets.kt$TemplateOptions</ID>
+    <ID>MultipleEmitters:HomePanel.kt$SpendingChart</ID>
     <ID>MultipleEmitters:ImportResultUI.kt$Summary</ID>
-    <ID>MultipleEmitters:PlannedPaymentCard.kt$Schedule</ID>
     <ID>MultipleEmitters:TransactionCard.kt$TransactionDetails</ID>
-    <ID>MultipleEmitters:TransactionsScreen.kt$EditAndDeleteButtons</ID>
+    <ID>NestedBlockDepth:Transactions.kt$internal fun List&lt;TransactionHistoryItem&gt;.withPlaceInDay(withTransfers: Boolean): List&lt;HistoryRow&gt;</ID>
     <ID>NestedBlockDepth:ZipUtils.kt$fun unzip(fileInputStream: FileInputStream, location: File)</ID>
     <ID>NoConsecutiveBlankLines:SortOrder.kt$ </ID>
     <ID>NoImplicitFunctionReturnType:AccountData.kt$AccountData$override fun getItemOrderNum()</ID>
     <ID>NoImplicitFunctionReturnType:AccountData.kt$AccountData$override fun withNewOrderNum(newOrderNum: Double)</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsFixture.kt$internal fun account( name: String, includeInBalance: Boolean = true, currency: String = "IDR", )</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$@Composable fun AccountsUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$@Composable fun LongAccountsUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$@Composable fun NewAccountsUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$private fun Account.with(balance: Double, inBaseCurrency: Double? = null)</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$private fun previewAccount(id: Long, name: String, icon: String, currency: String = "IDR")</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$private fun previewDuePayment(id: Long, title: String, day: Int, amount: Double)</ID>
+    <ID>NoImplicitFunctionReturnType:AccountsScreen.kt$private fun themeOf(isDark: Boolean)</ID>
     <ID>NoImplicitFunctionReturnType:AmountFormatting.kt$fun Double.format(digits: Int)</ID>
     <ID>NoImplicitFunctionReturnType:AmountFormatting.kt$fun Long.length()</ID>
     <ID>NoImplicitFunctionReturnType:Animation.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") fun &lt;T&gt; springBounce( stiffness: Float = 500f, )</ID>
-    <ID>NoImplicitFunctionReturnType:BudgetScreen.kt$private fun previewBudget(name: String, amount: Double, spent: Double)</ID>
     <ID>NoImplicitFunctionReturnType:CSVMapper.kt$CSVMapper$@ExperimentalStdlibApi fun mapping(type: ImportType, headerRow: String?)</ID>
     <ID>NoImplicitFunctionReturnType:CSVMapper.kt$CSVMapper$@ExperimentalStdlibApi private fun financisto()</ID>
     <ID>NoImplicitFunctionReturnType:CSVMapper.kt$CSVMapper$private fun blueCoins()</ID>
@@ -771,6 +835,7 @@
     <ID>NoImplicitFunctionReturnType:CSVMapper.kt$CSVMapper$private fun oneMoney()</ID>
     <ID>NoImplicitFunctionReturnType:CSVMapper.kt$CSVMapper$private fun spendee()</ID>
     <ID>NoImplicitFunctionReturnType:CSVMapper.kt$CSVMapper$private fun walletByBudgetBakers()</ID>
+    <ID>NoImplicitFunctionReturnType:CategoriesScreen.kt$private fun previewCategory( name: String, icon: String, color: Long, expenses: Double, income: Double = 0.0, )</ID>
     <ID>NoImplicitFunctionReturnType:CategoryData.kt$CategoryData$override fun getItemOrderNum()</ID>
     <ID>NoImplicitFunctionReturnType:CategoryData.kt$CategoryData$override fun withNewOrderNum(newOrderNum: Double)</ID>
     <ID>NoImplicitFunctionReturnType:CategoryTrnsBetweenAct.kt$fun actInput( categoryId: UUID, between: ClosedTimeRange )</ID>
@@ -781,20 +846,24 @@
     <ID>NoImplicitFunctionReturnType:ComposeExt.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") @Composable fun Int.toDensityDp()</ID>
     <ID>NoImplicitFunctionReturnType:ComposeExt.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") fun Modifier.consumeClicks(interactionSource: MutableInteractionSource)</ID>
     <ID>NoImplicitFunctionReturnType:ComposeExt.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") fun selectEndTextFieldValue(text: String?)</ID>
-    <ID>NoImplicitFunctionReturnType:CustomerJourneyCardsProvider.kt$CustomerJourneyCardsProvider.Companion$fun addPlannedPaymentCard()</ID>
-    <ID>NoImplicitFunctionReturnType:CustomerJourneyCardsProvider.kt$CustomerJourneyCardsProvider.Companion$fun adjustBalanceCard()</ID>
-    <ID>NoImplicitFunctionReturnType:CustomerJourneyCardsProvider.kt$CustomerJourneyCardsProvider.Companion$fun didYouKnow_expensesPieChart()</ID>
-    <ID>NoImplicitFunctionReturnType:CustomerJourneyCardsProvider.kt$CustomerJourneyCardsProvider.Companion$fun didYouKnow_pinAddTransactionWidgetCard()</ID>
     <ID>NoImplicitFunctionReturnType:DateExt.kt$fun LocalDateTime.millis()</ID>
     <ID>NoImplicitFunctionReturnType:DateExt.kt$fun LocalDateTime.toEpochSeconds()</ID>
     <ID>NoImplicitFunctionReturnType:EditPlannedViewModel.kt$EditPlannedViewModel$private fun loadedRule()</ID>
-    <ID>NoImplicitFunctionReturnType:EditTransactionScreen.kt$private fun previewCategory(name: String, icon: String, color: Long)</ID>
     <ID>NoImplicitFunctionReturnType:EditTransactionViewModel.kt$EditTransactionViewModel$private fun isOpen()</ID>
     <ID>NoImplicitFunctionReturnType:EditTransactionViewModel.kt$EditTransactionViewModel$private fun loadedTransaction()</ID>
+    <ID>NoImplicitFunctionReturnType:EntryFixture.kt$EntryFixture$fun EditTransactionViewState.inDollar()</ID>
+    <ID>NoImplicitFunctionReturnType:EntryFixture.kt$EntryFixture$fun EditTransactionViewState.toDollar()</ID>
+    <ID>NoImplicitFunctionReturnType:EntryFixture.kt$EntryFixture$private fun category(name: String, icon: String)</ID>
+    <ID>NoImplicitFunctionReturnType:EntryFixture.kt$EntryFixture$private fun meal(day: Int, amount: Double)</ID>
+    <ID>NoImplicitFunctionReturnType:EntryFixture.kt$EntryFixture$private fun template( type: TransactionType, amount: Double, title: String, category: Category?, )</ID>
+    <ID>NoImplicitFunctionReturnType:FilterSheet.kt$@Composable internal fun ColumnScope.FilterForm( state: ReportScreenState, draft: ReportFilter, onEvent: (ReportScreenEvent) -&gt; Unit )</ID>
+    <ID>NoImplicitFunctionReturnType:FilterSheet.kt$private fun FilterInput.isTag()</ID>
     <ID>NoImplicitFunctionReturnType:FromToTimeRange.kt$FromToTimeRange.Companion$fun allTime(timeProvider: TimeProvider)</ID>
-    <ID>NoImplicitFunctionReturnType:HomeViewModel.kt$HomeViewModel$private suspend fun dismissCustomerJourneyCard(card: CustomerJourneyCardModel)</ID>
-    <ID>NoImplicitFunctionReturnType:HomeViewModel.kt$HomeViewModel$private suspend fun reload( timePeriod: TimePeriod = ivyContext.selectedPeriod )</ID>
-    <ID>NoImplicitFunctionReturnType:HomeViewModel.kt$HomeViewModel$private suspend fun setCurrency(newCurrency: String)</ID>
+    <ID>NoImplicitFunctionReturnType:HomeFixture.kt$HomeFixture$private fun account(name: String)</ID>
+    <ID>NoImplicitFunctionReturnType:HomeFixture.kt$HomeFixture$private fun category(name: String, icon: String)</ID>
+    <ID>NoImplicitFunctionReturnType:HomeFixture.kt$HomeFixture$private fun divider(day: Int, expenses: Double, income: Double = 0.0)</ID>
+    <ID>NoImplicitFunctionReturnType:HomeFixture.kt$HomeFixture$private fun expense(day: Int, title: String, category: Category, account: Account, amount: Int)</ID>
+    <ID>NoImplicitFunctionReturnType:HomeViewModel.kt$HomeViewModel$private fun Instant.toDate()</ID>
     <ID>NoImplicitFunctionReturnType:IvyAnimation.kt$fun &lt;T&gt; springBounce( stiffness: Float = 500f, )</ID>
     <ID>NoImplicitFunctionReturnType:IvyAnimation.kt$fun &lt;T&gt; springBounceFast()</ID>
     <ID>NoImplicitFunctionReturnType:IvyAnimation.kt$fun &lt;T&gt; springBounceMedium()</ID>
@@ -802,6 +871,8 @@
     <ID>NoImplicitFunctionReturnType:IvyAnimation.kt$fun &lt;T&gt; springBounceVerySlow()</ID>
     <ID>NoImplicitFunctionReturnType:IvyRoomDatabase.kt$IvyRoomDatabase.Companion$fun migrations()</ID>
     <ID>NoImplicitFunctionReturnType:IvyWalletDesign.kt$IvyWalletDesign$private fun TextStyle.tabularNumbers()</ID>
+    <ID>NoImplicitFunctionReturnType:LineChart.kt$ChartShapes$private fun place(point: ChartPoint)</ID>
+    <ID>NoImplicitFunctionReturnType:LoanDetailsScreen.kt$private fun previewRecord( amount: Double, daysAgo: Long, note: String? = null, type: LoanRecordType = LoanRecordType.DECREASE, )</ID>
     <ID>NoImplicitFunctionReturnType:LoanTransactionsCore.kt$LoanTransactionsCore$suspend fun fetchAccounts()</ID>
     <ID>NoImplicitFunctionReturnType:LoanTransactionsCore.kt$LoanTransactionsCore$suspend fun fetchAllLoanRecords(loanId: UUID)</ID>
     <ID>NoImplicitFunctionReturnType:LoanTransactionsCore.kt$LoanTransactionsCore$suspend fun fetchLoan(loanId: UUID)</ID>
@@ -824,6 +895,8 @@
     <ID>NoImplicitFunctionReturnType:PreloadDataLogic.kt$PreloadDataLogic$private fun preloadCategoriesCreateData()</ID>
     <ID>NoImplicitFunctionReturnType:ReportFilter.kt$ReportFilter.Companion$fun emptyFilter( baseCurrency: String )</ID>
     <ID>NoImplicitFunctionReturnType:ReportFilter.kt$ReportFilter.Companion$fun everything( baseCurrency: String, period: TimePeriod, accounts: List&lt;Account&gt;, categories: List&lt;Category&gt; )</ID>
+    <ID>NoImplicitFunctionReturnType:ReportViewModel.kt$ReportViewModel$private fun setReportValues( total: ReportTotal, income: Double, expense: Double, upcomingIncomeExpenseTransferPair: IncomeExpenseTransferPair, overDueIncomeExpenseTransferPair: IncomeExpenseTransferPair, history: ImmutableList&lt;TransactionHistoryItem&gt;, upcomingTransactions: ImmutableList&lt;LegacyTransaction&gt;, overdueTransactions: ImmutableList&lt;LegacyTransaction&gt;, accounts: ImmutableList&lt;Account&gt;, categories: ImmutableList&lt;Category&gt;, reportFilter: ReportFilter?, hasTransactions: Boolean, transactions: ImmutableList&lt;LegacyTransaction&gt; )</ID>
+    <ID>NoImplicitFunctionReturnType:ReportViewModel.kt$ReportViewModel$private suspend fun changeFilter(change: (draft: ReportFilter) -&gt; ReportFilter)</ID>
     <ID>NoImplicitFunctionReturnType:ReportViewModel.kt$ReportViewModel$private suspend fun setFilter(reportFilter: ReportFilter?)</ID>
     <ID>NoImplicitFunctionReturnType:RoomTypeConverters.kt$RoomTypeConverters$@TypeConverter fun parseLoanType(value: String?)</ID>
     <ID>NoImplicitFunctionReturnType:RoomTypeConverters.kt$RoomTypeConverters$@TypeConverter fun parseRecurringIntervalType(value: String?)</ID>
@@ -836,16 +909,25 @@
     <ID>NoImplicitFunctionReturnType:RoomTypeConverters.kt$RoomTypeConverters$@TypeConverter fun saveTransactionType(value: TransactionType?)</ID>
     <ID>NoImplicitFunctionReturnType:RoomTypeConverters.kt$RoomTypeConverters$@TypeConverter fun saveUUID(id: UUID?)</ID>
     <ID>NoImplicitFunctionReturnType:TransactionReminderWorker.kt$TransactionReminderWorker$override suspend fun doWork()</ID>
-    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable private fun previewAccount()</ID>
-    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable private fun previewCategory()</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable fun CategoryTransactionsUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable fun LongEmptyAccountUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable fun NewAccountUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable fun TransactionsBarUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable fun TransactionsUiTest(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$@Composable private fun previewState(account: Account?, category: Category? = null)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$private fun previewAccount(id: Long, name: String, icon: String)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$private fun previewCategory(id: Long, name: String, icon: String)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$private fun previewDay(day: Int, income: Double = 0.0, expenses: Double = 0.0)</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$private fun previewTransaction( id: Long, title: String?, amount: Long, day: Int, category: Category? = null, type: TransactionType = TransactionType.EXPENSE, )</ID>
+    <ID>NoImplicitFunctionReturnType:TransactionsScreen.kt$private fun themeOf(isDark: Boolean)</ID>
+    <ID>NoImplicitFunctionReturnType:TrendsData.kt$TrendsCalculator$private fun rangeOf(month: YearMonth)</ID>
+    <ID>NoImplicitFunctionReturnType:TrendsViewModel.kt$TrendsViewModel$private fun everyRange(content: TrendsContent)</ID>
     <ID>NoImplicitFunctionReturnType:TypographyExt.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") @Composable fun TextStyle.style( color: Color = UI.colors.pureInverse, fontWeight: FontWeight = FontWeight.Medium, textAlign: TextAlign = TextAlign.Start )</ID>
     <ID>NoImplicitFunctionReturnType:TypographyExt.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") fun TextStyle.colorAs(color: Color)</ID>
     <ID>NoImplicitFunctionReturnType:UtilExt.kt$fun String.toLowerCaseLocal()</ID>
     <ID>NoImplicitFunctionReturnType:UtilExt.kt$fun String.toUpperCaseLocal()</ID>
     <ID>NoImplicitFunctionReturnType:WalletBalanceWidgetContent.kt$private fun onHeroStyle( size: Int, weight: FontWeight = FontWeight.Normal, textAlign: TextAlign = TextAlign.Start, )</ID>
-    <ID>NoImplicitFunctionReturnType:WalletTypography.kt$@OptIn(ExperimentalTextApi::class) private fun googleSansFlex(roundness: Float)</ID>
-    <ID>NoImplicitFunctionReturnType:WalletTypography.kt$private fun TextStyle.plain(weight: FontWeight = FontWeight.Normal)</ID>
-    <ID>NoImplicitFunctionReturnType:WalletTypography.kt$private fun TextStyle.rounded(weight: FontWeight)</ID>
+    <ID>NoImplicitFunctionReturnType:WalletTypography.kt$private fun TextStyle.sans(weight: FontWeight = FontWeight.Normal)</ID>
     <ID>NoUnusedImports:ActionExecutor.kt$ivy.automate.issue.ActionExecutor.kt</ID>
     <ID>NoUnusedImports:ArgsParseExt.kt$ivy.automate.base.ArgsParseExt.kt</ID>
     <ID>NoUnusedImports:DetermineAction.kt$ivy.automate.issue.DetermineAction.kt</ID>
@@ -891,17 +973,14 @@
     <ID>PackageNaming:Spacers.kt$package com.ivy.design.l1_buildingBlocks</ID>
     <ID>PackageNaming:Switch.kt$package com.ivy.design.l2_components</ID>
     <ID>PackageNaming:TypographyExt.kt$package com.ivy.design.l0_system</ID>
-    <ID>ParameterNaming:AmountModal.kt$onNumberPressed</ID>
     <ID>ParameterNaming:ChooseCategoryModal.kt$onCategoryChanged</ID>
     <ID>ParameterNaming:ChooseIconModal.kt$onIconSelected</ID>
-    <ID>ParameterNaming:LoanModal.kt$onSelectedAccountChanged</ID>
+    <ID>ParameterNaming:EntrySheets.kt$onDone</ID>
     <ID>ParameterNaming:LoanModal.kt$onTypeSelected</ID>
     <ID>ParameterNaming:LoanRecordModal.kt$onLoanRecordTypeChanged</ID>
     <ID>ParameterNaming:LoansScreen.kt$onTabSelected</ID>
     <ID>ParameterNaming:LoansScreen.kt$onTypeSelected</ID>
-    <ID>ParameterNaming:MainBottomBar.kt$onSwipeUpLeft</ID>
     <ID>PrintStackTrace:Budget.kt$Budget$e</ID>
-    <ID>PrintStackTrace:BudgetCreator.kt$BudgetCreator$e</ID>
     <ID>PrintStackTrace:BudgetExt.kt$e</ID>
     <ID>PrintStackTrace:CSVImporter.kt$CSVImporter$e</ID>
     <ID>PrintStackTrace:CSVViewModel.kt$CSVViewModel$e</ID>
@@ -925,7 +1004,6 @@
     <ID>ReturnCount:EditPlannedViewModel.kt$EditPlannedViewModel$private fun validate(): Boolean</ID>
     <ID>ReturnCount:EditTransactionViewModel.kt$EditTransactionViewModel$private suspend fun defaultAccountId( screen: EditTransactionScreen, accounts: List&lt;Account&gt;, ): UUID</ID>
     <ID>ReturnCount:EditTransactionViewModel.kt$EditTransactionViewModel$private suspend fun getDisplayLoanHelper(trans: Transaction): EditTransactionDisplayLoan</ID>
-    <ID>ReturnCount:ExchangeRatesLogic.kt$ExchangeRatesLogic$private suspend fun exchangeRate( baseCurrency: String, currency: String ): Double</ID>
     <ID>ReturnCount:IvyCurrency.kt$IvyCurrency.Companion$fun fromCode(code: String): IvyCurrency?</ID>
     <ID>ReturnCount:LoanCreator.kt$LoanCreator$suspend fun create( data: CreateLoanData, onRefreshUI: suspend (Loan) -&gt; Unit ): UUID?</ID>
     <ID>ReturnCount:LoanRecordCreator.kt$LoanRecordCreator$suspend fun create( loanId: UUID, data: CreateLoanRecordData, onRefreshUI: suspend (LoanRecord) -&gt; Unit ): UUID?</ID>
@@ -933,6 +1011,7 @@
     <ID>ReturnCount:PlannedPaymentsLogic.kt$PlannedPaymentsLogic$private suspend fun amountForMonthInBaseCurrency( plannedPayment: PlannedPaymentRule, baseCurrency: String, accounts: List&lt;Account&gt; ): Double</ID>
     <ID>ReturnCount:ReorderModal.kt$DragState$private fun swapIfNeeded()</ID>
     <ID>ReturnCount:ReportFilter.kt$ReportFilter$fun validate(): Boolean</ID>
+    <ID>SpreadOperator:Backdrop.kt$( *stops.map { (stop, alpha) -&gt; stop to color.copy(alpha = alpha) }.toTypedArray(), endY = size.height )</ID>
     <ID>SpreadOperator:UiText.kt$UiText$(resId, *args)</ID>
     <ID>TopLevelPropertyNaming:AccountModal.kt$private const val MONEY_ROWS = 3</ID>
     <ID>TopLevelPropertyNaming:AmountFormatting.kt$const val N_100K = 100000</ID>
@@ -941,27 +1020,35 @@
     <ID>TopLevelPropertyNaming:ParseStatus.kt$const val SAMPLE_SIZE = 20</ID>
     <ID>TopLevelPropertyNaming:SmartTitleSuggestionsLogic.kt$const val SUGGESTIONS_LIMIT = 10</ID>
     <ID>TopLevelPropertyNaming:ZipUtils.kt$private const val MODE_READ = "r"</ID>
-    <ID>UnstableCollections:ActiveFilters.kt$List&lt;Account&gt;</ID>
-    <ID>UnstableCollections:ActiveFilters.kt$List&lt;Category&gt;</ID>
-    <ID>UnstableCollections:ActiveFilters.kt$List&lt;Tag&gt;</ID>
     <ID>UnstableCollections:BudgetModal.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:BudgetModal.kt$List&lt;UUID&gt;</ID>
     <ID>UnstableCollections:BudgetScreen.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:CSVViewModel.kt$CSVViewModel$List&lt;CSVRow&gt;?</ID>
-    <ID>UnstableCollections:CategoriesScreen.kt$List&lt;CategoryData&gt;</ID>
+    <ID>UnstableCollections:CategoriesScreen.kt$List&lt;SpendingShare&gt;</ID>
     <ID>UnstableCollections:ChooseCategoryModal.kt$List&lt;Category&gt;</ID>
+    <ID>UnstableCollections:ConnectedChoice.kt$List&lt;String&gt;</ID>
     <ID>UnstableCollections:ConnectedChoice.kt$List&lt;T&gt;</ID>
     <ID>UnstableCollections:EditPickers.kt$List&lt;Account&gt;</ID>
-    <ID>UnstableCollections:EditPickers.kt$List&lt;Category&gt;</ID>
+    <ID>UnstableCollections:EntryChoice.kt$List&lt;Category&gt;</ID>
+    <ID>UnstableCollections:EntryDetail.kt$List&lt;TransactionType&gt;</ID>
+    <ID>UnstableCollections:EntryInputFrame.kt$List&lt;EntryRow&gt;</ID>
+    <ID>UnstableCollections:EntryInputFrame.kt$List&lt;TransactionType&gt;</ID>
+    <ID>UnstableCollections:EntryRows.kt$List&lt;EntryRow&gt;</ID>
+    <ID>UnstableCollections:EntryRows.kt$List&lt;String&gt;</ID>
+    <ID>UnstableCollections:EntrySheets.kt$List&lt;Account&gt;</ID>
+    <ID>UnstableCollections:EntrySheets.kt$List&lt;Category&gt;</ID>
+    <ID>UnstableCollections:EntrySheets.kt$List&lt;PickOption&lt;T&gt;&gt;</ID>
+    <ID>UnstableCollections:EntrySheets.kt$List&lt;Template&gt;</ID>
+    <ID>UnstableCollections:EntrySheets.kt$Set&lt;String&gt;</ID>
+    <ID>UnstableCollections:FilterSheet.kt$List&lt;TagId&gt;</ID>
+    <ID>UnstableCollections:HomePanel.kt$List&lt;String&gt;</ID>
     <ID>UnstableCollections:LoanModal.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:LoanRecordModal.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:LoansScreen.kt$List&lt;Pair&lt;String, Double&gt;&gt;</ID>
-    <ID>UnstableCollections:MoreTab.kt$List&lt;Link&gt;</ID>
     <ID>UnstableCollections:OnboardingAccounts.kt$List&lt;AccountBalance&gt;</ID>
     <ID>UnstableCollections:OnboardingAccounts.kt$List&lt;CreateAccountData&gt;</ID>
     <ID>UnstableCollections:OnboardingCategories.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:OnboardingCategories.kt$List&lt;CreateCategoryData&gt;</ID>
-    <ID>UnstableCollections:PieChartStatisticScreen.kt$List&lt;CategoryAmount&gt;</ID>
     <ID>UnstableCollections:ReorderModal.kt$List&lt;IndexedValue&lt;T&gt;&gt;</ID>
     <ID>UnstableCollections:ReorderModal.kt$List&lt;T&gt;</ID>
     <ID>UnstableCollections:Utils.kt$List&lt;Account&gt;</ID>
@@ -972,15 +1059,11 @@
     <ID>UnusedParameter:Composition2.kt$crossinline f: () -&gt; Unit</ID>
     <ID>UnusedParameter:FileUtil.kt$context: Context</ID>
     <ID>UnusedParameter:FileUtil.kt$directoryType: String</ID>
-    <ID>UnusedParameter:HomeViewModel.kt$HomeViewModel$unit: Unit</ID>
     <ID>UnusedParameter:LoansScreen.kt$screen: LoansScreen</ID>
-    <ID>UnusedParameter:MainScreen.kt$screen: MainScreen</ID>
     <ID>UnusedParameter:ParseFields.kt$metadata: Unit</ID>
     <ID>UnusedParameter:PlannedPaymentsLogic.kt$PlannedPaymentsLogic$syncTransaction: Boolean = true</ID>
     <ID>UnusedParameter:PlannedPaymentsScreen.kt$screen: PlannedPaymentsScreen</ID>
-    <ID>UnusedParameter:SearchScreen.kt$screen: SearchScreen</ID>
     <ID>UnusedParameter:Shapes.kt$modifier: Modifier = Modifier</ID>
-    <ID>UnusedPrivateMember:EditTransactionViewModel.kt$EditTransactionViewModel$private suspend fun transferToAmount( amount: Double ): Double?</ID>
     <ID>UnusedPrivateMember:Migration109to110_PlannedPayments.kt$Migration109to110_PlannedPayments$private fun SupportSQLiteDatabase.addSyncColumns(tableName: String)</ID>
     <ID>UnusedPrivateProperty:TransactionReminderLogic.kt$TransactionReminderLogic.Companion$private const val UNIQUE_WORK_NAME_V1 = "transaction_reminder_work"</ID>
     <ID>UseCheckOrError:IvyContext.kt$IvyContext$throw IllegalStateException("screenHeight not initialized")</ID>
@@ -997,9 +1080,13 @@
     <ID>WildcardImport:Switch.kt$import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:Switch.kt$import androidx.compose.runtime.*</ID>
     <ID>Wrapping:AccTrnsAct.kt$AccTrnsAct$(</ID>
+    <ID>Wrapping:EditPlannedScreen.kt${ event -&gt; if (viewModel.isShowing(screen)) viewModel.onEvent(event) }</ID>
+    <ID>Wrapping:EditTransactionScreen.kt${ event: EditTransactionViewEvent -&gt; if (viewModel.isShowing(screen)) viewModel.onEvent(event) }</ID>
+    <ID>Wrapping:FeaturesScreen.kt${ Text(text = stringResource(it)) }</ID>
+    <ID>Wrapping:LoanDetailsScreen.kt${ Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis) }</ID>
+    <ID>Wrapping:MonthCards.kt${ room, roomOf -&gt; monthNames(months, locale, room, roomOf) }</ID>
     <ID>Wrapping:ReorderModal.kt$;</ID>
-    <ID>Wrapping:SettingsScreen.kt${ Text(text = it, style = MaterialTheme.typography.titleMediumEmphasized) }</ID>
     <ID>Wrapping:TransactionSectionDivider.kt$;</ID>
-    <ID>Wrapping:WalletScaffold.kt${ Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis) }</ID>
+    <ID>Wrapping:TransactionsScreen.kt${ type -&gt; nav.navigateTo( PieChartStatisticScreen( type = type, accountList = persistentListOf(it.id), filterExcluded = false, treatTransfersAsIncomeExpense = state.treatTransfersAsIncomeExpense ) ) }</ID>
   </CurrentIssues>
 </SmellBaseline>

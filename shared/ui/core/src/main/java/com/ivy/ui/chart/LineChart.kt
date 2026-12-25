@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -128,7 +129,6 @@ fun LineChart(
 class ChartDrawing internal constructor(done: Boolean) {
     private val progress = Animatable(if (done) 1f else 0f)
     private var finished by mutableStateOf(done)
-    internal var version: Any? = null
 
     /** How much of the lines is there. */
     internal val lines: Float
@@ -148,8 +148,7 @@ class ChartDrawing internal constructor(done: Boolean) {
     }
 
     internal suspend fun play() {
-        progress.snapTo(0f)
-        finished = false
+        if (finished) return
         progress.animateTo(1f, tween(PlayMillis, easing = LinearEasing))
         finished = true
     }
@@ -164,12 +163,17 @@ private val DrawnCharts = mutableSetOf<String>()
 @Composable
 fun rememberChartDrawing(chart: String, version: Any?): ChartDrawing {
     val still = LocalInspectionMode.current
-    val drawing = remember { ChartDrawing(done = still || chart in DrawnCharts) }
-    LaunchedEffect(version) {
+    val drawn = remember { Ref<Any>() }
+    // Decided before the first frame, which would show the whole line otherwise
+    val drawing = remember(version) {
+        val isOther = drawn.value != null && drawn.value != version
+        ChartDrawing(done = still || chart in DrawnCharts && !isOther)
+    }
+    LaunchedEffect(drawing) {
         if (still || version == null) return@LaunchedEffect
-        val isOther = drawing.version != null && drawing.version != version
-        drawing.version = version
-        if (DrawnCharts.add(chart) || isOther) drawing.play()
+        drawn.value = version
+        DrawnCharts.add(chart)
+        drawing.play()
     }
     return drawing
 }

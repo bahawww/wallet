@@ -48,6 +48,14 @@ data class TransactionsScreen(
         get() = true
 }
 
+/**
+ * Whether what the user adds here is in the list afterwards. It is not when another screen picked the
+ * transactions, and a category that only stands for the ones without a category can't be chosen.
+ */
+val TransactionsScreen.canAdd: Boolean
+    get() = accountId != null ||
+        (categoryId != null && unspecifiedCategory != true && transactions.isEmpty())
+
 data class PieChartStatisticScreen(
     val type: TransactionType,
     val filterExcluded: Boolean = true,

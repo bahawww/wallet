@@ -280,8 +280,12 @@ class TransactionsViewModel @Inject constructor(
             balanceBaseCurrency = balanceBaseCurrency,
             income = incomeExpensePair.income.toDouble(),
             expenses = incomeExpensePair.expense.toDouble(),
-            history = withDateDividers(transactions).withTransfersInTotals(accountId) {
-                toBaseCurrency(it, currency) ?: 0.0
+            history = withDateDividers(transactions).let { days ->
+                if (treatTransfersAsIncomeExpense) {
+                    days.withTransfersInTotals(accountId) { toBaseCurrency(it, currency) ?: 0.0 }
+                } else {
+                    days
+                }
             },
             upcomingIncome = accountLogic.calculateUpcomingIncome(legacyAccount, range),
             upcomingExpenses = accountLogic.calculateUpcomingExpenses(legacyAccount, range),

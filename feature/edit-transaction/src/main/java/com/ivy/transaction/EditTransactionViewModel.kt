@@ -802,13 +802,11 @@ class EditTransactionViewModel @Inject constructor(
         if (newTransactionType == TransactionType.TRANSFER && toAccount?.id == account?.id) {
             toAccount = null
         }
-        loadedTransaction = loadedTransaction().copy(
-            type = newTransactionType
-        )
         saveIfEditMode()
     }
 
     private fun onPayPlannedPayment() {
+        if (!validTransaction()) return
         viewModelScope.launch {
             plannedPaymentsLogic.payOrGetLegacy(
                 transaction = loadedTransaction(),
@@ -1023,7 +1021,7 @@ class EditTransactionViewModel @Inject constructor(
             title = title?.trim(),
             description = description?.trim(),
             amount = amount,
-            type = transactionType,
+            type = typeToStore(),
             dueDate = dueDate,
             paidFor = paidHistory,
             dateTime = when {
@@ -1038,6 +1036,10 @@ class EditTransactionViewModel @Inject constructor(
             isSynced = false
         )
     }
+
+    /** What becomes a transfer stays what it is stored as until it has a destination. */
+    private fun typeToStore(): TransactionType =
+        if (hasNotChosenAccountToTransfer()) loadedTransaction().type else transactionType
 
     private suspend fun storeFee(parent: DomainTransaction, fee: PositiveDouble?) {
         transactionFee.set(
@@ -1054,7 +1056,7 @@ class EditTransactionViewModel @Inject constructor(
             // Another transaction can open before this save ends, so read the state now
             val transaction = currentTransaction()
             loadedTransaction = transaction
-            val storesFee = isFeeAffected && (fee != null || isFeeRemoved)
+            val storesFee = isFeeAffected && (fee != null || isFeeRemoved) && !hasNotChosenAccountToTransfer()
             val fee = shownFee()
             val accountsChanged = accountsChanged
             this.accountsChanged = false
@@ -1220,9 +1222,12 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun saveIfEditMode(closeScreen: Boolean = false) {
-        if (editMode) {
-            // A new transfer has no destination yet: wait for it, do not complain
-            if (closeScreen || !hasNotChosenAccountToTransfer()) save(closeScreen)
+        if (!editMode) return
+        if (closeScreen || !hasNotChosenAccountToTransfer()) {
+            save(closeScreen)
+        } else if (amount > 0) {
+            // A new transfer has no destination yet: do not complain, and keep the other changes
+            viewModelScope.launch { saveInternal(closeScreen = false) }
         }
     }
 

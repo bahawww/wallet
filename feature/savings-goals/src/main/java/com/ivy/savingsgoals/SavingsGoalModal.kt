@@ -258,7 +258,7 @@ internal fun ColumnScope.SavingsGoalForm(
 
     Spacer(Modifier.height(16.dp))
 
-    IconAndName(icon, color, name, nameFocus, onIconClick, onNameChange)
+    IconAndName(icon, name, nameFocus, onIconClick, onNameChange)
 
     Spacer(Modifier.height(16.dp))
 
@@ -288,7 +288,6 @@ internal fun ColumnScope.SavingsGoalForm(
 @Composable
 private fun IconAndName(
     icon: String?,
-    color: Color,
     name: TextFieldValue,
     nameFocus: FocusRequester,
     onIconClick: () -> Unit,
@@ -304,7 +303,6 @@ private fun IconAndName(
     ) {
         GoalIcon(
             icon = icon,
-            color = color,
             modifier = Modifier
                 .padding(top = 8.dp) // the text field reserves this space for its label
                 .clip(CircleShape)

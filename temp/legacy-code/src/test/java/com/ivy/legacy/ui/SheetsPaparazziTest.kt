@@ -16,7 +16,6 @@ import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.base.legacy.Theme
 import com.ivy.design.l0_system.Blue2
 import com.ivy.design.l0_system.Green
-import com.ivy.design.l0_system.Orange
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.ui.testing.PaparazziScreenshotTest

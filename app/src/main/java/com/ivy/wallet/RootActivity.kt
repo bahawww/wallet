@@ -128,6 +128,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     /** Nothing while it is not known whether the app is locked. */
+    @Suppress("FunctionNaming")
     @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     @Composable
     private fun AppContent(isLocked: Boolean?, viewModel: RootViewModel) {

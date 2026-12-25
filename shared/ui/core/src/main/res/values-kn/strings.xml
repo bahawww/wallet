@@ -306,7 +306,6 @@
     <string name="reminder_channel_description">ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಲು ದೈನಂದಿನ ಜ್ಞಾಪನೆ</string>
     <string name="feature_sort_categories">ವರ್ಗಗಳನ್ನು ವಿಂಗಡಿಸಿ</string>
     <string name="feature_sort_categories_description">ವಹಿವಾಟು ಸೇರಿಸುವಾಗ ವರ್ಗಗಳನ್ನು A ಯಿಂದ Z ವರೆಗೆ ತೋರಿಸಿ</string>
-    <string name="feature_compact_accounts">ಸಂಕ್ಷಿಪ್ತ ಖಾತೆ ಕಾರ್ಡ್‌ಗಳು</string>
     <string name="feature_compact_categories">ಸಂಕ್ಷಿಪ್ತ ವರ್ಗ ಕಾರ್ಡ್‌ಗಳು</string>
     <string name="feature_title_suggestions">ಶೀರ್ಷಿಕೆ ಸಲಹೆಗಳು</string>
     <string name="feature_title_suggestions_description">ವಹಿವಾಟು ಸೇರಿಸುವಾಗ ಹಿಂದಿನ ಶೀರ್ಷಿಕೆಗಳನ್ನು ಸೂಚಿಸಿ</string>
@@ -385,7 +384,6 @@
     <string name="planned_out_per_month">ತಿಂಗಳಿಗೆ ಖರ್ಚು</string>
     <string name="planned_every_one">ಪ್ರತಿ %1$s</string>
     <string name="planned_every">ಪ್ರತಿ %1$d %2$s</string>
-    <string name="import_transactions_label">ಆಮದು ಮಾಡಿದ ವಹಿವಾಟುಗಳು</string>
     <string name="use_amoled_dark_mode">AMOLED ಡಾರ್ಕ್ ಮೋಡ್</string>
     <string name="no_budgets_text">ತಿಂಗಳು ಅಥವಾ ವಾರದ ಖರ್ಚಿಗೆ ಮಿತಿ ಹೊಂದಿಸಿ.</string>
     <string name="no_loans_description">ನೀವು ಸಾಲ ಕೊಟ್ಟ ಅಥವಾ ಪಡೆದ ಹಣವನ್ನು ದಾಖಲಿಸಿ.</string>
@@ -419,8 +417,6 @@
     <string name="money_out">ಹೊರಹೋದದ್ದು</string>
     <string name="money_in_this_month">ಈ ತಿಂಗಳು ಒಳಬಂದದ್ದು</string>
     <string name="money_out_this_month">ಈ ತಿಂಗಳು ಹೊರಹೋದದ್ದು</string>
-    <string name="delete_account">ಖಾತೆ ಅಳಿಸಿ</string>
-    <string name="delete_category">ವರ್ಗ ಅಳಿಸಿ</string>
     <string name="new_transaction">ಹೊಸ ವಹಿವಾಟು</string>
     <string name="new_planned_payment">ಹೊಸ ಯೋಜಿತ ಪಾವತಿ</string>
     <string name="delete_named">%1$s ಅಳಿಸುವುದೇ?</string>
