@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -62,7 +61,6 @@ import com.ivy.ui.component.BackButton
 import com.ivy.ui.component.BarIconButton
 import com.ivy.ui.component.FirstTransactionRow
 import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.NeutralButton
 import com.ivy.ui.component.TabBottomSpace
 import com.ivy.ui.component.TopBarHeight
 import com.ivy.ui.component.TopBarTitle
@@ -175,11 +173,6 @@ private fun BoxWithConstraintsScope.UI(
         title = account?.name
             ?: category?.name?.value
             ?: if (screen.unspecifiedCategory == true) stringResource(R.string.unspecified) else "",
-        subtitle = if (account?.includeInBalance == false) {
-            stringResource(R.string.not_in_total_balance)
-        } else {
-            null
-        },
         onBack = { nav.back() },
         actions = {
             PeriodOrTotal(
@@ -244,7 +237,7 @@ private fun BoxWithConstraintsScope.UI(
         ) {
             item(key = "header") {
                 TransactionsHeader(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
                     state = state,
                     onBalanceClick = { openAccountModal(adjustBalance = true) }
                 )
@@ -309,21 +302,6 @@ private fun BoxWithConstraintsScope.UI(
                     onEvent = onEvent
                 )
             }
-            if (canEdit) {
-                item(key = "delete") {
-                    NeutralButton(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, top = 24.dp, end = 16.dp)
-                            .testTag("delete_button"),
-                        text = stringResource(
-                            if (account != null) R.string.delete_account else R.string.delete_category
-                        ),
-                        contentColor = MaterialTheme.colorScheme.error,
-                        onClick = { onEvent(TransactionsEvent.OnDeleteModal1Visible(true)) }
-                    )
-                }
-            }
         }
     }
 
@@ -347,7 +325,8 @@ private fun BoxWithConstraintsScope.UI(
         modal = categoryModalData,
         onCreateCategory = { },
         onEditCategory = { onEvent(TransactionsEvent.EditCategory(it)) },
-        dismiss = { categoryModalData = null }
+        dismiss = { categoryModalData = null },
+        onDelete = { onEvent(TransactionsEvent.OnDeleteModal1Visible(true)) }
     )
 
     AccountModal(
@@ -356,7 +335,8 @@ private fun BoxWithConstraintsScope.UI(
         onEditAccount = { updatedAccount, newBalance ->
             onEvent(TransactionsEvent.EditAccount(screen, updatedAccount, newBalance))
         },
-        dismiss = { accountModalData = null }
+        dismiss = { accountModalData = null },
+        onDelete = { onEvent(TransactionsEvent.OnDeleteModal1Visible(true)) }
     )
 
     ChoosePeriodModal(
@@ -512,9 +492,9 @@ private fun previewCategory(id: Long, name: String, icon: String) = Category(
 )
 
 private val previewBank = previewAccount(1L, "BCA", "bank")
-private val previewSavings = previewAccount(2L, "Dana darurat", "savings")
+private val previewSavings = previewAccount(2L, "Dana darurat", "safe")
 private val previewSalary = previewCategory(1L, "Gaji", "cash")
-private val previewFun = previewCategory(2L, "Hiburan", "games")
+private val previewFun = previewCategory(2L, "Hiburan", "game")
 private val previewGroceries = previewCategory(3L, "Belanja", "groceries")
 
 private fun previewTransaction(

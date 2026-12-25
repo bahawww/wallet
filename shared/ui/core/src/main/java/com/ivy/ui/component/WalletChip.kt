@@ -4,7 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ivy.design.system.action
 import com.ivy.design.system.active
 import com.ivy.design.system.chip
@@ -40,7 +43,8 @@ fun ChoiceChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
         minHeight = 40,
         onClick = onClick
     ) {
-        ChipText(text)
+        // A long period must not push the arrow out
+        ChipText(text, Modifier.weight(1f, fill = false))
         Icon(
             modifier = Modifier.size(18.dp),
             painter = painterResource(R.drawable.ic_chevron_down),
@@ -103,9 +107,14 @@ fun RemovableChip(
     removeLabel: String,
     icon: @Composable (() -> Unit)? = null,
 ) {
-    BaseChip(modifier = modifier, minHeight = 44, onClick = onRemove) {
+    BaseChip(
+        modifier = modifier,
+        minHeight = 44,
+        onClick = onRemove,
+        padding = PaddingValues(start = if (icon == null) 14.dp else 11.dp, end = 10.dp)
+    ) {
         icon?.invoke()
-        ChipText(text)
+        ChipText(text, small = true)
         Icon(
             modifier = Modifier.size(17.dp),
             painter = painterResource(R.drawable.ic_close),
@@ -128,14 +137,15 @@ fun OutlinedChip(
         minHeight = 44,
         onClick = onClick,
         color = Color.Transparent,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)),
+        padding = PaddingValues(start = 11.dp, end = 14.dp)
     ) {
         Icon(
             modifier = Modifier.size(20.dp),
             painter = painterResource(icon),
             contentDescription = null
         )
-        ChipText(text)
+        ChipText(text, small = true)
     }
 }
 
@@ -147,8 +157,9 @@ private fun BaseChip(
     color: Color = MaterialTheme.colorScheme.chip,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     border: BorderStroke? = null,
+    padding: PaddingValues = PaddingValues(horizontal = 14.dp),
     onLongClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit,
+    content: @Composable RowScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier
@@ -168,7 +179,7 @@ private fun BaseChip(
         Row(
             modifier = Modifier
                 .heightIn(min = minHeight.dp)
-                .padding(horizontal = 14.dp),
+                .padding(padding),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -178,10 +189,12 @@ private fun BaseChip(
 }
 
 @Composable
-private fun ChipText(text: String) {
+private fun ChipText(text: String, modifier: Modifier = Modifier, small: Boolean = false) {
+    val style = MaterialTheme.typography.action
     Text(
+        modifier = modifier,
         text = text,
-        style = MaterialTheme.typography.action,
+        style = if (small) style.copy(fontSize = 14.sp) else style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )

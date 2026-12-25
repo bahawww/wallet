@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ import com.ivy.design.system.growsLess
 import com.ivy.design.system.income
 import com.ivy.design.system.onActive
 import com.ivy.design.system.rowAmount
+import com.ivy.design.system.rowTitle
 import com.ivy.legacy.ui.component.transaction.Minus
 import com.ivy.legacy.ui.component.transaction.TransactionIcon
 import com.ivy.legacy.ui.component.transaction.shortDate
@@ -264,7 +266,7 @@ private fun LeftToUse(left: Double, currency: String) {
         Text(
             modifier = Modifier.weight(1f),
             text = stringResource(if (left < 0) R.string.below_reserve_by else R.string.reserve_left_to_use),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.rowTitle.copy(fontWeight = FontWeight.Normal),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         FitAmountText(

@@ -492,4 +492,9 @@
     <string name="others_named">Бусад %1$s</string>
     <string name="choose">Сонгох</string>
     <string name="repeats">Давталт</string>
+    <string name="trends_six_months">6 сар</string>
+    <string name="trends_twelve_months">12 сар</string>
+    <string name="trends_all">Бүгд</string>
+    <string name="trends_failed">Чиг хандлагыг ачаалж чадсангүй</string>
+    <string name="trends_retry">Дахин оролдох</string>
 </resources>

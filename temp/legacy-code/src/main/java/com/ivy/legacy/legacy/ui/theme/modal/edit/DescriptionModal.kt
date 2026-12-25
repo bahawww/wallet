@@ -85,7 +85,7 @@ fun BoxWithConstraintsScope.DescriptionModal(
 
         IvyDescriptionTextField(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .fillMaxWidth()
                 .focusRequester(focus),
             testTag = "modal_desc_input",

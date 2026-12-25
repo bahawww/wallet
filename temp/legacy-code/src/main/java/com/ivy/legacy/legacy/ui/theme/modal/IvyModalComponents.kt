@@ -197,7 +197,7 @@ fun ModalTitle(
     text: String
 ) {
     Text(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         text = text,
         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
     )

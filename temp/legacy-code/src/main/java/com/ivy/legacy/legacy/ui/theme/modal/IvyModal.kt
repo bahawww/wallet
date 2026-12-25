@@ -183,7 +183,7 @@ private fun PreviewIvyModal_minimal() {
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
                 text = "My first Ivy Modal"
             )
         }

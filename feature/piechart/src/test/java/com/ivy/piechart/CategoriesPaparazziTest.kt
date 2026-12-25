@@ -9,6 +9,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.component.ConnectedChoice
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
@@ -40,12 +41,14 @@ class CategoriesPaparazziTest(
     fun setup() {
         // The strings and the numbers of the design
         Locale.setDefault(Locale.forLanguageTag("id-ID"))
+        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6_PRO.copy(locale = "in"))
     }
 
     @After
     fun tearDown() {
         Locale.setDefault(Locale.US)
+        hideZeroDecimalsOfIdr = false
     }
 
     @Test
@@ -77,6 +80,7 @@ class CategoriesPaparazziTest(
     @Test
     fun `long names and amounts on a small screen`() {
         paparazzi.unsafeUpdateConfig(Small)
+        hideZeroDecimalsOfIdr = false
         val factor = 9_000_000.0
         snapshotOf(state(manyCategories().map { it.copy(amount = it.amount * factor) }, salary))
     }

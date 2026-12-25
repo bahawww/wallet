@@ -83,7 +83,7 @@ class PeriodTest {
             Locale.setDefault(Locale.TAIWAN)
             val period = TimePeriod(month = Month(1, "一月"), year = 2025)
 
-            period.toDisplayShort(1, timeConverter, timeProvider, mockk()) shouldBe "1月, 2025"
+            period.toDisplayShort(1, timeConverter, timeProvider, mockk()) shouldBe "1月 2025"
         } finally {
             Locale.setDefault(original)
         }

@@ -177,7 +177,7 @@ private fun AccountsList(
         if (!state.hideTotalBalance) {
             item(key = "total") {
                 NumberHeader(
-                    modifier = Modifier.padding(bottom = 20.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
                     label = stringResource(R.string.total_balance),
                     number = if (state.isLoading) {
                         ""
@@ -252,8 +252,8 @@ private val previewState = AccountsState(
     baseCurrency = "IDR",
     accountsData = persistentListOf(
         previewAccount(1L, "BCA", "bank").with(balance = 8_465_500.0),
-        previewAccount(2L, "Dana darurat", "savings").with(balance = 2_000_000.0),
-        previewAccount(3L, "GoPay", "wallet").with(balance = 1_284_500.0),
+        previewAccount(2L, "Dana darurat", "safe").with(balance = 2_000_000.0),
+        previewAccount(3L, "GoPay", "account").with(balance = 1_284_500.0),
         previewAccount(4L, "Tunai", "cash").with(balance = 700_000.0),
     ),
     totalBalance = 12_450_000.0,
@@ -283,7 +283,7 @@ private val previewLong = previewState.copy(
         previewAccount(2L, "Revolut", "revolut", currency = "USD")
             .with(balance = 1_200.5, inBaseCurrency = 19_608_166.0),
         previewAccount(3L, "Kartu kredit", "bank").with(balance = -1_250_000.0),
-        previewAccount(4L, "Dana darurat", "savings").with(balance = 2_000_000.0),
+        previewAccount(4L, "Dana darurat", "safe").with(balance = 2_000_000.0),
         previewAccount(5L, "Tunai", "cash").with(balance = 700_000.0),
         previewAccount(6L, "Tabungan anak", "family").copy(includeInBalance = false)
             .with(balance = 15_000_000.0),

@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
@@ -161,8 +160,13 @@ private fun LazyListScope.charts(
             selected = range,
             onSelect = onSelectRange,
             label = { option ->
-                option.months?.let { pluralStringResource(R.plurals.trends_months, it, it) }
-                    ?: stringResource(R.string.trends_all)
+                stringResource(
+                    when (option) {
+                        TrendsRange.SixMonths -> R.string.trends_six_months
+                        TrendsRange.TwelveMonths -> R.string.trends_twelve_months
+                        TrendsRange.All -> R.string.trends_all
+                    }
+                )
             }
         )
     }

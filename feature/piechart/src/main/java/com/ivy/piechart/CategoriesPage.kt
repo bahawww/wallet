@@ -335,10 +335,15 @@ private fun ShareRow(
 ) {
     val category = share.category ?: return
     val color = share.tone.on(MaterialTheme.colorScheme)
+    val tint = animateFloatAsState(
+        targetValue = if (isSelected) SelectedTint else 0f,
+        animationSpec = movement(SelectMillis),
+        label = "Selected row"
+    )
     CategoryRow(
         modifier = Modifier
             .semantics { selected = isSelected }
-            .tinted(isSelected, color, remember(index, count) { groupedShape(index, count) }),
+            .tinted(share.tone.tint, remember(index, count) { groupedShape(index, count) }, tint::value),
         index = index,
         count = count,
         category = category,
@@ -377,7 +382,7 @@ private fun CategoryRow(
         trailing = {
             Column(
                 // A very long amount gets smaller and does not squeeze the name
-                modifier = Modifier.widthIn(max = 136.dp),
+                modifier = Modifier.widthIn(max = 148.dp),
                 horizontalAlignment = Alignment.End
             ) { amount() }
         }
@@ -391,18 +396,10 @@ private fun CategoryRow(
 }
 
 /** Fades over the row, so that the row itself is not drawn with another card for each step. */
-@Composable
-private fun Modifier.tinted(isTinted: Boolean, color: Color, shape: Shape): Modifier {
-    val strength = animateFloatAsState(
-        targetValue = if (isTinted) SelectedTint else 0f,
-        animationSpec = movement(SelectMillis),
-        label = "Selected row"
-    )
-    return drawWithContent {
-        drawContent()
-        if (strength.value > 0f) {
-            drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = strength.value)
-        }
+private fun Modifier.tinted(color: Color, shape: Shape, strength: () -> Float): Modifier = drawWithContent {
+    drawContent()
+    if (strength() > 0f) {
+        drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = strength())
     }
 }
 
@@ -422,10 +419,11 @@ internal fun ChartShare.name(): String = category?.name() ?: stringResource(R.st
 
 @Composable
 internal fun percentText(share: Double): String {
-    val percent = (share * 100).roundToInt()
+    val percent = (share * Hundred).roundToInt()
     return stringResource(R.string.percent, if (percent == 0) "<${1.0.format(0)}" else percent.toDouble().format(0))
 }
 
+private const val Hundred = 100
 private const val HiddenAmount = "****"
 private const val LoadingPart = 0.5f
 private const val ChangeOpacity = 0.15f

@@ -157,9 +157,11 @@ private fun HomeList(
         )
     )
     val isEmpty = !uiState.hasTransactions && !hasOverdue
+    // A payment that is late is more important than a tip
+    val tip = uiState.customerJourneyCard?.takeIf { !hasOverdue }
     // The titles in the list bring a part of the gap with them
     val gapBelowPanel = when {
-        isEmpty || uiState.customerJourneyCard != null -> 30.dp
+        isEmpty || tip != null -> 30.dp
         hasOverdue -> 14.dp
         else -> 4.dp
     }
@@ -195,7 +197,7 @@ private fun HomeList(
         }
         if (uiState.isLoading) return@LazyColumn
 
-        uiState.customerJourneyCard?.let { card ->
+        tip?.let { card ->
             item(key = "tip", contentType = "tip") {
                 CustomerJourneyCard(
                     modifier = Modifier.padding(horizontal = 16.dp),

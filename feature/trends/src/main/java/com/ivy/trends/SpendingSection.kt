@@ -35,7 +35,7 @@ import com.ivy.ui.component.WalletCard
 import java.time.LocalDate
 import kotlinx.collections.immutable.persistentListOf
 
-/** What was spent in the period, or on the day under the finger. [heldAtFirst] is for screenshots. */
+/** What is spent on a usual day of the period, or what was spent on the day under the finger. [heldAtFirst] is for screenshots. */
 @Composable
 internal fun SpendingSection(
     chart: SpendingChart,
@@ -49,12 +49,12 @@ internal fun SpendingSection(
     // The setting changes every amount
     val decimals = hideZeroDecimalsOfIdr
     val widest = remember(spending, currency, decimals) {
-        (spending.days.map { it.amount } + spending.total).map { it.format(currency) }.maxBy { it.length }
+        (spending.days.map { it.amount } + spending.average).map { it.format(currency) }.maxBy { it.length }
     }
     Column(modifier) {
         SpendingHeader(
-            label = day?.let { nameOf(it, spending.today) } ?: stringResource(R.string.expenses),
-            amount = (day?.amount ?: spending.total).format(currency),
+            label = day?.let { nameOf(it, spending.today) } ?: stringResource(R.string.trends_average_per_day),
+            amount = (day?.amount ?: spending.average).format(currency),
             widest = widest
         )
         WalletCard {
@@ -70,8 +70,16 @@ internal fun SpendingSection(
 
 @Composable
 internal fun SpendingHeader(label: String, amount: String, modifier: Modifier = Modifier, widest: String = amount) {
-    NumberHeader(modifier = modifier.padding(top = 20.dp, bottom = 22.dp), label = label) { style, place ->
-        FitAmountText(modifier = place, text = amount, style = style, fitText = widest)
+    NumberHeader(
+        modifier = modifier.padding(top = 20.dp, bottom = 20.dp),
+        label = label
+    ) { style, place ->
+        FitAmountText(
+            modifier = place,
+            text = amount,
+            style = style,
+            fitText = widest
+        )
     }
 }
 

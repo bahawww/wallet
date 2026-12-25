@@ -75,7 +75,6 @@ internal fun averageOfMonths(totals: List<Double>): Double? =
  * The spending from [from] to [to]. [average] is what such a period costs usually, and [planned] is
  * known to come until its end: the line gets room for both, so it never leaves the chart.
  */
-@Suppress("LongParameterList")
 internal fun spendingOf(
     from: LocalDate,
     to: LocalDate,
@@ -97,7 +96,7 @@ internal fun spendingOf(
     val lastDays = (step..shownDays step step).toList()
         .let { if (shownDays % step == 0) it else it + shownDays }
 
-    fun usualUntil(day: Int, average: Double) = average * (day / length.toDouble()).pow(UsualCurve)
+    fun usualUntil(day: Int, whole: Double) = whole * (day / length.toDouble()).pow(UsualCurve)
     fun roundedUsual(day: Int): Double? = average?.let { roundUsual(usualUntil(day, it), it, currency) }
     fun placeOf(day: Int): Float = if (length == 1) 1f else (day - 1) / (length - 1f)
 

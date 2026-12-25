@@ -159,7 +159,10 @@ class SettingsViewModel @Inject constructor(
 
     private fun initializeTransfersAsIncomeExpense() {
         treatTransfersAsIncomeExpense.value =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
+            sharedPrefs.getBoolean(
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+            )
     }
 
     private suspend fun initializeStartDateOfMonth() {

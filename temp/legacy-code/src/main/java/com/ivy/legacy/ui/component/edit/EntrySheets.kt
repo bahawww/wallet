@@ -225,7 +225,7 @@ private fun <T : Any> PickList(
     icon: @Composable (T) -> Unit,
 ) {
     ModalTitle(text = title)
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp)) {
         itemsIndexed(options) { index, option ->
             val isChosen = option.item?.let(isSelected) == true
             GroupedListItem(

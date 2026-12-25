@@ -246,7 +246,8 @@ private fun AccountBox(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AccountIcon(iconName = account?.icon)
-        Column {
+        // The lines of the font are higher than the two texts need
+        Column(verticalArrangement = Arrangement.spacedBy((-4).dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.rowDetail,

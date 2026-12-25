@@ -492,4 +492,9 @@
     <string name="others_named">%1$s के अन्य लेन-देन</string>
     <string name="choose">चुनें</string>
     <string name="repeats">दोहराव</string>
+    <string name="trends_six_months">6 महीने</string>
+    <string name="trends_twelve_months">12 महीने</string>
+    <string name="trends_all">सभी</string>
+    <string name="trends_failed">रुझान लोड नहीं हो सके</string>
+    <string name="trends_retry">फिर से कोशिश करें</string>
 </resources>

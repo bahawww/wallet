@@ -5,11 +5,11 @@ import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.model.Account
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
+import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.Transfer
-import com.ivy.data.model.common.Value
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.model.primitive.PositiveDouble
 import com.ivy.data.repository.TransactionRepository
@@ -111,7 +111,7 @@ class DuePaymentsActTest {
         account = bank.id
     )
 
-    private fun value(amount: Double) = Value(PositiveDouble.unsafe(amount), bank.asset)
+    private fun value(amount: Double) = PositiveValue(PositiveDouble.unsafe(amount), bank.asset)
 
     private fun Account.toLegacy() = LegacyAccount(
         name = name.value,

@@ -392,7 +392,7 @@ class ReportViewModelTest {
         }
     }
 
-    private fun ReportScreenState.parts() = filter?.toDraft(accounts, categories)?.parts()
+    private fun ReportScreenState.parts() = filter?.toDraft(accounts, categories)?.parts().orEmpty()
 
     private fun filter(categories: List<Category>) = ReportFilter.emptyFilter("USD").copy(
         trnTypes = listOf(TransactionType.INCOME),

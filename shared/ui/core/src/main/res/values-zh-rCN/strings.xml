@@ -513,4 +513,9 @@
     <string name="others_named">其他%1$s</string>
     <string name="choose">选择</string>
     <string name="repeats">重复</string>
+    <string name="trends_six_months">6 个月</string>
+    <string name="trends_twelve_months">12 个月</string>
+    <string name="trends_all">全部</string>
+    <string name="trends_failed">无法加载趋势</string>
+    <string name="trends_retry">重试</string>
 </resources>

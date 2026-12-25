@@ -46,8 +46,6 @@ internal fun EnteredAmount(
     currency: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    /** After the number, where the currency is needed to understand it */
-    suffix: String = "",
 ) {
     val text = entry.text(amount, currency)
     val shown = text.ifEmpty { "0" }

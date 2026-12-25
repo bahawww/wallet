@@ -93,7 +93,7 @@ fun BoxWithConstraintsScope.ChooseIconModal(
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 48.dp),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -136,7 +136,7 @@ internal fun InlineIconPicker(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 12.dp),
+            .padding(start = 20.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -161,7 +161,7 @@ internal fun InlineIconPicker(
         state = rememberLazyGridState(
             initialFirstVisibleItemIndex = AllIcons.indexOf(selectedIcon).coerceAtLeast(0)
         ),
-        contentPadding = PaddingValues(horizontal = 24.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

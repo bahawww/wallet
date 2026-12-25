@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -59,6 +58,7 @@ import com.ivy.navigation.navigation
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
+import com.ivy.ui.component.NeutralButton
 import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletCard
 import kotlin.math.abs
@@ -165,19 +165,15 @@ private fun ImportButton(
     onFilePick: (Uri) -> Unit,
 ) {
     val ivyContext = ivyWalletCtx()
-    FilledTonalButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp),
-        shapes = ButtonDefaults.shapes(),
+    NeutralButton(
+        modifier = Modifier.fillMaxWidth(),
+        text = stringResource(R.string.import_csv_file),
         onClick = {
             ivyContext.openFile {
                 onFilePick(it)
             }
         }
-    ) {
-        Text(text = stringResource(R.string.import_csv_file))
-    }
+    )
 }
 
 private fun LazyListScope.csvTable(

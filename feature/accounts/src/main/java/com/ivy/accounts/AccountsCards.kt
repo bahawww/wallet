@@ -3,6 +3,7 @@ package com.ivy.accounts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -251,13 +252,13 @@ private fun AccountRow(
         AccountIcon(iconName = account.icon?.id)
         Column(modifier = Modifier.weight(1f)) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(DotGap),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 dotColor?.let {
                     Spacer(
                         Modifier
-                            .size(8.dp)
+                            .size(DotSize)
                             .background(color = it, shape = CircleShape)
                     )
                 }
@@ -268,7 +269,11 @@ private fun AccountRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (isLong) balanceContent()
+            if (isLong) {
+                Box(Modifier.padding(start = if (dotColor != null) DotSize + DotGap else 0.dp)) {
+                    balanceContent()
+                }
+            }
         }
         if (!isLong) balanceContent()
     }
@@ -301,4 +306,6 @@ private const val MaxCharsAtEnd = 16
 private val CardPadding = 16.dp
 private val IconStart = 14.dp
 private val IconGap = 14.dp
+private val DotSize = 8.dp
+private val DotGap = 8.dp
 private val NameStart = IconStart + IconCircleSize + IconGap

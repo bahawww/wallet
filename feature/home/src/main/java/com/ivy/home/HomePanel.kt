@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -115,7 +116,12 @@ internal fun HomePanel(
                 // White on blue looks bolder than it is
                 style = MaterialTheme.typography.bigNumber.copy(fontWeight = FontWeight(450))
             ) { style, place ->
-                FitAmountText(modifier = place, text = amountText(state.balance), style = style)
+                FitAmountText(
+                    // Large digits have space at their start. This puts them in line with the label
+                    modifier = place.offset(x = (-2).dp),
+                    text = amountText(state.balance),
+                    style = style
+                )
             }
             AccountsStrip(
                 modifier = Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp),

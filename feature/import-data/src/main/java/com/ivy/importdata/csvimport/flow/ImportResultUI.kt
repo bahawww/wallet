@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +29,7 @@ import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.component.IconCircle
+import com.ivy.ui.component.NeutralButton
 import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletCard
 import kotlinx.collections.immutable.persistentListOf
@@ -96,14 +95,12 @@ fun ImportResultUI(
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    shapes = ButtonDefaults.shapes(),
+                NeutralButton(
+                    text = stringResource(R.string.manual_csv_import),
                     onClick = {
                         nav.navigateTo(CSVScreen(launchedFromOnboarding = launchedFromOnboarding))
                     }
-                ) {
-                    Text(text = stringResource(R.string.manual_csv_import))
-                }
+                )
             }
         }
     }

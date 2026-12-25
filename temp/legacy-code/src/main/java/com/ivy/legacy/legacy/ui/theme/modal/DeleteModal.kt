@@ -120,7 +120,7 @@ fun BoxWithConstraintsScope.DeleteConfirmationModal(
         Spacer(Modifier.height(8.dp))
 
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             text = description,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -133,7 +133,7 @@ fun BoxWithConstraintsScope.DeleteConfirmationModal(
         IvyOutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             value = deletionTextFieldValue,
             hint = hint,
             keyboardOptions = KeyboardOptions(

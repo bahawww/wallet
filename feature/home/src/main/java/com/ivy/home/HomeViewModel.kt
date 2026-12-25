@@ -171,7 +171,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             when (event) {
                 HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
-                is HomeEvent.SetHideBalance -> setHideBalance(event.hide)
+                is HomeEvent.SetHideBalance -> storeHideBalance(event.hide)
                 is HomeEvent.CreateAccount -> createAccount(event.data)
                 is HomeEvent.PayOrGetPlanned -> payOrGetPlanned(event.transaction)
                 is HomeEvent.SkipPlanned -> skipPlanned(event.transaction)
@@ -344,7 +344,7 @@ class HomeViewModel @Inject constructor(
         hideBalance = shouldHideBalanceAct(Unit)
     }
 
-    private fun setHideBalance(hide: Boolean) {
+    private fun storeHideBalance(hide: Boolean) {
         sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hide)
         hideBalance = hide
     }

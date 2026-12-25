@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -98,36 +99,65 @@ internal fun TransactionsHeader(
         }
         if (state.isOfAccount && state.currency != state.baseCurrency) {
             state.balanceBaseCurrency?.let {
-                FitAmountText(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    text = "${amountText(it, state.baseCurrency)} ${state.baseCurrency}",
-                    style = MaterialTheme.typography.numberLabel,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                BalanceNote("${amountText(it, state.baseCurrency)} ${state.baseCurrency}")
             }
+        }
+        if (state.account?.includeInBalance == false) {
+            BalanceNote(stringResource(R.string.not_in_total_balance))
         }
     }
 }
 
+@Composable
+private fun BalanceNote(text: String) {
+    Text(
+        modifier = Modifier.padding(horizontal = 8.dp),
+        text = text,
+        style = MaterialTheme.typography.numberLabel,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+/** Next to each other, or below when the text of one does not fit in the half of the width. */
 @Composable
 internal fun AccountActions(
     onTransfer: () -> Unit,
     onAdjustBalance: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NeutralButton(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.transfer),
-            icon = R.drawable.ic_custom_transfer,
-            onClick = onTransfer
-        )
-        NeutralButton(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.account_adjust),
-            icon = com.ivy.transactions.R.drawable.ic_adjust,
-            onClick = onAdjustBalance
-        )
+    Layout(
+        modifier = modifier,
+        content = {
+            NeutralButton(
+                text = stringResource(R.string.transfer),
+                icon = R.drawable.ic_custom_transfer,
+                onClick = onTransfer
+            )
+            NeutralButton(
+                text = stringResource(R.string.account_adjust),
+                icon = com.ivy.transactions.R.drawable.ic_adjust,
+                onClick = onAdjustBalance
+            )
+        }
+    ) { buttons, constraints ->
+        val gap = 8.dp.roundToPx()
+        val half = (constraints.maxWidth - gap) / 2
+        val fits = buttons.all { it.maxIntrinsicWidth(constraints.maxHeight) <= half }
+        val width = if (fits) half else constraints.maxWidth
+        val (first, second) = buttons.map {
+            it.measure(constraints.copy(minWidth = width, maxWidth = width))
+        }
+        if (fits) {
+            layout(constraints.maxWidth, maxOf(first.height, second.height)) {
+                first.placeRelative(0, 0)
+                second.placeRelative(constraints.maxWidth - width, 0)
+            }
+        } else {
+            layout(constraints.maxWidth, first.height + gap + second.height) {
+                first.placeRelative(0, 0)
+                second.placeRelative(0, first.height + gap)
+            }
+        }
     }
 }
 

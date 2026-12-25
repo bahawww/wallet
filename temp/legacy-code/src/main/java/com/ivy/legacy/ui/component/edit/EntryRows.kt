@@ -74,6 +74,7 @@ fun ValueRow(
     isKnown: Boolean = true,
     placeholder: String = stringResource(R.string.add),
     supporting: String? = null,
+    maxLines: Int = 1,
     leading: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -89,7 +90,12 @@ fun ValueRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         leading()
-        Column(modifier = Modifier.padding(start = 14.dp)) {
+        Column(
+            modifier = Modifier
+                // The value is more important than the detail below the label
+                .then(if (supporting != null) Modifier.weight(1f) else Modifier)
+                .padding(start = 14.dp)
+        ) {
             Text(text = label, style = typography.rowTitle, maxLines = 1)
             supporting?.let {
                 Text(
@@ -103,7 +109,7 @@ fun ValueRow(
         }
         Text(
             modifier = Modifier
-                .weight(1f)
+                .then(if (supporting != null) Modifier else Modifier.weight(1f))
                 .padding(start = 12.dp),
             text = value ?: if (isKnown) placeholder else "",
             style = if (value != null) {
@@ -113,7 +119,7 @@ fun ValueRow(
             },
             color = if (value != null) colors.onSurface else colors.onSurfaceVariant,
             textAlign = TextAlign.End,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis
         )
         Icon(
@@ -137,6 +143,7 @@ private fun IconValueRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isKnown: Boolean = true,
+    maxLines: Int = 1,
 ) {
     ValueRow(
         index = index,
@@ -145,7 +152,8 @@ private fun IconValueRow(
         value = value,
         onClick = onClick,
         modifier = modifier,
-        isKnown = isKnown
+        isKnown = isKnown,
+        maxLines = maxLines
     ) {
         IconCircle(icon)
     }
@@ -247,6 +255,8 @@ fun DateRow(
             }
         }.takeIf { isKnown },
         isKnown = isKnown,
+        // Large text has to show the time too
+        maxLines = 2,
         onClick = onClick
     )
 }

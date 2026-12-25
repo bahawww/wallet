@@ -149,7 +149,7 @@ class PieChartAct @Inject constructor(
         type: TransactionType,
         amount: Double,
         transactions: List<Transaction>,
-    ) = CategoryAmount(
+    ): CategoryAmount = CategoryAmount(
         category = accountTransfersCategory,
         amount = amount,
         associatedTransactions = transactions.filter {

@@ -50,6 +50,7 @@ import com.ivy.wallet.ui.theme.modal.CurrencyModal
 import com.ivy.wallet.ui.theme.modal.InlineIconPicker
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
+import com.ivy.wallet.ui.theme.modal.ModalDelete
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
 
@@ -68,6 +69,7 @@ fun BoxWithConstraintsScope.AccountModal(
     modal: AccountModalData?,
     onCreateAccount: (CreateAccountData) -> Unit,
     onEditAccount: (Account, balance: Double) -> Unit,
+    onDelete: (() -> Unit)? = null,
     dismiss: () -> Unit,
 ) {
     val shown = rememberLastShown(modal)
@@ -102,6 +104,14 @@ fun BoxWithConstraintsScope.AccountModal(
     IvyModal(
         visible = modal != null,
         dismiss = dismiss,
+        SecondaryActions = onDelete?.let {
+            {
+                ModalDelete {
+                    dismiss()
+                    it()
+                }
+            }
+        },
         PrimaryAction = {
             ModalAddSave(
                 item = account,

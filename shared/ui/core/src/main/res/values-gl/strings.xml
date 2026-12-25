@@ -518,4 +518,9 @@
     <string name="others_named">Máis de %1$s</string>
     <string name="choose">Escoller</string>
     <string name="repeats">Repetición</string>
+    <string name="trends_six_months">6 meses</string>
+    <string name="trends_twelve_months">12 meses</string>
+    <string name="trends_all">Todos</string>
+    <string name="trends_failed">Non se puideron cargar as tendencias</string>
+    <string name="trends_retry">Tentar de novo</string>
 </resources>

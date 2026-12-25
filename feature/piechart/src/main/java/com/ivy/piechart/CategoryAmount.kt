@@ -20,6 +20,10 @@ data class CategoryAmount(
 /** The income or the expenses of a period, with the largest category first. */
 @Immutable
 data class CategoryTotals(
-    val total: Double = 0.0,
-    val categories: ImmutableList<CategoryAmount> = persistentListOf(),
-)
+    val total: Double,
+    val categories: ImmutableList<CategoryAmount>,
+) {
+    companion object {
+        val Nothing = CategoryTotals(total = 0.0, categories = persistentListOf())
+    }
+}

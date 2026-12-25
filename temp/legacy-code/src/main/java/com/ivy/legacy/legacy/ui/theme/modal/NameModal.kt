@@ -50,7 +50,7 @@ fun BoxWithConstraintsScope.NameModal(
         IvyOutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
                 .focusRequester(focus),
             value = modalName,
             hint = stringResource(R.string.what_is_your_name),

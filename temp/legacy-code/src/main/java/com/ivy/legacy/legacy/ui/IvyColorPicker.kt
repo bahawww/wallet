@@ -49,7 +49,7 @@ fun ColumnScope.IvyColorPicker(
 ) {
     Text(
         modifier = Modifier
-            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+            .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
             .semantics { heading() },
         text = stringResource(R.string.choose_color),
         style = MaterialTheme.typography.titleSmall,

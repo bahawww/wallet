@@ -63,6 +63,8 @@ class EntryAmount(
     val canSave: Boolean,
     val saveTestTag: String,
     val onSave: () -> Unit,
+    /** Only an amount in another currency than the totals needs to say which one it is */
+    val shownCurrency: String? = null,
 )
 
 /**
@@ -143,7 +145,8 @@ fun BoxWithConstraintsScope.EntryInputFrame(
                     modifier = Modifier
                         .padding(start = 16.dp, top = 20.dp, end = 16.dp)
                         .testTag("edit_amount_balance_row"),
-                    label = stringResource(R.string.budget_amount)
+                    label = stringResource(R.string.budget_amount),
+                    currency = amount.shownCurrency
                 ) { style, place ->
                     EnteredAmount(
                         modifier = place,
@@ -237,11 +240,15 @@ private fun KeypadPanel(
     bottomSpace: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.keypad, shape = shape) {
         Column(
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = bottomSpace)
+            modifier = Modifier.padding(
+                start = 16.dp,
+                top = 12.dp,
+                end = 16.dp,
+                bottom = maxOf(bottomSpace, navigationBar + 12.dp)
+            )
         ) {
             AmountKeypad(
                 entry = amount.entry,

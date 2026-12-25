@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.bigNumber
+import com.ivy.design.system.exactHeight
 import com.ivy.design.system.growsLess
 import com.ivy.design.system.numberLabel
 import com.ivy.ui.R
@@ -69,7 +70,9 @@ fun NumberHeader(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .exactHeight(MaterialTheme.typography.numberLabel),
                 text = label,
                 style = MaterialTheme.typography.numberLabel,
                 color = colors.onSurfaceVariant,
@@ -87,12 +90,14 @@ fun NumberHeader(
                 )
             }
         }
-        Row {
+        Row(Modifier.padding(top = 2.dp)) {
+            val shownStyle = style.growsLess()
             number(
-                style.growsLess(),
+                shownStyle,
                 Modifier
                     .weight(1f, fill = false)
                     .alignByBaseline()
+                    .exactHeight(shownStyle)
             )
             currency?.let {
                 Text(

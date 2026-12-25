@@ -54,8 +54,6 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
-import org.junit.Before
-import org.junit.Test
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -64,6 +62,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import org.junit.Before
+import org.junit.Test
 
 class TransactionsViewModelTest {
     private val accountId = UUID.randomUUID()
@@ -336,7 +336,6 @@ class TransactionsViewModelTest {
             eventually(5.seconds) { state().shownIds() shouldBe listOf(expense.id) }
             state().expenses shouldBe 10.0
             state().income shouldBe 0.0
-            state().quickAddTypes() shouldBe listOf(TransactionType.EXPENSE)
         }
     }
 
@@ -361,17 +360,25 @@ class TransactionsViewModelTest {
     }
 
     @Test
-    fun `nothing can be added to a list that a report picked`() {
-        val picked = listOf(transaction(TransactionType.EXPENSE))
-        val categoryId = UUID.randomUUID()
-        fun types(screen: TransactionsScreen) = viewModel.openingState(screen).quickAddTypes()
+    fun `an account is new until its first transaction, also in another period`() {
+        val id = account("Cash", balance = 0)
+        val screen = TransactionsScreen(accountId = id.value)
 
-        types(TransactionsScreen(categoryId = categoryId, transactions = picked)) shouldBe emptyList()
-        types(TransactionsScreen(unspecifiedCategory = true, transactions = picked)) shouldBe emptyList()
-        types(TransactionsScreen(categoryId = categoryId)) shouldBe
-            listOf(TransactionType.INCOME, TransactionType.EXPENSE)
-        types(TransactionsScreen(accountId = accountId)) shouldBe
-            listOf(TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.TRANSFER)
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().isNewAccount shouldBe true
+
+            // The period begins after 1970, and the time of all transactions does not
+            val old = checkNotNull(
+                transaction(TransactionType.EXPENSE, account = id.value).toDomain(transactionMapper)
+            )
+            coEvery { accTrnsAct(match { it.range.from < Instant.EPOCH }) } returns listOf(old)
+            viewModel.start(screen)
+
+            eventually(5.seconds) { state().isNewAccount shouldBe false }
+            state().history shouldBe emptyList()
+        }
     }
 
     @Test

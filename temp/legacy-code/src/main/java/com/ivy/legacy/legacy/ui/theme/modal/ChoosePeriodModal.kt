@@ -161,7 +161,7 @@ private fun Presets(
         R.string.last_12_months to LastNTimeRange(12, IntervalType.MONTH),
     )
     FlowRow(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Preset(
@@ -197,7 +197,7 @@ private fun Months(
     var year by remember(selectedYear) { mutableIntStateOf(selectedYear) }
 
     Row(
-        modifier = Modifier.padding(start = 24.dp, end = 12.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -220,7 +220,7 @@ private fun Months(
     }
     Column(
         modifier = Modifier
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = 20.dp)
             .selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -389,7 +389,7 @@ private fun LastN(
         text = stringResource(R.string.in_the_last)
     )
     Column(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         OutlinedTextField(

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
@@ -45,7 +46,11 @@ class CategoriesPageViewModel @Inject constructor(
     private val shouldHideIncomeAct: ShouldHideIncomeAct,
 ) : ComposeViewModel<CategoriesPageState, CategoriesPageEvent>() {
 
-    private var screen by mutableStateOf(PieChartStatisticScreen(type = TransactionType.EXPENSE))
+    // Each visit has its own instance, which can be equal to the last one
+    private var screen by mutableStateOf(
+        PieChartStatisticScreen(type = TransactionType.EXPENSE),
+        referentialEqualityPolicy()
+    )
     private var period by mutableStateOf(ivyContext.selectedPeriod)
     private var baseCurrency by mutableStateOf("")
     private var chart by mutableStateOf<CategoryChart?>(null)
@@ -167,8 +172,8 @@ class CategoriesPageViewModel @Inject constructor(
         } else {
             // Without transactions the chart would be of the whole period
             PieChartAct.Output(
-                expenses = CategoryTotals(),
-                income = CategoryTotals(),
+                expenses = CategoryTotals.Nothing,
+                income = CategoryTotals.Nothing,
                 accountIds = input.accountIdFilterList.toImmutableList(),
             )
         }

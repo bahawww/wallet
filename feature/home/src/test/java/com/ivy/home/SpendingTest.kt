@@ -8,6 +8,8 @@ import com.ivy.data.model.TransactionId
 import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
+import com.ivy.home.HomeFixture.MockupAverage
+import com.ivy.home.HomeFixture.MockupDays
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeMonotonicallyIncreasing
 import io.kotest.matchers.doubles.plusOrMinus

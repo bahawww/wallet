@@ -124,6 +124,7 @@ private fun ColumnScope.FilterForm(
     FilterTitle(onClear = { onDraft(draft.withoutParts()) })
     Column(
         modifier = Modifier
+            .fillMaxWidth()
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, top = 12.dp, end = 20.dp)

@@ -498,4 +498,9 @@
     <string name="others_named">Другие: %1$s</string>
     <string name="choose">Выбрать</string>
     <string name="repeats">Повтор</string>
+    <string name="trends_six_months">6 мес.</string>
+    <string name="trends_twelve_months">12 мес.</string>
+    <string name="trends_all">Все</string>
+    <string name="trends_failed">Не удалось загрузить тренды</string>
+    <string name="trends_retry">Повторить</string>
 </resources>

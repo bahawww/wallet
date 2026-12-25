@@ -46,7 +46,7 @@ fun IvyOutlinedTextField(
 private fun PreviewOutlineTextField() {
     IvyWalletComponentPreview {
         IvyOutlinedTextField(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             value = TextFieldValue(),
             hint = "Hint",
             onValueChanged = {}

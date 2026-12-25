@@ -1,17 +1,15 @@
 package com.ivy.analysis
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,59 +33,64 @@ internal enum class AnalysisPage(@param:StringRes val label: Int) {
     Report(R.string.reports),
 }
 
-/** The [turn] makes each choice a page of its own, which comes in above those that are still leaving. */
-private data class OpenPage(val page: AnalysisPage, val turn: Int)
+/** A page that is on the display. Each choice opens a new one, also of a page that is still leaving. */
+@Stable
+private class OpenPage(val page: AnalysisPage, opacity: Float) {
+    val opacity = Animatable(opacity)
+
+    /** Where it draws the choice, from the top of the display. */
+    var choiceY = 0f
+}
 
 /**
  * Every page draws the same title and, as its first row, the choice between the pages. The new page
- * fades in over the old one, so what both have in common stands still.
+ * fades in over the old ones, so what they have in common stands still. An AnimatedContent would drop
+ * the page below one that is still see-through when a third is chosen.
  */
 @Composable
 internal fun AnalysisPages(content: @Composable (AnalysisPage, pages: @Composable () -> Unit) -> Unit) {
     var page by rememberSaveable { mutableStateOf(AnalysisPage.Categories) }
-    var turn by rememberSaveable { mutableIntStateOf(0) }
+    val open = remember { mutableStateListOf(OpenPage(page, opacity = 1f)) }
     val mark = rememberChoiceMark(AnalysisPage.entries, page)
     val glide = remember { ChoiceGlide() }
     val scope = rememberCoroutineScope()
-    AnimatedContent(
-        targetState = OpenPage(page, turn),
-        contentKey = { it.turn },
-        transitionSpec = {
-            fadeIn(tween(PageFadeMillis)) togetherWith ExitTransition.KeepUntilTransitionsFinished using null
-        },
-        label = "Analysis page"
-    ) { open ->
-        content(open.page) {
-            val place = remember { ChoicePlace() }
-            Box(
-                modifier = Modifier.onPlaced {
-                    place.y = it.positionInRoot().y
-                    if (open.turn == turn) glide.end = place.y
+    Box {
+        open.forEach { shown ->
+            key(shown) {
+                LaunchedEffect(shown) {
+                    shown.opacity.animateTo(1f, tween(PageFadeMillis))
+                    val covered = open.indexOf(shown)
+                    if (covered > 0) open.removeRange(0, covered)
                 }
-            ) {
-                ConnectedChoice(
-                    modifier = Modifier.graphicsLayer { translationY = glide.offsetFrom(place) },
-                    options = AnalysisPage.entries,
-                    selected = page,
-                    onSelect = {
-                        if (it != page) {
-                            val progress = glide.startAt(place)
-                            page = it
-                            turn++
-                            scope.launch { progress.animateTo(1f, movement(GlideMillis)) }
+                Box(Modifier.graphicsLayer { alpha = shown.opacity.value }) {
+                    content(shown.page) {
+                        Box(
+                            modifier = Modifier.onPlaced {
+                                shown.choiceY = it.positionInRoot().y
+                                if (shown === open.last()) glide.end = shown.choiceY
+                            }
+                        ) {
+                            ConnectedChoice(
+                                modifier = Modifier.graphicsLayer { translationY = glide.offsetFrom(shown) },
+                                options = AnalysisPage.entries,
+                                selected = page,
+                                onSelect = {
+                                    if (it != page) {
+                                        val progress = glide.startAt(shown)
+                                        page = it
+                                        open += OpenPage(it, opacity = 0f)
+                                        scope.launch { progress.animateTo(1f, movement(GlideMillis)) }
+                                    }
+                                },
+                                label = { stringResource(it.label) },
+                                mark = mark
+                            )
                         }
-                    },
-                    label = { stringResource(it.label) },
-                    mark = mark
-                )
+                    }
+                }
             }
         }
     }
-}
-
-/** Where a page draws its choice, from the top of the display. */
-private class ChoicePlace {
-    var y = 0f
 }
 
 /**
@@ -102,12 +105,12 @@ private class ChoiceGlide {
     /** The place on the page that was chosen last. */
     var end = 0f
 
-    fun startAt(place: ChoicePlace): Animatable<Float, *> {
-        start = place.y + offsetFrom(place)
+    fun startAt(from: OpenPage): Animatable<Float, *> {
+        start = from.choiceY + offsetFrom(from)
         return Animatable(0f).also { progress = it }
     }
 
-    fun offsetFrom(place: ChoicePlace): Float = lerp(start, end, progress.value) - place.y
+    fun offsetFrom(open: OpenPage): Float = lerp(start, end, progress.value) - open.choiceY
 }
 
 private const val PageFadeMillis = 200

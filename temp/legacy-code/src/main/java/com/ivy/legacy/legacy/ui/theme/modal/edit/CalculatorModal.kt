@@ -80,7 +80,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
         val isEmpty = expression.isBlank()
         if (isEmpty) {
             Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
                 text = stringResource(R.string.calculator_empty_expression),
                 style = MaterialTheme.typography.cardNumber.growsLess(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -89,7 +89,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
             FitAmountText(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 20.dp),
                 text = expression,
                 style = MaterialTheme.typography.cardNumber,
                 textAlign = TextAlign.End

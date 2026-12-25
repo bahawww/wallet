@@ -128,6 +128,7 @@ fun LineChart(
 class ChartDrawing internal constructor(done: Boolean) {
     private val progress = Animatable(if (done) 1f else 0f)
     private var finished by mutableStateOf(done)
+    internal var version: Any? = null
 
     /** How much of the lines is there. */
     internal val lines: Float
@@ -156,14 +157,19 @@ class ChartDrawing internal constructor(done: Boolean) {
 
 private val DrawnCharts = mutableSetOf<String>()
 
-/** Plays when [chart] is shown for the first time since the start of the app and when [version] changes. */
+/**
+ * Plays when [chart] is shown for the first time since the start of the app and when [version] changes.
+ * The version is null as long as there is nothing to draw.
+ */
 @Composable
-fun rememberChartDrawing(chart: String, version: Any? = null): ChartDrawing {
+fun rememberChartDrawing(chart: String, version: Any?): ChartDrawing {
     val still = LocalInspectionMode.current
-    val firstVersion = remember { version }
     val drawing = remember { ChartDrawing(done = still || chart in DrawnCharts) }
     LaunchedEffect(version) {
-        if (!still && (DrawnCharts.add(chart) || version != firstVersion)) drawing.play()
+        if (still || version == null) return@LaunchedEffect
+        val isOther = drawing.version != null && drawing.version != version
+        drawing.version = version
+        if (DrawnCharts.add(chart) || isOther) drawing.play()
     }
     return drawing
 }

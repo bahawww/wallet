@@ -32,6 +32,7 @@ import com.ivy.wallet.ui.theme.modal.ChooseIconModal
 import com.ivy.wallet.ui.theme.modal.InlineIconPicker
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
+import com.ivy.wallet.ui.theme.modal.ModalDelete
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
 
@@ -46,6 +47,7 @@ fun BoxWithConstraintsScope.CategoryModal(
     modal: CategoryModalData?,
     onCreateCategory: (CreateCategoryData) -> Unit,
     onEditCategory: (Category) -> Unit,
+    onDelete: (() -> Unit)? = null,
     dismiss: () -> Unit,
 ) {
     val shown = rememberLastShown(modal)
@@ -66,6 +68,14 @@ fun BoxWithConstraintsScope.CategoryModal(
     IvyModal(
         visible = modal != null,
         dismiss = dismiss,
+        SecondaryActions = onDelete?.let {
+            {
+                ModalDelete {
+                    dismiss()
+                    it()
+                }
+            }
+        },
         PrimaryAction = {
             ModalAddSave(
                 item = initialCategory,

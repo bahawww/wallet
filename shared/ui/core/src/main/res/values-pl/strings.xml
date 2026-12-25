@@ -501,4 +501,9 @@
     <string name="others_named">Inne: %1$s</string>
     <string name="choose">Wybierz</string>
     <string name="repeats">Powtarzanie</string>
+    <string name="trends_six_months">6 mies.</string>
+    <string name="trends_twelve_months">12 mies.</string>
+    <string name="trends_all">Wszystkie</string>
+    <string name="trends_failed">Nie udało się wczytać trendów</string>
+    <string name="trends_retry">Spróbuj ponownie</string>
 </resources>

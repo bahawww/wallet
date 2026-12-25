@@ -22,8 +22,6 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,9 +71,9 @@ internal fun HomeBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val whiteness = panel.animatedShare(isFull = panel.isBehindBar, animation = tween(ColorMillis))
-    val totalShare = panel.animatedShare(isFull = panel.isNumberGone, animation = movement(TotalMillis))
-    val content = { lerp(colors.onSurface, colors.onHero, whiteness.value) }
+    val whiteness = panel.animatedShare(tween(ColorMillis)) { isBehindBar }
+    val totalShare = panel.animatedShare(movement(TotalMillis)) { isNumberGone }
+    val content = { lerp(colors.onSurface, colors.onHero, whiteness()) }
     TopBar(
         modifier = modifier,
         backdrop = backdrop,
@@ -112,23 +110,27 @@ internal fun HomeBar(
     }
 }
 
-/** Home can open at the place where it was left. Then the bar has its look at once. */
+/**
+ * Home can open at the place where it was left. Then the bar has its look from the first frame, which
+ * is drawn after the panel is measured but composed before that.
+ */
 @Composable
-private fun PanelScroll.animatedShare(isFull: Boolean, animation: AnimationSpec<Float>): State<Float> =
-    key(isMeasured) {
-        animateFloatAsState(
-            targetValue = if (isFull) 1f else 0f,
-            animationSpec = animation,
-            label = "Look of the bar"
-        )
-    }
+private fun PanelScroll.animatedShare(
+    animation: AnimationSpec<Float>,
+    isFull: PanelScroll.() -> Boolean,
+): () -> Float {
+    val target = { if (isFull()) 1f else 0f }
+    if (!isMeasured) return target
+    val share = animateFloatAsState(targetValue = target(), animationSpec = animation, label = "Look of the bar")
+    return { share.value }
+}
 
 /** A `ChoiceChip` whose colors change without a new composition. A swipe on it changes the month. */
 @Composable
 private fun MonthChip(
     text: String,
     color: () -> Color,
-    whiteness: State<Float>,
+    whiteness: () -> Float,
     onClick: () -> Unit,
     onNextMonth: () -> Unit,
     onPreviousMonth: () -> Unit,
@@ -138,10 +140,11 @@ private fun MonthChip(
     val onPanel = remember(colors) { colors.onHeroScheme().chip }
     Row(
         modifier = Modifier
+            .padding(start = 12.dp)
             .minimumInteractiveComponentSize()
             .widthIn(max = MaxChipWidth)
             .clip(CircleShape)
-            .drawBehind { drawRect(lerp(onPage, onPanel, whiteness.value)) }
+            .drawBehind { drawRect(lerp(onPage, onPanel, whiteness())) }
             .horizontalSwipeListener(
                 sensitivity = MonthSwipe,
                 state = rememberSwipeListenerState(),
@@ -150,7 +153,7 @@ private fun MonthChip(
             )
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 40.dp)
-            .padding(horizontal = 14.dp),
+            .padding(start = 16.dp, end = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -173,7 +176,7 @@ private fun MonthChip(
 
 /** Takes the place of the big number. It has its place from the start, so nothing in the bar moves. */
 @Composable
-private fun RowScope.BarTotal(text: String, shown: State<Float>, color: () -> Color) {
+private fun RowScope.BarTotal(text: String, shown: () -> Float, color: () -> Color) {
     val style = MaterialTheme.typography.action
         .copy(fontSize = 17.sp, letterSpacing = (-0.02).em)
         .growsLess()
@@ -182,8 +185,8 @@ private fun RowScope.BarTotal(text: String, shown: State<Float>, color: () -> Co
         modifier = Modifier
             .weight(1f)
             .graphicsLayer {
-                alpha = shown.value
-                translationY = (1f - shown.value) * TotalRise.toPx()
+                alpha = shown()
+                translationY = (1f - shown()) * TotalRise.toPx()
             },
         contentAlignment = Alignment.Center
     ) {
@@ -192,6 +195,7 @@ private fun RowScope.BarTotal(text: String, shown: State<Float>, color: () -> Co
             style = style,
             color = { color() },
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
         )
     }

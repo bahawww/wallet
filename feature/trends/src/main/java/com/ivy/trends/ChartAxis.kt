@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivy.design.system.lineHeightOf
 import com.ivy.design.system.rowDetail
 
 /** What is written below a place of a chart, where [x] goes from 0 at its start to 1 at its end. */
@@ -47,7 +48,7 @@ internal fun ChartAxis(
     )
     val measurer = rememberTextMeasurer(cacheSize = MeasuredNames)
     val latestHeld by rememberUpdatedState(held)
-    val lineHeight = with(LocalDensity.current) { 18.sp.toDp() }
+    val lineHeight = with(LocalDensity.current) { lineHeightOf(style).toDp() }
     Spacer(
         modifier
             .fillMaxWidth()

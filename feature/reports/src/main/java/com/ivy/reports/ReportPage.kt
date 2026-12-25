@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -101,7 +102,8 @@ internal fun BoxWithConstraintsScope.ReportUi(
                 // The first report is on its way
                 state.filter == null -> Unit
                 else -> {
-                    total(state)
+                    // The chips have an invisible edge for the fingers
+                    total(state, spaceBelow = 20.dp)
                     item(key = "filters") {
                         ActiveFilters(
                             period = state.filter.period,
@@ -168,10 +170,10 @@ private fun ReportActions(enabled: Boolean, onEvent: (ReportScreenEvent) -> Unit
     )
 }
 
-private fun LazyListScope.total(state: ReportScreenState) {
+private fun LazyListScope.total(state: ReportScreenState, spaceBelow: Dp) {
     item(key = "total") {
         NumberHeader(
-            modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 20.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = spaceBelow),
             label = stringResource(
                 when (state.total.kind) {
                     ReportTotal.Kind.Nothing -> R.string.report_total
@@ -197,7 +199,7 @@ private fun ReportTotal.text(currency: String): String {
 }
 
 private fun LazyListScope.firstTransaction(state: ReportScreenState) {
-    total(state)
+    total(state, spaceBelow = 20.dp)
     item(key = "first") {
         val nav = navigation()
         FirstTransactionRow(

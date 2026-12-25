@@ -6,7 +6,8 @@ import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
-import com.ivy.data.db.dao.fake.FakeSettingsDao
+import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
@@ -39,7 +40,8 @@ class AccountsViewModelTest {
     private val loads = AtomicInteger()
     private var currency = "IDR"
     private var due = DuePayments(payments = persistentListOf(), change = 0.0)
-    private val settingsDao = FakeSettingsDao()
+    private var settings =
+        SettingsEntity(theme = Theme.LIGHT, currency = "IDR", bufferAmount = 0.0, name = "")
     private lateinit var viewModel: AccountsViewModel
 
     @Before
@@ -58,11 +60,10 @@ class AccountsViewModelTest {
         coEvery { balanceAct(any()) } returns 1_000.toBigDecimal()
         val duePaymentsAct = mockk<DuePaymentsAct>()
         coEvery { duePaymentsAct(any(), any()) } answers { due }
-        runBlocking {
-            settingsDao.save(
-                SettingsEntity(theme = Theme.LIGHT, currency = "IDR", bufferAmount = 0.0, name = "")
-            )
-        }
+        val settingsDao = mockk<SettingsDao>()
+        coEvery { settingsDao.findFirst() } answers { settings }
+        val writeSettingsDao = mockk<WriteSettingsDao>()
+        coEvery { writeSettingsDao.save(any()) } answers { settings = firstArg() }
         viewModel = AccountsViewModel(
             context = mockk(relaxed = true),
             ivyContext = IvyWalletCtx(),
@@ -72,7 +73,7 @@ class AccountsViewModelTest {
             duePaymentsAct = duePaymentsAct,
             hasTrnsAct = mockk { coEvery { this@mockk(Unit) } returns true },
             settingsAct = SettingsAct(settingsDao),
-            updateSettingsAct = UpdateSettingsAct(settingsDao),
+            updateSettingsAct = UpdateSettingsAct(writeSettingsDao),
             accountCreator = mockk(),
             accountRepository = mockk { coEvery { findAll() } returns emptyList() },
             dataObserver = dataObserver,
@@ -125,7 +126,7 @@ class AccountsViewModelTest {
             viewModel.onEvent(AccountsEvent.SetReserve(250.0))
 
             state().reserve shouldBe 250.0
-            eventually(5.seconds) { settingsDao.findFirst().bufferAmount shouldBe 250.0 }
+            eventually(5.seconds) { settings.bufferAmount shouldBe 250.0 }
         }
     }
 }

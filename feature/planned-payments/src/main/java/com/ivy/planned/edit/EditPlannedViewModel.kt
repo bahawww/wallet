@@ -33,9 +33,6 @@ import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
-import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
-import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -69,24 +66,18 @@ class EditPlannedViewModel @Inject constructor(
     private var intervalN by mutableStateOf<Int?>(null)
     private var intervalType by mutableStateOf<IntervalType?>(null)
     private var oneTime by mutableStateOf(false)
-    private var initialTitle by mutableStateOf<String?>(null)
+    private var title by mutableStateOf<String?>(null)
     private var description by mutableStateOf<String?>(null)
     private var account by mutableStateOf<Account?>(null)
     private var category by mutableStateOf<Category?>(null)
     private var amount by mutableDoubleStateOf(0.0)
     private var currency by mutableStateOf("")
+    private var baseCurrency by mutableStateOf("")
     private var categories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
-    private var categoryModalVisible by mutableStateOf(false)
-    private var descriptionModalVisible by mutableStateOf(false)
-    private var deleteTransactionModalVisible by mutableStateOf(false)
-    private var recurringRuleModalData by mutableStateOf<RecurringRuleModalData?>(null)
-    private var categoryModalData by mutableStateOf<CategoryModalData?>(null)
-    private var accountModalData by mutableStateOf<AccountModalData?>(null)
 
     private var loadedRule: PlannedPaymentRule? = null
     private var editMode = false
-    private var title: String? = null
 
     // By reference: a new entry is equal to the previous one, and would not be stored
     private var screen by mutableStateOf<EditPlannedScreen?>(null, referentialEqualityPolicy())
@@ -104,6 +95,7 @@ class EditPlannedViewModel @Inject constructor(
         return EditPlannedScreenState(
             isLoading = isLoading,
             currency = getCurrency(),
+            baseCurrency = getBaseCurrency(),
             categories = getCategories(),
             accounts = getAccounts(),
             transactionType = getTransactionType(),
@@ -113,21 +105,20 @@ class EditPlannedViewModel @Inject constructor(
             account = getAccount(),
             category = getCategory(),
             amount = getAmount(),
-            initialTitle = getInitialTitle(),
+            title = getTitle(),
             description = getDescription(),
-            intervalType = getIntervalType(),
-            categoryModalVisible = getCategoryModalVisibility(),
-            categoryModalData = getCategoryModalData(),
-            accountModalData = getAccountModalData(),
-            deleteTransactionModalVisible = getDeleteTransactionModalVisibility(),
-            descriptionModalVisible = getDescriptionModalVisibility(),
-            recurringRuleModalData = getRecurringRuleModalData()
+            intervalType = getIntervalType()
         )
     }
 
     @Composable
     private fun getCurrency(): String {
         return currency
+    }
+
+    @Composable
+    private fun getBaseCurrency(): String {
+        return baseCurrency
     }
 
     @Composable
@@ -166,8 +157,8 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getInitialTitle(): String? {
-        return initialTitle
+    private fun getTitle(): String? {
+        return title
     }
 
     @Composable
@@ -190,39 +181,13 @@ class EditPlannedViewModel @Inject constructor(
         return amount
     }
 
-    @Composable
-    private fun getCategoryModalVisibility(): Boolean {
-        return categoryModalVisible
-    }
-
-    @Composable
-    private fun getDescriptionModalVisibility(): Boolean {
-        return descriptionModalVisible
-    }
-
-    @Composable
-    private fun getDeleteTransactionModalVisibility(): Boolean {
-        return deleteTransactionModalVisible
-    }
-
-    @Composable
-    private fun getCategoryModalData(): CategoryModalData? {
-        return categoryModalData
-    }
-
-    @Composable
-    private fun getAccountModalData(): AccountModalData? {
-        return accountModalData
-    }
-
-    @Composable
-    private fun getRecurringRuleModalData(): RecurringRuleModalData? {
-        return recurringRuleModalData
-    }
-
     override fun onEvent(event: EditPlannedScreenEvent) {
         when (event) {
-            is EditPlannedScreenEvent.OnSave -> closeOnce { save() }
+            is EditPlannedScreenEvent.OnSave -> closeOnce {
+                amount = event.amount
+                save()
+            }
+
             is EditPlannedScreenEvent.OnDelete -> closeOnce(::delete)
             is EditPlannedScreenEvent.OnSetTransactionType ->
                 updateTransactionType(event.newTransactionType)
@@ -233,30 +198,12 @@ class EditPlannedViewModel @Inject constructor(
             is EditPlannedScreenEvent.OnCreateAccount -> createAccount(event.data)
             is EditPlannedScreenEvent.OnCreateCategory -> createCategory(event.data)
             is EditPlannedScreenEvent.OnAccountChanged -> updateAccount(event.newAccount)
-            is EditPlannedScreenEvent.OnAmountChanged -> updateAmount(event.newAmount)
             is EditPlannedScreenEvent.OnTitleChanged -> updateTitle(event.newTitle)
             is EditPlannedScreenEvent.OnRuleChanged ->
                 updateRule(event.startDate, event.oneTime, event.intervalN, event.intervalType)
 
             is EditPlannedScreenEvent.OnCategoryChanged -> updateCategory(event.newCategory)
             is EditPlannedScreenEvent.OnEditCategory -> editCategory(event.updatedCategory)
-            is EditPlannedScreenEvent.OnCategoryModalVisible ->
-                categoryModalVisible = event.visible
-
-            is EditPlannedScreenEvent.OnCategoryModalDataChanged ->
-                categoryModalData = event.categoryModalData
-
-            is EditPlannedScreenEvent.OnAccountModalDataChanged ->
-                accountModalData = event.accountModalData
-
-            is EditPlannedScreenEvent.OnDescriptionModalVisible ->
-                descriptionModalVisible = event.visible
-
-            is EditPlannedScreenEvent.OnDeleteTransactionModalVisible ->
-                deleteTransactionModalVisible = event.visible
-
-            is EditPlannedScreenEvent.OnRecurringRuleModalDataChanged ->
-                recurringRuleModalData = event.recurringRuleModalData
         }
     }
 
@@ -270,12 +217,8 @@ class EditPlannedViewModel @Inject constructor(
     fun isShowing(screen: EditPlannedScreen): Boolean = this.screen === screen
 
     fun start(screen: EditPlannedScreen) {
-        // The activity is recreated on rotation, and what was typed must stay
-        if (this.screen === screen) {
-            // The title field is new after an unlock, and must not go back to the loaded title
-            if (!isLoading) initialTitle = title
-            return
-        }
+        // The activity is recreated on rotation, and what was entered must stay
+        if (this.screen === screen) return
         this.screen = screen
         isLoading = true
         isClosing = false
@@ -286,6 +229,7 @@ class EditPlannedViewModel @Inject constructor(
             transactionType = screen.type
             editMode = screen.plannedPaymentRuleId != null
             if (!editMode) amount = screen.amount ?: 0.0
+            baseCurrency = ioThread { settingsDao.findFirst().currency }
 
             val accounts = accountsAct(Unit)
             if (accounts.isEmpty()) {
@@ -319,13 +263,11 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     private suspend fun display(rule: PlannedPaymentRule) {
-        this.title = rule.title
-
+        title = rule.title
         startDate = with(timeConverter) { rule.startDate?.toLocalDateTime() }
         intervalN = rule.intervalN
         oneTime = rule.oneTime
         intervalType = rule.intervalType
-        initialTitle = rule.title
         description = rule.description
         val selectedAccount = ioThread { accountDao.findById(rule.accountId)?.toLegacyDomain() }
             ?: accounts.first()
@@ -342,11 +284,9 @@ class EditPlannedViewModel @Inject constructor(
         updateCurrency(account = selectedAccount)
     }
 
-    private suspend fun updateCurrency(account: Account) {
-        currency = account.currency ?: baseCurrency()
+    private fun updateCurrency(account: Account) {
+        currency = account.currency ?: baseCurrency
     }
-
-    private suspend fun baseCurrency(): String = ioThread { settingsDao.findFirst().currency }
 
     private fun updateRule(
         startDate: LocalDateTime,
@@ -368,21 +308,11 @@ class EditPlannedViewModel @Inject constructor(
         saveIfEditMode()
     }
 
-    private fun updateAmount(newAmount: Double) {
-        amount = newAmount
-        if (isLoading) return
-        loadedRule = loadedRule().copy(
-            amount = newAmount
-        )
-
-        saveIfEditMode()
-    }
-
     private fun updateTitle(newTitle: String?) {
         loadedRule = loadedRule().copy(
             title = newTitle
         )
-        this.title = newTitle
+        title = newTitle
 
         saveIfEditMode()
     }
@@ -411,9 +341,7 @@ class EditPlannedViewModel @Inject constructor(
         )
         this@EditPlannedViewModel.account = newAccount
 
-        viewModelScope.launch {
-            updateCurrency(account = newAccount)
-        }
+        updateCurrency(account = newAccount)
 
         saveIfEditMode()
     }
@@ -507,7 +435,6 @@ class EditPlannedViewModel @Inject constructor(
 
     private fun delete() {
         viewModelScope.launch {
-            deleteTransactionModalVisible = false
             val rule = loadedRule
             saveMutex.withLock {
                 ioThread {
@@ -535,6 +462,7 @@ class EditPlannedViewModel @Inject constructor(
         viewModelScope.launch {
             categoryCreator.editCategory(updatedCategory) {
                 categories = categoryRepository.findAll().toImmutableList()
+                if (category?.id == it.id) category = it
             }
         }
     }
@@ -550,7 +478,7 @@ class EditPlannedViewModel @Inject constructor(
     private fun reset() {
         loadedRule = null
 
-        initialTitle = null
+        title = null
         description = null
         category = null
     }

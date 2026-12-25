@@ -204,7 +204,7 @@ data class TimePeriod(
             val shortName = java.time.Month.of(month.monthValue)
                 .getDisplayName(TextStyle.SHORT, Locale.getDefault())
                 .capitalizeLocal()
-            "$shortName, $year"
+            "$shortName $year"
         } else {
             // this year
             month.name

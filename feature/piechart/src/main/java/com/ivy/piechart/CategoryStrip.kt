@@ -48,7 +48,14 @@ internal fun CategoryStrip(
     ) {
         parts.forEachIndexed { index, part ->
             val isSelected = selected != null && part.overlaps(selected)
+            val isPale = selected != null && !isSelected
             val description = "${part.name()}, ${percentText(part.share)}"
+            val growth = animateFloatAsState(if (isSelected) 1f else 0f, movement(SelectMillis), label = "Height")
+            val opacity = animateFloatAsState(
+                targetValue = if (isPale) PaleOpacity else 1f,
+                animationSpec = movement(SelectMillis),
+                label = "Opacity"
+            )
             Spacer(
                 Modifier
                     .weight(widths[index])
@@ -66,55 +73,50 @@ internal fun CategoryStrip(
                         color = part.tone.on(MaterialTheme.colorScheme),
                         isFirst = index == 0,
                         isLast = index == parts.lastIndex,
-                        isSelected = isSelected,
-                        isPale = selected != null && !isSelected
+                        growth = growth::value,
+                        opacity = opacity::value
                     )
             )
         }
     }
 }
 
-@Composable
 private fun Modifier.stripPart(
     color: Color,
     isFirst: Boolean,
     isLast: Boolean,
-    isSelected: Boolean,
-    isPale: Boolean,
-): Modifier {
-    val growth = animateFloatAsState(if (isSelected) 1f else 0f, movement(SelectMillis), label = "Height")
-    val opacity = animateFloatAsState(if (isPale) PaleOpacity else 1f, movement(SelectMillis), label = "Opacity")
-    return drawWithCache {
-        val isRtl = layoutDirection == LayoutDirection.Rtl
-        val inner = CornerRadius(5.dp.toPx())
-        val outer = CornerRadius(15.dp.toPx())
-        val left = if (if (isRtl) isLast else isFirst) outer else inner
-        val right = if (if (isRtl) isFirst else isLast) outer else inner
-        val path = Path()
-        onDrawBehind {
-            val height = 30.dp.toPx() + 10.dp.toPx() * growth.value
-            val top = (size.height - height) / 2
-            path.rewind()
-            path.addRoundRect(
-                RoundRect(
-                    rect = Rect(0f, top, size.width, top + height),
-                    topLeft = left,
-                    topRight = right,
-                    bottomRight = right,
-                    bottomLeft = left
-                )
+    growth: () -> Float,
+    opacity: () -> Float,
+): Modifier = drawWithCache {
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val inner = CornerRadius(5.dp.toPx())
+    val outer = CornerRadius(15.dp.toPx())
+    val left = if (if (isRtl) isLast else isFirst) outer else inner
+    val right = if (if (isRtl) isFirst else isLast) outer else inner
+    val path = Path()
+    onDrawBehind {
+        val height = 30.dp.toPx() + 10.dp.toPx() * growth()
+        val top = (size.height - height) / 2
+        path.rewind()
+        path.addRoundRect(
+            RoundRect(
+                rect = Rect(0f, top, size.width, top + height),
+                topLeft = left,
+                topRight = right,
+                bottomRight = right,
+                bottomLeft = left
             )
-            drawPath(
-                path = path,
-                brush = Brush.verticalGradient(
-                    0f to lerp(color, Color.White, TopLight),
-                    1f to color,
-                    startY = top,
-                    endY = top + height
-                ),
-                alpha = opacity.value
-            )
-        }
+        )
+        drawPath(
+            path = path,
+            brush = Brush.verticalGradient(
+                0f to lerp(color, Color.White, TopLight),
+                1f to color,
+                startY = top,
+                endY = top + height
+            ),
+            alpha = opacity()
+        )
     }
 }
 

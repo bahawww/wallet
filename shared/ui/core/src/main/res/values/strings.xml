@@ -560,7 +560,6 @@
         <item quantity="one">%1$d month</item>
         <item quantity="other">%1$d months</item>
     </plurals>
-    <string name="trends_all">All</string>
     <string name="trends_income_and_expenses">Income and expenses</string>
     <string name="trends_difference">Difference</string>
     <string name="trends_now">Now</string>
@@ -569,8 +568,6 @@
     <string name="trends_next_month">Next month</string>
     <string name="trends_empty">No trends yet</string>
     <string name="trends_empty_text">Add transactions to see how your money changes from month to month.</string>
-    <string name="trends_failed">Trends could not be loaded</string>
-    <string name="trends_retry">Try again</string>
     <string name="templates">Templates</string>
     <string name="save_as_template">Save as template</string>
     <string name="template_saved">Saved as template</string>
@@ -679,4 +676,9 @@
     <string name="others_named">Other %1$s</string>
     <string name="choose">Choose</string>
     <string name="repeats">Repeats</string>
+    <string name="trends_six_months">6 months</string>
+    <string name="trends_twelve_months">12 months</string>
+    <string name="trends_all">All</string>
+    <string name="trends_failed">Trends could not be loaded</string>
+    <string name="trends_retry">Try again</string>
 </resources>

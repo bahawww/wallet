@@ -625,7 +625,10 @@ class TransactionsViewModel @Inject constructor(
             categories = categoryRepository.findAll().toImmutableList(),
             accounts = accountsAct(Unit),
             treatTransfersAsIncomeExpense =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false),
+            sharedPrefs.getBoolean(
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+            ),
             showAccountColorsInTransactions =
             features.showAccountColorsInTransactions.isEnabled(context),
         )

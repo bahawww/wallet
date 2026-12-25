@@ -5,23 +5,25 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
+import com.ivy.domain.usecase.template.Template
 import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.wallet.domain.data.CustomExchangeRateState
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
+import java.time.Instant
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
-import java.time.Instant
-import java.time.LocalDateTime
 
 @Immutable
 data class EditTransactionViewState(
     val isLoading: Boolean,
     val transactionType: TransactionType,
-    val initialTitle: String?,
+    val title: String?,
     val titleSuggestions: ImmutableSet<String>,
     val currency: String,
+    val baseCurrency: String,
     val description: String?,
     val dateTime: Instant?,
     val dueDate: Instant?,
@@ -33,12 +35,25 @@ data class EditTransactionViewState(
     val amount: Double,
     val fee: Double?,
     val canHaveFee: Boolean,
-    val hasChanges: Boolean,
+    /** Something in a new entry that would be lost. The typed amount is not in the state. */
+    val hasUnsavedInput: Boolean,
+    /** Other transactions with the same name, newest first */
+    val others: ImmutableList<OtherEntry>,
+    val templates: ImmutableList<Template>,
     val displayLoanHelper: EditTransactionDisplayLoan,
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
     val tags: ImmutableList<Tag>,
     val transactionAssociatedTags: ImmutableList<TagId>
+)
+
+@Immutable
+data class OtherEntry(
+    val id: UUID,
+    val type: TransactionType,
+    val amount: Double,
+    val currency: String,
+    val dateTime: Instant,
 )
 
 sealed interface EditTransactionViewEvent {
@@ -47,27 +62,31 @@ sealed interface EditTransactionViewEvent {
     /** 0 removes the fee. */
     data class OnFeeChanged(val newFee: Double) : EditTransactionViewEvent
     data class OnTitleChanged(val newTitle: String?) : EditTransactionViewEvent
+
+    /** Names that go with the [title] while it is typed. It does not change the entry. */
+    data class SuggestTitles(val title: String?) : EditTransactionViewEvent
     data class OnDescriptionChanged(val newDescription: String?) : EditTransactionViewEvent
     data class OnCategoryChanged(val newCategory: Category?) : EditTransactionViewEvent
     data class OnAccountChanged(val newAccount: Account) : EditTransactionViewEvent
     data class OnToAccountChanged(val newAccount: Account) : EditTransactionViewEvent
-    data class OnDueDateChanged(val newDueDate: LocalDateTime?) : EditTransactionViewEvent
     data object OnChangeDate : EditTransactionViewEvent
-    data object OnChangeTime : EditTransactionViewEvent
     data class OnSetTransactionType(val newTransactionType: TransactionType) :
         EditTransactionViewEvent
 
     data object OnPayPlannedPayment : EditTransactionViewEvent
     data object Delete : EditTransactionViewEvent
+
+    /** Opens a new entry with the same values and saves nothing. */
     data object Duplicate : EditTransactionViewEvent
+
+    data class FillFromTemplate(val template: Template) : EditTransactionViewEvent
 
     /** Neither saves nor closes the entry. The [amount] can still be in the keypad. */
     data class SaveAsTemplate(val amount: Double) : EditTransactionViewEvent
     data class CreateCategory(val data: CreateCategoryData) : EditTransactionViewEvent
     data class EditCategory(val updatedCategory: Category) : EditTransactionViewEvent
     data class CreateAccount(val data: CreateAccountData) : EditTransactionViewEvent
-    data class Save(val closeScreen: Boolean) : EditTransactionViewEvent
-    data class SetHasChanges(val hasChangesValue: Boolean) : EditTransactionViewEvent
+    data object Save : EditTransactionViewEvent
     data class UpdateExchangeRate(val exRate: Double?) : EditTransactionViewEvent
 
     sealed interface TagEvent : EditTransactionViewEvent {

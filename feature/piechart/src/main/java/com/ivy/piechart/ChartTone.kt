@@ -13,6 +13,7 @@ import kotlin.math.hypot
  * The colors of the chart. The colors that people pick for their categories can be too pale, too dark
  * or all the same, so a category gets the tone that is closest to its own color.
  */
+@Suppress("MagicNumber")
 enum class ChartTone(private val light: Color, private val dark: Color) {
     Orange(Color(0xFFD9622B), Color(0xFFFF9A73)),
     Green(Color(0xFF12946B), Color(0xFF6FCBA9)),
@@ -27,7 +28,10 @@ enum class ChartTone(private val light: Color, private val dark: Color) {
 
     internal val hue: Float? = hueOf(light)
 
-    fun on(colors: ColorScheme): Color = if (colors.surface.luminance() > 0.5f) light else dark
+    /** Over a selected row. The pale color of the dark theme would make a dark card grey. */
+    val tint: Color get() = light
+
+    fun on(colors: ColorScheme): Color = if (colors.surface.luminance() > HalfLight) light else dark
 
     companion object {
         /** All that have a hue, in the order in which categories without a color get them. */
@@ -73,5 +77,6 @@ private fun hueOf(color: Color): Float? {
     return (degrees + FullCircle) % FullCircle
 }
 
+private const val HalfLight = 0.5f
 private const val FullCircle = 360f
 private const val LeastChroma = 0.03f

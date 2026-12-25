@@ -218,7 +218,7 @@ fun BoxWithConstraintsScope.LoanModal(
         AccountChips(
             accounts = accounts,
             selected = selectedAcc,
-            horizontalPadding = 24.dp,
+            horizontalPadding = 20.dp,
             onSelect = {
                 selectedAccId = it.id
                 currencyCode = it.currency ?: modal?.appBaseCurrency.orEmpty()
@@ -256,7 +256,7 @@ fun BoxWithConstraintsScope.LoanModal(
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             value = noteTextFieldValue,
             onValueChange = { noteTextFieldValue = it },
             label = { Text(text = stringResource(R.string.note)) },
@@ -352,7 +352,7 @@ fun BoxWithConstraintsScope.LoanModal(
 @Composable
 internal fun ModalSectionTitle(text: String) {
     Text(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         text = text,
         style = MaterialTheme.typography.titleSmall
     )
@@ -382,7 +382,7 @@ private fun LoanTypePicker(
     onTypeSelected: (LoanType) -> Unit
 ) {
     ConnectedChoice(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         options = listOf(LoanType.LEND, LoanType.BORROW),
         selected = type,
         label = {

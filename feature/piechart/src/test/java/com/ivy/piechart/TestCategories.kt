@@ -14,7 +14,7 @@ internal fun categoryAmount(
     color: Long = 0xFF808080,
     icon: String? = null,
     orderNum: Double = 0.0,
-) = CategoryAmount(
+): CategoryAmount = CategoryAmount(
     category = name?.let {
         Category(
             name = NotBlankTrimmedString.unsafe(it),

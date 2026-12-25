@@ -95,7 +95,7 @@ fun BoxWithConstraintsScope.AddOrEditTagModal(
     ) {
         Row(
             modifier = Modifier
-                .padding(end = 24.dp),
+                .padding(end = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ModalTitle(
@@ -123,7 +123,7 @@ fun BoxWithConstraintsScope.AddOrEditTagModal(
         IvyOutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .focusRequester(titleFocus),
             value = titleTextFieldValue,
             hint = stringResource(R.string.enter_tag_name),

@@ -170,7 +170,10 @@ class BackupDataUseCase @Inject constructor(
             sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false).toString()
 
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false).toString()
+            sharedPrefs.getBoolean(
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+            ).toString()
 
         hashmap[SharedPrefs.AMOLED_DARK_MODE] =
             sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false).toString()

@@ -504,4 +504,9 @@
     <string name="others_named">معاملات %1$s الأخرى</string>
     <string name="choose">اختر</string>
     <string name="repeats">التكرار</string>
+    <string name="trends_six_months">6 أشهر</string>
+    <string name="trends_twelve_months">12 شهرًا</string>
+    <string name="trends_all">الكل</string>
+    <string name="trends_failed">تعذر تحميل الاتجاهات</string>
+    <string name="trends_retry">إعادة المحاولة</string>
 </resources>

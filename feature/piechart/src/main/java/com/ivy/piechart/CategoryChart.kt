@@ -16,10 +16,10 @@ data class ChartShare(
 ) {
     /** Null for the small categories together. */
     val category: CategoryAmount? get() = categories.singleOrNull()
-
-    /** The row of a small category belongs to the part that it shares with others, and the other way round. */
-    fun overlaps(other: ChartShare): Boolean = categories.any { it in other.categories }
 }
+
+/** The row of a small category belongs to the part that it shares with others, and the other way round. */
+internal fun ChartShare.overlaps(other: ChartShare): Boolean = categories.any { it in other.categories }
 
 /** The [rows] are all categories. The [parts] of the strip are the same, but the small ones are together. */
 @Immutable
@@ -27,10 +27,10 @@ data class CategoryChart(
     val total: Double,
     val rows: ImmutableList<ChartShare>,
     val parts: ImmutableList<ChartShare>,
-) {
-    fun find(key: String?): ChartShare? =
-        rows.firstOrNull { it.key == key } ?: parts.firstOrNull { it.key == key }
-}
+)
+
+internal fun CategoryChart.find(key: String?): ChartShare? =
+    rows.firstOrNull { it.key == key } ?: parts.firstOrNull { it.key == key }
 
 /** Names the part of the small categories. */
 internal const val SmallCategoriesKey = "small"

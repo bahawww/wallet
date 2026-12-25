@@ -194,7 +194,7 @@ private fun ColumnScope.TagList(
 
     WrapContentRow(
         modifier = Modifier
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalMarginBetweenItems = 8.dp,
         verticalMarginBetweenRows = 0.dp,
         items = tagListWithAddNewTag

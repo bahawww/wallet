@@ -232,7 +232,7 @@ class CategoriesPageViewModelTest {
             }
             PieChartAct.Output(
                 expenses = CategoryTotals(total, categories.toList().toImmutableList()),
-                income = CategoryTotals(),
+                income = CategoryTotals.Nothing,
                 accountIds = persistentListOf(accountId)
             )
         }

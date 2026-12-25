@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.ivy.design.system.FitAmountText
 import com.ivy.design.system.belowSpending
 import com.ivy.design.system.cardNumber
+import com.ivy.design.system.exactHeight
 import com.ivy.design.system.growsLess
 import com.ivy.design.system.incomeLine
 import com.ivy.design.system.numberLabel
@@ -95,10 +96,13 @@ internal fun BalanceCard(
     WalletCard(modifier) {
         Column(Modifier.padding(start = 16.dp, top = 18.dp, end = 16.dp)) {
             CardLabel(label)
+            val style = MaterialTheme.typography.cardNumber.growsLess()
             FitAmountText(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .exactHeight(style),
                 text = amountOf(month),
-                style = MaterialTheme.typography.cardNumber.growsLess(),
+                style = style,
                 fitText = widestAmount(charts, ::amountOf)
             )
         }
@@ -224,8 +228,7 @@ private fun MonthLines(
         selected = selected,
         plot = Plot,
         ring = colors.surfaceContainerLow,
-        // A new object for every choice, or the lines are not drawn again on the way back to the first range
-        drawing = rememberChartDrawing(name, version = remember(range) { Any() }),
+        drawing = rememberChartDrawing(name, version = range),
         onRead = { x -> onHold(x?.let { indexAt(it, months.size, sides / width) }) },
         fill = remember(colors) { ChartFill(colors.belowSpending) }
     ) {
@@ -283,7 +286,11 @@ private fun FlowAmount(
         with(density) { measurer.measure(widest, style.tabularNumbers(), maxLines = 1).size.width.toDp() }
     }
     Column(modifier.semantics(mergeDescendants = true) {}) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        val labelStyle = MaterialTheme.typography.numberLabel.copy(fontSize = 14.sp, lineHeight = 18.sp)
+        Row(
+            modifier = Modifier.exactHeight(labelStyle),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             color?.let {
                 Spacer(
                     Modifier
@@ -294,14 +301,16 @@ private fun FlowAmount(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.numberLabel.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                style = labelStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
         FitAmountText(
-            modifier = Modifier.widthIn(min = width),
+            modifier = Modifier
+                .widthIn(min = width)
+                .exactHeight(style),
             text = amount,
             style = style,
             fitText = widest
@@ -311,9 +320,11 @@ private fun FlowAmount(
 
 @Composable
 private fun CardLabel(text: String) {
+    val style = MaterialTheme.typography.numberLabel
     Text(
+        modifier = Modifier.exactHeight(style),
         text = text,
-        style = MaterialTheme.typography.numberLabel,
+        style = style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis

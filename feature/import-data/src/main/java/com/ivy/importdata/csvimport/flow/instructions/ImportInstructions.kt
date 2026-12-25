@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -20,8 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +40,7 @@ import com.ivy.ui.R
 import com.ivy.ui.component.GroupTitle
 import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.IconCircle
+import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.WalletCard
 
 @ExperimentalFoundationApi
@@ -192,21 +189,11 @@ fun UploadFileStep(
         number = stepNumber,
         title = text
     ) {
-        Button(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp),
-            shapes = ButtonDefaults.shapes(),
+        PrimaryButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = btnTitle,
             onClick = onUploadClick
-        ) {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painterResource(R.drawable.ic_upload),
-                contentDescription = null
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(text = btnTitle)
-        }
+        )
     }
 }
 

@@ -513,4 +513,9 @@
     <string name="others_named">%1$s khác</string>
     <string name="choose">Chọn</string>
     <string name="repeats">Lặp lại</string>
+    <string name="trends_six_months">6 tháng</string>
+    <string name="trends_twelve_months">12 tháng</string>
+    <string name="trends_all">Tất cả</string>
+    <string name="trends_failed">Không thể tải xu hướng</string>
+    <string name="trends_retry">Thử lại</string>
 </resources>

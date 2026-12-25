@@ -1,7 +1,6 @@
 package com.ivy.main
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.State
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -11,11 +10,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
@@ -68,8 +69,8 @@ fun BoxScope.BottomBar(
             .graphicsLayer {
                 alpha = barAlpha.value
                 translationY = (1f - barAlpha.value) * HiddenBelow.toPx()
-                // Without it the shadows are cut off while the bar fades
-                clip = false
+                // An offscreen layer would cut off the shadows while the bar fades
+                compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .placedOnlyIf { barAlpha.value > 0f }
             .navigationBarsPadding()
@@ -78,7 +79,10 @@ fun BoxScope.BottomBar(
             {
                 Box(
                     Modifier
-                        .graphicsLayer { alpha = tabsAlpha.value }
+                        .graphicsLayer {
+                            alpha = tabsAlpha.value
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
                         .placedOnlyIf { tabsAlpha.value > 0f }
                 ) {
                     DockTabs(

@@ -190,7 +190,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         AccountChips(
             accounts = accounts,
             selected = selectedAcc,
-            horizontalPadding = 24.dp,
+            horizontalPadding = 20.dp,
             onSelect = {
                 currencyCode = it.currency ?: modal?.appBaseCurrency.orEmpty()
 
@@ -253,7 +253,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             value = noteTextFieldValue,
             onValueChange = { noteTextFieldValue = it },
             label = { Text(text = stringResource(R.string.note)) },
@@ -390,7 +390,7 @@ private fun LoanRecordTypeRow(
     onLoanRecordTypeChanged: (LoanRecordType) -> Unit
 ) {
     ConnectedChoice(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         options = listOf(LoanRecordType.DECREASE, LoanRecordType.INCREASE),
         selected = selectedRecordType,
         label = {
