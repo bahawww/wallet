@@ -505,4 +505,5 @@
     <string name="trends_all">Todos</string>
     <string name="trends_failed">No se pudieron cargar las tendencias</string>
     <string name="trends_retry">Reintentar</string>
+    <string name="no_exchange_rates">Sin tipos de cambio</string>
 </resources>

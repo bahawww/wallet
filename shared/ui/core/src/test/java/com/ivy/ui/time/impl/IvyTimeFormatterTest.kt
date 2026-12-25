@@ -232,6 +232,16 @@ class IvyTimeFormatterTest {
     }
 
     @Test
+    fun `an Indonesian time has a full stop`() {
+        every { devicePreferences.is24HourFormat() } returns true
+        every { devicePreferences.locale() } returns Locale.forLanguageTag("id-ID")
+
+        val formatted = with(formatter) { LocalTime.of(17, 20).format() }
+
+        formatted shouldBe "17.20"
+    }
+
+    @Test
     fun `validate Instant - formatLocal (date-only)`(
         @TestParameter testCase: DateOnlyTestCases
     ) {

@@ -97,7 +97,7 @@ class EntrySheetsPaparazziTest(
             header = {
                 TypeChoice(
                     type = TransactionType.EXPENSE,
-                    types = TransactionType.entries,
+                    types = listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER),
                     onTypeChange = {}
                 )
             },

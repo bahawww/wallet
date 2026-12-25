@@ -249,7 +249,7 @@ internal fun TemplateOptions(
     ModalTitle(text = stringResource(R.string.templates))
     if (templates.isEmpty()) {
         Text(
-            modifier = Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp),
             text = stringResource(R.string.no_templates),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant

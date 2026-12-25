@@ -79,6 +79,7 @@ fun PlannedPaymentsLazyColumn(
         } else {
             item(key = "per_month") {
                 NumberHeader(
+                    modifier = Modifier.padding(top = 8.dp),
                     label = stringResource(R.string.planned_out_per_month),
                     number = state.recurringExpenses.absoluteValue.format(state.currency)
                 )

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.HiddenAmount
 import com.ivy.design.system.PartsOfTotal
 import com.ivy.design.system.action
 import com.ivy.design.system.bigNumber
@@ -109,7 +110,7 @@ internal fun HomePanel(
                 modifier = Modifier
                     .testTag("home_balance")
                     .onSizeChanged { onHeaderHeight(it.height) }
-                    .padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp),
                 label = stringResource(R.string.total_balance),
                 currency = currency,
                 onClick = onBalanceClick,
@@ -124,7 +125,7 @@ internal fun HomePanel(
                 )
             }
             AccountsStrip(
-                modifier = Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp),
+                modifier = Modifier.padding(start = 24.dp, top = 14.dp, end = 24.dp),
                 parts = state.parts
             )
             AccountsLegend(
@@ -313,13 +314,16 @@ private fun SpendingChart(
         else -> spending?.usualLine?.takeIf { it.isNotEmpty() }
     }
     LineChart(
-        modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+        modifier = Modifier.padding(vertical = 10.dp),
         lines = lines,
         selected = held ?: spending?.line?.lastIndex?.coerceAtLeast(0) ?: 0,
         plot = Plot,
         ring = colors.hero,
-        // A new period is a new line. A new transaction only changes the one that is there
-        drawing = rememberChartDrawing(chart = "home", version = spending?.let { it.from to it.to }),
+        drawing = rememberChartDrawing(
+            chart = "home",
+            // A new period is a new line. A new transaction only changes the one that is there
+            version = spending?.takeIf { lines.isNotEmpty() }?.let { it.from to it.to }
+        ),
         onRead = { x -> held = if (lines.isEmpty()) null else x?.let { spending?.indexAt(it) } },
         dotted = dots?.let { DottedLine(it, colors.heroDots) }
     )
@@ -383,8 +387,6 @@ private fun legendAmount(): TextStyle = MaterialTheme.typography.rowDetail
 /** An account can be in debt, and its minus is as wide as the one of the transactions. */
 internal fun Double.shown(currency: String): String =
     (if (this < 0) Minus else "") + abs(this).format(currency)
-
-internal const val HiddenAmount = "****"
 
 // Nothing is recorded yet: a quiet line that only shows what will be here
 private val LineAtRest = persistentListOf(

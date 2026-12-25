@@ -6,6 +6,7 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.ui.R
 import com.ivy.ui.time.DevicePreferences
 import com.ivy.ui.time.TimeFormatter
+import com.ivy.ui.time.hourSeparator
 import com.ivy.ui.time.inLocalOrder
 import java.time.Instant
 import java.time.LocalDate
@@ -66,7 +67,7 @@ class IvyTimeFormatter @Inject constructor(
     )
 
     private fun localeTimeFormat(): String = if (devicePreferences.is24HourFormat()) {
-        "HH:mm"
+        "HH${hourSeparator(devicePreferences.locale())}mm"
     } else {
         "h:mm a"
     }

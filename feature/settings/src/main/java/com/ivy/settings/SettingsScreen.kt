@@ -500,7 +500,7 @@ private fun Preview(
                 showNotifications = true,
                 hideCurrentBalance = false,
                 hideIncome = false,
-                treatTransfersAsIncomeExpense = false,
+                treatTransfersAsIncomeExpense = true,
                 startDateOfMonth = "1",
                 progressState = false,
                 languageOptionVisible = true,

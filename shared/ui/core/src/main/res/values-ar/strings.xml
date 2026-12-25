@@ -509,4 +509,5 @@
     <string name="trends_all">الكل</string>
     <string name="trends_failed">تعذر تحميل الاتجاهات</string>
     <string name="trends_retry">إعادة المحاولة</string>
+    <string name="no_exchange_rates">لا توجد أسعار صرف</string>
 </resources>

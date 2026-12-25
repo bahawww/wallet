@@ -676,4 +676,5 @@
     <string name="trends_all">Semua</string>
     <string name="trends_failed">Tren tidak dapat dimuat</string>
     <string name="trends_retry">Coba lagi</string>
+    <string name="no_exchange_rates">Belum ada kurs</string>
 </resources>

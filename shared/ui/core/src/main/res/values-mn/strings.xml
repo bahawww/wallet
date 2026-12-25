@@ -497,4 +497,5 @@
     <string name="trends_all">Бүгд</string>
     <string name="trends_failed">Чиг хандлагыг ачаалж чадсангүй</string>
     <string name="trends_retry">Дахин оролдох</string>
+    <string name="no_exchange_rates">Ханш алга</string>
 </resources>

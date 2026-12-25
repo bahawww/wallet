@@ -102,7 +102,7 @@ fun ValueRow(
                     text = it,
                     style = typography.rowDetail.tabularNumbers(),
                     color = colors.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
             }

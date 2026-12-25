@@ -253,7 +253,7 @@ private fun Header(group: BudgetGroup, currency: String, only: Boolean) {
     val dates = remember(group.range, timeFormatter) { group.range.toDisplay(timeFormatter) }
     val showDates = only && group.period == IntervalType.WEEK
 
-    Column(modifier = Modifier.padding(bottom = if (only) 20.dp else 0.dp)) {
+    Column(modifier = Modifier.padding(top = 8.dp, bottom = if (only) 20.dp else 0.dp)) {
         NumberHeader(label = if (showDates) "$label · $dates" else label) { style, place ->
             FitAmountText(
                 modifier = place,

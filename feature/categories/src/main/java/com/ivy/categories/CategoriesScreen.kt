@@ -318,7 +318,7 @@ private fun SpentThisMonth(
     currency: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(top = 8.dp)) {
         NumberHeader(
             label = stringResource(R.string.spent_in_categories),
             number = expenses.sumOf { it.monthlyExpenses }.format(currency)

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.design.system.LocalAmountsHidden
 import com.ivy.design.system.income
 import com.ivy.design.system.tabularNumbers
 import com.ivy.design.system.warning
@@ -106,6 +107,7 @@ private fun SectionIncomeExpense(
     currency: String,
     amountNote: String?
 ) {
+    if (LocalAmountsHidden.current) return
     val note = amountNote?.let { " $it" }.orEmpty()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (expenses > 0) {

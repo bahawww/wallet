@@ -42,6 +42,7 @@ import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.HiddenAmount
 import com.ivy.design.system.income
 import com.ivy.design.system.rowAmount
 import com.ivy.design.system.rowDetail
@@ -424,7 +425,6 @@ internal fun percentText(share: Double): String {
 }
 
 private const val Hundred = 100
-private const val HiddenAmount = "****"
 private const val LoadingPart = 0.5f
 private const val ChangeOpacity = 0.15f
 private const val SelectedTint = 0.12f

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.HiddenAmount
 import com.ivy.design.system.belowSpending
 import com.ivy.design.system.cardNumber
 import com.ivy.design.system.exactHeight
@@ -66,7 +67,6 @@ import kotlin.math.round
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-private const val HiddenAmount = "****"
 
 /** The total balance at the end of every month. [heldAtFirst] is for screenshots. */
 @Composable

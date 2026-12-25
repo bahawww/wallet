@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.ivy.data.model.Category
 import com.ivy.design.system.active
 import com.ivy.design.system.chip
+import com.ivy.design.system.exactHeight
 import com.ivy.design.system.iconCircle
 import com.ivy.design.system.onActive
 import com.ivy.design.system.onIconCircle
@@ -246,17 +247,20 @@ private fun AccountBox(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AccountIcon(iconName = account?.icon)
-        // The lines of the font are higher than the two texts need
-        Column(verticalArrangement = Arrangement.spacedBy((-4).dp)) {
+        val labelStyle = MaterialTheme.typography.rowDetail
+        val nameStyle = MaterialTheme.typography.rowTitle.copy(fontWeight = FontWeight.SemiBold)
+        Column {
             Text(
+                modifier = Modifier.exactHeight(labelStyle),
                 text = label,
-                style = MaterialTheme.typography.rowDetail,
+                style = labelStyle,
                 color = colors.onSurfaceVariant,
                 maxLines = 1
             )
             Text(
+                modifier = Modifier.exactHeight(nameStyle),
                 text = account?.name ?: if (isKnown) stringResource(R.string.choose) else "",
-                style = MaterialTheme.typography.rowTitle.copy(fontWeight = FontWeight.SemiBold),
+                style = nameStyle,
                 color = if (account != null) colors.onSurface else colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

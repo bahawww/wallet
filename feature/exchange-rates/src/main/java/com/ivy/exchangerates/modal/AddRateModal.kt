@@ -67,7 +67,7 @@ fun BoxWithConstraintsScope.AddRateModal(
         OutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             value = toCurrency,
             onValueChange = { toCurrency = it },
             label = {
@@ -80,7 +80,7 @@ fun BoxWithConstraintsScope.AddRateModal(
         OutlinedButton(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             onClick = {
                 amountModalVisible = true
             },

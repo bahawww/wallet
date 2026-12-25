@@ -154,7 +154,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                                     NavigationRoot(navigation) { screen ->
                                         // Each screen covers the one below it
                                         Surface {
-                                            Box(Modifier.fillMaxSize()) { IvyNavGraph(screen) }
+                                            Box(Modifier.fillMaxSize()) { this@IvyUI.IvyNavGraph(screen) }
                                         }
                                     }
                                 }

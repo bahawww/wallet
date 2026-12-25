@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,8 @@ import com.ivy.base.model.TransactionType
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
+import com.ivy.design.system.HiddenAmount
+import com.ivy.design.system.LocalAmountsHidden
 import com.ivy.home.customerjourney.CustomerJourneyCard
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.transaction.transactions
@@ -76,21 +79,23 @@ internal fun BoxWithConstraintsScope.HomeUi(
     DarkBelowStatusBar { panel.isBehindBar }
 
     Box(modifier = modifier.fillMaxSize()) {
-        HomeList(
-            modifier = Modifier
-                .backdropSource(backdrop)
-                .background(MaterialTheme.colorScheme.surface),
-            uiState = uiState,
-            onEvent = onEvent,
-            listState = listState,
-            width = this@HomeUi.maxWidth,
-            panel = panel,
-            heldPoint = heldPoint,
-            onAddAccount = {
-                accountModal = AccountModalData(account = null, baseCurrency = currency, balance = 0.0)
-            },
-            onSkipAll = { skipAllModalVisible = true }
-        )
+        CompositionLocalProvider(LocalAmountsHidden provides uiState.hideBalance) {
+            HomeList(
+                modifier = Modifier
+                    .backdropSource(backdrop)
+                    .background(MaterialTheme.colorScheme.surface),
+                uiState = uiState,
+                onEvent = onEvent,
+                listState = listState,
+                width = this@HomeUi.maxWidth,
+                panel = panel,
+                heldPoint = heldPoint,
+                onAddAccount = {
+                    accountModal = AccountModalData(account = null, baseCurrency = currency, balance = 0.0)
+                },
+                onSkipAll = { skipAllModalVisible = true }
+            )
+        }
         HomeBar(
             panel = panel,
             isScrolled = listState.isScrolledPast(ScrimFrom),
@@ -163,7 +168,7 @@ private fun HomeList(
     val gapBelowPanel = when {
         isEmpty || tip != null -> 30.dp
         hasOverdue -> 14.dp
-        else -> 4.dp
+        else -> 3.dp
     }
     val bottomSpace = TabBottomSpace +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

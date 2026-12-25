@@ -356,7 +356,6 @@
     <ID>InvalidPackageDeclaration:DueTrnsAct.kt$package com.ivy.wallet.domain.action.transaction</ID>
     <ID>InvalidPackageDeclaration:DueTrnsInfoAct.kt$package com.ivy.wallet.domain.action.viewmodel.home</ID>
     <ID>InvalidPackageDeclaration:EditLoanRecordData.kt$package com.ivy.wallet.domain.deprecated.logic.model</ID>
-    <ID>InvalidPackageDeclaration:EditableFilterChip.kt$package com.ivy.wallet.ui.theme.components</ID>
     <ID>InvalidPackageDeclaration:Exchange.kt$package com.ivy.wallet.domain.pure.exchange</ID>
     <ID>InvalidPackageDeclaration:ExchangeAct.kt$package com.ivy.wallet.domain.action.exchange</ID>
     <ID>InvalidPackageDeclaration:ExchangeRatesLogic.kt$package com.ivy.wallet.domain.deprecated.logic.currency</ID>
@@ -374,7 +373,6 @@
     <ID>InvalidPackageDeclaration:IntervalType.kt$package com.ivy.data.model</ID>
     <ID>InvalidPackageDeclaration:ItemForm.kt$package com.ivy.wallet.ui.theme.modal.edit</ID>
     <ID>InvalidPackageDeclaration:ItemIcon.kt$package com.ivy.wallet.ui.theme.components</ID>
-    <ID>InvalidPackageDeclaration:IvyButton.kt$package com.ivy.wallet.ui.theme.components</ID>
     <ID>InvalidPackageDeclaration:IvyCircleButton.kt$package com.ivy.wallet.ui.theme.components</ID>
     <ID>InvalidPackageDeclaration:IvyColorPicker.kt$package com.ivy.domain.legacy.ui</ID>
     <ID>InvalidPackageDeclaration:IvyCurrency.kt$package com.ivy.wallet.domain.data</ID>
@@ -389,7 +387,6 @@
     <ID>InvalidPackageDeclaration:IvyOutlinedTextField.kt$package com.ivy.wallet.ui.theme.components</ID>
     <ID>InvalidPackageDeclaration:LTLoanMapper.kt$package com.ivy.wallet.domain.deprecated.logic.loantrasactions</ID>
     <ID>InvalidPackageDeclaration:LTLoanRecordMapper.kt$package com.ivy.wallet.domain.deprecated.logic.loantrasactions</ID>
-    <ID>InvalidPackageDeclaration:ListItem.kt$package com.ivy.domain.legacy.ui.theme.components</ID>
     <ID>InvalidPackageDeclaration:LoanByIdAct.kt$package com.ivy.wallet.domain.action.loan</ID>
     <ID>InvalidPackageDeclaration:LoanCreator.kt$package com.ivy.wallet.domain.deprecated.logic</ID>
     <ID>InvalidPackageDeclaration:LoanModal.kt$package com.ivy.wallet.ui.theme.modal</ID>
@@ -464,7 +461,6 @@
     <ID>LongMethod:LoanDetailsScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun BoxWithConstraintsScope.UI( state: LoanDetailsScreenState, onEventHandler: (LoanDetailsScreenEvent) -&gt; Unit = {} )</ID>
     <ID>LongMethod:LoansScreen.kt$@OptIn(ExperimentalMaterial3ExpressiveApi::class) @Composable private fun BoxWithConstraintsScope.UI( state: LoanScreenState, onEventHandler: (LoanScreenEvent) -&gt; Unit = {} )</ID>
     <ID>LongParameterList:AccountModal.kt$( title: String, name: TextFieldValue, color: Color, icon: String?, currencyCode: String, balance: Double, includeInBalance: Boolean, autoFocusKeyboard: Boolean, onNameChange: (TextFieldValue) -&gt; Unit, onColorChange: (Color) -&gt; Unit, onIconChange: (String) -&gt; Unit, onIncludeInBalanceChange: (Boolean) -&gt; Unit, onCurrencyClick: () -&gt; Unit, onBalanceClick: () -&gt; Unit, onShowAllIcons: () -&gt; Unit )</ID>
-    <ID>LongParameterList:HomeHeader.kt$( expanded: Boolean, name: String, period: TimePeriod, currency: String, balance: Double, hideBalance: Boolean, onShowMonthModal: () -&gt; Unit, onBalanceClick: () -&gt; Unit, onHiddenBalanceClick: () -&gt; Unit, onSelectNextMonth: () -&gt; Unit, onSelectPreviousMonth: () -&gt; Unit, onSearch: () -&gt; Unit, )</ID>
     <ID>MagicNumber:AmountFormatting.kt$0.009</ID>
     <ID>MagicNumber:AmountFormatting.kt$100</ID>
     <ID>MagicNumber:AmountFormatting.kt$100.0</ID>
@@ -508,7 +504,6 @@
     <ID>MagicNumber:FileSystem.kt$0xEF</ID>
     <ID>MagicNumber:FileSystem.kt$0xFE</ID>
     <ID>MagicNumber:FileSystem.kt$0xFF</ID>
-    <ID>MagicNumber:FilterOverlay.kt$4</ID>
     <ID>MagicNumber:HomeViewModel.kt$HomeViewModel$5000</ID>
     <ID>MagicNumber:ImportViewModel.kt$ImportViewModel$100</ID>
     <ID>MagicNumber:IvyMaterial3Theme.kt$0.5f</ID>
@@ -698,12 +693,6 @@
     <ID>ModifierMissing:Dividers.kt$DividerH</ID>
     <ID>ModifierMissing:Dividers.kt$DividerV</ID>
     <ID>ModifierMissing:Dividers.kt$DividerW</ID>
-    <ID>ModifierMissing:EditRows.kt$DateTimeRow</ID>
-    <ID>ModifierMissing:EditRows.kt$DescriptionRow</ID>
-    <ID>ModifierMissing:EditRows.kt$ExchangeRateRow</ID>
-    <ID>ModifierMissing:EditRows.kt$TagsRow</ID>
-    <ID>ModifierMissing:EditRows.kt$TitleRow</ID>
-    <ID>ModifierMissing:FilterOverlay.kt$FilterOverlay</ID>
     <ID>ModifierMissing:HistoryDateDivider.kt$HistoryDateDivider</ID>
     <ID>ModifierMissing:ImportFrame.kt$ImportFrame</ID>
     <ID>ModifierMissing:ImportFrom.kt$ImportFrom</ID>
@@ -721,7 +710,6 @@
     <ID>ModifierMissing:IvyModalComponents.kt$ModalDynamicPrimaryAction</ID>
     <ID>ModifierMissing:IvyModalComponents.kt$ModalTitle</ID>
     <ID>ModifierMissing:IvyUI.kt$IvyUI</ID>
-    <ID>ModifierMissing:ListItem.kt$ListItem</ID>
     <ID>ModifierMissing:LoanModal.kt$LoanModal</ID>
     <ID>ModifierMissing:LoanRecordModal.kt$LoanRecordModal</ID>
     <ID>ModifierMissing:MainBottomBar.kt$BottomBar</ID>
@@ -759,13 +747,8 @@
     <ID>MultipleEmitters:ChoosePeriodModal.kt$LastN</ID>
     <ID>MultipleEmitters:ChoosePeriodModal.kt$Months</ID>
     <ID>MultipleEmitters:CustomerJourney.kt$CustomerJourney</ID>
-    <ID>MultipleEmitters:FilterOverlay.kt$AccountsFilter</ID>
-    <ID>MultipleEmitters:FilterOverlay.kt$CategoriesFilter</ID>
-    <ID>MultipleEmitters:FilterOverlay.kt$Keywords</ID>
-    <ID>MultipleEmitters:FilterOverlay.kt$KeywordsFilter</ID>
     <ID>MultipleEmitters:ImportResultUI.kt$Summary</ID>
     <ID>MultipleEmitters:PlannedPaymentCard.kt$Schedule</ID>
-    <ID>MultipleEmitters:ReportScreen.kt$ReportActions</ID>
     <ID>MultipleEmitters:TransactionCard.kt$TransactionDetails</ID>
     <ID>MultipleEmitters:TransactionsScreen.kt$EditAndDeleteButtons</ID>
     <ID>NestedBlockDepth:ZipUtils.kt$fun unzip(fileInputStream: FileInputStream, location: File)</ID>
@@ -808,7 +791,6 @@
     <ID>NoImplicitFunctionReturnType:EditTransactionScreen.kt$private fun previewCategory(name: String, icon: String, color: Long)</ID>
     <ID>NoImplicitFunctionReturnType:EditTransactionViewModel.kt$EditTransactionViewModel$private fun isOpen()</ID>
     <ID>NoImplicitFunctionReturnType:EditTransactionViewModel.kt$EditTransactionViewModel$private fun loadedTransaction()</ID>
-    <ID>NoImplicitFunctionReturnType:FilterOverlay.kt$@Composable private fun titleColor(isMissing: Boolean)</ID>
     <ID>NoImplicitFunctionReturnType:FromToTimeRange.kt$FromToTimeRange.Companion$fun allTime(timeProvider: TimeProvider)</ID>
     <ID>NoImplicitFunctionReturnType:HomeViewModel.kt$HomeViewModel$private suspend fun dismissCustomerJourneyCard(card: CustomerJourneyCardModel)</ID>
     <ID>NoImplicitFunctionReturnType:HomeViewModel.kt$HomeViewModel$private suspend fun reload( timePeriod: TimePeriod = ivyContext.selectedPeriod )</ID>
@@ -912,7 +894,6 @@
     <ID>ParameterNaming:AmountModal.kt$onNumberPressed</ID>
     <ID>ParameterNaming:ChooseCategoryModal.kt$onCategoryChanged</ID>
     <ID>ParameterNaming:ChooseIconModal.kt$onIconSelected</ID>
-    <ID>ParameterNaming:EditRows.kt$onDone</ID>
     <ID>ParameterNaming:LoanModal.kt$onSelectedAccountChanged</ID>
     <ID>ParameterNaming:LoanModal.kt$onTypeSelected</ID>
     <ID>ParameterNaming:LoanRecordModal.kt$onLoanRecordTypeChanged</ID>
@@ -960,7 +941,6 @@
     <ID>TopLevelPropertyNaming:ParseStatus.kt$const val SAMPLE_SIZE = 20</ID>
     <ID>TopLevelPropertyNaming:SmartTitleSuggestionsLogic.kt$const val SUGGESTIONS_LIMIT = 10</ID>
     <ID>TopLevelPropertyNaming:ZipUtils.kt$private const val MODE_READ = "r"</ID>
-    <ID>UnstableCollections:AccountsTab.kt$List&lt;AccountData&gt;</ID>
     <ID>UnstableCollections:ActiveFilters.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:ActiveFilters.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:ActiveFilters.kt$List&lt;Tag&gt;</ID>
@@ -971,16 +951,8 @@
     <ID>UnstableCollections:CategoriesScreen.kt$List&lt;CategoryData&gt;</ID>
     <ID>UnstableCollections:ChooseCategoryModal.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:ConnectedChoice.kt$List&lt;T&gt;</ID>
-    <ID>UnstableCollections:EditMoneyScaffold.kt$List&lt;TransactionType&gt;</ID>
     <ID>UnstableCollections:EditPickers.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:EditPickers.kt$List&lt;Category&gt;</ID>
-    <ID>UnstableCollections:EditRows.kt$List&lt;EditRow&gt;</ID>
-    <ID>UnstableCollections:EditRows.kt$List&lt;String&gt;</ID>
-    <ID>UnstableCollections:EditRows.kt$Set&lt;String&gt;</ID>
-    <ID>UnstableCollections:FilterOverlay.kt$List&lt;Account&gt;</ID>
-    <ID>UnstableCollections:FilterOverlay.kt$List&lt;Category&gt;</ID>
-    <ID>UnstableCollections:FilterOverlay.kt$List&lt;String&gt;</ID>
-    <ID>UnstableCollections:FilterOverlay.kt$List&lt;TagId&gt;</ID>
     <ID>UnstableCollections:LoanModal.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:LoanRecordModal.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:LoansScreen.kt$List&lt;Pair&lt;String, Double&gt;&gt;</ID>
@@ -995,7 +967,6 @@
     <ID>UnstableCollections:Utils.kt$List&lt;Account&gt;</ID>
     <ID>UnstableCollections:Utils.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:WrapContentRow.kt$List&lt;T&gt;</ID>
-    <ID>UnusedParameter:BalanceScreen.kt$screen: BalanceScreen</ID>
     <ID>UnusedParameter:BudgetScreen.kt$screen: BudgetScreen</ID>
     <ID>UnusedParameter:CategoriesScreen.kt$screen: CategoriesScreen</ID>
     <ID>UnusedParameter:Composition2.kt$crossinline f: () -&gt; Unit</ID>
@@ -1007,7 +978,6 @@
     <ID>UnusedParameter:ParseFields.kt$metadata: Unit</ID>
     <ID>UnusedParameter:PlannedPaymentsLogic.kt$PlannedPaymentsLogic$syncTransaction: Boolean = true</ID>
     <ID>UnusedParameter:PlannedPaymentsScreen.kt$screen: PlannedPaymentsScreen</ID>
-    <ID>UnusedParameter:ReportScreen.kt$screen: ReportScreen</ID>
     <ID>UnusedParameter:SearchScreen.kt$screen: SearchScreen</ID>
     <ID>UnusedParameter:Shapes.kt$modifier: Modifier = Modifier</ID>
     <ID>UnusedPrivateMember:EditTransactionViewModel.kt$EditTransactionViewModel$private suspend fun transferToAmount( amount: Double ): Double?</ID>

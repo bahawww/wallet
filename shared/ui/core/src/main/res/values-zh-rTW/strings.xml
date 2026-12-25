@@ -520,4 +520,5 @@
     <string name="trends_all">全部</string>
     <string name="trends_failed">無法載入趨勢</string>
     <string name="trends_retry">重試</string>
+    <string name="no_exchange_rates">尚無匯率</string>
 </resources>

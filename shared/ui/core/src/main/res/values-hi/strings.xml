@@ -497,4 +497,5 @@
     <string name="trends_all">सभी</string>
     <string name="trends_failed">रुझान लोड नहीं हो सके</string>
     <string name="trends_retry">फिर से कोशिश करें</string>
+    <string name="no_exchange_rates">कोई विनिमय दर नहीं</string>
 </resources>

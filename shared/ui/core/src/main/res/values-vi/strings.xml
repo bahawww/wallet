@@ -518,4 +518,5 @@
     <string name="trends_all">Tất cả</string>
     <string name="trends_failed">Không thể tải xu hướng</string>
     <string name="trends_retry">Thử lại</string>
+    <string name="no_exchange_rates">Chưa có tỷ giá</string>
 </resources>

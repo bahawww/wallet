@@ -521,4 +521,5 @@
     <string name="trends_all">Alle</string>
     <string name="trends_failed">Trends konnten nicht geladen werden</string>
     <string name="trends_retry">Erneut versuchen</string>
+    <string name="no_exchange_rates">Keine Wechselkurse</string>
 </resources>

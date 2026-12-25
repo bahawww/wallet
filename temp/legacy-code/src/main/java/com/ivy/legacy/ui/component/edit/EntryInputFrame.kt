@@ -53,6 +53,9 @@ private val SmallKeyHeight = 48.dp
 private val RegularHeight = 680.dp
 private val LandscapeHeight = 480.dp
 
+/** Of the width next to the keypad. The title and its icons need more than the keys. */
+private const val ContentShare = 1.25f
+
 /** The amount of the input and how it is saved. */
 @Immutable
 class EntryAmount(
@@ -102,7 +105,7 @@ fun BoxWithConstraintsScope.EntryInputFrame(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
     ) {
         WalletScaffold(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(ContentShare),
             title = title,
             onBack = onBack,
             actions = {
@@ -241,13 +244,14 @@ private fun KeypadPanel(
     modifier: Modifier = Modifier,
 ) {
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val edgeSpace = if (keyHeight < KeyHeight) 8.dp else 12.dp
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.keypad, shape = shape) {
         Column(
             modifier = Modifier.padding(
                 start = 16.dp,
-                top = 12.dp,
+                top = edgeSpace,
                 end = 16.dp,
-                bottom = maxOf(bottomSpace, navigationBar + 12.dp)
+                bottom = maxOf(bottomSpace, navigationBar + edgeSpace)
             )
         ) {
             AmountKeypad(

@@ -148,7 +148,7 @@ fun AccountStrip(
 ) {
     Column(modifier = modifier) {
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             text = label,
             style = MaterialTheme.typography.numberLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant

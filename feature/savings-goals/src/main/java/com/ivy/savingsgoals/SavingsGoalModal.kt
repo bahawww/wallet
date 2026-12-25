@@ -242,7 +242,7 @@ internal fun ColumnScope.SavingsGoalForm(
     Spacer(Modifier.height(8.dp))
 
     Row(
-        modifier = Modifier.padding(end = 24.dp),
+        modifier = Modifier.padding(end = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ModalTitle(
@@ -298,7 +298,7 @@ private fun IconAndName(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

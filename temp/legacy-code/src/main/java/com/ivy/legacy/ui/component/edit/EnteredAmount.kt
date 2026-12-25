@@ -36,7 +36,7 @@ private const val BlinkMillis = 550L
 private const val CaretHeight = 0.78f
 private const val CaretBelowBaseline = 0.04f
 private val CaretWidth = 2.5.dp
-private val CaretGap = 5.dp
+private val CaretGap = 2.dp
 
 /** The number above a keypad. It is the only thing that follows the keys. */
 @Composable

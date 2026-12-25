@@ -110,7 +110,16 @@ private fun BoxWithConstraintsScope.UI(
                     },
                 )
             }
-            if (query.isNotBlank() && state.manual.isEmpty() && state.automatic.isEmpty()) {
+            val noRates = state.manual.isEmpty() && state.automatic.isEmpty()
+            if (noRates && query.isBlank()) {
+                item(key = "empty") {
+                    EmptyState(
+                        icon = R.drawable.ic_currency,
+                        title = stringResource(R.string.no_exchange_rates),
+                        text = "",
+                    )
+                }
+            } else if (noRates) {
                 item(key = "no_match") {
                     EmptyState(
                         icon = R.drawable.ic_currency,

@@ -284,7 +284,7 @@ private fun LoanHeader(state: LoanDetailsScreenState, loan: Loan) {
         if (loan.type == LoanType.BORROW) R.string.borrowed else R.string.lent
     )
 
-    Column(modifier = Modifier.padding(bottom = 20.dp)) {
+    Column(modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)) {
         NumberHeader(
             modifier = Modifier.testTag("left_to_pay"),
             label = "$type · ${stringResource(R.string.loans_still_open)}",

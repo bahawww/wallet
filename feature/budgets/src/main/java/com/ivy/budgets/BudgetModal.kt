@@ -156,7 +156,7 @@ fun BoxWithConstraintsScope.BudgetModal(
         Spacer(Modifier.height(8.dp))
 
         Row(
-            modifier = Modifier.padding(end = 24.dp),
+            modifier = Modifier.padding(end = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ModalTitle(
@@ -181,7 +181,7 @@ fun BoxWithConstraintsScope.BudgetModal(
         OutlinedTextField(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .focusRequester(nameFocus),
             value = nameTextFieldValue,
             onValueChange = { nameTextFieldValue = it },
@@ -265,7 +265,7 @@ internal fun ColumnScope.BudgetPeriodFields(
     onRolloverChange: (Boolean) -> Unit,
 ) {
     ConnectedChoice(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         options = listOf(IntervalType.MONTH, IntervalType.WEEK),
         selected = period,
         onSelect = onPeriodChange,
@@ -293,7 +293,7 @@ private fun CategoriesRow(
     onSetBudgetCategoryIds: (List<UUID>) -> Unit,
 ) {
     Text(
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         text = determineBudgetType(budgetCategoryIds.size),
         style = MaterialTheme.typography.numberLabel,
         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -304,7 +304,7 @@ private fun CategoriesRow(
     FlowRow(
         modifier = Modifier
             .testTag("budget_categories_row")
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

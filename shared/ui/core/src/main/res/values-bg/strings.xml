@@ -497,4 +497,5 @@
     <string name="trends_all">Всички</string>
     <string name="trends_failed">Тенденциите не можаха да се заредят</string>
     <string name="trends_retry">Опитай отново</string>
+    <string name="no_exchange_rates">Няма валутни курсове</string>
 </resources>

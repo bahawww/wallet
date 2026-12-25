@@ -326,7 +326,7 @@ internal fun NameForm(
         IvyOutlinedTextField(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, top = 16.dp, end = 24.dp)
+                .padding(start = 20.dp, top = 16.dp, end = 20.dp)
                 .testTag("input_field"),
             value = name,
             hint = null,
@@ -344,7 +344,7 @@ internal fun NameForm(
                 .heightIn(min = 64.dp)
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(start = 24.dp, top = 12.dp, end = 24.dp),
+                .padding(start = 20.dp, top = 12.dp, end = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             suggestions.take(SuggestionsLimit).forEach { suggestion ->
@@ -397,7 +397,7 @@ internal fun DeleteQuestion(name: String, description: String?) {
     ModalTitle(text = stringResource(R.string.delete_named, name))
     description?.let {
         Text(
-            modifier = Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp),
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp),
             text = it,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant

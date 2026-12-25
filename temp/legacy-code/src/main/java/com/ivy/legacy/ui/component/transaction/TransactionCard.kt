@@ -39,6 +39,8 @@ import com.ivy.design.l0_system.GreenDark
 import com.ivy.design.l0_system.IvyDark
 import com.ivy.design.l0_system.Orange
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.HiddenAmount
+import com.ivy.design.system.LocalAmountsHidden
 import com.ivy.design.system.income
 import com.ivy.design.system.rowAmount
 import com.ivy.design.system.rowDetail
@@ -173,6 +175,11 @@ private fun TransactionAmount(
     val sent = amountIn(transaction.amount.toDouble(), currency, baseCurrency)
     val received = amountIn(transaction.toAmount.toDouble(), toCurrency, baseCurrency)
     val style = MaterialTheme.typography.rowAmount
+
+    if (LocalAmountsHidden.current) {
+        Text(text = HiddenAmount, style = style)
+        return
+    }
 
     val isTransfer = transaction.type == TransactionType.TRANSFER
     val adds = if (isTransfer) {

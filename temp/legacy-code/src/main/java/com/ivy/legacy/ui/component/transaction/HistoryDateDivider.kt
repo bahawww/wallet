@@ -14,10 +14,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FitAmountText
+import com.ivy.design.system.HiddenAmount
+import com.ivy.design.system.LocalAmountsHidden
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.format
@@ -39,7 +42,7 @@ fun HistoryDateDivider(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, top = 26.dp, end = 24.dp, bottom = 9.dp),
+            .padding(start = 24.dp, top = 25.dp, end = 24.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
@@ -56,8 +59,8 @@ fun HistoryDateDivider(
             val sign = if (it > 0) "+" else Minus
             FitAmountText(
                 modifier = Modifier.alignByBaseline(),
-                text = sign + abs(it).format(baseCurrency),
-                style = style,
+                text = if (LocalAmountsHidden.current) HiddenAmount else sign + abs(it).format(baseCurrency),
+                style = style.copy(fontWeight = FontWeight.Normal),
                 color = colors.onSurfaceVariant
             )
         }

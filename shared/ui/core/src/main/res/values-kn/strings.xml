@@ -497,4 +497,5 @@
     <string name="trends_all">ಎಲ್ಲಾ</string>
     <string name="trends_failed">ಪ್ರವೃತ್ತಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
     <string name="trends_retry">ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ</string>
+    <string name="no_exchange_rates">ಯಾವುದೇ ವಿನಿಮಯ ದರಗಳಿಲ್ಲ</string>
 </resources>
