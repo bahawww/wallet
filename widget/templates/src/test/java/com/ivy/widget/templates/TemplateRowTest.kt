@@ -34,7 +34,7 @@ class TemplateRowTest {
 
     @Test
     fun `a row shows both amounts of a transfer between currencies`() {
-        detail(hideAmount = false) shouldBe "100,000.00 IDR → 6.00 USD · Bank → Wise"
+        detail(hideAmount = false) shouldBe "100,000 IDR → 6.00 USD · Bank → Wise"
     }
 
     @Test
@@ -49,7 +49,7 @@ class TemplateRowTest {
             toAccount = null
         )
         templateRow(salary, "Salary", hideAmount = false).detail shouldBe
-                "+100,000.00 IDR · Bank"
+                "+100,000 IDR · Bank"
     }
 
     private fun detail(hideAmount: Boolean) = templateRow(template, "Top up", hideAmount).detail

@@ -15,7 +15,6 @@ import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.base.legacy.Theme
 import com.ivy.design.system.sheet
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.R
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
@@ -37,14 +36,12 @@ class AccountsScreenPaparazziTest(
     fun setup() {
         // The strings and the numbers of the design
         Locale.setDefault(Locale.forLanguageTag("id-ID"))
-        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6_PRO.copy(locale = "in"))
     }
 
     @After
     fun reset() {
         Locale.setDefault(Locale.US)
-        hideZeroDecimalsOfIdr = false
     }
 
     @Test

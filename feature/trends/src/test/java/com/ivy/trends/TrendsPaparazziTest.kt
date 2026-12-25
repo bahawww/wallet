@@ -12,7 +12,6 @@ import com.ivy.base.legacy.Theme
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.R
 import com.ivy.ui.component.ConnectedChoice
 import com.ivy.ui.testing.PaparazziScreenshotTest
@@ -47,14 +46,12 @@ class TrendsPaparazziTest(
     @Before
     fun setup() {
         Locale.setDefault(Locale.forLanguageTag("id"))
-        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(deviceConfig = phone)
     }
 
     @After
     fun tearDown() {
         Locale.setDefault(Locale.US)
-        hideZeroDecimalsOfIdr = false
     }
 
     /** 360 dp wide. */

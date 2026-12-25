@@ -24,7 +24,6 @@ import com.ivy.ui.testing.PaparazziTheme
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.components.CurrencyPicker
 import com.ivy.wallet.ui.theme.components.ReorderList
-import com.ivy.wallet.ui.theme.modal.BufferForm
 import com.ivy.wallet.ui.theme.modal.DayGrid
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AccountForm
@@ -86,17 +85,9 @@ class SheetsPaparazziTest(
     }
 
     @Test
-    fun `start day and savings goal`() = sheet {
+    fun `start day`() = sheet {
         ModalTitle(text = "Select start date of month")
         DayGrid(selectedDay = 25, onSelect = {})
-        ModalTitle(text = "Savings goal")
-        BufferForm(
-            buffer = 1_000_000.0,
-            balance = 4_250_000.0,
-            currency = "IDR",
-            hideBalance = false,
-            onAmountClick = {}
-        )
     }
 
     @Test

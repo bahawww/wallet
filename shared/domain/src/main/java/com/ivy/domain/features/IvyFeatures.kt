@@ -63,7 +63,7 @@ class IvyFeatures @Inject constructor() : Features {
     override val hideZeroDecimalsOfIdr = BoolFeature(
         key = "hide_zero_decimals_of_idr",
         group = FeatureGroup.Other,
-        defaultValue = false
+        defaultValue = true
     )
 
     override val allFeatures: List<BoolFeature>

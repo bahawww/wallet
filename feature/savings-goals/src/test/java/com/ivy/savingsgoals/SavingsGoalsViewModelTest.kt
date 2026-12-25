@@ -22,6 +22,7 @@ import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
 import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -105,7 +106,7 @@ class SavingsGoalsViewModelTest {
     fun `a goal that moves to another account leaves none behind`() {
         runBlocking { dao.save(goal(bank)) }
 
-        viewModel.runAsyncTest { state ->
+        viewModel.runLoadedTest { state ->
             viewModel.onEvent(SavingsGoalsEvent.Save(bank.id.value, goal(wallet)))
 
             eventually(5.seconds) {
@@ -119,7 +120,7 @@ class SavingsGoalsViewModelTest {
     fun `saving a goal twice on the same account keeps it`() {
         runBlocking { dao.save(goal(bank)) }
 
-        viewModel.runAsyncTest { state ->
+        viewModel.runLoadedTest { state ->
             val edited = goal(bank).copy(amount = 2_000.0)
             viewModel.onEvent(SavingsGoalsEvent.Save(bank.id.value, edited))
             viewModel.onEvent(SavingsGoalsEvent.Save(bank.id.value, edited))
@@ -132,7 +133,7 @@ class SavingsGoalsViewModelTest {
     fun `a goal keeps the color and the icon it was saved with`() {
         val goal = goal(bank).copy(color = GoalPalette[4], icon = "travel")
 
-        viewModel.runAsyncTest { state ->
+        viewModel.runLoadedTest { state ->
             viewModel.onEvent(SavingsGoalsEvent.Save(previousAccountId = null, goal = goal))
 
             eventually(5.seconds) {
@@ -280,6 +281,17 @@ class SavingsGoalsViewModelTest {
         }
 
         override fun onEvent(event: Unit): Unit = Unit
+    }
+
+    /**
+     * A slow start of the first load could otherwise end during the test. On a phone it cannot
+     * overwrite a later one, because both end on the main thread.
+     */
+    private fun SavingsGoalsViewModel.runLoadedTest(
+        test: suspend (state: () -> SavingsGoalsState) -> Unit
+    ) = runAsyncTest { state ->
+        eventually(5.seconds) { state().goals shouldNotBe null }
+        test(state)
     }
 
     private fun goal(account: Account, deadline: Long? = null) = SavingsGoalEntity(

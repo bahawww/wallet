@@ -22,7 +22,7 @@ class AmountFormattingTest {
     @After
     fun tearDown() {
         Locale.setDefault(original)
-        hideZeroDecimalsOfIdr = false
+        hideZeroDecimalsOfIdr = true
     }
 
     @Test

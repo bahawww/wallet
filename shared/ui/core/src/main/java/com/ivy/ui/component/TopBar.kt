@@ -30,6 +30,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,8 +64,8 @@ val TopBarGap: Dp = 8.dp
 
 /** How far the content of a screen is scrolled. Works for every scrollable inside the screen. */
 @Stable
-class ScrolledDistance internal constructor() : NestedScrollConnection {
-    var pixels by mutableFloatStateOf(0f)
+class ScrolledDistance internal constructor(start: Float = 0f) : NestedScrollConnection {
+    var pixels by mutableFloatStateOf(start)
         private set
 
     override fun onPostScroll(
@@ -77,8 +79,11 @@ class ScrolledDistance internal constructor() : NestedScrollConnection {
     }
 }
 
+/** Kept like the place of a list, or the bar would be clear above a list that is back where it was. */
 @Composable
-fun rememberScrolledDistance(): ScrolledDistance = remember { ScrolledDistance() }
+fun rememberScrolledDistance(): ScrolledDistance = rememberSaveable(
+    saver = Saver(save = { it.pixels }, restore = { ScrolledDistance(it) })
+) { ScrolledDistance() }
 
 /** True as soon as the list is scrolled further than [distance]. */
 @Composable

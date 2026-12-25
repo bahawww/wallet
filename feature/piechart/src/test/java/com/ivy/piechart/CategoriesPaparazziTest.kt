@@ -41,14 +41,13 @@ class CategoriesPaparazziTest(
     fun setup() {
         // The strings and the numbers of the design
         Locale.setDefault(Locale.forLanguageTag("id-ID"))
-        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6_PRO.copy(locale = "in"))
     }
 
     @After
     fun tearDown() {
         Locale.setDefault(Locale.US)
-        hideZeroDecimalsOfIdr = false
+        hideZeroDecimalsOfIdr = true
     }
 
     @Test

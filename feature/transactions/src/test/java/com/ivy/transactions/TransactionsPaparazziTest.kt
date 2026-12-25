@@ -3,7 +3,6 @@ package com.ivy.transactions
 import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
 import java.util.Locale
@@ -21,14 +20,12 @@ class TransactionsPaparazziTest(
     fun setup() {
         // The strings and the numbers of the design
         Locale.setDefault(Locale.forLanguageTag("id-ID"))
-        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_6_PRO.copy(locale = "in"))
     }
 
     @After
     fun reset() {
         Locale.setDefault(Locale.US)
-        hideZeroDecimalsOfIdr = false
     }
 
     @Test

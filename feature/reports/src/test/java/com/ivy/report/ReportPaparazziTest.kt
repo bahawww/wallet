@@ -30,7 +30,6 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.reports.FilterForm
 import com.ivy.reports.ReportFilter
 import com.ivy.reports.ReportScreenState
@@ -52,7 +51,6 @@ import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,12 +91,6 @@ class ReportPaparazziTest(
     fun setup() {
         Locale.setDefault(Indonesian)
         paparazzi.unsafeUpdateConfig(Phone)
-        hideZeroDecimalsOfIdr = true
-    }
-
-    @After
-    fun tearDown() {
-        hideZeroDecimalsOfIdr = false
     }
 
     @Test

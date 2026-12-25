@@ -11,7 +11,6 @@ import com.ivy.design.api.LocalTimeProvider
 import com.ivy.home.customerjourney.CustomerJourneyCardsProvider
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.dateNowLocal
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
 import io.mockk.every
@@ -31,14 +30,12 @@ class HomePaparazziTest(
     fun setup() {
         // The names of the months come from it
         appContext = paparazzi.context
-        hideZeroDecimalsOfIdr = true
         mockkStatic(DateFunctions)
         every { dateNowLocal() } returns HomeFixture.Today
     }
 
     @After
     fun tearDown() {
-        hideZeroDecimalsOfIdr = false
         unmockkStatic(DateFunctions)
     }
 

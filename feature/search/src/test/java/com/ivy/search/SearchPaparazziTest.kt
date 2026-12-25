@@ -4,11 +4,9 @@ import app.cash.paparazzi.DeviceConfig
 import com.android.resources.Density
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
 import java.util.Locale
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,12 +20,6 @@ class SearchPaparazziTest(
     fun setup() {
         Locale.setDefault(Locale("in", "ID"))
         paparazzi.unsafeUpdateConfig(Phone)
-        hideZeroDecimalsOfIdr = true
-    }
-
-    @After
-    fun tearDown() {
-        hideZeroDecimalsOfIdr = false
     }
 
     @Test

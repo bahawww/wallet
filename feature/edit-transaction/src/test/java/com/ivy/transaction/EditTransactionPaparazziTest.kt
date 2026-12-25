@@ -22,7 +22,6 @@ import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.transaction.EntryFixture.inDollar
 import com.ivy.transaction.EntryFixture.toDollar
@@ -57,14 +56,12 @@ class EditTransactionPaparazziTest(
     @Before
     fun setup() {
         Locale.setDefault(Locale.forLanguageTag("id-ID"))
-        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(deviceConfig = phone)
     }
 
     @After
     fun tearDown() {
         Locale.setDefault(Locale.US)
-        hideZeroDecimalsOfIdr = false
     }
 
     @Test

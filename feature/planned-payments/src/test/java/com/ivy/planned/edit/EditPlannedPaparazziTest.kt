@@ -17,7 +17,6 @@ import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.ui.testing.PaparazziScreenshotTest
 import com.ivy.ui.testing.PaparazziTheme
@@ -54,14 +53,12 @@ class EditPlannedPaparazziTest(
     @Before
     fun setup() {
         Locale.setDefault(Locale.forLanguageTag("id"))
-        hideZeroDecimalsOfIdr = true
         paparazzi.unsafeUpdateConfig(deviceConfig = phone)
     }
 
     @After
     fun tearDown() {
         Locale.setDefault(Locale.US)
-        hideZeroDecimalsOfIdr = false
     }
 
     @Test
