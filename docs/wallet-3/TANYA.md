@@ -18,3 +18,11 @@
 - `tahan-l/d` (02, menu tahan baris): di gambar ikon Copy bertanda tambah, sedangkan `06-aset.md` ("Di isi, menu, popup: `kit_copy`") dan asetnya tanpa tambah. Sementara: ikut 06, jadi kedua gambar GAGAL di ikon itu saja (juga di `banding-halus.py`). Ganti isi `kit_copy`, atau gambarnya yang lama?
 - `02-kerangka.md` KitToast "dengan aksi: tetap sampai aksi lain diketuk atau gulir > 40": sementara dibaca sebagai ketukan apa pun di luar toast atau gulir > 40, sesudah 4 s. Atau hanya ketukan pada tombol/baris yang berbuat sesuatu?
 - `02-kerangka.md` Skeleton "denyut alfa 1 ke .5 selama 1,8 s bolak-balik": sementara 1,8 s sekali jalan (3,6 s bolak-balik). Atau 1,8 s satu putaran penuh?
+- `lembar-kalkulator-*` (04): "+" di antara angka tergambar 3 px lebih tinggi daripada di aplikasi (bentuk "+" Inter yang dipilih beda). Dibiarkan; kalkulator tetap GAGAL di kotak "+" itu.
+- `04-isian.md` CurrencySheet: `IvyCurrency.getAvailable` juga memberi kode lama (ADP, AFA "Afghani Afganistan (1927–2002)"), di `lembar-mata-uang-l` tidak ada. Sementara: daftar apa adanya; uji gambar membuang dua kode itu dari datanya. Sembunyikan kode lama di aplikasi?
+- `04b` / `notifikasi`: popup izin notifikasi tidak punya gambar; teksnya dari `layar/notifikasi.md`, bentuknya ikut KitPopup. Cukup?
+- `04-isian.md` Kalkulator di form: galat "Pakai" (hitungan tidak sah) tidak punya tempat di spec. Sementara: KitToast galat.
+- `04b` PeriodSheet "Terakhir" dan "Ulangi": nilai awal roda tidak ditulis di spec. Sementara ikut gambar: 3 bulan untuk Terakhir, 2 minggu untuk Ulangi.
+- `layar/cari.md` "Langganan <bulan>": bulan jatuh temponya atau bulan dibayarnya? Sementara: jatuh tempo (`paidForDateTime`), kalau kosong tanggal transaksinya.
+- `layar/cari.md` pill "Hapus": di gambar padding samping 14, `03` 16/16. Sementara: ikut 03, jadi `cari-l/d/k` dan `-tidak-ada` GAGAL di tepi pill itu.
+- `04-isian.md` SearchField: placeholder di gambar `cari-*` lebih rapat daripada jarak huruf 0 milik kit, dan `cari.md` "tanpa koreksi otomatis" tidak bisa diatur (SearchField tidak punya pilihan keyboard). Kit diubah?
