@@ -1,0 +1,7 @@
+# Jurnal Wallet 3.0
+
+## Tahap 0
+- Keadaan awal v2.0: uji unit 1217, gagal 0, lewat 1; verifyPaparazziDebug lulus; detekt 0 temuan (`docs/**` dikecualikan, isinya paket desain). Tidak ada kegagalan lama, jadi tidak ada yang boleh gagal nanti.
+- APK demo 2.0: 10.029.234 byte, dibangun ulang dari tag v2.0 kalau mesin berganti.
+- Mesin tanpa emulator dan tanpa HP (tidak ada /dev/kvm): uji Android dan uji di HP belum bisa, wajib sebelum tahap 7.
+- SQL migrasi 133 ke 134 di sqlite3 dengan 0, 1, 500 baris di 14 tabel: data utuh. Banding dengan 134.json di tahap 1.

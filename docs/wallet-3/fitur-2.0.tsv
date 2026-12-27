@@ -1,0 +1,1183 @@
+nomor	layar 2.0	fitur	status	catatan
+1.01	Beranda	Total saldo besar, jumlah semua akun yang dihitung	ada	
+1.02	Beranda	Ketuk total saldo buka daftar Akun	ada	
+1.03	Beranda	Total ikut kecil kalau angkanya panjang (ratusan miliar) supaya tidak terpotong	ada	
+1.04	Beranda	Saldo minus tetap punya tanda minus (total dan per akun)	ada	
+1.05	Beranda	Kode mata uang dasar di sebelah total	ada	
+1.06	Beranda	Bagian total per akun, terbesar duluan (pita + legenda)	beda	kartu di dompet (S.beranda), porsi di S.akun porsiUp
+1.07	Beranda	Ketuk satu akun buka halaman akunnya	ada	
+1.08	Beranda	Lebih dari 4 akun: 3 terbesar tampil, sisanya digabung jadi "Lainnya" dengan jumlahnya	ada	
+1.09	Beranda	Ketuk "Lainnya" (gabungan akun kecil) buka daftar Akun	ada	
+1.10	Beranda	Akun yang tidak dihitung ke total tidak tampil di Beranda	ada	
+1.11	Beranda	Saldo akun mata uang lain dikurs dulu ke mata uang dasar	ada	
+1.12	Beranda	Akun tanpa kurs tidak masuk total dan tidak tampil di Beranda	ada	
+1.13	Beranda	Terpakai: total pengeluaran periode ini	ada	
+1.14	Beranda	Biasanya: laju normal sampai tanggal sama, rata-rata 3 bulan sebelumnya, dibulatkan	ada	
+1.15	Beranda	Biasanya hilang kalau belum ada bulan lalu atau periodenya bukan bulan	ada	
+1.16	Beranda	Biasanya tetap ada kalau awal bulan bukan tanggal 1	beda	awal 25: "Gajian Besok" di saku; Biasanya tetap di S.tren Terpakai
+1.17	Beranda	Garis pengeluaran kumulatif lawan garis putus-putus biasanya	ada	
+1.18	Beranda	Tahan dan geser di grafik: baca terpakai dan biasanya di tanggal itu ("Sampai 15 Des")	ada	
+1.19	Beranda	Angka total pindah ke bar waktu digulir	ada	
+1.20	Beranda	Tombol cari di bar	ada	
+1.21	Beranda	Tombol mata: sembunyikan atau tampilkan semua angka, tersimpan	ada	
+1.22	Beranda	Waktu disembunyikan, jumlah tiap transaksi, total harian, dan jumlah tagihan juga tertutup	ada	
+1.23	Beranda	Waktu tersembunyi, ketuk total = angka muncul 5 detik lalu tertutup lagi	ada	
+1.24	Beranda	Tips "Tambah pembayaran terencana" kalau sudah ada transaksi tapi belum ada tagihan	beda	tanpa langganan: baris "Tambah langganan" dengan x
+1.25	Beranda	Tips "Tambahkan widget" setelah 3 transaksi	ada	
+1.26	Beranda	Tombol x menutup tips, tidak muncul lagi	ada	
+1.27	Beranda	Tips tidak tampil selama ada tagihan telat	ada	
+1.28	Beranda	Bagian Terlambat di atas transaksi kalau ada tagihan lewat tanggal	ada	
+1.29	Beranda	Judul Terlambat menampilkan jumlah keluar dan masuk yang telat	ada	
+1.30	Beranda	Bagian Terlambat bisa dibuka dan ditutup (awalnya tertutup)	ada	
+1.31	Beranda	Tiap tagihan telat: nama, jumlah, akun, dan tanggal jatuh tempo	ada	
+1.32	Beranda	Tombol Bayar langsung di baris tagihan telat	ada	
+1.33	Beranda	Untuk pemasukan telat tombolnya "Terima"	ada	
+1.34	Beranda	Tombol Lewati satu tagihan	ada	
+1.35	Beranda	Lewati semua yang telat	ada	
+1.36	Beranda	Dialog konfirmasi lewati semua	ada	
+1.37	Beranda	Daftar transaksi periode ini, dikelompokkan per hari	ada	
+1.38	Beranda	Judul hari: Hari ini, Kemarin, lalu nama hari dan tanggal	ada	
+1.39	Beranda	Tanggal tahun lain ikut tahunnya	ada	
+1.40	Beranda	Total harian cuma tampil kalau transaksinya lebih dari satu dan tidak nol	ada	
+1.41	Beranda	Baris transaksi: ikon kategori, nama, kategori, jumlah, akun	ada	
+1.42	Beranda	Ketuk baris buka transaksinya	ada	
+1.43	Beranda	Pemasukan hijau dengan tanda plus	beda	txRow: tanda + tanpa warna
+1.44	Beranda	Transfer netral, tanpa plus minus, menampilkan "BCA ke Dana darurat"	ada	
+1.45	Beranda	Transfer beda mata uang: jumlah yang diterima ada di baris kedua	ada	
+1.46	Beranda	Jumlah dalam mata uang lain diberi kode mata uangnya	ada	
+1.47	Beranda	Transaksi tanpa nama: judul = kategori, tanpa baris keterangan yang mengulang	ada	
+1.48	Beranda	Transaksi tanpa kategori: ikon arah uang, judul Pengeluaran atau Pemasukan	beda	"Tanpa kategori" dengan ikonnya sendiri
+1.49	Beranda	Nama akun berwarna di baris kalau fiturnya nyala	ada	
+1.50	Beranda	Akun yang sudah dihapus ditulis "dihapus" di baris transaksi	beda	transaksi ikut terhapus; transfer lama menulis "Akun lama" (txRow)
+1.51	Beranda	Baru dipasang: angka 0, satu baris "Catat transaksi pertama"	ada	
+1.52	Beranda	Baru dipasang: tombol Tambah akun langsung di panel (kalau akun belum 4)	ada	
+1.53	Beranda	Baru dipasang: garis pudar contoh grafik	beda	dompet kosong yang jadi gambarannya
+1.54	Beranda	Ada data tapi periode itu kosong: "Tidak ada transaksi" dan nama periodenya	ada	
+1.55	Beranda	Belum selesai memuat: angka tidak ditampilkan sebagai 0, tempatnya sudah pas	ada	
+1.58	Beranda bar	Ketuk nama bulan buka pemilih periode	ada	
+1.59	Beranda bar	Geser kiri kanan di nama bulan = bulan berikut atau sebelumnya	ada	
+1.60	Pilih periode	Bulan apa pun: Beranda menampilkan terpakai dan daftar transaksi bulan itu	ada	
+1.61	Pilih periode	Periode yang dipilih dipakai bareng Beranda, Kategori, Tren, dan halaman akun	ada	
+1.62	Pilih periode	Laporan punya periode sendiri, tidak mengubah layar lain	ada	
+1.63	Pilih periode	Kisi 12 bulan, ketuk langsung dipakai dan menutup	ada	
+1.64	Pilih periode	Pindah tahun dengan panah kiri kanan	ada	
+1.65	Pilih periode	Bulan depan juga bisa dipilih	ada	
+1.66	Pilih periode	Bulan berjalan diberi tanda, beda dari yang dipilih	ada	
+1.67	Pilih periode	Pilihan cepat "Bulan ini"	ada	
+1.68	Pilih periode	Pilihan cepat 7 hari terakhir	ada	
+1.69	Pilih periode	Pilihan cepat 4 minggu terakhir	ada	
+1.70	Pilih periode	Pilihan cepat 6 bulan terakhir	ada	
+1.71	Pilih periode	Pilihan cepat 12 bulan terakhir	ada	
+1.72	Pilih periode	Pilihan cepat Sepanjang waktu	ada	
+1.73	Pilih periode	Rentang sendiri: tanggal Dari	ada	
+1.74	Pilih periode	Rentang sendiri: tanggal Sampai	ada	
+1.75	Pilih periode	Rentang boleh cuma satu sisi (sejak, atau sampai)	ada	
+1.76	Pilih periode	Hapus tanggal Dari atau Sampai dengan x	ada	
+1.77	Pilih periode	Sampai tidak bisa sebelum Dari	ada	
+1.78	Pilih periode	N terakhir: ketik angka (sampai 4 digit)	beda	roda 1 sampai 99, bukan 4 digit
+1.79	Pilih periode	N terakhir: satuan hari, minggu, bulan, tahun	ada	
+1.80	Pilih periode	N terakhir 0 atau kosong = galat, tidak bisa dipakai	beda	roda mulai dari 1, tidak bisa 0 atau kosong
+1.81	Pilih periode	Rentang sendiri dan N terakhir baru jalan setelah tombol Pakai	ada	
+1.82	Pilih periode	Nama periode di bar: bulan, atau "25 Nov - 24 Des" kalau awal bulan bukan 1	ada	
+1.83	Pilih periode	Nama periode di bar: "Jan 2025" untuk tahun lain	ada	
+1.84	Pilih periode	Nama periode di bar: "7 hari terakhir", "Sejak ...", "Sampai ...", "Sepanjang waktu"	ada	
+1.85	Pilih periode	Awal bulan bisa tanggal 1 sampai 31	ada	
+1.86	Pilih periode	Awal bulan berlaku juga untuk bulan-bulan lalu	ada	
+1.87	Pilih periode	Tanggal awal bulan diganti = periode balik ke bulan berjalan	ada	
+1.88	Dok	Tiga tab: Beranda, Analisis, Lainnya	ada	
+1.89	Dok	Tab aktif: pil geser, ikon penuh, tulisan muncul	ada	
+1.90	Dok	Geser kiri kanan di layar pindah tab	ada	
+1.91	Dok	Dok kaca blur, warna polos kalau blur tidak bisa	ada	
+1.92	Dok	Di layar Akun dan satu akun dok hilang, tombol + geser ke kanan	beda	halaman satu akun: dok hilang, + di kanan. S.akun: + bawah dilepas audit-1 (dobel dengan + di bar)
+1.93	Dok	Di halaman satu kategori juga ada tombol +	ada	
+1.94	Dok	Di layar lain dok dan + turun hilang	ada	
+1.95	Tombol +	Ketuk membuka menu, + berputar jadi x	ada	
+1.96	Tombol +	Menu Pengeluaran	ada	
+1.97	Tombol +	Menu Pemasukan	ada	
+1.98	Tombol +	Menu Transfer	ada	
+1.99	Tombol +	Menu Pembayaran terencana	ada	
+1.100	Tombol +	Menu Dari template, cuma kalau ada template dan cuma di tab utama	ada	
+1.101	Tombol +	Usap ke atas dari + langsung Pengeluaran	ada	
+1.102	Tombol +	Usap ke kiri atas dari + langsung Pemasukan	ada	
+1.103	Tombol +	Usap ke kanan atas dari + langsung Transfer	ada	
+1.104	Tombol +	Dari halaman satu akun, transaksi baru sudah berisi akun itu	ada	
+1.105	Tombol +	Dari halaman satu akun, langganan baru juga berisi akun itu	ada	
+1.106	Tombol +	Layar di belakang menu jadi blur, ketuk di mana saja menutup	ada	
+1.107	Tombol +	Tombol kembali menutup menu dulu	ada	
+1.109	Kembali	Kembali menutup lembar atau dialog dulu, baru layar	ada	
+1.110	Kembali	Kembali di Insight atau Lainnya pindah ke Beranda dulu	ada	
+1.112	Kembali	Layar yang ditinggal kembali di posisi gulir yang sama	ada	
+1.113	Kembali	Halaman masuk dari kanan, halaman input naik dari bawah	ada	
+1.114	Lembar bawah	Tarik ke bawah menutup lembar	ada	
+1.115	Lembar bawah	Ketuk di luar menutup lembar	ada	
+1.116	Pilih tanggal	Dialog kalender untuk tanggal apa pun	ada	
+1.117	Pilih tanggal	Loncat ke tahun lain	ada	
+1.118	Pilih jam	Dialog jam dan menit	ada	
+1.119	Buka aplikasi	Kunci menyala: aplikasi mulai dari layar terkunci	ada	
+1.120	Buka aplikasi	Terkunci otomatis setelah 60 detik ditinggal	ada	
+1.121	Buka aplikasi	Layar terkunci langsung memunculkan sidik jari	ada	
+1.122	Buka aplikasi	Tombol Buka kunci di layar terkunci	beda	PIN 6 angka dan fingerprint di S.kunci
+1.123	Buka aplikasi	Dialog autentikasi milik HP (sidik jari, wajah, atau PIN HP)	beda	PIN 6 angka dan fingerprint di S.kunci
+1.124	Buka aplikasi	Gagal autentikasi tetap terkunci	ada	
+1.125	Buka aplikasi	HP tanpa kunci layar: terbuka tanpa autentikasi	beda	PIN 6 angka dan fingerprint di S.kunci
+1.126	Buka aplikasi	Isi aplikasi tertutup di daftar aplikasi terakhir kalau kunci nyala	ada	
+1.127	Buka aplikasi	Pertama kali: layar pembuka	ada	
+1.128	Buka aplikasi	Perjanjian muncul kalau belum disetujui	ada	
+1.129	Buka aplikasi	Android minta izin notifikasi setelah pembuka selesai	ada	
+1.130	Buka aplikasi	Tema awal ikut tema HP	ada	
+1.135	Di luar aplikasi	Tahan ikon aplikasi: Tambah pengeluaran	ada	
+1.136	Di luar aplikasi	Tahan ikon aplikasi: Tambah pemasukan	ada	
+1.137	Di luar aplikasi	Tahan ikon aplikasi: Transfer antarakun	ada	
+1.138	Di luar aplikasi	Tombol di panel cepat Android langsung catat pengeluaran	ada	
+1.139	Di luar aplikasi	Widget catat transaksi: Pemasukan, Pengeluaran, Transfer	ada	
+1.140	Di luar aplikasi	Widget catat transaksi versi ringkas	ada	
+1.141	Di luar aplikasi	Widget saldo: total, masuk dan keluar bulan ini, tiga tombol	ada	
+1.142	Di luar aplikasi	Widget saldo ikut Hide saldo dan Hide pemasukan	ada	
+1.143	Di luar aplikasi	Widget saldo waktu aplikasi terkunci: "Aplikasi terkunci"	ada	
+1.144	Di luar aplikasi	Widget template: ketuk = langsung tercatat	ada	
+1.145	Di luar aplikasi	Widget template: "... tercatat" (atau "tercatat 2 kali") dengan Urungkan	ada	
+1.146	Di luar aplikasi	Widget template kosong	ada	
+1.147	Di luar aplikasi	Notifikasi pengingat harian	ada	
+1.148	Di luar aplikasi	Notifikasi tagihan jatuh tempo hari ini atau besok, dengan jumlah; ketuk buka tagihannya	ada	
+1.149	Di luar aplikasi	Notifikasi anggaran hampir habis atau terlampaui, "x dari y"; ketuk buka Anggaran	ada	
+1.150	Di luar aplikasi	Notifikasi pencadangan otomatis gagal	ada	
+1.151	Di luar aplikasi	Lembar bagikan Android setelah ekspor CSV atau cadangan	ada	
+1.152	Di luar aplikasi	Pilih lokasi simpan dan pilih berkas (pemilih berkas Android)	ada	
+1.153	Pesan	Toast hasil di bawah layar	ada	
+1.154	Pesan	Pesan dengan tombol Urungkan (template tercatat)	ada	
+1.155	Pesan	Gagal mengurungkan, atau template tidak tercatat	ada	
+1.156	Pesan	"Belum ada akun" waktu mau mencatat atau bikin tagihan	beda	tanpa akun, Simpan di S.tambah membuka S.akunedit, tidak ada transaksi tercatat
+1.157	Pesan	Akun asal dan tujuan sama ditolak	beda	pilih akun yang sama: gopay dan tunai bertukar, tujuan selalu terisi
+1.158	Pesan	Akun tujuan transfer belum dipilih	beda	pilih akun yang sama: gopay dan tunai bertukar, tujuan selalu terisi
+1.159	Pesan	Ekspor gagal	ada	
+1.160	Pesan	Pencadangan gagal, coba folder lain	ada	
+1.161	Pesan	Folder cadangan ditolak, atau HP tidak punya pemilih folder	ada	
+1.162	Pesan	Berkas impor tidak bisa dibaca	ada	
+1.163	Pesan	Template atau perubahan anggaran tidak tersimpan	ada	
+1.164	Pesan	Kurs tidak valid ditolak	ada	
+1.165	Memuat	Daftar lambat (lebih dari 0,25 detik): tanda memuat di tengah	ada	
+1.166	Memuat	Dialog tunggu "Mengekspor data"	ada	
+1.167	Memuat	Dialog tunggu waktu ganti akun utang	ada	
+1.168	Teks besar	Dok dan tombol + tetap muat di layar kecil dengan huruf besar	ada	
+2.01	Akun	Layar daftar semua akun, judul Akun, tombol kembali	beda	S.akun kartu bertumpuk
+2.02	Akun	Angka Total saldo di atas	ada	
+2.03	Akun	Angka total pindah ke bar atas saat digulir	ada	
+2.04	Akun	Tombol Tambah buka form akun baru	ada	
+2.05	Akun	Tombol Atur urutan di bar, muncul kalau akun lebih dari satu	ada	
+2.06	Akun	Lembar Atur urutan: pegangan seret per baris, baris terangkat, gulir sendiri di tepi	ada	
+2.07	Akun	Naik dan turunkan urutan untuk pembaca layar	ada	
+2.08	Akun	Simpan urutan, lalu urutan dipakai di semua layar	ada	
+2.09	Akun	Setelah pembayaran terencana: saldo dikurangi yang belum dibayar sampai akhir bulan	beda	Saldo akhir bulan ke S.saldo
+2.10	Akun	Ketuk Setelah pembayaran terencana buka daftar tagihannya	beda	Saldo akhir bulan ke S.saldo
+2.11	Akun	Tagihan di daftar itu: ikon, nama, hari dan tanggal, jumlah	ada	
+2.12	Akun	Tanggal tagihan yang sudah lewat ditandai merah	ada	
+2.13	Akun	Ketuk satu tagihan buka isinya	ada	
+2.14	Akun	Pemasukan terencana ikut dihitung dan diberi tanda +	ada	
+2.15	Akun	Tagihan dari akun yang tidak dihitung total tidak ikut perhitungan	ada	
+2.16	Akun	Baris Saldo cadangan	ada	
+2.17	Akun	Lembar Saldo cadangan: Tidak ada dan tiga pilihan cepat (500 rb, 1 jt, 2 jt)	ada	
+2.18	Akun	Saldo cadangan: Jumlah lain, ketik angka sendiri	ada	
+2.19	Akun	Sisa untuk dipakai berubah langsung saat memilih	ada	
+2.20	Akun	Di bawah cadangan sebesar: total lebih kecil dari cadangan	ada	
+2.21	Akun	Pilihan cadangan ikut mata uang utama (bukan rupiah: sekitar sepersepuluh total)	ada	
+2.22	Akun	Garis pembagian total: porsi tiap akun, mulai akun kelima digabung	ada	
+2.23	Akun	Ketuk satu akun buka isinya	ada	
+2.24	Akun	Saldo akun minus (kartu kredit, utang) tampil dengan tanda minus	ada	
+2.25	Akun	Akun bermata uang lain: saldo dengan kodenya, contoh 1.200,50 USD	ada	
+2.26	Akun	Akun bermata uang lain: padanan mata uang utama di bawah saldonya	ada	
+2.27	Akun	Kelompok Tidak dihitung dalam total untuk akun yang dikeluarkan	ada	
+2.28	Akun	Saldo total disembunyikan (setting Sembunyikan saldo total): angka dan baris terencana hilang	beda	diburamkan
+2.29	Akun	Belum ada akun sama sekali	ada	
+2.30	Akun	Baru dipasang: semua akun 0, baris terencana dan cadangan belum tampil	ada	
+2.31	Akun	Total dihitung ulang saat kurs atau transaksi berubah	ada	
+2.33	Akun	Tombol + melayang di layar Akun dengan menu tambah	sengaja tidak	
+2.34	Form akun	Form akun baru dan Ubah akun	beda	S.akunedit satu halaman, kartunya berubah langsung
+2.35	Form akun	Nama akun, papan ketik terbuka sendiri untuk akun baru	sengaja tidak	nama bank siap ketuk lebih cepat; papan ketik yang muncul sendiri akan menutupinya
+2.36	Form akun	Pratinjau tampilan akun berubah langsung	beda	S.akunedit satu halaman, kartunya berubah langsung
+2.37	Form akun	Ikon akun: tiga baris ikon geser samping di dalam form	ada	
+2.38	Form akun	Semua ikon: lembar ikon per topik	ada	
+2.39	Form akun	Warna akun	beda	8 warna plus warna asli bank
+2.40	Form akun	Baris Mata uang akun, dengan kode dan namanya	ada	
+2.41	Form akun	Saldo awal akun baru dan saldo akun lama	ada	
+2.42	Form akun	Saldo bisa minus (+/−) untuk kartu kredit	ada	
+2.43	Form akun	Saldo bisa diisi 0	ada	
+2.44	Form akun	Sakelar Hitung dalam total saldo	ada	
+2.45	Form akun	Simpan mati selama nama kosong	ada	
+2.46	Form akun	Ganti saldo di form mencatat transaksi penyesuaian	ada	
+2.47	Form akun	Hapus akun dari form	ada	
+2.48	Form akun	Konfirmasi hapus akun, semua transaksinya ikut terhapus	beda	popup "352 transaksi, 11 langganan dan 1 template ikut kehapus"
+2.49	Form akun	Hapus akun: ketik nama akun dulu baru tombol hidup	beda	popup "352 transaksi, 11 langganan dan 1 template ikut kehapus"
+2.50	Form akun	Hapus akun ikut menghapus tagihan, target, dan templatenya	ada	
+2.51	Pilih mata uang	Lembar Pilih mata uang	ada	
+2.52	Pilih mata uang	Cari mata uang lewat kode atau nama	ada	
+2.53	Pilih mata uang	Kelompok Populer, yang terpilih paling atas	ada	
+2.54	Pilih mata uang	Semua mata uang dunia per huruf	ada	
+2.55	Pilih mata uang	Kelompok Kripto (BTC, ETH, dan lain-lain)	ada	
+2.56	Pilih mata uang	Tidak ada yang cocok	ada	
+2.57	Pilih mata uang	Centang di yang terpilih	ada	
+2.58	Pilih mata uang	Pilihan baru dipakai setelah Simpan	beda	ketuk langsung jadi
+2.59	Isi akun	Layar isi satu akun: nama akun di bar, saldo besar	ada	
+2.60	Isi akun	Saldo minus dengan tanda minus	ada	
+2.61	Isi akun	Catatan padanan mata uang utama di bawah saldo	ada	
+2.62	Isi akun	Catatan Tidak dihitung dalam total	ada	
+2.63	Isi akun	Ketuk angka saldo untuk mengatur saldo	ada	
+2.64	Isi akun	Tombol Transfer, akun ini sudah jadi asal	ada	
+2.65	Isi akun	Tombol Sesuaikan saldo	ada	
+2.66	Isi akun	Masuk dan Keluar bulan ini	beda	di kartunya
+2.67	Isi akun	Ketuk Masuk atau Keluar buka grafik kategori khusus akun itu	ada	
+2.68	Isi akun	Transfer dihitung masuk dan keluar atau tidak, ikut setting	ada	
+2.69	Isi akun	Chip periode di bar (Des)	ada	
+2.70	Isi akun	Geser kiri kanan pindah bulan	ada	
+2.71	Isi akun	Pilihan periode di sini ikut mengganti periode Beranda	ada	
+2.72	Isi akun	Saldo menggantikan chip periode saat digulir	ada	
+2.73	Isi akun	Daftar per hari, transfer tampil + atau −, tanpa nama akun	ada	
+2.74	Isi akun	Total hari menghitung transfer dari sudut akun ini	ada	
+2.75	Isi akun	Blok Akan datang untuk tagihan akun ini, dengan jumlah	ada	
+2.76	Isi akun	Blok Terlambat dengan jumlah	ada	
+2.77	Isi akun	Buka tutup blok Akan datang dan Terlambat	ada	
+2.78	Isi akun	Tombol Bayar atau Terima di baris tagihan	ada	
+2.79	Isi akun	Tombol Lewati di baris tagihan	ada	
+2.80	Isi akun	Lewati semua yang terlambat, dengan konfirmasi	ada	
+2.81	Isi akun	Akun baru: baris Catat transaksi pertama	ada	
+2.82	Isi akun	Transaksi pertama langsung terisi akun ini	ada	
+2.83	Isi akun	Tombol + mulai dengan akun ini terpilih	ada	
+2.84	Isi akun	Tidak ada transaksi untuk periode ini	ada	
+2.85	Isi akun	Tombol pensil buka Ubah akun	ada	
+2.87	Isi akun	Tempat gulir diingat saat kembali dari transaksi	ada	
+2.88	Isi kategori	Layar isi satu kategori: nama, total, daftar transaksi	ada	
+2.89	Isi kategori	Label total ikut isinya: Pengeluaran, Pemasukan, atau Saldo	beda	nama kategori jadi labelnya
+2.90	Isi kategori	Kartu Masuk dan Keluar kalau kategori punya dua arah	ada	
+2.91	Isi kategori	Chip periode dan geser bulan di kategori	ada	
+2.92	Isi kategori	Blok Akan datang dan Terlambat per kategori	ada	
+2.93	Isi kategori	Tombol + mulai dengan kategori ini terpilih	ada	
+2.94	Isi kategori	Ubah kategori: nama, ikon	ada	
+2.95	Isi kategori	Ubah warna kategori	beda	tanpa warna, pilihan Bahar
+2.96	Isi kategori	Hapus kategori dengan konfirmasi	ada	
+2.97	Isi kategori	Hapus kategori: ketik namanya dulu	beda	popup konfirmasi
+2.98	Isi kategori	Kategori kosong pada periode ini	ada	
+2.99	Daftar tersaring	Dari grafik kategori: ketuk kategori buka daftar transaksinya	ada	
+2.100	Daftar tersaring	Daftar itu ikut arah (keluar atau masuk) dan filter akun dari grafik	ada	
+2.101	Daftar tersaring	Daftar pilihan dari laporan: tanpa chip periode dan tanpa tombol +	beda	struk S.laporan
+2.102	Daftar tersaring	Transaksi tanpa kategori (Tidak ditentukan)	ada	
+2.103	Daftar tersaring	Transfer antarakun sebagai kategori buatan, tidak bisa diubah	ada	
+2.104	Daftar transaksi	Baris: ikon, nama, kategori, jumlah, nama akun	ada	
+2.105	Daftar transaksi	Transfer di daftar umum menulis asal dan tujuan, contoh BCA → GoPay	ada	
+2.106	Daftar transaksi	Transfer beda mata uang menulis dua jumlah, dikirim dan diterima	ada	
+2.107	Daftar transaksi	Jumlah dalam mata uang lain diberi kodenya	ada	
+2.108	Daftar transaksi	Total hari cuma tampil kalau lebih dari satu transaksi	ada	
+2.109	Daftar transaksi	Nama hari: Hari ini, Kemarin, atau hari dan tanggal	ada	
+2.110	Daftar transaksi	Tahun ditulis untuk transaksi tahun lain	ada	
+2.111	Daftar transaksi	Label akun berwarna kalau setting menyala	ada	
+2.112	Daftar transaksi	Ketuk baris buka transaksi	ada	
+2.113	Daftar transaksi	Transaksi tanpa judul memakai nama kategori	ada	
+2.114	Pilih periode	Lembar Periode waktu dengan pilihan bulan	ada	
+2.115	Pilih periode	Pindah tahun di pilihan bulan	ada	
+2.116	Pilih periode	Pilihan cepat: 7 hari, 4 minggu, 6 bulan, 12 bulan terakhir	ada	
+2.117	Pilih periode	Pilihan cepat: Sepanjang waktu	ada	
+2.118	Pilih periode	Rentang kustom, dari dan sampai tanggal	ada	
+2.119	Pilih periode	Rentang N hari, minggu, bulan, tahun terakhir	ada	
+2.120	Lembar jumlah	Kalkulator dari lembar jumlah (÷ × − + kurung)	ada	
+2.121	Lembar jumlah	Angka lama terganti begitu mulai mengetik	ada	
+2.122	Lembar jumlah	Tahan hapus untuk mengosongkan angka	ada	
+2.123	Lembar jumlah	Desimal: tombol koma untuk mata uang berdesimal, tahan 000 untuk rupiah	ada	
+2.124	Cari	Layar Cari, kotak cari di bar, papan ketik langsung terbuka	ada	
+2.125	Cari	Hasil muncul langsung sambil mengetik, per hari	ada	
+2.126	Cari	Mencari di nama transaksi	ada	
+2.127	Cari	Mencari di catatan transaksi	ada	
+2.128	Cari	Baris hasil menampilkan catatan	ada	
+2.129	Cari	Baris hasil menampilkan tag	ada	
+2.130	Cari	Pembayaran tagihan berulang tertulis Tagihan November 2026 sudah dibayar	ada	
+2.131	Cari	Tagihan yang belum dibayar tidak ikut dicari	ada	
+2.132	Cari	Tombol x mengosongkan	ada	
+2.133	Cari	Sebelum mengetik	ada	
+2.134	Cari	Tidak ada yang cocok	ada	
+2.135	Cari	Hasil baru mulai dari atas, kembali dari transaksi tetap di tempatnya	ada	
+2.136	Cari	Keluar dari Cari mengosongkan tulisan	ada	
+2.137	Kurs	Layar Kurs	beda	pengubah plus daftar, "Kurs sendiri" di baris
+2.138	Kurs	Baris kurs: kode dan nilainya	beda	pengubah plus daftar, "Kurs sendiri" di baris
+2.139	Kurs	Kurs selalu terhadap mata uang utama dari Setting	ada	
+2.140	Kurs	Cari mata uang di layar Kurs	ada	
+2.141	Kurs	Kelompok Manual dan Otomatis	beda	pengubah plus daftar, "Kurs sendiri" di baris
+2.142	Kurs	Kurs otomatis diambil dari internet waktu layar dibuka	ada	
+2.143	Kurs	Semua mata uang yang ada kursnya tampil	ada	
+2.144	Kurs	Ketuk kurs untuk mengubah nilainya, jadi kurs sendiri	ada	
+2.145	Kurs	Kurs berdesimal, sampai 12 angka di belakang koma	ada	
+2.146	Kurs	Hapus kurs manual, balik ke otomatis	ada	
+2.147	Kurs	Tambah kurs: ketik kode apa saja, juga kripto, lalu isi nilainya	ada	
+2.148	Kurs	Tambah mati sebelum kode dan nilai terisi	beda	kode dipilih dulu, lalu lembar "1 Yen Jepang"
+2.149	Kurs	Pratinjau 1 IDR = sekian saat mengisi	beda	kode dipilih dulu, lalu lembar "1 Yen Jepang"
+2.150	Kurs	Belum ada kurs (pertama kali, tanpa internet)	ada	
+2.151	Kurs	Tidak ada mata uang yang cocok	ada	
+2.152	Kurs	Pesan galat kalau kurs tidak sah (0)	beda	S.kurs 0: Simpan mati
+3.01	Transaksi baru	Layar Transaksi baru, papan angka langsung siap	ada	
+3.02	Transaksi baru	Pilih tipe: Pengeluaran, Pemasukan, Transfer	ada	
+3.03	Transaksi baru	Angka jumlah besar dengan kursor kedip, abu-abu kalau 0	ada	
+3.04	Transaksi baru	Simpan mati selama jumlah 0	ada	
+3.05	Transaksi baru	Deret kategori sekali ketuk	ada	
+3.06	Transaksi baru	Pemasukan juga bisa pilih kategori apa saja	ada	
+3.07	Transaksi baru	Ketuk kategori terpilih = kategori dikosongkan	ada	
+3.08	Transaksi baru	Tahan kategori = edit kategori	ada	
+3.09	Transaksi baru	Tombol Tambah kategori di ujung deret	ada	
+3.10	Transaksi baru	Kategori baru langsung terpilih di transaksi	ada	
+3.11	Transaksi baru	Pilih akun: ketuk langsung dipakai dan lembar tertutup	ada	
+3.12	Transaksi baru	Baris Tambah akun di lembar akun	ada	
+3.13	Transaksi baru	Formulir akun baru dibuka dari transaksi	ada	
+3.14	Transaksi baru	Transfer: dua kotak Dari dan Ke	ada	
+3.15	Transaksi baru	Transfer: pilih akun yang sama di sisi lain = dua akun bertukar	ada	
+3.16	Transaksi baru	Transfer: Ke belum dipilih ("Pilih")	beda	tambah.js b(): tujuan selalu terisi, tidak bisa kosong
+3.17	Transaksi baru	Simpan transfer tanpa tujuan = lembar Ke terbuka	beda	tambah.js b(): tujuan selalu terisi, tidak bisa kosong
+3.18	Transaksi baru	Ke: pilihan "Orang lain" (jadi pengeluaran)	ada	
+3.19	Transaksi baru	Transfer beda mata uang: baris Kurs dengan hasil yang diterima	ada	
+3.20	Transaksi baru	Kurs transfer bisa diketik sendiri	ada	
+3.21	Transaksi baru	Atur ulang kurs ke kurs dasar	ada	
+3.22	Transaksi baru	Jumlah diterima berubah ikut angka yang diketik	ada	
+3.23	Transaksi baru	Kode mata uang di samping jumlah kalau akun beda dari mata uang utama	ada	
+3.24	Transaksi baru	Biaya admin di transfer	ada	
+3.25	Transaksi baru	Biaya admin di pengeluaran	ada	
+3.26	Transaksi baru	Pilihan cepat biaya 2.500 dan 6.500	ada	
+3.27	Transaksi baru	Biaya dikosongkan = biaya hilang	ada	
+3.28	Transaksi baru	Biaya admin jadi pengeluaran sendiri dan memotong saldo	ada	
+3.29	Transaksi baru	Transfer bisa punya kategori	ada	
+3.30	Transaksi baru	Isi Nama	ada	
+3.31	Transaksi baru	Saran nama dari yang sering dipakai	ada	
+3.32	Transaksi baru	Saran nama menyesuaikan huruf yang diketik	ada	
+3.33	Transaksi baru	Saran nama dari akun yang sama kalau kurang	ada	
+3.34	Transaksi baru	Ketuk saran = langsung tersimpan	ada	
+3.35	Transaksi baru	Saran nama bisa dimatikan di fitur	ada	
+3.36	Transaksi baru	Tanggal: "Hari ini, 17.20", "Kemarin", atau hari	ada	
+3.37	Transaksi baru	Pilih tanggal di kalender	beda	waktuUp: bebas ke belakang (uji Desember ke November dan balik). Tanggal depan mati di kalender, lewat baris Ulangi, Sekali
+3.38	Transaksi baru	Pilih jam	ada	
+3.39	Transaksi baru	Isi Catatan	ada	
+3.40	Transaksi baru	Catatan panjang, beberapa baris	ada	
+3.41	Transaksi baru	Tombol Hapus di lembar Catatan yang sudah terisi	beda	catatanUp: kosongkan lalu Simpan
+3.42	Transaksi baru	Pilih Tag dari baris Tag	ada	
+3.43	Transaksi baru	Baris "Pembayaran terencana": jadikan jadwal, isian ikut terbawa	ada	
+3.44	Transaksi baru	Baris jadwal hanya untuk pengeluaran dan pemasukan	ada	
+3.45	Transaksi baru	Ikon Template di bar atas	ada	
+3.46	Transaksi baru	Lembar template: ketuk satu = semua isian terisi	ada	
+3.47	Transaksi baru	Lembar template kosong: "Belum ada template"	ada	
+3.48	Transaksi baru	Tombol "Simpan sebagai template" dari isian yang sedang diketik	ada	
+3.49	Transaksi baru	Pesan "Disimpan sebagai template"	ada	
+3.50	Transaksi baru	Pesan "Disimpan sebagai template, tanpa biaya admin"	ada	
+3.51	Transaksi baru	Pesan "Template ini sudah ada"	ada	
+3.52	Transaksi baru	Pesan "Template tidak tersimpan"	ada	
+3.53	Transaksi baru	Ikon Kalkulator di bar atas	ada	
+3.54	Transaksi baru	Buang isian: tanya dulu kalau ada yang belum disimpan	ada	
+3.55	Transaksi baru	Akun terakhir dipakai jadi pilihan awal	ada	
+3.56	Transaksi baru	Tambah dari halaman akun atau kategori: akun/kategorinya sudah terisi	ada	
+3.58	Transaksi baru	Tidak ada akun: pesan "Belum ada akun" lalu tertutup	beda	tambah.js: tanpa akun, kartu Akun baru
+3.59	Transaksi baru	Mode mendatar: papan angka pindah ke samping	ada	
+3.60	Transaksi baru	Layar pendek atau huruf besar: tombol lebih pendek, isian bisa digulir	ada	
+3.61	Papan angka	Angka 0-9, 000, hapus satu	ada	
+3.62	Papan angka	Tahan hapus = angka kosong semua	ada	
+3.63	Papan angka	Tahan 000 = koma desimal	ada	
+3.64	Papan angka	Tombol koma menggantikan 000 untuk mata uang berdesimal	ada	
+3.65	Papan angka	Angka sampai 15 digit, huruf mengecil sendiri	ada	
+3.66	Papan angka	Susunan tombol telepon atau kalkulator (7 8 9 di atas)	ada	
+3.67	Kalkulator	Lembar kalkulator dengan hitungan besar	ada	
+3.68	Kalkulator	Mulai dari angka yang sudah diketik	ada	
+3.69	Kalkulator	Tambah, kurang, kali, bagi	ada	
+3.70	Kalkulator	Tanda kurung	ada	
+3.71	Kalkulator	C menghapus semua, tombol hapus satu dan tahan	ada	
+3.72	Kalkulator	Koma desimal di kalkulator	ada	
+3.73	Kalkulator	Tombol = menghitung di tempat	ada	
+3.74	Kalkulator	Tombol Atur memasukkan hasil ke jumlah, mati kalau hitungan salah	ada	
+3.75	Kalkulator	Keadaan kosong: petunjuk "Perhitungan"	ada	
+3.76	Kalkulator	Kalkulator juga bisa dibuka dari semua lembar jumlah	ada	
+3.77	Lembar jumlah	Lembar jumlah bersama (budget, goals, utang, saldo, harga)	ada	
+3.78	Lembar jumlah	Digit pertama mengganti angka lama	ada	
+3.79	Lembar jumlah	Tombol plus minus untuk saldo negatif	ada	
+3.80	Lembar jumlah	Boleh 0 untuk isian yang boleh kosong (biaya, saldo)	ada	
+3.81	Lembar jumlah	Kode mata uang di lembar jumlah	ada	
+3.82	Lembar jumlah	Baris Jumlah di formulir lain, ketuk = lembar jumlah	ada	
+3.83	Lembar tag	Pilih banyak tag, ketuk lagi = lepas	ada	
+3.84	Lembar tag	Cari tag	ada	
+3.85	Lembar tag	Bikin tag baru, langsung terpilih	ada	
+3.86	Lembar tag	Tahan tag = ganti nama	ada	
+3.87	Lembar tag	Hapus tag dengan konfirmasi	ada	
+3.88	Lembar tag	Tag tampil dengan tanda #	beda	chip tanpa #; # dipakai di Laporan
+3.90	Isi transaksi	Layar isi transaksi, tiap ubahan langsung tersimpan	ada	
+3.91	Isi transaksi	Jumlah besar, ketuk = ubah jumlah	ada	
+3.92	Isi transaksi	Judul = nama, kalau kosong pakai kategori lalu tipe	ada	
+3.93	Isi transaksi	Ketuk judul = ganti nama	ada	
+3.94	Isi transaksi	Ganti tipe transaksi yang sudah ada	ada	
+3.95	Isi transaksi	Jadi Transfer tanpa tujuan = lembar Ke terbuka	ada	
+3.96	Isi transaksi	"Tambah biaya admin" di lembar Jumlah	ada	
+3.97	Isi transaksi	Baris Biaya admin	ada	
+3.98	Isi transaksi	Ganti kategori	ada	
+3.99	Isi transaksi	Pilih "Tidak ditentukan" (tanpa kategori)	ada	
+3.100	Isi transaksi	Baris Tambah kategori di lembar kategori	ada	
+3.101	Isi transaksi	Tahan kategori di lembar = edit	ada	
+3.102	Isi transaksi	Ganti akun	ada	
+3.103	Isi transaksi	Ganti akun Dari atau Ke di transfer	ada	
+3.104	Isi transaksi	Pilih akun lawan = dua akun bertukar	ada	
+3.105	Isi transaksi	Kurs di isi transfer beda mata uang	ada	
+3.106	Isi transaksi	Ganti tanggal dan jam	ada	
+3.107	Isi transaksi	Ganti catatan	ada	
+3.108	Isi transaksi	Ganti tag	ada	
+3.109	Isi transaksi	Kategori di transfer kalau ada	ada	
+3.110	Isi transaksi	Daftar "Warung Bu Sri lainnya", ketuk = buka	ada	
+3.111	Isi transaksi	Kode mata uang di daftar lainnya kalau akun asing	ada	
+3.112	Isi transaksi	Copy: isian baru dengan nilai sama, tanggal hari ini	ada	
+3.113	Isi transaksi	Hapus dengan konfirmasi berisi nama dan jumlah	ada	
+3.114	Isi transaksi	Hapus transaksi ikut hapus biayanya	ada	
+3.115	Isi transaksi	Buka transaksi Biaya admin: tipe tidak bisa diganti, tidak punya biaya	ada	
+3.116	Isi transaksi	Tahan baris transaksi di daftar = menu Edit, Copy, Jadiin template, Hapus	ada	
+3.117	Transaksi jatuh tempo	Isi transaksi terencana dengan tombol Bayar atau Terima	beda	S.sub dan lembar bayarUp dengan Bayar atau Terima
+3.118	Transaksi jatuh tempo	Bayar = tercatat hari ini dan halaman tertutup	ada	
+3.119	Transaksi jatuh tempo	Tanggal jatuh tempo tanpa jam, bisa diganti	ada	
+3.120	Transaksi jatuh tempo	Hapus = lewati yang ini saja	ada	
+3.121	Transaksi jatuh tempo	Catatan di transaksi terencana	ada	
+3.122	Transaksi jatuh tempo	Tag di transaksi terencana	ada	
+3.123	Transaksi jatuh tempo	Copy transaksi terencana	ada	
+3.124	Transaksi jatuh tempo	Nama sangat panjang dipotong di bar, angka miliaran mengecil	ada	
+3.125	Transaksi terkait utang	Keterangan "terkait dengan pinjaman KPR" atau catatannya	ada	
+3.126	Transaksi terkait utang	Pembayaran utang: tipe tidak bisa diganti	ada	
+3.127	Transaksi terkait utang	Ganti ke akun beda mata uang: konfirmasi hitung ulang	ada	
+3.128	Transaksi terkait utang	Tunggu, menghitung ulang catatan pinjaman	ada	
+3.129	Transaksi terkait utang	Ubah jumlah atau tanggal ikut mengubah catatan utang	ada	
+3.130	Template	Daftar template: ikon, nama, akun, jumlah	ada	
+3.131	Template	Ketuk = langsung tercatat	ada	
+3.132	Template	Pesan "Kopi Kenangan tercatat" dengan Urungkan	ada	
+3.133	Template	Pesan tidak tercatat, periksa akun dan jumlah	ada	
+3.134	Template	Pesan gagal mengurungkan	ada	
+3.135	Template	Ketuk dua kali cepat hanya tercatat sekali	ada	
+3.136	Template	Pensil = edit template	ada	
+3.137	Template	Atur urutan template, muncul kalau lebih dari satu	ada	
+3.138	Template	Seret baris, gulir sendiri di tepi, Simpan	ada	
+3.139	Template	Kosong: "Belum ada template" dan cara membuatnya	ada	
+3.140	Template	Transfer beda mata uang: jumlah diterima di bawah jumlah	ada	
+3.141	Template	Kode mata uang kalau akun asing	ada	
+3.142	Template	Akun yang sudah dihapus tampil "dihapus"	beda	tplRow menulis Akun dihapus (uji), tapi Hapus akun di 3.0 ikut menghapus templatenya setelah popup
+3.144	Template	Widget dan menu plus "Dari template"	ada	
+3.145	Edit template	Nama template	ada	
+3.146	Edit template	Nama boleh kosong, pakai nama kategori atau tipe	ada	
+3.147	Edit template	Pilih akun, Dari, Ke	ada	
+3.148	Edit template	Tambah akun dari sini	ada	
+3.149	Edit template	Jumlah	ada	
+3.150	Edit template	Jumlah diterima untuk beda mata uang	ada	
+3.151	Edit template	Ganti jumlah = jumlah diterima ikut kurs yang sama	ada	
+3.152	Edit template	Ganti akun mata uang lain = jumlah diterima kosong lagi	ada	
+3.153	Edit template	Pilih kategori dari kisi	beda	katUp: kisi ubin dan Kategori baru; tahan untuk edit sengaja tidak ada, sama dengan 3.101
+3.154	Edit template	Lepas kategori	ada	
+3.155	Edit template	Kategori di template transfer	ada	
+3.156	Edit template	Hapus dengan konfirmasi	ada	
+3.157	Edit template	Simpan mati kalau akun hilang, sama, atau jumlah 0	ada	
+3.158	Edit template	Catatan ikut tersimpan di template	ada	
+3.159	Lembar bersama	Ganti nama pengguna	ada	
+3.160	Lembar bersama	Kepala formulir akun, kategori, pinjaman: pratinjau ikon dan nama	ada	
+3.161	Lembar bersama	Warna kategori di formulir	beda	kategori tanpa warna
+3.162	Lembar bersama	Hapus harus mengetik nama akun	beda	tanyaUp; hapus semua data = tahan
+3.164	Lembar bersama	Pesan "Pilih akun tujuan transfer"	beda	tujuan selalu terisi
+4.01	Analisis	Tiga halaman: Kategori, Tren, Laporan, dipilih dari baris pilihan	ada	
+4.03	Analisis	Halaman baru memudar masuk di atas yang lama, baris pilihan tidak loncat	ada	
+4.04	Analisis	Pindah tab utama dengan geser ke samping	ada	
+4.05	Pilih periode	Lembar pilih bulan berisi 12 bulan, bulan terpilih ditandai	ada	
+4.06	Pilih periode	Pindah tahun mundur dan maju	ada	
+4.07	Pilih periode	Bulan yang dipilih mengganti isi Kategori dan Tren harian di tempat	ada	
+4.08	Pilih periode	Pilihan cepat Bulan ini	ada	
+4.09	Pilih periode	Pilihan cepat 7 hari terakhir	ada	
+4.10	Pilih periode	Pilihan cepat 4 minggu terakhir	ada	
+4.11	Pilih periode	Pilihan cepat 6 bulan terakhir	ada	
+4.12	Pilih periode	Pilihan cepat 12 bulan terakhir	ada	
+4.13	Pilih periode	Pilihan cepat Sepanjang waktu	ada	
+4.14	Pilih periode	Rentang sendiri: tanggal Dari dan Sampai	ada	
+4.15	Pilih periode	Tanggal rentang bisa dikosongkan lagi (x), jadi rentang terbuka satu sisi	ada	
+4.16	Pilih periode	Dari tidak bisa melewati Sampai dan sebaliknya	ada	
+4.17	Pilih periode	Terakhir N: ketik angka lalu pilih Hari, Minggu, Bulan, Tahun	beda	bulanUp Terakhir: roda angka dan satuan; uji 3 bulan terakhir
+4.18	Pilih periode	Preset dan bulan langsung dipakai, rentang sendiri pakai tombol Atur	ada	
+4.19	Pilih periode	Tombol Atur mati kalau angka N kosong atau 0	beda	roda mulai dari 1, jadi 0 atau kosong tidak bisa; rentang kosong mematikan Pakai (uji)
+4.20	Pilih periode	Periode sama dipakai Beranda, Kategori dan Tren	ada	
+4.21	Pilih periode	Laporan punya periode sendiri, tidak mengubah Beranda	ada	
+4.22	Pilih periode	Nama periode mengikuti awal bulan sendiri (misal 25 Nov sampai 24 Des)	ada	
+4.23	Kategori (statistik)	Total pengeluaran periode sebagai angka utama	ada	
+4.24	Kategori (statistik)	Strip bagian kategori yang bisa diketuk	beda	tumpukan koin
+4.25	Kategori (statistik)	Ketuk bagian atau baris memilih kategori: angka utama jadi angka kategori	ada	
+4.26	Kategori (statistik)	Ketuk lagi membatalkan pilihan	beda	ketuk koin lagi = batal (uji); ketuk baris lagi = buka transaksinya
+4.27	Kategori (statistik)	Bagian lain memudar dan baris terpilih diberi latar	ada	
+4.28	Kategori (statistik)	Angka utama kategori terpilih bisa diketuk (ada panah), membuka transaksi kategori itu	ada	
+4.29	Kategori (statistik)	Daftar transaksi yang dibuka tetap ikut periode dan akun yang sedang dipakai	ada	
+4.30	Kategori (statistik)	Baris kategori: ikon, nama, jumlah, persen, terbesar di atas	ada	
+4.31	Kategori (statistik)	Persen di bawah 1 tampil <1%, bukan 0%	ada	
+4.32	Kategori (statistik)	Lebih dari 7 kategori: yang kecil digabung jadi satu bagian Lainnya di strip	ada	
+4.33	Kategori (statistik)	Bagian Lainnya bisa dipilih, semua baris anggotanya ikut tertandai	ada	
+4.34	Kategori (statistik)	Warna grafik dipilihkan yang paling dekat dengan warna kategori	beda	kategori tanpa warna
+4.35	Kategori (statistik)	Baris Tidak ditentukan untuk transaksi tanpa kategori	ada	
+4.36	Kategori (statistik)	Transaksi dari kategori yang dihapus masuk ke Tidak ditentukan	ada	
+4.37	Kategori (statistik)	Kelompok Pemasukan per kategori di bawah pengeluaran	ada	
+4.38	Kategori (statistik)	Ketuk baris pemasukan membuka transaksi kategori itu	ada	
+4.39	Kategori (statistik)	Pemasukan disembunyikan jadi titik-titik kalau Hide pemasukan nyala	ada	
+4.40	Kategori (statistik)	Transfer antarakun tidak dihitung pengeluaran atau pemasukan	ada	
+4.41	Kategori (statistik)	Akun yang tidak masuk total tidak dihitung di Kategori	ada	
+4.42	Kategori (statistik)	Akun mata uang lain dikonversi ke mata uang utama	ada	
+4.43	Kategori (statistik)	Bulan tanpa pengeluaran tapi ada pemasukan: angka 0, tanpa strip, kelompok Pemasukan tetap ada	ada	
+4.44	Kategori (statistik)	Bulan tanpa transaksi: tulisan Tidak ada transaksi	ada	
+4.45	Kategori (statistik)	Belum pernah mencatat: baris Catat transaksi pertama, membuka input pengeluaran	ada	
+4.46	Kategori (statistik)	Memuat: tanda memuat di bawah pilihan halaman	ada	
+4.47	Kategori (statistik)	Koin atau strip bergerak halus saat pilihan ganti, angka memudar	ada	
+4.48	Kategori satu akun	Layar kategori untuk satu akun, dibuka dari angka Keluar di detail akun	ada	
+4.49	Kategori satu akun	Layar yang sama untuk pemasukan akun, dari angka Masuk	ada	
+4.50	Kategori satu akun	Judul Kategori, tombol kembali, chip periode, tanpa pilihan halaman	beda	bar: kembali dan pilihan bulan; nama akun di bawah angka (Keluar dari GoPay)
+4.51	Kategori satu akun	Transfer ikut dihitung sebagai masuk dan keluar akun, tampil sebagai kategori Transfer antarakun	ada	
+4.52	Kategori satu akun	Akun di luar total tetap dihitung di layar akunnya sendiri	ada	
+4.54	Tren harian	Angka utama: rata-rata pengeluaran per hari	ada	
+4.55	Tren harian	Garis pengeluaran harian yang dihaluskan	ada	
+4.56	Tren harian	Garis putus-putus rata-rata	ada	
+4.57	Tren harian	Tahan grafik untuk membaca satu hari: angka asli dan nama hari	ada	
+4.58	Tren harian	Nama hari: Hari ini, Kemarin, atau hari dan tanggal	ada	
+4.59	Tren harian	Garis setelah titik yang dibaca memudar	beda	garis tegak penanda
+4.60	Tren harian	Lepas jari: titik dan angka kembali ke hari ini	ada	
+4.61	Tren harian	Tanggal awal, tanggal terbaca dan tanggal akhir di sumbu	ada	
+4.62	Tren harian	Hari yang belum datang tidak punya garis	ada	
+4.63	Tren harian	Bulan yang sudah lewat: garis penuh sampai akhir bulan	ada	
+4.64	Tren harian	Periode yang masih akan datang: tanpa garis, tidak bisa dibaca	ada	
+4.65	Tren harian	Periode panjang (lebih dari 92 hari): satu titik berisi beberapa hari, nama jadi rentang	ada	
+4.66	Tren harian	Rata-rata dibulatkan kalau desimal ,00 IDR disembunyikan	ada	
+4.67	Tren bulanan	Rentang 6 bulan dan 12 bulan	beda	satu pil bergantian
+4.68	Tren bulanan	Rentang Semua (seluruh riwayat, sampai 120 bulan)	ada	
+4.69	Tren bulanan	Sumbu berganti ke tahun kalau riwayat panjang	ada	
+4.70	Tren bulanan	Kartu total saldo tiap akhir bulan	ada	
+4.71	Tren bulanan	Kartu pemasukan dan pengeluaran dua garis	ada	
+4.72	Tren bulanan	Ketiga grafik terlihat sekaligus dengan digulir	beda	lembar ditumpuk
+4.73	Tren bulanan	Tahan membaca satu bulan: Saldo akhir September	ada	
+4.74	Tren bulanan	Tahan membaca satu bulan: pemasukan dan pengeluaran bulan itu	ada	
+4.75	Tren bulanan	Nama bulan di sumbu ikut titik yang dibaca	ada	
+4.76	Tren bulanan	Bulan tahun lain ditulis dengan tahunnya (November 2022)	ada	
+4.77	Tren bulanan	Awal bulan bukan tanggal 1: bulan ditulis sebagai rentang tanggal	ada	
+4.78	Tren bulanan	Saldo bisa minus: tanda minus dan garis turun di bawah nol	ada	
+4.79	Tren bulanan	Rata-rata pengeluaran per bulan, bulan berjalan tidak dihitung	ada	
+4.80	Tren bulanan	Bulan pertama pemakaian: baris rata-rata tidak tampil	ada	
+4.81	Tren bulanan	Bulan sebelum transaksi pertama diisi nol	ada	
+4.82	Tren bulanan	Hide saldo: total saldo jadi titik-titik	ada	
+4.83	Tren bulanan	Hide pemasukan: angka jadi titik-titik dan garis pemasukan hilang	ada	
+4.84	Tren bulanan	Hanya akun yang masuk total yang dihitung	ada	
+4.85	Tren bulanan	Konversi kurs; tanpa kurs dihitung nol	ada	
+4.86	Tren bulanan	Tren belum ada transaksi: 0 dan Catat transaksi pertama	ada	
+4.87	Tren bulanan	Tren gagal dimuat: pesan dan tombol Coba lagi	ada	
+4.88	Tren bulanan	Memuat Tren	ada	
+4.89	Tren bulanan	Garis digambar sekali saat pertama dibuka dan saat rentang ganti	beda	ganti rentang melebur
+4.90	Tren bulanan	Ringkasan grafik untuk pembaca layar	ada	
+4.91	Laporan	Laporan awal: semua transaksi bulan ini tanpa filter	ada	
+4.92	Laporan	Angka utama Selisih kalau ada masuk dan keluar, dengan tanda	ada	
+4.93	Laporan	Angka utama Pengeluaran atau Pemasukan saja	ada	
+4.94	Laporan	Angka utama Transfer antarakun kalau hanya ada transfer	ada	
+4.95	Laporan	Angka utama Total 0 kalau tidak ada yang cocok	ada	
+4.96	Laporan	Chip periode di deret filter	beda	judul bulan di bar
+4.97	Laporan	Chip tiap filter aktif, ketuk x untuk membuang satu	ada	
+4.98	Laporan	Deret chip digulir ke samping dari tepi ke tepi	ada	
+4.99	Laporan	Daftar per hari dengan tanggal	beda	struk
+4.100	Laporan	Total harian di kepala hari kalau lebih dari satu transaksi	ada	
+4.101	Laporan	Baris menampilkan kategori dan akun	beda	struk
+4.102	Laporan	Baris menampilkan catatan dan tag transaksi	ada	
+4.103	Laporan	Transfer beda mata uang menampilkan jumlah diterima di bawahnya	ada	
+4.104	Laporan	Jumlah akun mata uang lain ditulis dengan kodenya	ada	
+4.105	Laporan	Warna nama akun kalau fiturnya nyala	sengaja tidak	Struk tidak menulis akun supaya tetap bersih; warna akun ada di semua daftar lain
+4.106	Laporan	Ketuk transaksi membuka halamannya	ada	
+4.107	Laporan	Bagian Akan datang: langganan yang belum dibayar dan cocok filter	ada	
+4.108	Laporan	Bagian Terlambat	ada	
+4.109	Laporan	Kepala Akan datang dan Terlambat menampilkan total masuk dan keluar, bisa dibuka tutup, awalnya tertutup	ada	
+4.110	Laporan	Bayar atau Terima dari baris yang belum dibayar	ada	
+4.111	Laporan	Lewati satu pembayaran dari Laporan	ada	
+4.112	Laporan	Lewati semua yang terlambat, langsung tanpa tanya di Laporan	beda	Skip semua dengan popup; uji: 2 tagihan hilang
+4.113	Laporan	Baris belum dibayar menulis tanggal jatuh tempo, merah kalau lewat	ada	
+4.114	Laporan	Pembayaran belum dibayar tidak masuk angka utama	ada	
+4.115	Laporan	Tidak ada yang cocok: tulisan dan tombol Hapus filter	ada	
+4.116	Laporan	Bulan kosong tanpa filter: tulisan saja tanpa tombol	ada	
+4.117	Laporan	Belum pernah mencatat: Total 0 dan Catat transaksi pertama	ada	
+4.118	Laporan	Tombol filter dan ekspor mati sebelum ada transaksi	ada	
+4.119	Laporan	Memuat laporan: "Membuat laporan..."	ada	
+4.120	Laporan	Filter baru mengembalikan daftar ke atas	ada	
+4.121	Laporan	Laporan tetap di tempat setelah kembali dari transaksi	ada	
+4.122	Laporan	Transaksi atau akun yang berubah langsung ikut di laporan dan filter	ada	
+4.123	Lembar filter	Jenis Pengeluaran dan Pemasukan	ada	
+4.124	Lembar filter	Jenis Transfer	ada	
+4.125	Lembar filter	Pilih beberapa kategori	ada	
+4.126	Lembar filter	Kategori Tidak ditentukan ikut di pilihan	ada	
+4.127	Lembar filter	Pilih beberapa akun	ada	
+4.128	Lembar filter	Ikon kategori dan akun di dalam chip	beda	chip tulisan
+4.129	Lembar filter	Jumlah minimum, isi lewat papan angka	ada	
+4.130	Lembar filter	Jumlah maksimum	ada	
+4.131	Lembar filter	Minimum lebih besar dari maksimum otomatis ditukar	ada	
+4.132	Lembar filter	Isi 0 berarti tanpa batas	ada	
+4.133	Lembar filter	Filter jumlah memakai nilai mata uang utama	ada	
+4.134	Lembar filter	Kata kunci: tambah beberapa kata, cukup satu yang cocok	ada	
+4.135	Lembar filter	Kecualikan kata kunci	ada	
+4.136	Lembar filter	Kata dicari di judul dan catatan, huruf besar kecil sama	ada	
+4.137	Lembar filter	Tag: pilih beberapa tag	ada	
+4.138	Lembar filter	Kecualikan tag	ada	
+4.139	Lembar filter	Cari tag di lembar tag	ada	
+4.140	Lembar filter	Bagian tag hilang kalau belum punya tag	ada	
+4.141	Lembar filter	Tag yang sudah dihapus tampil sebagai "dihapus" di chip	ada	
+4.142	Lembar filter	Hitung transfer: transfer dihitung sebagai masuk dan keluar	ada	
+4.143	Lembar filter	Hitung transfer hanya tampil kalau transfer ikut terpilih	ada	
+4.144	Lembar filter	Hapus semua mengosongkan pilihan, periode tetap	ada	
+4.145	Lembar filter	Tombol menghitung langsung: Lihat 22 transaksi	ada	
+4.146	Lembar filter	Tidak ada yang cocok: tombol mati	ada	
+4.147	Lembar filter	Filter dipakai saat tombol ditekan, tutup lembar membatalkan	beda	sekarang juga dipakai saat tombol ditekan, tutup lembar membatalkan
+4.148	Lembar filter	Semua dipilih sama dengan tidak ada filter	ada	
+4.149	Lembar filter	Transfer tanpa kategori hilang kalau sebagian kategori dipilih	ada	
+4.150	Ekspor laporan	Ekspor transaksi yang tersaring ke CSV	ada	
+4.152	Ekspor laporan	Setelah jadi, langsung buka lembar bagikan	ada	
+4.153	Ekspor laporan	Ekspor gagal: "Ekspor gagal. Tidak ada yang dibagikan."	ada	
+4.154	Ekspor laporan	Memuat selama ekspor berjalan	ada	
+4.155	Kelola kategori	Masuk dari Lainnya, Kategori	ada	
+4.156	Kelola kategori	Angka utama Pengeluaran bulan ini	ada	
+4.157	Kelola kategori	Strip pembagian kategori, 8 terbesar plus sisanya	beda	pembagian di Insight; tab Pengeluaran dan Pemasukan
+4.158	Kelola kategori	Kelompok Pengeluaran dan Pemasukan	beda	pembagian di Insight; tab Pengeluaran dan Pemasukan
+4.159	Kelola kategori	Kelompok Tidak ada transaksi bulan ini	ada	
+4.160	Kelola kategori	Jumlah bulan ini di tiap kategori	ada	
+4.161	Kelola kategori	Kategori dengan pengeluaran dan pemasukan: baris kecil +50.000	ada	
+4.162	Kelola kategori	Kartu compact: ikon kecil dan tanpa baris pemasukan	ada	
+4.163	Kelola kategori	Kotak Cari kategori, bisa dimatikan di Fitur	ada	
+4.164	Kelola kategori	Hasil cari kosong: Tidak ada yang cocok	ada	
+4.165	Kelola kategori	Belum ada kategori: gambar dan satu kalimat	ada	
+4.166	Kelola kategori	Lembar urutkan: Urutan sendiri	ada	
+4.167	Kelola kategori	Lembar urutkan: Saldo (selisih bulan ini, nol di bawah)	sengaja tidak	Pengeluaran dan Pemasukan sudah dipisah tab, jadi Saldo hasilnya sama dengan Terbesar. Diganti Paling sering
+4.168	Kelola kategori	Lembar urutkan: Pengeluaran terbesar	ada	
+4.169	Kelola kategori	Lembar urutkan: Menurut abjad	ada	
+4.170	Kelola kategori	Urut abjad di pilihan kategori saat input	beda	ikut pilihan Urutkan di Kategori; uji: urutan input ikut
+4.171	Kelola kategori	Pilihan urutan tersimpan	ada	
+4.172	Kelola kategori	Atur urutan: seret pegangan untuk memindah	ada	
+4.173	Kelola kategori	Daftar ikut menggulir saat menyeret ke tepi	ada	
+4.174	Kelola kategori	Pindah ke atas dan ke bawah untuk pembaca layar	ada	
+4.175	Kelola kategori	Simpan urutan mengubah pilihan urut ke Urutan sendiri	ada	
+4.176	Kelola kategori	Tambah kategori	ada	
+4.177	Kelola kategori	Ketuk kategori membuka transaksinya	ada	
+4.178	Kelola kategori	Daftar kembali ke posisi gulir yang sama	ada	
+4.179	Transaksi satu kategori	Angka bulan ini dan daftar transaksi kategori	ada	
+4.180	Transaksi satu kategori	Pilih periode di layar kategori	ada	
+4.181	Transaksi satu kategori	Geser kiri kanan pindah bulan	beda	geser nama bulan di bar (uji lewat panah: November); geser layar = kembali
+4.182	Transaksi satu kategori	Kategori dengan dua arah: Saldo plus kartu Masuk dan Keluar	ada	
+4.183	Transaksi satu kategori	Akan datang dan Terlambat milik kategori itu	ada	
+4.184	Transaksi satu kategori	Kosong: tidak ada transaksi untuk periode itu	ada	
+4.185	Isian kategori	Buat kategori: nama wajib diisi, tombol mati kalau kosong	ada	
+4.186	Isian kategori	Contoh ikon besar yang ikut berubah	ada	
+4.187	Isian kategori	Pilih ikon dari deret di dalam isian	beda	ikon langsung di halaman, tanpa warna, popup tanyaUp
+4.188	Isian kategori	Semua ikon: kisi per bagian, disimpan dengan tombol	beda	ikon langsung di halaman, tanpa warna, popup tanyaUp
+4.189	Isian kategori	379 ikon dalam 23 bagian (Dompet, Merek, Bangunan, Kripto, Cuaca, dll)	beda	uji: 357 ikon, 17 kelompok; merek dan format teks sengaja tidak ada
+4.190	Isian kategori	Pilih warna, 51 warna	beda	ikon langsung di halaman, tanpa warna, popup tanyaUp
+4.191	Isian kategori	Ubah nama dan ikon kategori	ada	
+4.192	Isian kategori	Hapus kategori dengan konfirmasi	beda	ikon langsung di halaman, tanpa warna, popup tanyaUp
+4.193	Isian kategori	Ketik nama kategori untuk menghapus	beda	ikon langsung di halaman, tanpa warna, popup tanyaUp
+4.194	Isian kategori	Kategori baru langsung bisa dipakai di semua layar	ada	
+4.195	Isian kategori	Kategori yang dihapus hilang dari pilihan dan filter	ada	
+5.01	Pembayaran terencana	Pintu masuk dari menu Lainnya	ada	
+5.02	Pembayaran terencana	Tombol tambah di bar atas	ada	
+5.03	Pembayaran terencana	Angka besar "Keluar per bulan": rata-rata semua yang berulang (harian, mingguan, tahunan disetarakan ke sebulan)	ada	
+5.04	Pembayaran terencana	Bagian "Berulang" dan "Sekali waktu" dipisah	beda	S.langganan, Kalender per bulan: Telat, Berikutnya, Selesai; semua siklus campur; langganan.js rnList/rnRow, jadwal.js sbTile sbTgl sbVs; uji langganan, jadwal-semua, langganan-usd, u2-kosong
+5.05	Pembayaran terencana	Daftar SEMUA jadwal sekaligus, termasuk yang jatuh jauh (contoh 2.0: pajak Maret, tahunan bulan Juni)	ada	
+5.06	Pembayaran terencana	Total pemasukan dan pengeluaran di judul tiap bagian	sengaja tidak	Jumlah keluar dan masuk ada di S.saldo per bulan dan di angka besar; judul Berikutnya dipakai tombol urut. Jumlah di judul hanya di jdBlok kalau semua satu jenis
+5.07	Pembayaran terencana	Ketuk judul bagian: lipat dan buka	beda	Hanya Selesai yang dilipat, Berikutnya dilipat di jdBlok; langganan.js rnList/rnRow, jadwal.js sbTile sbTgl sbVs; uji langganan, jadwal-semua, langganan-usd, u2-kosong
+5.08	Pembayaran terencana	Urut dari jatuh tempo terdekat	ada	
+5.09	Pembayaran terencana	Baris: ikon kategori, atau arah uang kalau tanpa kategori	beda	S.langganan, Logo merek, ikon, atau huruf (sbTile); langganan.js rnList/rnRow, jadwal.js sbTile sbTgl sbVs; uji langganan, jadwal-semua, langganan-usd, u2-kosong
+5.10	Pembayaran terencana	Baris: judul; kosong = nama kategori; kosong lagi = jenisnya	beda	S.subbaru, Nama wajib diisi di 3.0; langganan.js rnList/rnRow, jadwal.js sbTile sbTgl sbVs; uji langganan, jadwal-semua, langganan-usd, u2-kosong
+5.11	Pembayaran terencana	Baris: tanggal berikutnya (Hari ini, atau dengan tahun kalau beda tahun)	ada	
+5.12	Pembayaran terencana	Baris: seberapa sering ("Tiap bulan", "Tiap 2 minggu")	ada	
+5.13	Pembayaran terencana	Baris: jumlah, masuk pakai tanda +	ada	
+5.14	Pembayaran terencana	Baris: nama akun di bawah jumlah	ada	
+5.15	Pembayaran terencana	Baris: kode mata uang kalau akunnya beda mata uang	ada	
+5.16	Pembayaran terencana	Baris telat: "Terlambat" merah plus tanggal	beda	S.langganan, Bagian Telat, dan angka tanggal hitam di kalender (tanpa warna); langganan.js rnList/rnRow, jadwal.js sbTile sbTgl sbVs; uji langganan, jadwal-semua, langganan-usd, u2-kosong
+5.17	Pembayaran terencana	Ketuk baris: buka jadwalnya	ada	
+5.19	Pembayaran terencana	Kosong: "Tidak ada pembayaran terencana" dan tombol tambah	ada	
+5.20	Pembayaran terencana	Memuat: putaran setelah 0,25 detik (dipakai juga di Anggaran, rincian Pinjaman, Target)	beda	Kerangka abu-abu dan benda kosong, tanpa putaran; base.js muatUbah, state muat:1; dilihat di Utang, Budget, Goals
+5.21	Rencana baru / ubah	Pilih Pengeluaran atau Pemasukan	ada	
+5.22	Rencana baru / ubah	Ganti jenis setelah disimpan	ada	
+5.23	Rencana baru / ubah	Jumlah dengan papan angka di layar	ada	
+5.24	Rencana baru / ubah	Tombol kalkulator di bar atas	ada	
+5.25	Rencana baru / ubah	Pilih kategori dari deretan ubin	beda	S.subbaru, Baris Kategori dengan lembar pilihan; subbaru.js dan sub.js; uji lgn-jadwal, lgn-bayar, tambah
+5.26	Rencana baru / ubah	Kategori boleh kosong (ketuk lagi = lepas)	ada	
+5.27	Rencana baru / ubah	Tambah kategori baru dari pilihannya	ada	
+5.28	Rencana baru / ubah	Tahan kategori: ubah kategorinya	ada	
+5.29	Rencana baru / ubah	Pilih akun	ada	
+5.30	Rencana baru / ubah	Tambah akun baru dari lembar akun	ada	
+5.31	Rencana baru / ubah	Isi nama saat bikin	ada	
+5.32	Rencana baru / ubah	Ubah nama setelah disimpan	ada	
+5.33	Rencana baru / ubah	Catatan	ada	
+5.34	Rencana baru / ubah	Baris tanggal: "Dimulai pada" untuk berulang, "Tanggal" untuk sekali	ada	
+5.35	Rencana baru / ubah	Ubah jadwal langsung tersimpan	ada	
+5.36	Rencana baru / ubah	Kembali dengan angka yang belum disimpan pada jadwal lama: otomatis tersimpan	beda	S.sub, Lembar Harga dengan Simpan sendiri; subbaru.js dan sub.js; uji lgn-jadwal, lgn-bayar, tambah
+5.37	Rencana baru / ubah	Simpan tanpa jadwal: lembar jadwal terbuka sendiri	beda	S.subbaru, Jadwal sudah terisi "Tiap bulan"; subbaru.js dan sub.js; uji lgn-jadwal, lgn-bayar, tambah
+5.38	Rencana baru / ubah	Simpan mati selama jumlah 0	ada	
+5.39	Rencana baru / ubah	Hapus jadwal dengan konfirmasi: yang belum dibayar ikut hilang, yang sudah dibayar tetap	beda	S.sub, "Stop YouTube?" dengan popup konfirmasi; subbaru.js dan sub.js; uji lgn-jadwal, lgn-bayar, tambah
+5.40	Rencana baru / ubah	Tinggalkan isian baru: "Buang entri ini?"	ada	
+5.41	Rencana baru / ubah	Dibuka dari Transaksi baru: jumlah, akun, kategori, nama terbawa, lembar jadwal langsung muncul	ada	
+5.42	Rencana baru / ubah	Belum punya akun: balik dan pesan "Belum ada akun"	ada	
+5.44	Lembar jadwal	Pilih "Beberapa kali" atau "Sekali"	ada	
+5.45	Lembar jadwal	Satuan hari	ada	
+5.46	Lembar jadwal	Satuan minggu	ada	
+5.47	Lembar jadwal	Satuan bulan	ada	
+5.48	Lembar jadwal	Satuan tahun	ada	
+5.49	Lembar jadwal	Angka N: tiap 2 minggu, tiap 3 bulan (sampai 5 digit)	ada	
+5.50	Lembar jadwal	N kosong atau 0: isian galat, Simpan mati	ada	
+5.51	Lembar jadwal	Tanggal mulai bebas dari kalender	ada	
+5.52	Lembar jadwal	Tanggal 29 sampai 31 menyesuaikan bulan pendek lalu balik lagi	ada	
+5.53	Beranda	Bagian "Terlambat" di atas transaksi	beda	Baris Telat menggantikan baris Langganan; beranda.js telat(); uji telat-beranda
+5.54	Beranda	Total yang terlambat di judul bagian	beda	Jumlah di kanan baris Telat; beranda.js telat(); uji telat-beranda
+5.55	Beranda	Lipat dan buka bagian Terlambat	beda	Satu baris Telat, ketuk = buka di tempat; beranda.js telat(); uji telat-beranda
+5.56	Beranda	Bayar atau Terima langsung dari barisnya	ada	
+5.57	Beranda	Lewati langsung dari barisnya	ada	
+5.58	Beranda	Lewati semua yang terlambat, dengan konfirmasi	ada	
+5.59	Halaman akun	Bagian "Akan datang" dan "Terlambat" milik akun itu, dengan total	ada	
+5.60	Halaman kategori	Bagian "Akan datang" dan "Terlambat" milik kategori itu	ada	
+5.61	Laporan	Bagian "Akan datang" dan "Terlambat" sesuai filter, lengkap Bayar, Lewati, Lewati semua	ada	
+5.62	Akun	"Setelah pembayaran terencana": total saldo dikurangi yang terjadwal	ada	
+5.63	Akun	Lembar isi pembayaran terencana sampai akhir bulan, termasuk yang telat	ada	
+5.64	Akun	Tanggal merah untuk yang telat di lembar itu	ada	
+5.65	Satu tagihan	Bayar atau Terima: jadi transaksi hari ini	ada	
+5.66	Satu tagihan	Lewati satu tagihan	ada	
+5.67	Satu tagihan	Bayar atau lewati tagihan yang jatuh bulan depan (bayar duluan)	ada	
+5.68	Satu tagihan	Ubah SATU tagihan saja (jumlah, tanggal, akun, catatan) tanpa mengubah jadwalnya	ada	
+5.69	Satu tagihan	Hapus satu tagihan = dilewati, jadwal tetap jalan	beda	S.sub, Skip; jadwal.js bayarUp sbBayar jdSkip; uji lgn-bayar (saldo -61.000, jadwal tetap 59.000)
+5.70	Satu tagihan	Yang sekali bayar hilang dari jadwal setelah dibayar atau dilewati	ada	
+5.71	Satu tagihan	Keterangan otomatis "Tagihan Desember 2026 sudah dibayar" di Cari dan Laporan	beda	Baris Langganan di S.transaksi, ketuk = S.sub; jadwal.js bayarUp sbBayar jdSkip; uji lgn-bayar (saldo -61.000, jadwal tetap 59.000)
+5.72	Notifikasi	Tagihan jatuh tempo besok atau hari ini, pagi hari, dengan jumlahnya	ada	
+5.74	Hapus akun	Jadwal, dan target yang menempel di akun itu, ikut terhapus	ada	
+5.75	Anggaran	Tombol tambah di bar atas	ada	
+5.76	Anggaran	Angka besar: masih bisa dipakai	ada	
+5.77	Anggaran	Kelebihan total: label "Melebihi anggaran sebesar"	ada	
+5.78	Anggaran	Garis kemajuan total	beda	S.anggaran, Tumpukan uang di amplop; anggaran.js S.anggaran agGrup agHitung kertasUp; uji budget, budget-over, budget-mingguan, budget-seret
+5.79	Anggaran	Terpakai / batas total di bawah angka besar	beda	Ketuk angka besar = lembar Hitungan; anggaran.js S.anggaran agGrup agHitung kertasUp; uji budget, budget-over, budget-mingguan, budget-seret
+5.80	Anggaran	Total anggaran (tanpa kategori) menghitung semua pengeluaran	ada	
+5.81	Anggaran	Kalau ada Total anggaran, itu yang jadi angka besar; kategori tidak dijumlah lagi	ada	
+5.82	Anggaran	Rincian "untuk kategori" dan "anggaran aplikasi" kalau dua-duanya ada	beda	Lembar Hitungan: Dibagi ke kategori 3.900.000; anggaran.js S.anggaran agGrup agHitung kertasUp; uji budget, budget-over, budget-mingguan, budget-seret
+5.83	Anggaran	Satu budget untuk beberapa kategori	beda	Lembar Kategori, Beberapa; amplop +2; anggaran.js S.anggaran agGrup agHitung kertasUp; uji budget, budget-over, budget-mingguan, budget-seret
+5.84	Anggaran	Kelompok Bulanan dan Mingguan terpisah dengan tanggalnya	ada	
+5.85	Anggaran	Total mingguan dan bulanan tidak pernah dijumlah jadi satu	ada	
+5.86	Anggaran	Tanggal minggu di label kalau semuanya mingguan	ada	
+5.87	Anggaran	Baris: ikon kategori, atau ikon budget kalau banyak/semua	ada	
+5.88	Anggaran	Baris: nama dan sisanya	ada	
+5.89	Anggaran	Baris: terpakai / batas	beda	S.anggaransatu, Terpakai dan Limit di halaman satu budget; anggaran.js S.anggaran agGrup agHitung kertasUp; uji budget, budget-over, budget-mingguan, budget-seret
+5.90	Anggaran	Over: sisa minus, merah	beda	S.anggaran, Kertas "Over" dan angka minus; anggaran.js S.anggaran agGrup agHitung kertasUp; uji budget, budget-over, budget-mingguan, budget-seret
+5.91	Anggaran	Baris: "Termasuk 150.000 dari bulan lalu" (atau minggu lalu)	ada	
+5.92	Anggaran	Kosong: ajakan dan tombol tambah	ada	
+5.93	Anggaran	Urutkan ulang dengan seret, lalu simpan	ada	
+5.94	Anggaran	Ketuk budget: buka	ada	
+5.95	Anggaran	Periode bulanan ikut tanggal awal bulan	ada	
+5.96	Anggaran	Transfer tidak dihitung	ada	
+5.97	Lembar budget	Nama	ada	
+5.98	Lembar budget	Jumlah	ada	
+5.99	Lembar budget	Kalkulator di lembar jumlah (juga Pinjaman dan Target)	ada	
+5.100	Lembar budget	Bulanan atau Mingguan	ada	
+5.101	Lembar budget	Sakelar "Pindahkan sisa anggaran"	ada	
+5.102	Lembar budget	Judul jenis: Total, Kategori, Multi-Kategori (N)	beda	Baris Kategori: Semua, Makan, 3 kategori; anggaran.js S.anggaranbaru, S.anggaransatu; uji budget, budget-over, budget-kathapus
+5.103	Lembar budget	Chip "Kategori terhapus" yang bisa dilepas	beda	Kategori dihapus, ketuk = pilih lagi; anggaran.js S.anggaranbaru, S.anggaransatu; uji budget, budget-over, budget-kathapus
+5.104	Lembar budget	Simpan mati sampai isinya lengkap	ada	
+5.105	Lembar budget	Hapus dengan konfirmasi	ada	
+5.107	Anggaran	Pesan "Perubahan anggaran tidak tersimpan. Coba lagi."	ada	
+5.108	Notifikasi	Anggaran hampir habis (80 persen)	ada	
+5.109	Notifikasi	Anggaran terlampaui (menggantikan yang hampir habis)	ada	
+5.110	Pinjaman	Pindah Dipinjamkan / Dipinjam	ada	
+5.111	Pinjaman	Tanpa pilihan, terbuka di sisi yang ada isinya	ada	
+5.112	Pinjaman	Angka besar: masih terbuka	ada	
+5.113	Pinjaman	Total per mata uang, satu baris tiap mata uang lain	ada	
+5.114	Pinjaman	Tab Berjalan dan Selesai	beda	Baris Lunas terlipat di bawah; pinjaman.js S.pinjaman pjSlip pjJum; uji utang, utang-sisi, utang-usd, utang-lunas, utang-seret
+5.115	Pinjaman	Geser kiri kanan ganti Berjalan / Selesai	beda	S.pinjaman, Geser kanan = kembali; satu daftar; pinjaman.js S.pinjaman pjSlip pjJum; uji utang, utang-sisi, utang-usd, utang-lunas, utang-seret
+5.116	Pinjaman	Tombol tambah, jenisnya ikut sisi yang terbuka	ada	
+5.117	Pinjaman	Urutkan ulang dengan seret	ada	
+5.118	Pinjaman	Baris: ikon sendiri	beda	S.pinjaman, Huruf depan nama orang; pinjaman.js S.pinjaman pjSlip pjJum; uji utang, utang-sisi, utang-usd, utang-lunas, utang-seret
+5.119	Pinjaman	Baris: nama dan sisa	ada	
+5.120	Pinjaman	Baris: garis kemajuan berwarna	beda	S.pinjaman, "Lunas 60%"; kupon di halamannya; pinjaman.js S.pinjaman pjSlip pjJum; uji utang, utang-sisi, utang-usd, utang-lunas, utang-seret
+5.121	Pinjaman	Baris: terbayar / total	ada	
+5.122	Pinjaman	Baris: kode mata uang kalau beda	ada	
+5.123	Pinjaman	Kosong: ajakan dan tombol	ada	
+5.124	Rincian pinjaman	Judul: nama orang	ada	
+5.125	Rincian pinjaman	Label sisi (Dipinjamkan / Dipinjam)	ada	
+5.126	Rincian pinjaman	Sisa sebagai angka besar	ada	
+5.127	Rincian pinjaman	Lebih bayar: sisa jadi minus	beda	Label Lebih bayar tanpa minus, tombol Balikin; pinjaman.js S.pinjamansatu; uji utang, utang-lebih, u3-tahanriw, utang-lunas
+5.128	Rincian pinjaman	Kemajuan: garis dan persen	beda	S.pinjamansatu, Kupon sobek "3 dari 5"; pinjaman.js S.pinjamansatu; uji utang, utang-lebih, u3-tahanriw, utang-lunas
+5.129	Rincian pinjaman	Jumlah yang sudah dibayar	ada	
+5.130	Rincian pinjaman	Jumlah pinjaman, ketuk = ubah	ada	
+5.131	Rincian pinjaman	Bunga yang dibayar, dengan persennya	ada	
+5.132	Rincian pinjaman	Akun terkait, ketuk = halaman akunnya	ada	
+5.133	Rincian pinjaman	Riwayat dikelompokkan per hari	ada	
+5.134	Rincian pinjaman	"Catatan awal": uang pertama kali keluar atau masuk, dengan tanggal	ada	
+5.135	Rincian pinjaman	Baris riwayat: catatan, tanda Bunga, jumlah setara, akun	ada	
+5.136	Rincian pinjaman	Riwayat: tanda + dan minus sesuai arah uang	ada	
+5.137	Rincian pinjaman	Ketuk riwayat = ubah	ada	
+5.138	Rincian pinjaman	Tahan riwayat = buka akunnya	ada	
+5.139	Rincian pinjaman	Hapus pinjaman dengan konfirmasi	ada	
+5.140	Rincian pinjaman	Sudah lunas: tetap bisa tambah catatan	ada	
+5.141	Lembar pinjaman	Jenis: Pinjamkan uang / Pinjam uang	ada	
+5.142	Lembar pinjaman	Ganti jenis setelah dibuat	ada	
+5.143	Lembar pinjaman	Nama	ada	
+5.144	Lembar pinjaman	Pilih ikon	beda	S.pinjamanbaru, Huruf depan nama; pinjaman.js S.pinjamanbaru dan S.pinjamansatu; uji utang-baru, utang-usd
+5.145	Lembar pinjaman	Pilih warna	beda	, Tanpa warna, sesuai pilihan 3.0; pinjaman.js S.pinjamanbaru dan S.pinjamansatu; uji utang-baru, utang-usd
+5.146	Lembar pinjaman	Jumlah	ada	
+5.147	Lembar pinjaman	Akun terkait	ada	
+5.148	Lembar pinjaman	Tambah akun baru dari situ (juga di lembar catatan)	ada	
+5.149	Lembar pinjaman	Sakelar "Buat transaksi utama": uangnya ikut masuk/keluar akun	ada	
+5.150	Lembar pinjaman	Transaksi pinjaman otomatis masuk kategori pinjaman	ada	
+5.151	Lembar pinjaman	Tanggal pinjam	ada	
+5.152	Lembar pinjaman	Jam pinjam	ada	
+5.153	Lembar pinjaman	Catatan	ada	
+5.154	Lembar pinjaman	Simpan mati sampai nama, jumlah, akun terisi	ada	
+5.155	Lembar pinjaman	Pindah ke akun beda mata uang: konfirmasi, semua catatan dihitung ulang	ada	
+5.156	Lembar pinjaman	Lembar tunggu selama hitung ulang	ada	
+5.159	Lembar catatan	Catat pembayaran, boleh sebagian	ada	
+5.160	Lembar catatan	Jenis "Tambah": pinjamannya bertambah	ada	
+5.161	Lembar catatan	Akun sendiri untuk tiap catatan	ada	
+5.162	Lembar catatan	Sakelar "Buat transaksi utama"	ada	
+5.163	Lembar catatan	Sakelar "Tandai sebagai bunga": tidak mengurangi pinjaman	ada	
+5.164	Lembar catatan	Sakelar "Hitung ulang dengan kurs hari ini" (hanya kalau beda mata uang)	ada	
+5.165	Lembar catatan	Pindah catatan ke akun beda mata uang: konfirmasi	ada	
+5.166	Lembar catatan	Tanggal dan jam	ada	
+5.167	Lembar catatan	Catatan	ada	
+5.168	Lembar catatan	Hapus catatan dengan konfirmasi	ada	
+5.169	Transaksi	Keterangan "terkait dengan pinjaman X"	ada	
+5.170	Transaksi	Ganti akun transaksi pinjaman ke mata uang lain: konfirmasi hitung ulang	ada	
+5.171	Target tabungan	Tombol tambah di bar atas	ada	
+5.172	Target tabungan	Progres = saldo akun yang dihubungkan, bergerak sendiri	beda	S.targetsatu, Toples diisi lewat Nabung; satu akun dibagi beberapa goal; target.js S.target, S.targetsatu; uji goal, goal-lewat, goal-penuh, goal-hide
+5.173	Target tabungan	Satu akun cuma satu goal; akun yang terpakai tidak ditawarkan	beda	S.targetbaru, 3.0 membolehkan berbagi akun. Usul: jumlah goal tidak boleh lewat saldo akunnya; target.js S.target, S.targetsatu; uji goal, goal-lewat, goal-penuh, goal-hide
+5.174	Target tabungan	Progres bisa turun kalau uangnya dipakai	beda	Tombol Nabung/Ambil manual, koin keluar; target.js S.target, S.targetsatu; uji goal, goal-lewat, goal-penuh, goal-hide
+5.175	Target tabungan	Saldo minus: tampil −250.000, garis kosong	sengaja tidak	Uang goal 3.0 dicatat sendiri, jadi paling rendah 0 dan toplesnya kosong; Ambil lebih dari isinya ditolak
+5.176	Target tabungan	Baris: ikon	ada	
+5.177	Target tabungan	Baris: nama	ada	
+5.178	Target tabungan	Baris: nama akun	beda	S.targetsatu, Di halaman satu goal; target.js S.target, S.targetsatu; uji goal, goal-lewat, goal-penuh, goal-hide
+5.179	Target tabungan	Baris: terkumpul / target	sengaja tidak	Rupa daftar toples yang sudah dipilih Bahar dibiarkan; targetnya satu ketukan di S.targetsatu dan dibacakan pembaca layar
+5.180	Target tabungan	Garis kemajuan	beda	S.target, Isi koin dan persen; target.js S.target, S.targetsatu; uji goal, goal-lewat, goal-penuh, goal-hide
+5.181	Target tabungan	"750.000 per bulan sampai 31 Des"	ada	
+5.182	Target tabungan	Target tercapai	ada	
+5.183	Target tabungan	Tenggat lewat: "Tenggat lewat, kurang X" merah	beda	Lewat, Okt 2026 dan Kurang X, tanpa merah; target.js S.target, S.targetsatu; uji goal, goal-lewat, goal-penuh, goal-hide
+5.184	Target tabungan	Tanpa tenggat: "Kurang X"	ada	
+5.185	Target tabungan	Saldo disembunyikan: tinggal nama, akun, dan target	ada	
+5.186	Target tabungan	Kode mata uang akun di target	ada	
+5.187	Target tabungan	Kosong: ajakan dan tombol	ada	
+5.188	Lembar target	Nama	ada	
+5.189	Lembar target	Pilih ikon sendiri	ada	
+5.190	Lembar target	Pilih warna	beda	, Tanpa warna, sesuai pilihan 3.0; target.js S.targetbaru, S.targetsatu; uji goal, goal-baru
+5.191	Lembar target	Akun	ada	
+5.192	Lembar target	Tambah akun baru dari situ	ada	
+5.193	Lembar target	Jumlah target	ada	
+5.194	Lembar target	Tenggat sampai tanggalnya	sengaja tidak	Tetap per bulan, akhir bulan yang dipakai: hitungannya juga per bulan
+5.195	Lembar target	Tenggat boleh kosong dan bisa dihapus (tombol x)	ada	
+5.196	Lembar target	Simpan mati sampai nama, akun, jumlah terisi	ada	
+5.197	Lembar target	Ubah semua isian setelah disimpan	ada	
+5.198	Lembar target	Hapus dengan konfirmasi	ada	
+6.01	Tab Lainnya	Tab bertajuk Lainnya, ditutup dengan dock dan tombol tambah	ada	
+6.02	Tab Lainnya	Dua kelompok baris: Rencana dan Kelola	beda	S.lainnya, Kelompok pertama tanpa judul, di atasnya kalender langganan berikutnya; lainnya.js S.lainnya, base.js hist; uji u2-kosong
+6.03	Tab Lainnya	Baris Anggaran	ada	
+6.04	Tab Lainnya	Baris Pembayaran terencana	beda	S.lainnya, Jadi selembar kalender di atas, ke S.langganan; lainnya.js S.lainnya, base.js hist; uji u2-kosong
+6.05	Tab Lainnya	Baris Pinjaman	ada	
+6.06	Tab Lainnya	Baris Target tabungan	ada	
+6.07	Tab Lainnya	Baris Template	ada	
+6.08	Tab Lainnya	Baris Kategori	ada	
+6.09	Tab Lainnya	Baris Kurs	ada	
+6.10	Tab Lainnya	Baris Impor data	ada	
+6.11	Tab Lainnya	Baris Pengaturan	ada	
+6.12	Tab Lainnya	Posisi gulir tab diingat saat kembali dari halaman lain	ada	
+6.13	Pengaturan, Tampilan	Pilih tema Terang lewat gambar kecil Beranda	ada	
+6.14	Pengaturan, Tampilan	Pilih tema Gelap lewat gambar kecil Beranda	ada	
+6.15	Pengaturan, Tampilan	Sakelar Mode gelap AMOLED (abu-abu gelap atau hitam murni)	beda	S.pengaturan, Pilihan Bahar: gelap 3.0 cuma satu, hitam murni. Tidak perlu sakelar; pengaturan.js S.pengaturan; uji setting, u2-tema
+6.16	Pengaturan, Tampilan	Belum pernah pilih tema: ikut tema HP	ada	
+6.17	Pengaturan, Tampilan	Baris Bahasa dengan nama bahasa yang aktif	ada	
+6.18	Pengaturan, Tampilan	Bahasa membuka pengaturan bahasa milik Android; barisnya hanya ada di Android 13 ke atas	beda	S.pengaturan, 3.0 pilih di lembar sendiri, jadi jalan di semua versi; pengaturan.js S.pengaturan; uji setting, u2-tema
+6.19	Pengaturan, Akun	Baris Nama dengan nama sekarang	ada	
+6.20	Pengaturan, Akun	Nama kosong tampil "Anonim"	ada	
+6.21	Pengaturan, Akun	Baris Mata uang dengan kode sekarang	ada	
+6.22	Lembar nama	Isian nama, keyboard langsung terbuka, tombol Selesai = simpan	ada	
+6.23	Lembar mata uang	Daftar SEMUA mata uang (semua kode ISO) dikelompokkan per huruf	ada	
+6.24	Lembar mata uang	Kotak cari menurut kode atau nama	ada	
+6.25	Lembar mata uang	Kelompok Populer di atas, pilihan sekarang paling atas dulu	ada	
+6.26	Lembar mata uang	Mata uang kripto dalam kelompok sendiri (BTC dll)	ada	
+6.27	Lembar mata uang	Cari tanpa hasil: "Tidak ada yang cocok"	ada	
+6.28	Lembar mata uang	Ketuk = pilih dulu, baru Simpan	beda	S.pengaturan, 3.0: ketuk langsung pilih dan tutup; lembar.js mataUp, kurs.js sulih; uji setting (198 baris, Beranda $ 745,51)
+6.29	Lembar mata uang	Ganti mata uang utama: semua total dan kurs dihitung ulang	ada	
+6.30	Pengaturan, Keamanan	Sakelar Kunci aplikasi	ada	
+6.31	Pengaturan, Keamanan	Sakelar Sembunyikan saldo	ada	
+6.32	Pengaturan, Keamanan	Sakelar Sembunyikan pemasukan	ada	
+6.33	Pengaturan, Data	Baris Cadangkan data (ZIP)	ada	
+6.34	Pengaturan, Data	Pilih tempat simpan file cadangan dengan nama WalletBackup_tanggal.zip	ada	
+6.35	Pengaturan, Data	Lembar bagikan sesudah cadangan jadi	ada	
+6.36	Pengaturan, Data	Cadangan gagal: "Coba simpan ke folder lain"	beda	Popup Backup gagal, Coba lagi (folder yang sama); pengaturan.js simpanS, laporan.js fileUp bagiUp; uji backup
+6.37	Pengaturan, Data	Tunggu saat mengekspor (dialog "Mengekspor data")	ada	
+6.38	Pengaturan, Pencadangan otomatis	Sakelar Pencadangan otomatis	ada	
+6.39	Pengaturan, Pencadangan otomatis	Menyalakan = pilih folder dulu; batal memilih = tetap mati	ada	
+6.40	Pengaturan, Pencadangan otomatis	Seberapa sering: Harian atau Mingguan	ada	
+6.41	Pengaturan, Pencadangan otomatis	Folder cadangan, menampilkan nama folder, ketuk untuk ganti	ada	
+6.42	Pengaturan, Pencadangan otomatis	Baris Cadangkan sekarang	ada	
+6.43	Pengaturan, Pencadangan otomatis	Cadangan terakhir: hari dan jam	ada	
+6.44	Pengaturan, Pencadangan otomatis	Belum ada cadangan	ada	
+6.45	Pengaturan, Pencadangan otomatis	Sedang mencadangkan, baris tidak bisa diketuk	ada	
+6.46	Pengaturan, Pencadangan otomatis	Menunggu: baterai atau penyimpanan hampir habis	ada	
+6.47	Pengaturan, Pencadangan otomatis	Folder tidak bisa dibuka lagi, pilih ulang (merah)	ada	
+6.48	Pengaturan, Pencadangan otomatis	Cadangan gagal disimpan, akan dicoba lagi (merah)	ada	
+6.49	Pengaturan, Pencadangan otomatis	Belum ada yang bisa dicadangkan, tambah akun dulu	ada	
+6.50	Pengaturan, Pencadangan otomatis	Folder ini tidak bisa dipakai, pilih folder lain	ada	
+6.52	Pengaturan, Data	Baris Pulihkan cadangan Wallet, langsung ke cara memulihkan	ada	
+6.53	Pengaturan, Data	Baris Ekspor ke CSV	ada	
+6.54	Pengaturan, Data	Sesudah CSV jadi: lembar bagikan	ada	
+6.55	Pengaturan, Data	Ekspor gagal, tidak ada yang dibagikan	ada	
+6.56	Pengaturan, Aplikasi	Sakelar Tampilkan notifikasi (induk semua notifikasi)	ada	
+6.57	Notifikasi	Pengingat catat transaksi jam 20.00, hanya kalau hari itu belum ada transaksi	ada	
+6.58	Notifikasi	Notifikasi pengingat di layar HP (3 kalimat bergantian)	beda	Rupa ada di S.luarkunci, satu kalimat tetap, bukan tiga bergantian (hasil-S bilang sengaja tidak karena dikerjakan W); pengaturan.js S.notif izinUp, luar.js S.luarkunci; uji notif, luar-lain
+6.59	Notifikasi	Pengingat tagihan jam 09.00	ada	
+6.60	Notifikasi	Peringatan budget hampir habis atau lewat	ada	
+6.61	Notifikasi	Notifikasi pencadangan otomatis gagal, sekali saja	ada	
+6.62	Notifikasi	Izin notifikasi Android 13 diminta sesudah intro selesai	ada	
+6.63	Pengaturan, Aplikasi	Awal bulan dengan tanggal sekarang	ada	
+6.64	Lembar awal bulan	Kisi tanggal 1 sampai 31, ketuk = simpan dan tutup	ada	
+6.65	Pengaturan, Aplikasi	Sakelar Transfer dihitung sebagai pemasukan dan pengeluaran	ada	
+6.66	Pengaturan, Aplikasi	Baris Fitur lanjutan	ada	
+6.67	Pengaturan, Aplikasi	Baris Lisensi sumber terbuka	beda	Baris di dalam Tentang, sekarang halaman S.lisensi; pengaturan.js awalUp, S.fitur, S.tentang; uji setting (31 tanggal), fitur, hapus-data
+6.68	Pengaturan, Aplikasi	Zona bahaya: Hapus semua data, warna merah	beda	S.pengaturan, Baris biasa di Data tanpa warna; bahayanya ada di popup tahan; pengaturan.js awalUp, S.fitur, S.tentang; uji setting (31 tanggal), fitur, hapus-data
+6.69	Pengaturan, Aplikasi	Peringatan pertama hapus semua data	beda	S.pengaturan, Satu popup dengan tahan 1 detik; pengaturan.js awalUp, S.fitur, S.tentang; uji setting (31 tanggal), fitur, hapus-data
+6.70	Pengaturan, Aplikasi	Peringatan terakhir (dialog kedua)	beda	S.pengaturan, Diganti tahan buat hapus; pengaturan.js awalUp, S.fitur, S.tentang; uji setting (31 tanggal), fitur, hapus-data
+6.71	Pengaturan, Aplikasi	Nomor versi dan build di dasar halaman	beda	Di S.tentang: 3.0 (216); pengaturan.js awalUp, S.fitur, S.tentang; uji setting (31 tanggal), fitur, hapus-data
+6.72	Pengaturan, Data	Sesudah hapus semua data kembali ke awal pemakaian	ada	
+6.73	Fitur lanjutan	Halaman sakelar dikelompokkan Akun, Kategori, Lainnya	ada	
+6.74	Fitur lanjutan	Ketuk seluruh baris menyalakan atau mematikan	ada	
+6.75	Fitur lanjutan	Keterangan kecil pada beberapa sakelar	beda	S.fitur, Sengaja dihapus, sesuai aturan tanpa teks tambahan; fitur.js S.fitur; uji fitur
+6.76	Fitur lanjutan	Urutkan kategori A ke Z saat menambah transaksi	beda	Pindah ke ikon urut di S.aturkat: A sampai Z; fitur.js S.fitur; uji fitur
+6.77	Fitur lanjutan	Kartu kategori ringkas	ada	
+6.78	Fitur lanjutan	Saran judul	ada	
+6.79	Fitur lanjutan	Cari kategori (bawaannya menyala)	beda	Bawaan mati, tapi kotak cari muncul sendiri kalau kategori lebih dari 12; fitur.js S.fitur; uji fitur
+6.80	Fitur lanjutan	Sembunyikan saldo total (hanya angka total di halaman Akun)	beda	S.pengaturan, Dilebur ke Hide saldo; yang 2.0 cuma menyembunyikan totalnya, isi akun tetap tampil; fitur.js S.fitur; uji fitur
+6.81	Fitur lanjutan	Tata letak tombol telepon	ada	
+6.82	Fitur lanjutan	Label akun berwarna	ada	
+6.83	Fitur lanjutan	Hilangkan ,00 pada rupiah	beda	, 3.0 tidak pernah menulis ,00 (ditulis di kepala fitur.js); fitur.js S.fitur; uji fitur
+6.85	Lisensi	Halaman Lisensi sumber terbuka	ada	
+6.86	Lisensi	Kalimat "berdasarkan Ivy Wallet, lisensi GPL-3.0"	ada	
+6.87	Lisensi	Ketuk satu nama membuka situsnya	ada	
+6.88	Lisensi	Alamat situs di bawah nama	beda	S.tentang, Diganti jenis lisensi di kanan; pengaturan.js S.lisensi LIS; uji lisensi
+6.89	Lisensi	Kelompok Ikon: iconsax, Material Symbols, coolicons, Phosphor (MIT)	beda	3.0 memakai Phosphor saja, plus Inter dan sumber logo; pengaturan.js S.lisensi LIS; uji lisensi
+6.90	Lisensi	Kelompok Kurs: Frankfurter, currency-api	ada	
+6.91	Lisensi	Kelompok teknologi: Kotlin, Compose, Coroutines, Flow, Hilt, ArrowKt, DataStore, Room, Ktor, Serialization, Timber	ada	
+6.92	Perjanjian	Halaman perjanjian dengan 4 butir	ada	
+6.93	Perjanjian	Ketuk baris = centang atau lepas	ada	
+6.94	Perjanjian	Bagian penting tiap butir ditebalkan	ada	
+6.95	Perjanjian	Tombol setuju mati sampai keempatnya dicentang	ada	
+6.96	Perjanjian	Kalimat pembuka "Baca dan setujui..."	beda	S.setuju, Dihapus, judulnya "Sebelum mulai"; setuju.js; uji setuju
+6.97	Perjanjian	Teks hukum tidak boleh diterjemahkan (Inggris)	ada	
+6.98	Perjanjian	Muncul paling depan sebelum intro; pengguna lama yang belum setuju juga melihatnya	beda	S.setuju, Muncul sesudah ketuk Mulai atau Restore; setuju.js; uji setuju
+6.99	Perjanjian	Kembali = keluar aplikasi, tidak bisa dilewati	beda	S.setuju, Kembali ke intro, tetap tidak bisa lewat; setuju.js; uji setuju
+6.100	Intro	Layar pembuka: logo, Wallet, tombol Mulai	ada	
+6.101	Intro	Slogan "Manajer uang pribadi Anda"	beda	S.buka, Dihapus, sesuai aturan tanpa teks tambahan; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.102	Intro	Logo dulu 1 detik, baru tombol Mulai muncul	beda	Logo 0,6 detik (kelas bk-s); buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.103	Intro, cara mulai	Pilihan Mulai dari awal	beda	S.buka, Tombol Mulai di layar pertama; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.104	Intro, cara mulai	Pilihan Pulihkan atau impor (cadangan atau aplikasi lain)	beda	Dua tombol: Import data, Restore backup; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.105	Intro	Penunjuk langkah di atas	ada	
+6.106	Intro	Tombol kembali per langkah	ada	
+6.107	Intro, mata uang	Pilih mata uang utama	ada	
+6.108	Intro, mata uang	Cari dan daftar lengkap mata uang	ada	
+6.109	Intro, mata uang	Tombol "Atur IDR" menyebut pilihan	beda	S.buka, Tombol Lanjut, pilihan terlihat di dompet; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.110	Intro, mata uang	Kalimat "Setiap akun bisa memakai mata uang sendiri"	beda	S.buka, Dihapus; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.111	Intro, mata uang	Mata uang awal ikut wilayah HP	ada	
+6.112	Intro, akun	Saran akun Tunai, Bank, E-Wallet, dicentang boleh banyak	ada	
+6.113	Intro, akun	Tambah akun baru lewat formulir lengkap (nama, ikon, warna, mata uang, saldo, ikut total)	ada	
+6.114	Intro, akun	Akun yang sudah dibuat bisa diubah, termasuk saldo awalnya	ada	
+6.115	Intro, akun	Saldo tiap akun tampil di baris	ada	
+6.116	Intro, akun	Lanjut menampilkan jumlah pilihan, misalnya Lanjut (2)	beda	S.buka, Jumlah terlihat dari kartu di dompet; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.117	Intro, akun	Tidak pilih apa pun: tombol jadi Lewati	ada	
+6.118	Intro, akun	Lewati = akun Tunai dan Bank dibuat sendiri	ada	
+6.119	Intro, kategori	Saran kategori dicentang boleh banyak	ada	
+6.120	Intro, kategori	Tambah kategori baru (nama, ikon, warna)	ada	
+6.121	Intro, kategori	Kategori yang sudah dibuat bisa diubah	ada	
+6.122	Intro, kategori	Tombol Selesai dengan jumlah pilihan	beda	S.buka, Jumlah terlihat dari ubin; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.123	Intro, kategori	Tidak pilih apa pun: Lewati, 10 kategori bawaan dibuat	ada	
+6.124	Intro, kategori	25 saran: Makan, Tagihan, Transport, Sembako, Hiburan, Belanja, Hadiah, Kesehatan, Investasi, Pinjaman, Mobil, Kerja, Rumah, Restoran, Keluarga, Sosial, Pesan makan, Wisata, Olahraga, dst	ada	
+6.125	Intro	Selesai langsung ke Beranda kosong dengan akun pilihan	ada	
+6.126	Intro	Import dari aplikasi lain saat intro: tinggal pilih mata uang, akun dan kategori dilewati	ada	
+6.127	Intro	Pulihkan cadangan saat intro: langsung selesai	ada	
+6.128	Intro	Impor gagal saat intro: tetap di pilihan cara mulai	ada	
+6.129	Intro	Tombol Lewati di layar impor saat dibuka dari intro	beda	S.impor, Tinggal kembali; buka.js, impor.js; uji intro, intro-saldo, u3-introkat, u2-intro-impor
+6.130	Impor, pilih sumber	Halaman Impor dari	ada	
+6.131	Impor, pilih sumber	Pulihkan cadangan Wallet (ZIP atau JSON)	ada	
+6.132	Impor, pilih sumber	Tombol Impor CSV manual	ada	
+6.133	Impor, pilih sumber	Money Manager, Wallet by BudgetBakers, Spendee, Monefy, 1Money, Bluecoins, Fortune City	ada	
+6.134	Impor, pilih sumber	Money Manager (KTW)	ada	
+6.135	Impor, pilih sumber	Financisto	ada	
+6.136	Impor, pilih sumber	Logo asli tiap aplikasi	beda	S.impor, Huruf depan di ubin abu-abu; aturan gaya melarang menggambar logo merek; impor.js S.impor S.imporcara pilihFile; uji impor (9 aplikasi satu per satu)
+6.137	Impor, cara	Halaman Cara mengimpor per aplikasi, langkah bernomor	ada	
+6.138	Impor, cara	Baris aplikasinya, ketuk membuka Google Play	ada	
+6.139	Impor, cara	Tombol Artikel cara ekspor membuka browser	ada	
+6.141	Impor, cara	Langkah cadangan Wallet: ekspor lewat Cadangkan data (bukan CSV), lalu pilih file ZIP/JSON	ada	
+6.142	Impor, cara	Langkah Money Manager: ekspor Excel, ubah XLS ke CSV (link konverter Zamzar), pilih CSV	ada	
+6.143	Impor, cara	Langkah Spendee: ekspor CSV, cek Spam, unduh tiap transactions_export, pilih CSV	ada	
+6.144	Impor, cara	Langkah Monefy: ekspor dengan UTF-8, desimal titik, pemisah koma, lalu pilih CSV	ada	
+6.145	Impor, cara	Langkah Financisto: ekspor CSV opsi standar dengan header, pilih CSV	ada	
+6.146	Impor, cara	Langkah umum (BudgetBakers, 1Money, Bluecoins, KTW, Fortune City): ekspor CSV, pilih CSV	ada	
+6.147	Impor	Tombol membuka pemilih file HP	ada	
+6.148	Impor	Aplikasi yang dikenal: kolom dicocokkan sendiri, tanpa layar pencocokan	beda	S.imporcek, Kolom sudah terisi, orang tetap bisa cek dan ganti; impor.js S.impor S.imporcara pilihFile; uji impor (9 aplikasi satu per satu)
+6.150	Impor	Kembali dimatikan selama mengimpor	ada	
+6.151	Impor, proses	Layar tunggu dengan persen besar dan garis berjalan	ada	
+6.152	Impor, hasil	Jumlah transaksi masuk sebagai angka besar	ada	
+6.153	Impor, hasil	Jumlah akun yang dibuat	ada	
+6.154	Impor, hasil	Jumlah kategori yang dibuat	ada	
+6.155	Impor, hasil	Duplikat dilewati	ada	
+6.156	Impor, hasil	Baris yang tidak dikenali (merah)	beda	Nggak kebaca, tanpa merah; impor.js S.imporcek S.imporhasil; uji impor-ok, impor-gagal, impor-jalan, u2-sel
+6.157	Impor, hasil	Judul Gagal kalau kurang dari separuh baris masuk	ada	
+6.158	Impor, hasil	File ini tidak dapat dibaca	ada	
+6.159	Impor, hasil	Kalau ada yang gagal: tombol ke Impor CSV manual	ada	
+6.160	Impor, hasil	Tombol Selesai	ada	
+6.161	CSV manual	Tombol pilih file CSV, bisa ganti file	ada	
+6.162	CSV manual	Peringatan: impor file yang sama dua kali bikin transaksi ganda	beda	S.imporhasil, Yang sudah ada di-skip; impor.js S.imporcek kolUp cocok; uji impor, impor-ok, u2-bank
+6.163	CSV manual	Pratinjau isi file, 10 baris	ada	
+6.164	CSV manual	Pratinjau digeser ke samping untuk semua kolom	ada	
+6.165	CSV manual	Kelompok Penting, Transfer, Opsional	ada	
+6.166	CSV manual	Pilih kolom untuk tiap isian	ada	
+6.167	CSV manual	Kolom Jumlah	ada	
+6.168	CSV manual	Pengali jumlah: bagi 10 atau kali 10	ada	
+6.169	CSV manual	Kolom Jenis transaksi (pemasukan, pengeluaran, transfer)	ada	
+6.170	CSV manual	Kata penanda: Pemasukan berisi, Pengeluaran berisi, Transfer berisi	ada	
+6.171	CSV manual	Kolom Tanggal	ada	
+6.172	CSV manual	Hari dulu atau bulan dulu	ada	
+6.173	CSV manual	Kolom Akun (wajib)	ada	
+6.174	CSV manual	Kolom Mata uang akun	ada	
+6.175	CSV manual	Kolom Ke akun (tanpa ini transfer tidak masuk)	ada	
+6.176	CSV manual	Kolom Mata uang akun tujuan	ada	
+6.177	CSV manual	Kolom Jumlah diterima, dengan pengali sendiri	ada	
+6.178	CSV manual	Kolom Kategori	ada	
+6.179	CSV manual	Kolom Judul	ada	
+6.180	CSV manual	Kolom Deskripsi	ada	
+6.181	CSV manual	Tanda centang kalau kolom terbaca	beda	S.imporcek, Aturan Bahar: lencana cuma untuk pengecualian. Cukup tanda saat gagal; impor.js S.imporcek kolUp cocok; uji impor, impor-ok, u2-bank
+6.182	CSV manual	Tanda salah kalau kolom wajib tidak cocok	beda	Tulisan Belum cocok; impor.js S.imporcek kolUp cocok; uji impor, impor-ok, u2-bank
+6.183	CSV manual	Contoh nilai yang terbaca dari kolom itu	ada	
+6.184	CSV manual	Lanjutkan mati sampai Jumlah, Jenis, Tanggal, Akun cocok	ada	
+6.185	CSV manual	File tidak terbaca: pesan sebentar	ada	
+6.187	CSV manual	Ketuk Lanjutkan dua kali tidak mengimpor dua kali	ada	
+6.189	Kunci aplikasi	Layar Aplikasi terkunci	ada	
+6.190	Kunci aplikasi	Tombol Buka kunci	beda	S.kunci, PIN 6 angka atau tombol sidik jari; kunci.js S.kunci S.applock S.terakhir; uji kunci
+6.191	Kunci aplikasi	Minta sidik jari langsung saat layar terbuka	ada	
+6.192	Kunci aplikasi	HP tanpa kunci layar: langsung masuk	beda	S.kunci, 3.0 punya PIN sendiri; kunci.js S.kunci S.applock S.terakhir; uji kunci
+6.193	Kunci aplikasi	Lembar biometrik sistem: Autentikasi diperlukan	ada	
+6.194	Kunci aplikasi	Boleh pakai PIN atau pola HP sebagai ganti sidik jari	beda	S.kunci, PIN aplikasi, dibuat dan diulang saat menyalakan; kunci.js S.kunci S.applock S.terakhir; uji kunci
+6.195	Kunci aplikasi	Isi aplikasi ditutup di daftar aplikasi terakhir saat kunci menyala	ada	
+6.196	Kunci aplikasi	Terkunci lagi setelah 60 detik ditinggal	ada	
+6.197	Kunci aplikasi	Autentikasi gagal: tetap terkunci	ada	
+6.198	Kunci aplikasi	Kunci muncul saat aplikasi baru dibuka	ada	layar/app-lock.md
+7.01	Galeri mockup	Tempat untuk layar di luar aplikasi	ada	
+7.02	Widget Input transaksi	Bentuk dan ukuran	ada	
+7.03	Widget Input transaksi	Tombol Pemasukan	ada	
+7.04	Widget Input transaksi	Tombol Pengeluaran	ada	
+7.05	Widget Input transaksi	Tombol Transfer	ada	
+7.06	Widget Input transaksi	Terang dan gelap	beda	Hitam murni, tanpa hijau; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.07	Widget Input transaksi	Tetap tampil saat aplikasi terkunci	ada	
+7.08	Widget Input transaksi	Kembali atau simpan dari input yang dibuka widget	ada	
+7.09	Widget Input compact	Bentuk dan ukuran	ada	
+7.10	Widget Input compact	Terang dan gelap	ada	
+7.11	Widget Saldo	Ukuran pendek	beda	Dompet hitam, angka penuh; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.12	Widget Saldo	Ukuran tinggi	beda	Saku memuat Masuk dan Terpakai; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.13	Widget Saldo	Tombol Pemasukan	ada	
+7.14	Widget Saldo	Tombol Pengeluaran	ada	
+7.15	Widget Saldo	Tombol Transfer	ada	
+7.16	Widget Saldo	Ketuk di luar tombol	ada	
+7.17	Widget Saldo	Angka saldo disembunyikan	beda	Angka diburamkan, bukan bintang; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.18	Widget Saldo	Pemasukan disembunyikan	beda	Angka diburamkan; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.19	Widget Saldo	Aplikasi terkunci	ada	
+7.20	Widget Saldo	Belum ada data	beda	Rp 0; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.21	Widget Saldo	Cara menulis angka	beda	Angka penuh, disingkat mulai 1 miliar (luAng); luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.22	Widget Saldo	Mode gelap	beda	S.luar dark=1; luar.js luSaldo luInput; uji luar, luar-hide, luar-kunci, luar-kosong
+7.24	Widget Template	Bentuk dan ukuran	ada	
+7.25	Widget Template	Baris template	ada	
+7.26	Widget Template	Ketuk baris = langsung tercatat	ada	
+7.27	Widget Template	Ketuk baris yang sama lagi	ada	
+7.28	Widget Template	Tombol Urungkan	ada	
+7.29	Widget Template	Gagal mencatat	ada	
+7.30	Widget Template	Gagal mengurungkan	beda	S.luar state tpgg batal; luar.js luTemplate luKepala; uji luar, luar-hide, luar-kosong, u4-tpgg
+7.31	Widget Template	Belum ada template	ada	
+7.32	Widget Template	Ketuk judul atau pesan	beda	Ke S.template; luar.js luTemplate luKepala; uji luar, luar-hide, luar-kosong, u4-tpgg
+7.33	Widget Template	Angka disembunyikan atau terkunci	ada	
+7.34	Widget Template	Mode gelap	beda	S.luar dark=1; luar.js luTemplate luKepala; uji luar, luar-hide, luar-kosong, u4-tpgg
+7.35	Pemilih widget Android	Gambar contoh Input transaksi dan compact	ada	
+7.36	Pemilih widget Android	Gambar contoh Saldo	beda	S.luarpilih; luar.js S.luarpilih, sistemUp pasang; uji luar-lain, telat-beranda
+7.37	Pemilih widget Android	Gambar contoh Template	ada	
+7.38	Pemilih widget Android	Dialog pasang widget dari aplikasi	ada	
+7.39	Quick Settings	Ubin "Tambah pengeluaran"	ada	
+7.40	Tahan ikon aplikasi	Pintasan Tambah pengeluaran	ada	
+7.41	Tahan ikon aplikasi	Pintasan Tambah pemasukan	ada	
+7.42	Tahan ikon aplikasi	Pintasan Transfer antarakun	ada	
+7.43	Notifikasi	Pengingat harian	beda	Tanpa emoji, satu kalimat; luar.js luNotif S.luarkunci, pengaturan.js S.notif; uji luar-lain, notif
+7.44	Notifikasi	Tagihan besok	ada	
+7.45	Notifikasi	Tagihan hari ini	ada	
+7.46	Notifikasi	Budget hampir habis	ada	
+7.47	Notifikasi	Budget over	ada	
+7.48	Notifikasi	Auto backup gagal, folder hilang	beda	Ketuk = S.autobackup; luar.js luNotif S.luarkunci, pengaturan.js S.notif; uji luar-lain, notif
+7.49	Notifikasi	Auto backup gagal menyimpan	ada	
+7.50	Notifikasi	Tidak ada tombol aksi	ada	
+7.51	Notifikasi	Jumlah disembunyikan	ada	
+7.52	Notifikasi	Tampilan di layar kunci HP	ada	
+7.53	Notifikasi	Ikon kecil dan warna	beda	Ikon dompet satu warna, hitam; luar.js luNotif S.luarkunci, pengaturan.js S.notif; uji luar-lain, notif
+7.54	Notifikasi	Saluran di setelan HP	ada	
+7.55	Notifikasi	Sakelar Tampilkan notifikasi	beda	Empat sakelar sendiri di S.notif; luar.js luNotif S.luarkunci, pengaturan.js S.notif; uji luar-lain, notif
+7.56	Ikon aplikasi	Ikon berwarna	beda	ikon.svg, 2.0: tiga segitiga membulat di atas biru #004FCF (kiri kanan putih, tengah #9CC0FF), nama di bawah ikon "Wallet". 3.0 sudah punya ikon dompet sendiri.; ikon.svg, luar.js luMono, S.luar lu.mono/lu.bulat, S.luarbuka
+7.57	Ikon aplikasi	Ikon bertema (satu warna)	ada	
+7.58	Ikon aplikasi	Bentuk ikut launcher	ada	
+7.59	Splash	Layar pembuka aplikasi	ada	
+7.60	Izin	Izin notifikasi	ada	
+7.62	App lock	Popup sidik jari atau PIN HP	ada	
+7.63	App lock	Buka kunci kalau popup ditutup	beda	S.kunci, 2.0: lingkaran gembok, "Aplikasi terkunci", "Autentikasi untuk masuk ke aplikasi", tombol "Buka kunci" (memunculkan popup lagi). 3.0: tombol sidik jari dan PIN, fungsinya sama.; kunci.js jariUp S.applock S.terakhir; uji kunci
+7.64	App lock	HP tanpa kunci layar	ada	
+7.65	App lock	Terkunci lagi setelah 60 detik	ada	
+7.66	App lock	Gambar kosong di daftar aplikasi terakhir	ada	
+7.67	Simpan dan bagikan file	Pilih tempat simpan	ada	
+7.68	Simpan dan bagikan file	Lembar bagikan setelah tersimpan	ada	
+7.69	Simpan dan bagikan file	Pilih file untuk diimpor	ada	
+7.70	Simpan dan bagikan file	Pilih folder auto backup	ada	
+7.71	Buka aplikasi lain	Halaman bahasa di setelan HP	beda	S.pengaturan, 2.0: baris Bahasa membuka halaman bahasa aplikasi milik Android (hanya Android 13+, di bawahnya barisnya tidak ada). 3.0 pakai lembar sendiri.; pengaturan.js BHS; uji setting (17 bahasa)
+7.72	Buka aplikasi lain	Banyak bahasa	ada	
+7.73	Buka aplikasi lain	Google Play dari petunjuk import	ada	
+7.74	Buka aplikasi lain	Artikel cara ekspor di browser	ada	
+7.75	Buka aplikasi lain	Situs tiap lisensi	ada	
+7.76	Buka aplikasi lain	Tidak ada browser	ada	
+7.77	Tombol tambah	Geser ke atas = Pengeluaran	ada	
+7.78	Tombol tambah	Geser ke kiri atas = Pemasukan	ada	
+7.79	Tombol tambah	Geser ke kanan atas = Transfer	ada	
+7.80	Tombol tambah	Menu berisi Dari template	ada	
+7.81	Tombol tambah	Input langsung terisi akun yang sedang dibuka	ada	
+7.82	Tombol tambah	Input langsung terisi kategori yang sedang dibuka	ada	
+7.83	Beranda	Kartu tips Tambah pembayaran terencana	ada	
+7.84	Beranda	Kartu tips Tambahkan widget	ada	
+7.85	Beranda	Ketuk saldo tersembunyi = lihat 5 detik	ada	
+7.86	Beranda	Geser tombol bulan	ada	
+7.87	Beranda	Tagihan telat di Beranda	ada	
+7.88	Halaman akun dan kategori	Geser layar = ganti bulan	ada	
+7.89	Halaman akun dan kategori	Kategori milik satu akun	ada	
+7.90	Halaman akun dan kategori	Hapus dengan mengetik nama	beda	S.akunedit, S.katsatu, 2.0: setelah popup pertama, wajib mengetik nama akun atau kategori ("Ketik "BCA" untuk menghapus akun Anda"). 3.0 satu popup konfirmasi.; detail.js, kategori.js S.katakun, aturkat.js; uji akun-geser, u2-insight
+7.91	Utang	Tahan baris catatan = buka akunnya	ada	
+7.92	Utang	Bunga	ada	
+7.93	Utang	Tambah pinjaman (utang bertambah)	ada	
+7.94	Utang	Buat transaksi utama	ada	
+7.95	Utang	Ganti akun beda mata uang	ada	
+7.96	Transaksi	Tulisan transaksi milik utang	ada	
+7.97	Transaksi	Keterangan otomatis tagihan	sengaja tidak	Bahar minta teks sedikit. Gantinya baris Langganan di S.transaksi
+7.98	Input angka	Kalkulator	ada	
+7.99	Input angka	Tahan 000 = koma desimal	ada	
+7.100	Input angka	Tahan hapus = kosongkan	ada	
+7.101	Input transaksi	Kategori dan akun baru dari pemilihnya	ada	
+7.102	Input transaksi	Tahan kategori = ubah	beda	Tahan ubin membuka S.katsatu, Edit lewat ikon pensil; tambah.js, template.js tplUp; uji tambah, tambah-tanpa-akun, u2-tahankat
+7.103	Input transaksi	Ikon Template di bar input	ada	
+7.104	Input transaksi	Pesan simpan template	ada	
+7.105	Input transaksi	Belum punya akun	beda	Slot akun jadi Akun baru; Simpan membuka S.akunedit; tambah.js, template.js tplUp; uji tambah, tambah-tanpa-akun, u2-tahankat
+7.106	Input transaksi	Transfer tanpa tujuan atau akun sama	beda	S.tambah, 2.0: toast "Pilih akun tujuan transfer" atau "Pilih akun tujuan yang berbeda untuk transfer". 3.0 otomatis menukar jadi tidak pernah sama.; tambah.js, template.js tplUp; uji tambah, tambah-tanpa-akun, u2-tahankat
+7.107	Tag	Cari tag	ada	
+7.108	Tag	Tahan tag = ganti nama	ada	
+7.109	Tag	Hapus tag	ada	
+7.110	Template	Ketuk = langsung tercatat	ada	
+7.111	Template	Seret urutan	ada	
+7.112	Pilih periode	Pilihan cepat	ada	
+7.113	Pilih periode	Ganti tahun	ada	
+7.114	Pilih periode	Rentang kustom	ada	
+7.115	Pilih periode	Dalam waktu terakhir N	ada	
+7.116	Setting	Transfer sebagai pemasukan dan pengeluaran	ada	
+7.117	Setting	Ekspor ke CSV	ada	
+7.118	Setting	Rincian auto backup	ada	
+7.119	Setting	Mode gelap AMOLED	beda	S.pengaturan, Sakelar terpisah di 2.0. 3.0 gelapnya memang selalu hitam murni (pilihan Bahar).; pengaturan.js, fitur.js; uji fitur, backup, autobackup
+7.120	Akun	Mata uang per akun	ada	
+7.121	Akun	Seret urutan	ada	
+7.122	Transfer	Kurs dan jumlah diterima	ada	
+7.123	Langganan	Berulang setiap N	ada	
+7.124	Budget	Pindahkan sisa anggaran	ada	
+7.125	Budget	Total anggaran dan banyak kategori	ada	
+7.126	Goals	Tanpa tenggat dan tenggat lewat	ada	
+7.127	Laporan	Filter lain	ada	
+7.128	Kategori	Urutkan berdasarkan	ada	
+7.129	Import	Sumber aplikasi	ada	
+7.130	Pesan gagal	Ekspor gagal	ada	
+7.131	Pesan gagal	Backup gagal	ada	
+7.132	Pesan gagal	File tidak terbaca	ada	
+7.133	Pesan gagal	Perubahan budget gagal	ada	
+7.134	Pesan gagal	Kurs tidak valid	sengaja tidak	di 3.0 kurs 0 tidak bisa disimpan, jadi galat ini tidak terjadi
+7.135	Pesan gagal	Tren tidak dapat dimuat	ada	
+7.136	Menunggu	Popup mengekspor data	ada	
+7.137	Menunggu	Memuat laporan	ada	
+7.138	Hapus semua data	Notifikasi dan auto backup ikut hilang	ada	

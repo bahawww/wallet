@@ -101,3 +101,12 @@ node_modules/*
 /.idea/AndroidProjectSystem.xml
 /.idea/runConfigurations.xml
 .idea
+
+# Paket desain Wallet 3.0: bagian yang diambil ulang dari artifact
+/docs/wallet-3/gambar/
+/docs/wallet-3/bundel/
+/docs/wallet-3/bundel-gambar/
+/docs/wallet-3/kode/
+/docs/wallet-3/aset/
+/docs/wallet-3/catatan/
+/docs/wallet-3/ringkas/

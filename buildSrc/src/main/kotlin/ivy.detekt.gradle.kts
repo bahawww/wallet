@@ -34,7 +34,7 @@ tasks.withType<Detekt> {
     }
 
     include("**/*.kt", "**/*.kts")
-    exclude("**/resources/**", "**/build/**")
+    exclude("**/resources/**", "**/build/**", "docs/**")
 
     parallel = true
 
@@ -49,7 +49,7 @@ tasks.withType<Detekt> {
 // The same files and rules as the `detekt` task
 tasks.withType<DetektCreateBaselineTask> {
     include("**/*.kt", "**/*.kts")
-    exclude("**/resources/**", "**/build/**")
+    exclude("**/resources/**", "**/build/**", "docs/**")
     buildUponDefaultConfig.set(true)
     allRules.set(true)
 }

@@ -1,0 +1,1149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Bersama -->
+    <string name="k3_common_save">Save</string>
+    <string name="k3_common_use">Use</string>
+    <string name="k3_common_cancel">Cancel</string>
+    <string name="k3_common_delete">Delete</string>
+    <string name="k3_common_edit">Edit</string>
+    <string name="k3_common_close">Close</string>
+    <string name="k3_common_back">Back</string>
+    <string name="k3_common_add">Add</string>
+    <string name="k3_common_skip">Skip</string>
+    <string name="k3_common_share">Share</string>
+    <string name="k3_common_open">Open</string>
+    <string name="k3_common_search">Search</string>
+    <string name="k3_common_filter">Filter</string>
+    <string name="k3_common_export">Export</string>
+    <string name="k3_common_import">Import</string>
+    <string name="k3_common_sort">Sort</string>
+    <string name="k3_common_continue">Continue</string>
+    <string name="k3_common_all">All</string>
+    <string name="k3_common_saved">Saved</string>
+    <string name="k3_common_deleted">Deleted</string>
+    <string name="k3_common_recorded">Recorded</string>
+    <string name="k3_common_today">Today</string>
+    <string name="k3_common_yesterday">Yesterday</string>
+    <string name="k3_common_tomorrow">Tomorrow</string>
+    <string name="k3_common_amount">Amount</string>
+    <string name="k3_common_name">Name</string>
+    <string name="k3_common_date">Date</string>
+    <string name="k3_common_time">Time</string>
+    <string name="k3_common_day">Day</string>
+    <string name="k3_common_month">Month</string>
+    <string name="k3_common_year">Year</string>
+    <string name="k3_common_period">Period</string>
+    <string name="k3_common_account">Account</string>
+    <string name="k3_common_category">Category</string>
+    <string name="k3_common_note">Note</string>
+    <string name="k3_common_tag">Tag</string>
+    <string name="k3_common_icon">Icon</string>
+    <string name="k3_common_color">Color</string>
+    <string name="k3_common_currency">Currency</string>
+    <string name="k3_common_rate">Rate</string>
+    <string name="k3_common_fee">Admin fee</string>
+    <string name="k3_common_schedule">Schedule</string>
+    <string name="k3_common_total_balance">Total balance</string>
+    <string name="k3_common_in">In</string>
+    <string name="k3_common_out">Out</string>
+    <string name="k3_common_from">From</string>
+    <string name="k3_common_to">To</string>
+    <string name="k3_common_until">Until</string>
+    <string name="k3_common_overdue">Overdue</string>
+    <string name="k3_common_upcoming">Upcoming</string>
+    <string name="k3_common_no_category">No category</string>
+    <string name="k3_common_no_account">No account</string>
+    <string name="k3_common_old_account">Old account</string>
+    <string name="k3_common_route">%1$s to %2$s</string>
+    <string name="k3_common_report">Report</string>
+    <string name="k3_common_trend">Trends</string>
+    <string name="k3_common_settings">Settings</string>
+    <string name="k3_common_a11y_selected">selected</string>
+    <string name="k3_common_draft_title">Discard this?</string>
+    <string name="k3_common_draft_title_transaction">Discard this transaction?</string>
+    <string name="k3_common_draft_text">Not saved yet.</string>
+    <string name="k3_common_draft_discard">Discard</string>
+    <string name="k3_common_draft_keep">Keep editing</string>
+    <string name="k3_common_home">Home</string>
+    <string name="k3_common_insight">Insight</string>
+    <string name="k3_common_more">More</string>
+    <string name="k3_common_template">Template</string>
+    <string name="k3_common_templates">Templates</string>
+    <string name="k3_common_subscriptions">Subscriptions</string>
+    <string name="k3_common_subscription">Subscription</string>
+    <string name="k3_common_transfer">Transfer</string>
+    <string name="k3_common_income">Income</string>
+    <string name="k3_common_expense">Expense</string>
+    <string name="k3_common_new_account">New account</string>
+    <string name="k3_common_new_subscription">New subscription</string>
+    <string name="k3_common_new_budget">New budget</string>
+    <string name="k3_common_new_debt">New debt</string>
+    <string name="k3_common_new_goal">New goal</string>
+    <string name="k3_common_new_template">New template</string>
+    <string name="k3_common_new_category">New category</string>
+    <string name="k3_common_copy">Copy</string>
+    <string name="k3_common_make_template">Save as template</string>
+    <string name="k3_common_undo">Undo</string>
+    <string name="k3_common_retry">Try again</string>
+    <string name="k3_common_loading">Loading</string>
+    <string name="k3_common_not_found">No matches</string>
+    <string name="k3_common_clear_filter">Clear filter</string>
+    <string name="k3_common_hidden">hidden</string>
+    <string name="k3_common_done">Done</string>
+    <string name="k3_common_clear_all">Clear all</string>
+    <string name="k3_common_skipped">Skipped</string>
+    <string name="k3_common_balance">Balance</string>
+    <string name="k3_common_budget">Budget</string>
+    <string name="k3_common_goals">Goals</string>
+    <string name="k3_common_debts">Debts</string>
+    <string name="k3_common_debt">Debt</string>
+    <string name="k3_common_pair">%1$s, %2$s</string>
+    <string name="k3_common_joined">%1$s %2$s</string>
+    <string name="k3_common_from_of">%1$s from %2$s</string>
+    <string name="k3_common_becomes">%1$s becomes %2$s</string>
+    <string name="k3_common_rupiah">rupiah</string>
+    <string name="k3_common_to_pay">To pay</string>
+    <string name="k3_common_payday">Payday</string>
+    <string name="k3_common_usual">Usually</string>
+    <string name="k3_common_difference">Difference</string>
+    <string name="k3_common_add_subscription">Add subscription</string>
+    <string name="k3_common_no_transactions">No transactions yet</string>
+    <string name="k3_common_balance_of">%1$s balance</string>
+    <string name="k3_common_balance_end_of">%1$s closing balance</string>
+    <string name="k3_common_balance_month_end">Month-end balance</string>
+    <string name="k3_common_balance_now">Current balance</string>
+    <string name="k3_common_hide_balance">Hide balance</string>
+    <string name="k3_common_no_rate">No rate yet</string>
+    <string name="k3_common_percent">%1$d%%</string>
+    <string name="k3_common_type">Type</string>
+    <string name="k3_common_cash">Cash</string>
+    <string name="k3_common_draft_title_edit">Discard changes?</string>
+    <string name="k3_common_hold_delete">Hold to delete</string>
+    <string name="k3_common_item_deleted">%1$s deleted</string>
+    <plurals name="k3_common_count_bills">
+        <item quantity="one">%1$d bill</item>
+        <item quantity="other">%1$d bills</item>
+    </plurals>
+    <plurals name="k3_common_count_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="k3_common_count_subscriptions">
+        <item quantity="one">%1$d subscription</item>
+        <item quantity="other">%1$d subscriptions</item>
+    </plurals>
+    <plurals name="k3_common_count_goals">
+        <item quantity="one">%1$d goal</item>
+        <item quantity="other">%1$d goals</item>
+    </plurals>
+    <string name="k3_common_categories">Categories</string>
+    <string name="k3_common_accounts">Accounts</string>
+    <string name="k3_common_filter_active">Active filters</string>
+    <string name="k3_common_filter_remove">Remove filter %1$s</string>
+    <string name="k3_common_open_item">Open %1$s</string>
+    <string name="k3_common_expense_of">%1$s expenses</string>
+    <string name="k3_common_per_day">Per day</string>
+    <string name="k3_common_per_month">Per month</string>
+    <string name="k3_common_show_more">Show more</string>
+    <string name="k3_common_a11y_expanded">expanded</string>
+    <string name="k3_common_a11y_collapsed">collapsed</string>
+    <string name="k3_common_csv_file">CSV file</string>
+    <string name="k3_common_backup_failed">Backup failed</string>
+    <string name="k3_common_skip_title">Skip %1$s?</string>
+    <string name="k3_common_skip_text_once">It\'ll disappear from the list.</string>
+    <string name="k3_common_a11y_edit_name">Edit name, %1$s</string>
+    <string name="k3_common_a11y_rename">%1$s, rename</string>
+    <string name="k3_common_edit_category">Edit category</string>
+    <string name="k3_common_rate_line">1 %1$s = %2$s</string>
+    <string name="k3_common_account_deleted">Account deleted</string>
+    <string name="k3_common_received">Received</string>
+    <string name="k3_common_delete_title">Delete %1$s?</string>
+    <string name="k3_common_weekly">Weekly</string>
+    <string name="k3_common_none">None</string>
+    <string name="k3_common_a11y_change_icon">Change icon</string>
+    <string name="k3_common_not_saved">Not saved yet</string>
+    <string name="k3_common_category_name">Category name</string>
+    <string name="k3_common_undone">Undone</string>
+    <string name="k3_common_undo_failed">Couldn\'t undo, the transaction is still there</string>
+    <string name="k3_common_rates">Exchange rates</string>
+    <string name="k3_common_currencies">Currencies</string>
+    <string name="k3_common_import_data">Import data</string>
+    <string name="k3_common_notifications">Notifications</string>
+    <string name="k3_common_app_lock">App lock</string>
+    <string name="k3_common_auto_backup">Auto backup</string>
+    <string name="k3_common_restore_backup">Restore backup</string>
+    <string name="k3_common_app">App</string>
+    <string name="k3_common_about">About</string>
+    <string name="k3_common_licenses">Licenses</string>
+    <string name="k3_common_change">Change</string>
+    <string name="k3_common_bills">Bills</string>
+    <string name="k3_common_open_settings">Open settings</string>
+    <string name="k3_common_add_expense">Add expense</string>
+    <string name="k3_common_once">One-time payment</string>
+    <string name="k3_common_math">Math</string>
+    <string name="k3_common_a11y_minus">minus %1$s</string>
+
+    <!-- Isian (04, 04b) -->
+    <string name="k3_input_key_decimal">Decimal point</string>
+    <string name="k3_input_calculator">Calculator</string>
+    <string name="k3_input_calc_open">Open bracket</string>
+    <string name="k3_input_calc_close">Close bracket</string>
+    <string name="k3_input_calc_divide">Divide</string>
+    <string name="k3_input_calc_multiply">Times</string>
+    <string name="k3_input_calc_minus">Minus</string>
+    <string name="k3_input_calc_plus">Plus</string>
+    <string name="k3_input_calc_equals">Equals</string>
+    <string name="k3_input_calc_invalid">Check the math</string>
+    <string name="k3_input_sign">Minus</string>
+    <string name="k3_input_need_number">Enter a number first</string>
+    <string name="k3_input_need_amount">Enter an amount first</string>
+    <string name="k3_input_need_name">Enter a name first</string>
+    <string name="k3_input_need_field">Enter %1$s first</string>
+    <string name="k3_input_name_hint">Write a name</string>
+    <string name="k3_input_note_hint">Write a note</string>
+    <string name="k3_input_quick_names">Names</string>
+    <string name="k3_input_tag_hint">Find or make a tag</string>
+    <string name="k3_input_tag_add">Add tag</string>
+    <string name="k3_input_tag_edit">Edit tag</string>
+    <string name="k3_input_tag_delete_title">Delete %1$s tag?</string>
+    <string name="k3_input_icon_hint">Search icons</string>
+    <string name="k3_input_icon_groups">Icon groups</string>
+    <string name="k3_input_date_prev_month">Previous month</string>
+    <string name="k3_input_date_next_month">Next month</string>
+    <string name="k3_input_date_prev_year">Previous year</string>
+    <string name="k3_input_date_next_year">Next year</string>
+    <string name="k3_input_date_pick_month">Choose month and year, %1$s</string>
+    <string name="k3_input_date_back_to_days">Back to days</string>
+    <string name="k3_input_time_hour">Hour</string>
+    <string name="k3_input_time_minute">Minute</string>
+    <string name="k3_input_time_ampm">AM or PM</string>
+    <string name="k3_input_time_max">No later than %1$s</string>
+    <string name="k3_input_currency_hint">Search currencies</string>
+    <string name="k3_input_currency_popular">Popular</string>
+    <string name="k3_input_currency_crypto">Crypto</string>
+    <string name="k3_input_currency_custom">Custom codes</string>
+    <string name="k3_input_currency_use_code">Use code %1$s</string>
+    <string name="k3_input_currency_idr">Rupiah</string>
+    <string name="k3_input_currency_usd">US dollar</string>
+    <string name="k3_input_currency_sgd">Singapore dollar</string>
+    <string name="k3_input_currency_myr">Malaysian ringgit</string>
+    <string name="k3_input_currency_eur">Euro</string>
+    <string name="k3_input_currency_jpy">Japanese yen</string>
+    <string name="k3_input_currency_sar">Saudi riyal</string>
+    <string name="k3_input_currency_aud">Australian dollar</string>
+    <string name="k3_input_currency_cny">Chinese yuan</string>
+    <string name="k3_input_currency_gbp">British pound</string>
+    <string name="k3_input_period_this_month">This month</string>
+    <string name="k3_input_period_quick">Quick picks</string>
+    <string name="k3_input_period_last">Last</string>
+    <string name="k3_input_period_since">Since %1$s</string>
+    <string name="k3_input_period_range">%1$s – %2$s</string>
+    <string name="k3_input_period_clear_from">Clear start date</string>
+    <string name="k3_input_period_clear_to">Clear end date</string>
+    <string name="k3_input_period_a11y_month">%1$s, spent %2$s</string>
+    <plurals name="k3_input_unit_day">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="k3_input_unit_week">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="k3_input_unit_month">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="k3_input_unit_year">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
+    <string name="k3_input_bill_pay">Mark paid</string>
+    <string name="k3_input_bill_get">Mark received</string>
+    <string name="k3_input_bill_open">Open subscription</string>
+    <string name="k3_input_bill_skip_all">Skip all</string>
+    <string name="k3_input_bill_skip_all_title">Skip everything overdue?</string>
+    <string name="k3_input_repeat_title">Every</string>
+    <string name="k3_input_repeat_once">Once</string>
+    <string name="k3_input_repeat_weekly">Every week</string>
+    <string name="k3_input_repeat_monthly">Every month</string>
+    <string name="k3_input_repeat_yearly">Every year</string>
+    <string name="k3_input_repeat_number">Number</string>
+    <string name="k3_input_repeat_unit">Unit</string>
+    <plurals name="k3_input_tag_delete_text">
+        <item quantity="one">Removes it from %1$d transaction.</item>
+        <item quantity="other">Removes it from %1$d transactions.</item>
+    </plurals>
+    <plurals name="k3_input_period_last_days">
+        <item quantity="one">Last %1$d day</item>
+        <item quantity="other">Last %1$d days</item>
+    </plurals>
+    <plurals name="k3_input_period_last_weeks">
+        <item quantity="one">Last %1$d week</item>
+        <item quantity="other">Last %1$d weeks</item>
+    </plurals>
+    <plurals name="k3_input_period_last_years">
+        <item quantity="one">Last %1$d year</item>
+        <item quantity="other">Last %1$d years</item>
+    </plurals>
+    <plurals name="k3_input_count_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="k3_input_count_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="k3_input_count_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <plurals name="k3_input_repeat_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="k3_input_repeat_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="k3_input_repeat_months">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="k3_input_repeat_years">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <plurals name="k3_input_bill_skip_all_text">
+        <item quantity="one">%1$d bill won\'t be recorded.</item>
+        <item quantity="other">%1$d bills won\'t be recorded.</item>
+    </plurals>
+    <string-array name="k3_input_quick_account">
+        <item>Mandiri</item>
+        <item>OVO</item>
+        <item>blu by BCA</item>
+        <item>DANA</item>
+        <item>BRI</item>
+        <item>BNI</item>
+        <item>ShopeePay</item>
+        <item>BCA</item>
+        <item>BSI</item>
+        <item>Jago</item>
+        <item>SeaBank</item>
+        <item>Jenius</item>
+        <item>GoPay</item>
+    </string-array>
+    <string-array name="k3_input_quick_category_expense">
+        <item>Snacks</item>
+        <item>Rides</item>
+        <item>Rent</item>
+        <item>Phone credit</item>
+        <item>Hangouts</item>
+        <item>Savings circle</item>
+        <item>Charity</item>
+        <item>Skincare</item>
+    </string-array>
+    <string-array name="k3_input_quick_category_income">
+        <item>Holiday bonus</item>
+        <item>Bonus</item>
+        <item>Freelance</item>
+        <item>Sales</item>
+        <item>Allowance</item>
+    </string-array>
+    <string-array name="k3_input_quick_subscription_expense">
+        <item>Electricity</item>
+        <item>Phone credit</item>
+        <item>Rent</item>
+        <item>Insurance</item>
+        <item>WiFi</item>
+        <item>Savings circle</item>
+        <item>Motorbike loan</item>
+    </string-array>
+    <string-array name="k3_input_quick_subscription_income">
+        <item>Salary</item>
+        <item>Allowance</item>
+        <item>Rent income</item>
+        <item>Freelance</item>
+    </string-array>
+    <string name="k3_input_key_delete">Delete digit</string>
+    <string name="k3_input_period_until">Until %1$s</string>
+    <plurals name="k3_input_period_last_months">
+        <item quantity="one">Last %1$d month</item>
+        <item quantity="other">Last %1$d months</item>
+    </plurals>
+    <plurals name="k3_input_count_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+
+    <!-- Kerangka (02) -->
+    <string name="k3_frame_dock">Main menu</string>
+    <string name="k3_frame_add_expense">Add expense</string>
+    <string name="k3_frame_add_currency">Add currency</string>
+    <string name="k3_frame_cant_undo">%1$s, can\'t be undone</string>
+    <string name="k3_frame_hold_count">Hold %1$d</string>
+    <string name="k3_frame_first_transaction">Add your first transaction</string>
+    <string name="k3_frame_move">Move %1$s</string>
+    <string name="k3_frame_move_up">Move up</string>
+    <string name="k3_frame_move_down">Move down</string>
+    <string name="k3_frame_move_up_item">Move %1$s up</string>
+    <string name="k3_frame_move_down_item">Move %1$s down</string>
+    <string name="k3_frame_moved">%1$s, position %2$d of %3$d</string>
+
+    <!-- Beranda (beranda.md) -->
+    <string name="k3_home_balance_today">Balance today</string>
+    <string name="k3_home_balance_on">Balance on %1$s</string>
+    <string name="k3_home_budget_left">Budget left</string>
+    <string name="k3_home_budget_over">Over budget</string>
+    <string name="k3_home_summary">Summary</string>
+    <string name="k3_home_tip_widget">Add widget</string>
+    <string name="k3_home_tip_choose">Choose accounts and categories</string>
+    <string name="k3_home_tip_close">Dismiss %1$s</string>
+    <string name="k3_home_no_transactions_in">No transactions in %1$s</string>
+    <plurals name="k3_home_payday_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+
+    <!-- Akun, satu akun (akun.md, satu-akun.md, kategori-akun.md) -->
+    <string name="k3_account_fill">Set %1$s balance</string>
+    <string name="k3_account_add">Add account</string>
+    <string name="k3_account_outside">Not in total</string>
+    <string name="k3_account_outside_suffix">%1$s, not in total</string>
+    <string name="k3_account_reserve">Reserve</string>
+    <string name="k3_account_reserve_short">%1$s short</string>
+    <string name="k3_account_reserve_available">Free to spend</string>
+    <string name="k3_account_reserve_below">Below reserve</string>
+    <string name="k3_account_reserve_options">Reserve amount</string>
+    <string name="k3_account_reserve_other">Other amount</string>
+    <string name="k3_account_enter">Set</string>
+    <string name="k3_account_order">Order</string>
+    <string name="k3_account_order_own">Custom</string>
+    <string name="k3_account_order_reset">Sort by balance</string>
+    <string name="k3_account_share_small">&lt;1%</string>
+    <string name="k3_account_opening">Opening balance</string>
+    <string name="k3_account_adjustment">Balance adjustment</string>
+    <string name="k3_account_edit_balance">Edit balance</string>
+    <string name="k3_account_set_balance">Set balance</string>
+    <string name="k3_account_edit_balance_a11y">Edit %1$s balance, %2$s</string>
+    <string name="k3_account_balance_updated">Balance updated</string>
+    <string name="k3_account_period_a11y">%1$s, %2$s, change period</string>
+    <string name="k3_account_stat_a11y">%1$s %2$s, open Insight</string>
+    <string name="k3_account_categories_out">Out of %1$s</string>
+    <string name="k3_account_categories_in">Into %1$s</string>
+    <string name="k3_account_categories_income">%1$s income</string>
+
+    <!-- Edit akun (akun-edit.md) -->
+    <string name="k3_accountedit_title">Edit account</string>
+    <string name="k3_accountedit_name_hint">Account name</string>
+    <string name="k3_accountedit_type_bank">Bank</string>
+    <string name="k3_accountedit_type_ewallet">E-wallet</string>
+    <string name="k3_accountedit_type_savings">Savings</string>
+    <string name="k3_accountedit_type_credit">Credit card</string>
+    <string name="k3_accountedit_in_total">Include in total</string>
+    <string name="k3_accountedit_color_red">Red</string>
+    <string name="k3_accountedit_color_yellow">Yellow</string>
+    <string name="k3_accountedit_color_green">Green</string>
+    <string name="k3_accountedit_color_teal">Teal</string>
+    <string name="k3_accountedit_color_blue">Blue</string>
+    <string name="k3_accountedit_color_purple">Purple</string>
+    <string name="k3_accountedit_color_gray">Gray</string>
+    <string name="k3_accountedit_color_black">Black</string>
+    <string name="k3_accountedit_saved_as">Saved as %1$s</string>
+    <string name="k3_accountedit_discard_new">Discard this account?</string>
+    <string name="k3_accountedit_delete">Delete account</string>
+    <string name="k3_accountedit_delete_title">Delete %1$s account?</string>
+    <string name="k3_accountedit_delete_a11y">Delete %1$s account, can\'t be undone</string>
+    <string name="k3_accountedit_delete_only">This can\'t be undone.</string>
+    <string name="k3_accountedit_delete_one">%1$s will go too. This can\'t be undone.</string>
+    <string name="k3_accountedit_delete_two">%1$s and %2$s will go too. This can\'t be undone.</string>
+    <plurals name="k3_accountedit_n_templates">
+        <item quantity="one">%1$d template</item>
+        <item quantity="other">%1$d templates</item>
+    </plurals>
+
+    <!-- Saldo akhir bulan (saldo.md) -->
+    <string name="k3_forecast_end_of">End of %1$s</string>
+    <string name="k3_forecast_incoming">Coming in</string>
+
+    <!-- Transaksi baru (transaksi-baru.md) -->
+    <string name="k3_entry_title">New transaction</string>
+    <string name="k3_entry_add_category">Add category</string>
+    <string name="k3_entry_swap">Swap accounts</string>
+    <string name="k3_entry_someone_else">Someone else</string>
+    <string name="k3_entry_repeat">Repeat</string>
+    <string name="k3_entry_repeat_no">No</string>
+    <string name="k3_entry_left">%1$s left %2$s</string>
+    <string name="k3_entry_becomes">Becomes %1$s</string>
+    <string name="k3_entry_rate_title">Rate for 1 %1$s</string>
+    <string name="k3_entry_rate_today">Use today\'s rate</string>
+    <string name="k3_entry_need_rate">Enter a rate first</string>
+    <string name="k3_entry_a11y_from">From %1$s, %2$s</string>
+    <string name="k3_entry_a11y_to">To %1$s, %2$s</string>
+    <string name="k3_entry_template_empty">No templates yet</string>
+    <string name="k3_entry_template_save">Save as template</string>
+
+    <!-- Transaksi (transaksi.md) -->
+    <string name="k3_transaction_copy">Copy transaction</string>
+    <string name="k3_transaction_delete">Delete transaction</string>
+    <string name="k3_transaction_edit_amount">Edit amount, %1$s</string>
+    <string name="k3_transaction_fee_of">For</string>
+    <string name="k3_transaction_add_fee">Add admin fee</string>
+    <string name="k3_transaction_others">Other %1$s</string>
+    <string name="k3_transaction_delete_expense">%1$s goes back to %2$s.</string>
+    <string name="k3_transaction_delete_income">%1$s is taken out of %2$s.</string>
+    <string name="k3_transaction_delete_transfer">%1$s and %2$s go back to their old balances.</string>
+    <string name="k3_transaction_gone">This transaction is gone</string>
+
+    <!-- Insight, kategori (insight-kategori.md, satu-kategori.md) -->
+    <string name="k3_insight_menu">Insight menu</string>
+    <string name="k3_insight_failed">Couldn\'t load categories</string>
+    <string name="k3_insight_same">Same</string>
+    <string name="k3_insight_same_as">Same as %1$s</string>
+    <string name="k3_insight_previous_month">the month before</string>
+    <string name="k3_insight_a11y_coins">%1$s by category, one coin is %2$s</string>
+
+    <!-- Tren (tren.md) -->
+    <string name="k3_trend_average_per_day">Average per day</string>
+    <string name="k3_trend_bucket_per_day">%1$s, per day</string>
+    <string name="k3_trend_usual_short">Usually %1$s</string>
+    <string name="k3_trend_usual_at">%1$s, usually %2$s</string>
+    <string name="k3_trend_difference_of">%1$s difference</string>
+    <string name="k3_trend_average_expense">Average expenses</string>
+    <string name="k3_trend_range_a11y">Change month range, now %1$s</string>
+    <string name="k3_trend_failed">Couldn\'t load trends</string>
+    <string name="k3_trend_failed_memory">Phone memory is full, close other apps first</string>
+    <string name="k3_trend_a11y_per_day">Expenses per day, average %1$s</string>
+    <string name="k3_trend_a11y_highest">highest %1$s, %2$s</string>
+    <string name="k3_trend_a11y_expense">Expenses %1$s</string>
+    <string name="k3_trend_a11y_expense_usual">Expenses %1$s, usually %2$s</string>
+
+    <!-- Ringkasan bulan (bulan.md) -->
+    <string name="k3_month_vs">vs %1$s</string>
+    <string name="k3_month_none">−</string>
+    <string name="k3_month_none_a11y">no data yet</string>
+    <string name="k3_month_failed">Couldn\'t load the summary</string>
+
+    <!-- Cari (cari.md) -->
+    <string name="k3_search_hint">Search transactions</string>
+    <string name="k3_search_clear">Clear text</string>
+    <string name="k3_search_recent">Recent</string>
+    <string name="k3_search_from_subscription">Subscription %1$s</string>
+    <string name="k3_search_failed">Search failed</string>
+
+    <!-- Laporan (laporan.md) -->
+    <string name="k3_report_total">Total</string>
+    <string name="k3_report_failed">Couldn\'t load the report</string>
+    <string name="k3_report_loading">Making the report</string>
+    <string name="k3_report_day_total_a11y">Total for %1$s, %2$s</string>
+
+    <!-- Filter (filter-export.md) -->
+    <string name="k3_filter_words">Words</string>
+    <string name="k3_filter_count_transfers">Count transfers</string>
+    <string name="k3_filter_transfers_counted">Transfers counted</string>
+    <string name="k3_filter_from">From %1$s</string>
+    <string name="k3_filter_until">Up to %1$s</string>
+    <string name="k3_filter_between">%1$s to %2$s</string>
+    <string name="k3_filter_any_amount">Any</string>
+    <string name="k3_filter_with_words">Has words</string>
+    <string name="k3_filter_without_words">Without words</string>
+    <string name="k3_filter_with_tag">Has tag</string>
+    <string name="k3_filter_without_tag">Without tag</string>
+    <string name="k3_filter_without">Without %1$s</string>
+    <string name="k3_filter_without_inline">without %1$s</string>
+    <string name="k3_filter_tag">#%1$s</string>
+    <string name="k3_filter_tag_hint">Search tags</string>
+    <string name="k3_filter_tag_deleted">Deleted tag</string>
+    <string name="k3_filter_back_a11y">Back to Filter</string>
+    <string name="k3_filter_remove_word_a11y">Remove %1$s</string>
+    <string name="k3_filter_add_a11y">Add, %1$s</string>
+    <plurals name="k3_filter_show">
+        <item quantity="one">Show %1$d transaction</item>
+        <item quantity="other">Show %1$d transactions</item>
+    </plurals>
+    <plurals name="k3_filter_show_planned">
+        <item quantity="one">Show %1$d scheduled</item>
+        <item quantity="other">Show %1$d scheduled</item>
+    </plurals>
+
+    <!-- Export (filter-export.md) -->
+    <string name="k3_export_pdf">PDF file</string>
+    <string name="k3_export_backup">Full backup</string>
+    <string name="k3_export_running">Saving</string>
+    <string name="k3_export_ready">File ready</string>
+    <string name="k3_export_failed">Export failed</string>
+    <string name="k3_export_full">Phone storage is full, delete old files first</string>
+    <string name="k3_export_other_folder">Try saving to another folder</string>
+    <string name="k3_export_page">%1$d / %2$d</string>
+
+    <!-- Langganan (langganan.md) -->
+    <string name="k3_subs_sort_date">Sort by date</string>
+    <string name="k3_subs_sort_amount">Sort by amount</string>
+    <string name="k3_subs_a11y_finished">%1$s, done</string>
+    <string name="k3_subs_a11y_overdue">%1$s, overdue</string>
+
+    <!-- Semua jadwal (semua-jadwal.md) -->
+    <string name="k3_schedules_title">All schedules</string>
+    <string name="k3_schedules_average">Monthly average</string>
+    <string name="k3_schedules_stopped">Stopped</string>
+    <string name="k3_schedules_overdue">Overdue, %1$s</string>
+    <string name="k3_schedules_delete_title">Delete %1$s subscription?</string>
+    <string name="k3_schedules_delete_title_income">Delete %1$s income?</string>
+    <string name="k3_schedules_delete_text">Past payments stay.</string>
+
+    <!-- Satu langganan (satu-langganan.md) -->
+    <string name="k3_sub_price">Price</string>
+    <string name="k3_sub_yearly">Per year</string>
+    <string name="k3_sub_in_currency">In %1$s</string>
+    <string name="k3_sub_paid">Paid</string>
+    <string name="k3_sub_received">Received</string>
+    <string name="k3_sub_stop_subscription">Stop subscription</string>
+    <string name="k3_sub_stop_income">Stop income</string>
+    <string name="k3_sub_stop_once">Stop schedule</string>
+    <string name="k3_sub_resume">Resume</string>
+    <string name="k3_sub_resumed">%1$s resumed</string>
+    <string name="k3_sub_stop">Stop</string>
+    <string name="k3_sub_stopped">%1$s stopped</string>
+    <string name="k3_sub_stop_title">Stop tracking %1$s?</string>
+    <string name="k3_sub_stop_text_service">%1$s keeps charging. Cancel there too.</string>
+    <string name="k3_sub_stop_text_bill">The bill itself keeps running.</string>
+    <string name="k3_sub_stop_text_income">Received payments stay.</string>
+    <string name="k3_sub_skip_text">%1$s won\'t be recorded.</string>
+    <string name="k3_sub_copy">Copy subscription</string>
+    <string name="k3_sub_a11y_edit_price">Edit price, %1$s</string>
+
+    <!-- Langganan baru (langganan-baru.md) -->
+    <string name="k3_subnew_start">Starts</string>
+    <string name="k3_subnew_need_account">Add an account first</string>
+    <string name="k3_subnew_discard_title">Discard this subscription?</string>
+
+    <!-- Budget (budget.md, budget-baru.md, satu-budget.md) -->
+    <string name="k3_budget_first">Create your first budget</string>
+    <string name="k3_budget_sort">Reorder budgets</string>
+    <string name="k3_budget_left">Left</string>
+    <string name="k3_budget_left_month">Left this month</string>
+    <string name="k3_budget_left_week">Left this week</string>
+    <string name="k3_budget_over">Over</string>
+    <string name="k3_budget_left_amount">%1$s left</string>
+    <string name="k3_budget_over_amount">%1$s over</string>
+    <string name="k3_budget_monthly">Monthly</string>
+    <string name="k3_budget_weekly_range">Weekly, %1$s to %2$s</string>
+    <string name="k3_budget_limit">Limit</string>
+    <string name="k3_budget_from_last_month">From last month</string>
+    <string name="k3_budget_from_last_week">From last week</string>
+    <string name="k3_budget_split">Split into categories</string>
+    <string name="k3_budget_spent">Spent</string>
+    <string name="k3_budget_all">All spending</string>
+    <string name="k3_budget_category_deleted">Deleted</string>
+    <string name="k3_budget_category_many_name">%1$s +%2$d</string>
+    <string name="k3_budget_more_categories">+%1$d</string>
+    <string name="k3_budget_pick_several">Several</string>
+    <string name="k3_budget_pick_one">Just one</string>
+    <string name="k3_budget_rollover_month">Carry over to next month</string>
+    <string name="k3_budget_rollover_week">Carry over to next week</string>
+    <string name="k3_budget_delete_title">Delete %1$s budget?</string>
+    <string name="k3_budget_discard">Discard this budget?</string>
+    <string name="k3_budget_need_limit">Enter a limit first</string>
+    <string name="k3_budget_a11y_left">%1$s, %2$s left</string>
+    <string name="k3_budget_a11y_over">%1$s, over by %2$s</string>
+    <string name="k3_budget_a11y_detail">%1$s, %2$s per day, %3$s spent, add expense</string>
+    <string name="k3_budget_a11y_detail_over">%1$s, %2$s spent, add expense</string>
+    <string name="k3_budget_a11y_detail_hidden">%1$s, add expense</string>
+    <string name="k3_budget_a11y_delete">Delete %1$s budget</string>
+    <string name="k3_budget_a11y_name">Budget name</string>
+    <plurals name="k3_budget_category_count">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+
+    <!-- Goals (goals.md, goal-baru.md, satu-goal.md) -->
+    <string name="k3_goal_first">Create your first goal</string>
+    <string name="k3_goal_saved">Saved so far</string>
+    <string name="k3_goal_done">All saved up</string>
+    <string name="k3_goal_short_total">Balance is short %1$s</string>
+    <string name="k3_goal_short_account">%1$s only has %2$s</string>
+    <string name="k3_goal_target">Target</string>
+    <string name="k3_goal_deadline">Deadline</string>
+    <string name="k3_goal_deadline_past">Passed, %1$s</string>
+    <string name="k3_goal_missing">To go</string>
+    <string name="k3_goal_extra">Extra</string>
+    <string name="k3_goal_save">Add money</string>
+    <string name="k3_goal_take">Take out</string>
+    <string name="k3_goal_use">Use the money</string>
+    <string name="k3_goal_free">%1$s free in %2$s</string>
+    <string name="k3_goal_free_only">Only %1$s free in %2$s</string>
+    <string name="k3_goal_free_none">All money in %1$s is taken</string>
+    <string name="k3_goal_account_empty">%1$s is empty</string>
+    <string name="k3_goal_take_only">Only %1$s in %2$s</string>
+    <string name="k3_goal_taken">Taken out</string>
+    <string name="k3_goal_record">Record</string>
+    <string name="k3_goal_delete_title">Delete %1$s goal?</string>
+    <string name="k3_goal_delete_text">Your account balance stays the same.</string>
+    <string name="k3_goal_discard">Discard this goal?</string>
+    <string name="k3_goal_name_hint">Goal name</string>
+    <string name="k3_goal_need_target">Enter a target first</string>
+    <string name="k3_goal_a11y_item">%1$s, %2$d%%, %3$s of %4$s</string>
+    <string name="k3_goal_a11y_save_to">Add money to %1$s</string>
+    <string name="k3_goal_a11y_delete">Delete %1$s goal</string>
+    <string name="k3_goal_a11y_pick_icon">Choose an icon</string>
+
+    <!-- Utang (utang.md, utang-baru.md, satu-utang.md) -->
+    <string name="k3_loan_sort_a11y">Sort debts</string>
+    <string name="k3_loan_type_a11y">Debt type</string>
+    <string name="k3_loan_lent">I lent</string>
+    <string name="k3_loan_borrowed">I owe</string>
+    <string name="k3_loan_left_lent">Still owed to me</string>
+    <string name="k3_loan_left_borrowed">Still to pay</string>
+    <string name="k3_loan_paid_off">Paid off</string>
+    <string name="k3_loan_overpaid">Overpaid</string>
+    <string name="k3_loan_first">Add your first debt</string>
+    <string name="k3_loan_progress">%1$s of %2$s</string>
+    <string name="k3_loan_order_a11y">Debt order</string>
+    <string name="k3_loan_a11y_left">%1$s, %2$s %3$s</string>
+    <string name="k3_loan_a11y_paid">paid %1$s of %2$s</string>
+    <string name="k3_loan_a11y_due">due %1$s</string>
+    <string name="k3_loan_a11y_overpaid">overpaid %1$s</string>
+    <string name="k3_loan_a11y_paid_off">paid off, %1$s</string>
+    <string name="k3_loan_a11y_rename">rename</string>
+    <string name="k3_loan_a11y_installment">installment %1$d of %2$d</string>
+    <string name="k3_loan_a11y_pay">Add payment, %1$s</string>
+    <string name="k3_loan_delete_a11y">Delete debt</string>
+    <string name="k3_loan_coupon_count">%1$d of %2$d</string>
+    <string name="k3_loan_total">Total debt</string>
+    <string name="k3_loan_interest">Interest</string>
+    <string name="k3_loan_interest_value">%1$s (%2$s%%)</string>
+    <string name="k3_loan_due">Due</string>
+    <string name="k3_loan_already_paid">Already paid off</string>
+    <string name="k3_loan_history">History</string>
+    <string name="k3_loan_paid_sum">Paid %1$s</string>
+    <string name="k3_loan_record_first">Original loan</string>
+    <string name="k3_loan_record_pay">Payment</string>
+    <string name="k3_loan_record_more">Another loan</string>
+    <string name="k3_loan_record_return">Give back</string>
+    <string name="k3_loan_record_returned">Got it back</string>
+    <string name="k3_loan_pay">Add payment</string>
+    <string name="k3_loan_delete_title">Delete %1$s\'s debt?</string>
+    <string name="k3_loan_delete_balance">%1$s balance changes back.</string>
+    <string name="k3_loan_record_delete_pay">Delete payment of %1$s?</string>
+    <string name="k3_loan_record_delete_interest">Delete interest of %1$s?</string>
+    <string name="k3_loan_record_delete_more">Delete loan of %1$s?</string>
+    <string name="k3_loan_record_delete_return">Delete return of %1$s?</string>
+    <string name="k3_loan_move_title">Move to %1$s?</string>
+    <string name="k3_loan_move">Move</string>
+    <string name="k3_loan_move_text">%1$s becomes %2$s. All records are recalculated at today\'s rate.</string>
+    <string name="k3_loan_move_record_text">%1$s becomes %2$s.</string>
+    <string name="k3_loan_wait">Recalculating</string>
+    <string name="k3_loan_no_rate">No rate for %1$s yet, enter it first</string>
+    <string name="k3_loan_person">Person\'s name</string>
+    <string name="k3_loan_installments">Installments</string>
+    <string name="k3_loan_affects_balance">Update balance</string>
+    <string name="k3_loan_date">Loan date</string>
+    <string name="k3_loan_is_interest">This is interest</string>
+    <string name="k3_loan_record_type_a11y">Record type</string>
+    <string name="k3_loan_record_edit">Edit record</string>
+    <string name="k3_loan_first_edit">Edit loan</string>
+    <string name="k3_loan_record_delete_a11y">Delete record</string>
+    <string name="k3_loan_after_more">%1$s over</string>
+    <string name="k3_loan_rate_title">%1$s rate</string>
+    <string name="k3_loan_rate_type">Type it in</string>
+    <string name="k3_loan_draft_new">Discard this debt?</string>
+    <string name="k3_loan_draft_record">Discard this record?</string>
+    <string name="k3_loan_category">Debt</string>
+    <string name="k3_loan_tx_lent">Lent to %1$s</string>
+    <string name="k3_loan_tx_borrowed">Borrowed from %1$s</string>
+    <string name="k3_loan_tx_paid_me">%1$s paid</string>
+    <string name="k3_loan_tx_i_paid">Paid %1$s</string>
+    <string name="k3_loan_tx_interest_from">Interest from %1$s</string>
+    <string name="k3_loan_tx_interest_to">Interest to %1$s</string>
+    <string name="k3_loan_tx_return_to">Returned to %1$s</string>
+    <string name="k3_loan_tx_return_from">%1$s returned it</string>
+    <plurals name="k3_loan_overdue_days">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
+    <plurals name="k3_loan_a11y_overdue">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
+    <plurals name="k3_loan_times">
+        <item quantity="one">%1$d payment</item>
+        <item quantity="other">%1$d payments</item>
+    </plurals>
+    <plurals name="k3_loan_delete_records">
+        <item quantity="one">%1$d record goes too.</item>
+        <item quantity="other">%1$d records go too.</item>
+    </plurals>
+    <plurals name="k3_loan_delete_records_balance">
+        <item quantity="one">%1$d record goes too, the balance changes back.</item>
+        <item quantity="other">%1$d records go too, the balance changes back.</item>
+    </plurals>
+
+    <!-- Atur kategori (atur-kategori.md, satu-kategori.md) -->
+    <string name="k3_category_search">Search categories</string>
+    <string name="k3_category_unused">Not used yet</string>
+    <string name="k3_category_unused_a11y">%1$s, not used yet</string>
+    <string name="k3_category_first">Create your first category</string>
+    <string name="k3_category_order_own">Custom order</string>
+    <string name="k3_category_order_biggest">Biggest</string>
+    <string name="k3_category_order_often">Most used</string>
+    <string name="k3_category_order_az">A to Z</string>
+    <string name="k3_category_order_a11y">Category order</string>
+    <string name="k3_category_delete_a11y">Delete category</string>
+    <string name="k3_category_delete_title">Delete %1$s category?</string>
+    <string name="k3_category_exists">%1$s already exists</string>
+    <string name="k3_category_draft_new">Discard this category?</string>
+    <plurals name="k3_category_delete_text">
+        <item quantity="one">%1$d transaction will have no category.</item>
+        <item quantity="other">%1$d transactions will have no category.</item>
+    </plurals>
+
+    <!-- Template (template.md) -->
+    <string name="k3_template_sort_a11y">Sort templates</string>
+    <string name="k3_template_order_a11y">Template order</string>
+    <string name="k3_template_first">Create your first template</string>
+    <string name="k3_template_edit">Edit template</string>
+    <string name="k3_template_record_a11y">Record %1$s</string>
+    <string name="k3_template_recorded">%1$s recorded</string>
+    <string name="k3_template_failed_account">Failed, the account was deleted</string>
+    <string name="k3_template_failed">Failed, check the account and amount</string>
+    <string name="k3_template_delete_title">Delete %1$s template?</string>
+    <string name="k3_template_delete_a11y">Delete template</string>
+    <string name="k3_template_name_a11y">Template name</string>
+    <string name="k3_template_exists">This template already exists</string>
+    <string name="k3_template_saved">Saved as template</string>
+    <string name="k3_template_saved_no_fee">Saved as template, without the fee</string>
+    <string name="k3_template_draft_new">Discard this template?</string>
+
+    <!-- Kurs (kurs.md) -->
+    <string name="k3_rates_offline">Rates need internet</string>
+    <string name="k3_rates_own">Your rate</string>
+    <string name="k3_rates_use_auto">Use automatic</string>
+    <string name="k3_rates_one">1 %1$s</string>
+    <string name="k3_rates_delete_text">The rate you entered goes too.</string>
+    <string name="k3_rates_swap">Swap direction</string>
+    <string name="k3_rates_a11y_edit">%1$s rate %2$s, edit</string>
+    <string name="k3_rates_a11y_input">Amount, %1$s %2$s</string>
+    <string name="k3_rates_a11y_delete">Delete %1$s</string>
+
+    <!-- Lainnya (lainnya.md) -->
+    <string name="k3_more_next">Next subscription</string>
+    <string name="k3_more_next_a11y">Next subscription, %1$s, %2$s, %3$s</string>
+    <string name="k3_more_manage">Manage</string>
+
+    <!-- Setting (setting.md) -->
+    <string name="k3_settings_theme">Theme</string>
+    <string name="k3_settings_theme_light">Light</string>
+    <string name="k3_settings_theme_dark">Dark</string>
+    <string name="k3_settings_theme_system">Match phone theme</string>
+    <string name="k3_settings_name_empty">Not set</string>
+    <string name="k3_settings_language">Language</string>
+    <string name="k3_settings_month_start">Start of month</string>
+    <string name="k3_settings_month_first">Day 1</string>
+    <string name="k3_settings_month_payday_value">Payday, day %1$d</string>
+    <string name="k3_settings_month_day_a11y">Day %1$d</string>
+    <string name="k3_settings_on">On</string>
+    <string name="k3_settings_off">Off</string>
+    <string name="k3_settings_privacy">Privacy</string>
+    <string name="k3_settings_hide_income">Hide income</string>
+    <string name="k3_settings_data">Data</string>
+    <string name="k3_settings_backup">Backup</string>
+    <string name="k3_settings_never">Never</string>
+    <string name="k3_settings_export_csv">Export CSV</string>
+    <string name="k3_settings_delete_all">Delete all data</string>
+    <string name="k3_settings_features">Extra features</string>
+    <string name="k3_settings_intro">View intro</string>
+    <string name="k3_settings_delete_title">Delete all data?</string>
+    <string name="k3_settings_delete_no_backup">%1$s will be gone for good. No backup yet.</string>
+    <string name="k3_settings_delete_no_backup_empty">This can\'t be undone. No backup yet.</string>
+    <string name="k3_settings_delete_has_backup">%1$s will be gone. Backup files on your phone stay.</string>
+    <string name="k3_settings_delete_has_backup_empty">Backup files on your phone stay.</string>
+    <string name="k3_settings_delete_done">All data deleted</string>
+    <plurals name="k3_settings_count_budgets">
+        <item quantity="one">%1$d budget</item>
+        <item quantity="other">%1$d budgets</item>
+    </plurals>
+    <plurals name="k3_settings_count_debts">
+        <item quantity="one">%1$d debt</item>
+        <item quantity="other">%1$d debts</item>
+    </plurals>
+    <plurals name="k3_settings_count_accounts">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
+
+    <!-- Bahasa (setting.md) -->
+    <string name="k3_language_id">Indonesian</string>
+    <string name="k3_language_en">English</string>
+    <string name="k3_language_ar">Arabic</string>
+    <string name="k3_language_bg">Bulgarian</string>
+    <string name="k3_language_zh_cn">Chinese (Simplified)</string>
+    <string name="k3_language_zh_tw">Chinese (Traditional)</string>
+    <string name="k3_language_gl">Galician</string>
+    <string name="k3_language_hi">Hindi</string>
+    <string name="k3_language_it">Italian</string>
+    <string name="k3_language_de">German</string>
+    <string name="k3_language_kn">Kannada</string>
+    <string name="k3_language_mn">Mongolian</string>
+    <string name="k3_language_pl">Polish</string>
+    <string name="k3_language_pt_br">Portuguese (Brazil)</string>
+    <string name="k3_language_ru">Russian</string>
+    <string name="k3_language_es">Spanish</string>
+    <string name="k3_language_vi">Vietnamese</string>
+
+    <!-- Fitur ekstra (setting.md) -->
+    <string name="k3_features_input">Input</string>
+    <string name="k3_features_account_compact">Compact account cards</string>
+    <string name="k3_features_account_color">Colored account labels</string>
+    <string name="k3_features_category_compact">Compact category cards</string>
+    <string name="k3_features_category_search">Category search</string>
+    <string name="k3_features_name_suggestions">Name suggestions</string>
+    <string name="k3_features_phone_keypad">Phone-style keypad</string>
+    <string name="k3_features_transfers_count">Count transfers</string>
+
+    <!-- Backup (backup.md) -->
+    <string name="k3_autobackup_last">Last backup</string>
+    <string name="k3_autobackup_at">Backed up at %1$s</string>
+    <string name="k3_autobackup_running">Backing up</string>
+    <string name="k3_autobackup_waiting">Waiting for battery or storage</string>
+    <string name="k3_autobackup_failed">Failed</string>
+    <string name="k3_autobackup_storage_full">Phone storage is full</string>
+    <string name="k3_autobackup_not_saved">File wasn\'t saved</string>
+    <string name="k3_autobackup_folder_lost">Folder missing</string>
+    <string name="k3_autobackup_folder_lost_text">Deleted or moved</string>
+    <string name="k3_autobackup_daily">Daily</string>
+    <string name="k3_autobackup_frequency">How often</string>
+    <string name="k3_autobackup_folder">Folder</string>
+    <string name="k3_autobackup_no_folder">Not chosen</string>
+    <string name="k3_autobackup_now">Back up now</string>
+    <string name="k3_autobackup_pick_folder">Choose folder</string>
+    <string name="k3_autobackup_need_account">Add an account first</string>
+    <string name="k3_autobackup_folder_refused">Can\'t back up to %1$s</string>
+    <string name="k3_autobackup_no_picker">No app on this phone can choose a folder</string>
+
+    <!-- Balikin backup (import.md) -->
+    <string name="k3_restore_source">Wallet backup</string>
+    <string name="k3_restore_step_make">Make a backup in your old Wallet</string>
+    <string name="k3_restore_step_make_text">Settings, then Backup. Not the CSV file.</string>
+    <string name="k3_restore_step_pick">Choose the ZIP or JSON file</string>
+    <plurals name="k3_restore_transactions">
+        <item quantity="one">transaction</item>
+        <item quantity="other">transactions</item>
+    </plurals>
+    <string name="k3_restore_action">Restore</string>
+    <string name="k3_restore_confirm_title">Restore backup?</string>
+    <string name="k3_restore_confirm_text">Matching data and settings will be replaced.</string>
+    <plurals name="k3_restore_done">
+        <item quantity="one">transaction restored</item>
+        <item quantity="other">transactions restored</item>
+    </plurals>
+    <string name="k3_restore_undo_row">Undo this restore</string>
+    <string name="k3_restore_undo_short">Undo restore</string>
+    <string name="k3_restore_undo_title">Undo this restore?</string>
+    <string name="k3_restore_not_backup">Not a Wallet backup file</string>
+
+    <!-- Import (import.md) -->
+    <string name="k3_import_other_apps">Other apps</string>
+    <string name="k3_import_step_export_csv">Export to CSV</string>
+    <string name="k3_import_step_export_excel">Export to Excel</string>
+    <string name="k3_import_step_convert">Convert XLS to CSV</string>
+    <string name="k3_import_step_convert_text">If the file name doesn\'t end in .xls, add it first.</string>
+    <string name="k3_import_step_email">Check your email, Spam too</string>
+    <string name="k3_import_step_download">Download every transactions_export file</string>
+    <string name="k3_import_step_download_text">One file per currency, import them one by one.</string>
+    <string name="k3_import_step_export_file">Export to file</string>
+    <string name="k3_import_step_export_file_text">UTF-8 characters, dot decimals, comma separator.</string>
+    <string name="k3_import_step_standard_text">Standard options, include the header.</string>
+    <string name="k3_import_step_pick">Choose the CSV file</string>
+    <string name="k3_import_article">How to export</string>
+    <string name="k3_import_converter">XLS to CSV converter</string>
+    <string name="k3_import_play">Open in Play Store</string>
+    <string name="k3_import_pick">Choose file</string>
+    <string name="k3_import_pick_other">Choose another file</string>
+    <plurals name="k3_import_rows">
+        <item quantity="one">row</item>
+        <item quantity="other">rows</item>
+    </plurals>
+    <string name="k3_import_required">Required</string>
+    <string name="k3_import_optional">Optional</string>
+    <string name="k3_import_field_to_account">To account</string>
+    <string name="k3_import_field_received">Amount received</string>
+    <string name="k3_import_field_to_currency">Destination currency</string>
+    <string name="k3_import_field_currency">Account currency</string>
+    <string name="k3_import_choose_column">Choose a column</string>
+    <string name="k3_import_minus">Minus sign</string>
+    <string name="k3_import_one_account">One account</string>
+    <string name="k3_import_as_is">As is</string>
+    <string name="k3_import_day_first">Day first</string>
+    <string name="k3_import_month_first">Month first</string>
+    <string name="k3_import_multiplier">Multiplier</string>
+    <string name="k3_import_date_order">Date order</string>
+    <string name="k3_import_word_hint">Word in the column</string>
+    <string name="k3_import_word_a11y">Word for %1$s</string>
+    <string name="k3_import_ok">OK</string>
+    <string name="k3_import_running">Importing</string>
+    <plurals name="k3_import_done">
+        <item quantity="one">transaction imported</item>
+        <item quantity="other">transactions imported</item>
+    </plurals>
+    <string name="k3_import_failed_title">Import failed</string>
+    <plurals name="k3_import_failed_of">
+        <item quantity="one">of %1$d row</item>
+        <item quantity="other">of %1$d rows</item>
+    </plurals>
+    <plurals name="k3_import_failed_amount">
+        <item quantity="one">of %1$d row, no amount</item>
+        <item quantity="other">of %1$d rows, the rest have no amount</item>
+    </plurals>
+    <plurals name="k3_import_failed_date">
+        <item quantity="one">of %1$d row, unreadable date</item>
+        <item quantity="other">of %1$d rows, the rest have unreadable dates</item>
+    </plurals>
+    <plurals name="k3_import_failed_type">
+        <item quantity="one">of %1$d row, no type</item>
+        <item quantity="other">of %1$d rows, the rest have no type</item>
+    </plurals>
+    <plurals name="k3_import_failed_account">
+        <item quantity="one">of %1$d row, no account</item>
+        <item quantity="other">of %1$d rows, the rest have no account</item>
+    </plurals>
+    <string name="k3_import_exists">Already there</string>
+    <string name="k3_import_unread">Unreadable</string>
+    <string name="k3_import_row_amount">No amount</string>
+    <string name="k3_import_row_date">Date %1$s</string>
+    <string name="k3_import_row_type">Unknown type</string>
+    <string name="k3_import_row_account">No account</string>
+    <string name="k3_import_columns">Columns</string>
+    <string name="k3_import_set_manually">Set manually</string>
+    <string name="k3_import_see">View transactions</string>
+    <string name="k3_import_unreadable">Can\'t read this file</string>
+    <string name="k3_import_is_photo">That\'s a photo, not a CSV file</string>
+    <string name="k3_import_not_csv">Not a CSV file</string>
+    <string name="k3_import_empty_file">The file is empty</string>
+    <string name="k3_import_photo_toast">That\'s a photo, choose a CSV file</string>
+    <string name="k3_import_undo_row">Undo import</string>
+    <string name="k3_import_undo_title">Undo import?</string>
+    <string name="k3_import_undo_keep">Keep</string>
+    <string name="k3_import_a11y_file">Change file, now %1$s</string>
+    <string name="k3_import_a11y_preview">File contents</string>
+    <string name="k3_import_a11y_column">Column for %1$s</string>
+    <plurals name="k3_import_undo_text">
+        <item quantity="one">%1$d transaction will be removed.</item>
+        <item quantity="other">%1$d transactions will be removed.</item>
+    </plurals>
+
+    <!-- Notifikasi (notifikasi.md, notifikasi-sistem.md) -->
+    <string name="k3_notif_allow_title">Allow notifications?</string>
+    <string name="k3_notif_allow">Allow</string>
+    <string name="k3_notif_later">Later</string>
+    <string name="k3_notif_blocked_title">Notifications are blocked</string>
+    <string name="k3_notif_why_daily">To remind you every day.</string>
+    <string name="k3_notif_why_bills">So no bill is late.</string>
+    <string name="k3_notif_why_budget">So you know before a budget runs out.</string>
+    <string name="k3_notif_why_backup">So you know when a backup fails.</string>
+    <string name="k3_notif_daily_title">Logged your spending for %1$s?</string>
+    <string name="k3_notif_bill_due">Due %1$s</string>
+    <string name="k3_notif_budget_over">Over budget</string>
+    <string name="k3_notif_budget_amount">%1$s, %2$s of %3$s</string>
+    <string name="k3_notif_backup_failed">Auto backup failed</string>
+    <string name="k3_notif_backup_folder">The folder is gone. Choose it again.</string>
+    <string name="k3_notif_backup_space">Check your storage. We\'ll try again later.</string>
+    <string name="k3_notif_daily">Daily reminder</string>
+    <string name="k3_notif_budget">Budget almost used up</string>
+
+    <!-- App lock (app-lock.md) -->
+    <string name="k3_lock_pin">PIN</string>
+    <string name="k3_lock_old_pin">Old PIN</string>
+    <string name="k3_lock_create_pin">Create a PIN</string>
+    <string name="k3_lock_repeat_pin">Repeat the PIN</string>
+    <string name="k3_lock_wrong_pin">Wrong PIN</string>
+    <string name="k3_lock_pin_differs">PINs don\'t match</string>
+    <plurals name="k3_lock_wait">
+        <item quantity="one">Wait %1$d second</item>
+        <item quantity="other">Wait %1$d seconds</item>
+    </plurals>
+    <string name="k3_lock_digits">%1$d of 6 digits</string>
+    <string name="k3_lock_forgot">Forgot PIN</string>
+    <string name="k3_lock_forgot_title">Forgot your PIN?</string>
+    <string name="k3_lock_forgot_text">Unlock with your phone lock, then create a new PIN.</string>
+    <string name="k3_lock_forgot_no_phone_lock">Set up a screen lock on your phone first, then try again.</string>
+    <string name="k3_lock_use_fingerprint">Use fingerprint</string>
+    <string name="k3_lock_unlock">Unlock Wallet</string>
+    <string name="k3_lock_turn_off">Turn off App lock</string>
+    <string name="k3_lock_use_pin">Use PIN</string>
+    <string name="k3_lock_pin_changed">PIN changed</string>
+
+    <!-- Setting App lock (app-lock.md) -->
+    <string name="k3_applock_fingerprint">Fingerprint</string>
+    <string name="k3_applock_lock_after">Lock after</string>
+    <string name="k3_applock_immediately">Immediately</string>
+    <string name="k3_applock_1_min">1 minute</string>
+    <string name="k3_applock_5_min">5 minutes</string>
+    <string name="k3_applock_change_pin">Change PIN</string>
+    <string name="k3_applock_lock_now">Lock now</string>
+
+    <!-- Tentang (tentang.md) -->
+    <string name="k3_about_source">Source code</string>
+    <string name="k3_about_no_browser">Install a browser to open this</string>
+
+    <!-- Lisensi (tentang.md) -->
+    <string name="k3_license_icons">Icons and font</string>
+    <string name="k3_license_logos">Logos</string>
+    <string name="k3_license_tech">Technology</string>
+    <string name="k3_license_a11y">%1$s, %2$s, open website</string>
+
+    <!-- Intro (intro.md) -->
+    <string name="k3_intro_start">Get started</string>
+    <string name="k3_intro_other_account">Other account</string>
+    <string name="k3_intro_acc_emergency">Emergency fund</string>
+    <string name="k3_intro_opening_balance">Opening balance, %1$s</string>
+    <string name="k3_intro_in_use">Already used in a transaction</string>
+    <string name="k3_intro_cat_food">Food</string>
+    <string name="k3_intro_cat_shopping">Shopping</string>
+    <string name="k3_intro_cat_bills">Bills</string>
+    <string name="k3_intro_cat_transport">Transport</string>
+    <string name="k3_intro_cat_fun">Fun</string>
+    <string name="k3_intro_cat_salary">Salary</string>
+    <string name="k3_intro_cat_groceries">Groceries</string>
+    <string name="k3_intro_cat_gifts">Gifts</string>
+    <string name="k3_intro_cat_health">Health</string>
+    <string name="k3_intro_cat_investments">Investments</string>
+    <string name="k3_intro_cat_loans">Loans</string>
+    <string name="k3_intro_cat_car">Car</string>
+    <string name="k3_intro_cat_work">Work</string>
+    <string name="k3_intro_cat_home">Home</string>
+    <string name="k3_intro_cat_restaurant">Restaurant</string>
+    <string name="k3_intro_cat_family">Family</string>
+    <string name="k3_intro_cat_social">Hangouts</string>
+    <string name="k3_intro_cat_order_food">Takeaway</string>
+    <string name="k3_intro_cat_travel">Travel</string>
+    <string name="k3_intro_cat_gym">Gym</string>
+    <string name="k3_intro_cat_courses">Courses</string>
+    <string name="k3_intro_cat_clothes">Clothes</string>
+    <string name="k3_intro_cat_beauty">Skincare</string>
+    <string name="k3_intro_cat_education">Education</string>
+    <string name="k3_intro_cat_pets">Pets</string>
+    <string name="k3_intro_cat_sports">Sports</string>
+
+    <!-- Perjanjian (intro.md) -->
+    <string name="k3_agree_title">Before you start</string>
+    <string name="k3_agree_accept">Agree</string>
+
+    <!-- Widget, tile, shortcut (widget.md, notifikasi-sistem.md) -->
+    <string name="k3_widget_input">Add transaction</string>
+    <string name="k3_widget_input_compact">Quick add</string>
+    <string name="k3_widget_balance_desc">Total balance and add buttons</string>
+    <string name="k3_widget_template_desc">One tap records it</string>
+    <string name="k3_widget_input_desc">Record income, expenses, transfers</string>
+    <string name="k3_widget_locked">Locked</string>
+    <string name="k3_widget_locked_open">Wallet is locked, open</string>
+    <string name="k3_widget_open">Open Wallet</string>
+    <string name="k3_widget_recorded">Recorded</string>
+    <string name="k3_widget_not_recorded">%1$s wasn\'t recorded. Check the account and amount.</string>
+    <string name="k3_widget_empty">Create a template first</string>
+    <string name="k3_shortcut_income">Add income</string>
+    <string name="k3_shortcut_transfer">Transfer between accounts</string>
+    <plurals name="k3_widget_recorded_times">
+        <item quantity="one">Recorded once</item>
+        <item quantity="other">Recorded %1$d times</item>
+    </plurals>
+</resources>

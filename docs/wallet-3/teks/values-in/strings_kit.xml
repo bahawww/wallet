@@ -1,0 +1,1101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Bersama -->
+    <string name="k3_common_save">Simpan</string>
+    <string name="k3_common_use">Pakai</string>
+    <string name="k3_common_cancel">Batal</string>
+    <string name="k3_common_delete">Hapus</string>
+    <string name="k3_common_edit">Edit</string>
+    <string name="k3_common_close">Tutup</string>
+    <string name="k3_common_back">Kembali</string>
+    <string name="k3_common_add">Tambah</string>
+    <string name="k3_common_skip">Skip</string>
+    <string name="k3_common_share">Bagikan</string>
+    <string name="k3_common_open">Buka</string>
+    <string name="k3_common_search">Cari</string>
+    <string name="k3_common_filter">Filter</string>
+    <string name="k3_common_export">Export</string>
+    <string name="k3_common_import">Import</string>
+    <string name="k3_common_sort">Urutkan</string>
+    <string name="k3_common_continue">Lanjut</string>
+    <string name="k3_common_all">Semua</string>
+    <string name="k3_common_saved">Udah disimpan</string>
+    <string name="k3_common_deleted">Udah dihapus</string>
+    <string name="k3_common_recorded">Udah dicatat</string>
+    <string name="k3_common_today">Hari ini</string>
+    <string name="k3_common_yesterday">Kemarin</string>
+    <string name="k3_common_tomorrow">Besok</string>
+    <string name="k3_common_amount">Jumlah</string>
+    <string name="k3_common_name">Nama</string>
+    <string name="k3_common_date">Tanggal</string>
+    <string name="k3_common_time">Jam</string>
+    <string name="k3_common_day">Hari</string>
+    <string name="k3_common_month">Bulan</string>
+    <string name="k3_common_year">Tahun</string>
+    <string name="k3_common_period">Periode</string>
+    <string name="k3_common_account">Akun</string>
+    <string name="k3_common_category">Kategori</string>
+    <string name="k3_common_note">Catatan</string>
+    <string name="k3_common_tag">Tag</string>
+    <string name="k3_common_icon">Ikon</string>
+    <string name="k3_common_color">Warna</string>
+    <string name="k3_common_currency">Mata uang</string>
+    <string name="k3_common_rate">Kurs</string>
+    <string name="k3_common_fee">Biaya admin</string>
+    <string name="k3_common_schedule">Jadwal</string>
+    <string name="k3_common_total_balance">Total saldo</string>
+    <string name="k3_common_in">Masuk</string>
+    <string name="k3_common_out">Keluar</string>
+    <string name="k3_common_from">Dari</string>
+    <string name="k3_common_to">Ke</string>
+    <string name="k3_common_until">Sampai</string>
+    <string name="k3_common_overdue">Telat</string>
+    <string name="k3_common_upcoming">Berikutnya</string>
+    <string name="k3_common_no_category">Tanpa kategori</string>
+    <string name="k3_common_no_account">Tanpa akun</string>
+    <string name="k3_common_old_account">Akun lama</string>
+    <string name="k3_common_route">%1$s ke %2$s</string>
+    <string name="k3_common_report">Laporan</string>
+    <string name="k3_common_trend">Tren</string>
+    <string name="k3_common_settings">Setting</string>
+    <string name="k3_common_a11y_selected">terpilih</string>
+    <string name="k3_common_draft_title">Buang isian ini?</string>
+    <string name="k3_common_draft_title_transaction">Buang transaksi ini?</string>
+    <string name="k3_common_draft_text">Belum disimpan.</string>
+    <string name="k3_common_draft_discard">Buang</string>
+    <string name="k3_common_draft_keep">Lanjut isi</string>
+    <string name="k3_common_home">Beranda</string>
+    <string name="k3_common_insight">Insight</string>
+    <string name="k3_common_more">Lainnya</string>
+    <string name="k3_common_template">Template</string>
+    <string name="k3_common_templates">Template</string>
+    <string name="k3_common_subscriptions">Langganan</string>
+    <string name="k3_common_subscription">Langganan</string>
+    <string name="k3_common_transfer">Transfer</string>
+    <string name="k3_common_income">Pemasukan</string>
+    <string name="k3_common_expense">Pengeluaran</string>
+    <string name="k3_common_new_account">Akun baru</string>
+    <string name="k3_common_new_subscription">Langganan baru</string>
+    <string name="k3_common_new_budget">Budget baru</string>
+    <string name="k3_common_new_debt">Utang baru</string>
+    <string name="k3_common_new_goal">Goal baru</string>
+    <string name="k3_common_new_template">Template baru</string>
+    <string name="k3_common_new_category">Kategori baru</string>
+    <string name="k3_common_copy">Copy</string>
+    <string name="k3_common_make_template">Jadiin template</string>
+    <string name="k3_common_undo">Batalin</string>
+    <string name="k3_common_retry">Coba lagi</string>
+    <string name="k3_common_loading">Memuat</string>
+    <string name="k3_common_not_found">Nggak ketemu</string>
+    <string name="k3_common_clear_filter">Hapus filter</string>
+    <string name="k3_common_hidden">disembunyikan</string>
+    <string name="k3_common_done">Selesai</string>
+    <string name="k3_common_clear_all">Hapus semua</string>
+    <string name="k3_common_skipped">Di-skip</string>
+    <string name="k3_common_balance">Saldo</string>
+    <string name="k3_common_budget">Budget</string>
+    <string name="k3_common_goals">Goals</string>
+    <string name="k3_common_debts">Utang</string>
+    <string name="k3_common_debt">Utang</string>
+    <string name="k3_common_pair">%1$s, %2$s</string>
+    <string name="k3_common_joined">%1$s %2$s</string>
+    <string name="k3_common_from_of">%1$s dari %2$s</string>
+    <string name="k3_common_becomes">%1$s jadi %2$s</string>
+    <string name="k3_common_rupiah">rupiah</string>
+    <string name="k3_common_to_pay">Harus dibayar</string>
+    <string name="k3_common_payday">Gajian</string>
+    <string name="k3_common_usual">Biasanya</string>
+    <string name="k3_common_difference">Selisih</string>
+    <string name="k3_common_add_subscription">Tambah langganan</string>
+    <string name="k3_common_no_transactions">Belum ada transaksi</string>
+    <string name="k3_common_balance_of">Saldo %1$s</string>
+    <string name="k3_common_balance_end_of">Saldo akhir %1$s</string>
+    <string name="k3_common_balance_month_end">Saldo akhir bulan</string>
+    <string name="k3_common_balance_now">Saldo sekarang</string>
+    <string name="k3_common_hide_balance">Hide saldo</string>
+    <string name="k3_common_no_rate">Belum ada kurs</string>
+    <string name="k3_common_percent">%1$d%%</string>
+    <string name="k3_common_type">Tipe</string>
+    <string name="k3_common_cash">Tunai</string>
+    <string name="k3_common_draft_title_edit">Buang perubahan ini?</string>
+    <string name="k3_common_hold_delete">Tahan buat hapus</string>
+    <string name="k3_common_item_deleted">%1$s dihapus</string>
+    <plurals name="k3_common_count_bills">
+        <item quantity="other">%1$d tagihan</item>
+    </plurals>
+    <plurals name="k3_common_count_transactions">
+        <item quantity="other">%1$d transaksi</item>
+    </plurals>
+    <plurals name="k3_common_count_subscriptions">
+        <item quantity="other">%1$d langganan</item>
+    </plurals>
+    <plurals name="k3_common_count_goals">
+        <item quantity="other">%1$d goal</item>
+    </plurals>
+    <string name="k3_common_categories">Kategori</string>
+    <string name="k3_common_accounts">Akun</string>
+    <string name="k3_common_filter_active">Filter aktif</string>
+    <string name="k3_common_filter_remove">Hapus filter %1$s</string>
+    <string name="k3_common_open_item">Buka %1$s</string>
+    <string name="k3_common_expense_of">Pengeluaran %1$s</string>
+    <string name="k3_common_per_day">Per hari</string>
+    <string name="k3_common_per_month">Per bulan</string>
+    <string name="k3_common_show_more">Lihat lagi</string>
+    <string name="k3_common_a11y_expanded">terbuka</string>
+    <string name="k3_common_a11y_collapsed">tertutup</string>
+    <string name="k3_common_csv_file">File CSV</string>
+    <string name="k3_common_backup_failed">Backup gagal</string>
+    <string name="k3_common_skip_title">Skip %1$s?</string>
+    <string name="k3_common_skip_text_once">Bakal hilang dari daftar.</string>
+    <string name="k3_common_a11y_edit_name">Edit nama, %1$s</string>
+    <string name="k3_common_a11y_rename">%1$s, ubah nama</string>
+    <string name="k3_common_edit_category">Edit kategori</string>
+    <string name="k3_common_rate_line">1 %1$s = %2$s</string>
+    <string name="k3_common_account_deleted">Akun dihapus</string>
+    <string name="k3_common_received">Diterima</string>
+    <string name="k3_common_delete_title">Hapus %1$s?</string>
+    <string name="k3_common_weekly">Mingguan</string>
+    <string name="k3_common_none">Nggak ada</string>
+    <string name="k3_common_a11y_change_icon">Ganti ikon</string>
+    <string name="k3_common_not_saved">Belum kesimpan</string>
+    <string name="k3_common_category_name">Nama kategori</string>
+    <string name="k3_common_undone">Udah dibatalin</string>
+    <string name="k3_common_undo_failed">Gagal dibatalin, transaksinya masih ada</string>
+    <string name="k3_common_rates">Kurs</string>
+    <string name="k3_common_currencies">Mata uang</string>
+    <string name="k3_common_import_data">Import data</string>
+    <string name="k3_common_notifications">Notifikasi</string>
+    <string name="k3_common_app_lock">App lock</string>
+    <string name="k3_common_auto_backup">Auto backup</string>
+    <string name="k3_common_restore_backup">Balikin backup</string>
+    <string name="k3_common_app">Aplikasi</string>
+    <string name="k3_common_about">Tentang</string>
+    <string name="k3_common_licenses">Lisensi</string>
+    <string name="k3_common_change">Ganti</string>
+    <string name="k3_common_bills">Tagihan</string>
+    <string name="k3_common_open_settings">Buka setelan</string>
+    <string name="k3_common_add_expense">Tambah pengeluaran</string>
+    <string name="k3_common_once">Sekali bayar</string>
+    <string name="k3_common_math">Hitungan</string>
+    <string name="k3_common_a11y_minus">minus %1$s</string>
+
+    <!-- Isian (04, 04b) -->
+    <string name="k3_input_key_decimal">Koma</string>
+    <string name="k3_input_calculator">Kalkulator</string>
+    <string name="k3_input_calc_open">Buka kurung</string>
+    <string name="k3_input_calc_close">Tutup kurung</string>
+    <string name="k3_input_calc_divide">Bagi</string>
+    <string name="k3_input_calc_multiply">Kali</string>
+    <string name="k3_input_calc_minus">Kurang</string>
+    <string name="k3_input_calc_plus">Tambah</string>
+    <string name="k3_input_calc_equals">Hitung</string>
+    <string name="k3_input_calc_invalid">Cek hitungannya</string>
+    <string name="k3_input_sign">Minus</string>
+    <string name="k3_input_need_number">Isi angkanya dulu</string>
+    <string name="k3_input_need_amount">Isi jumlah dulu</string>
+    <string name="k3_input_need_name">Isi nama dulu</string>
+    <string name="k3_input_need_field">Isi %1$s dulu</string>
+    <string name="k3_input_name_hint">Tulis nama</string>
+    <string name="k3_input_note_hint">Tulis catatan</string>
+    <string name="k3_input_quick_names">Nama</string>
+    <string name="k3_input_tag_hint">Cari atau bikin tag</string>
+    <string name="k3_input_tag_add">Tambah tag</string>
+    <string name="k3_input_tag_edit">Edit tag</string>
+    <string name="k3_input_tag_delete_title">Hapus tag %1$s?</string>
+    <string name="k3_input_icon_hint">Cari ikon</string>
+    <string name="k3_input_icon_groups">Kelompok ikon</string>
+    <string name="k3_input_date_prev_month">Bulan sebelumnya</string>
+    <string name="k3_input_date_next_month">Bulan berikutnya</string>
+    <string name="k3_input_date_prev_year">Tahun sebelumnya</string>
+    <string name="k3_input_date_next_year">Tahun berikutnya</string>
+    <string name="k3_input_date_pick_month">Pilih bulan dan tahun, %1$s</string>
+    <string name="k3_input_date_back_to_days">Balik ke tanggal</string>
+    <string name="k3_input_time_hour">Jam</string>
+    <string name="k3_input_time_minute">Menit</string>
+    <string name="k3_input_time_ampm">AM atau PM</string>
+    <string name="k3_input_time_max">Paling telat %1$s</string>
+    <string name="k3_input_currency_hint">Cari mata uang</string>
+    <string name="k3_input_currency_popular">Populer</string>
+    <string name="k3_input_currency_crypto">Kripto</string>
+    <string name="k3_input_currency_custom">Kode sendiri</string>
+    <string name="k3_input_currency_use_code">Pakai kode %1$s</string>
+    <string name="k3_input_currency_idr">Rupiah</string>
+    <string name="k3_input_currency_usd">Dolar AS</string>
+    <string name="k3_input_currency_sgd">Dolar Singapura</string>
+    <string name="k3_input_currency_myr">Ringgit Malaysia</string>
+    <string name="k3_input_currency_eur">Euro</string>
+    <string name="k3_input_currency_jpy">Yen Jepang</string>
+    <string name="k3_input_currency_sar">Riyal Saudi</string>
+    <string name="k3_input_currency_aud">Dolar Australia</string>
+    <string name="k3_input_currency_cny">Yuan China</string>
+    <string name="k3_input_currency_gbp">Pound Inggris</string>
+    <string name="k3_input_period_this_month">Bulan ini</string>
+    <string name="k3_input_period_quick">Pilihan cepat</string>
+    <string name="k3_input_period_last">Terakhir</string>
+    <string name="k3_input_period_since">Sejak %1$s</string>
+    <string name="k3_input_period_range">%1$s – %2$s</string>
+    <string name="k3_input_period_clear_from">Hapus tanggal Dari</string>
+    <string name="k3_input_period_clear_to">Hapus tanggal Sampai</string>
+    <string name="k3_input_period_a11y_month">%1$s, pengeluaran %2$s</string>
+    <plurals name="k3_input_unit_day">
+        <item quantity="other">hari</item>
+    </plurals>
+    <plurals name="k3_input_unit_week">
+        <item quantity="other">minggu</item>
+    </plurals>
+    <plurals name="k3_input_unit_month">
+        <item quantity="other">bulan</item>
+    </plurals>
+    <plurals name="k3_input_unit_year">
+        <item quantity="other">tahun</item>
+    </plurals>
+    <string name="k3_input_bill_pay">Catat bayar</string>
+    <string name="k3_input_bill_get">Catat masuk</string>
+    <string name="k3_input_bill_open">Buka langganan</string>
+    <string name="k3_input_bill_skip_all">Skip semua</string>
+    <string name="k3_input_bill_skip_all_title">Skip semua yang telat?</string>
+    <string name="k3_input_repeat_title">Tiap</string>
+    <string name="k3_input_repeat_once">Sekali</string>
+    <string name="k3_input_repeat_weekly">Tiap minggu</string>
+    <string name="k3_input_repeat_monthly">Tiap bulan</string>
+    <string name="k3_input_repeat_yearly">Tiap tahun</string>
+    <string name="k3_input_repeat_number">Angka</string>
+    <string name="k3_input_repeat_unit">Satuan</string>
+    <plurals name="k3_input_tag_delete_text">
+        <item quantity="other">Lepas dari %1$d transaksi.</item>
+    </plurals>
+    <plurals name="k3_input_period_last_days">
+        <item quantity="other">%1$d hari terakhir</item>
+    </plurals>
+    <plurals name="k3_input_period_last_weeks">
+        <item quantity="other">%1$d minggu terakhir</item>
+    </plurals>
+    <plurals name="k3_input_period_last_years">
+        <item quantity="other">%1$d tahun terakhir</item>
+    </plurals>
+    <plurals name="k3_input_count_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="k3_input_count_weeks">
+        <item quantity="other">%1$d minggu</item>
+    </plurals>
+    <plurals name="k3_input_count_years">
+        <item quantity="other">%1$d tahun</item>
+    </plurals>
+    <plurals name="k3_input_repeat_days">
+        <item quantity="other">Tiap %1$d hari</item>
+    </plurals>
+    <plurals name="k3_input_repeat_weeks">
+        <item quantity="other">Tiap %1$d minggu</item>
+    </plurals>
+    <plurals name="k3_input_repeat_months">
+        <item quantity="other">Tiap %1$d bulan</item>
+    </plurals>
+    <plurals name="k3_input_repeat_years">
+        <item quantity="other">Tiap %1$d tahun</item>
+    </plurals>
+    <plurals name="k3_input_bill_skip_all_text">
+        <item quantity="other">%1$d tagihan nggak dicatat.</item>
+    </plurals>
+    <string-array name="k3_input_quick_account">
+        <item>Mandiri</item>
+        <item>OVO</item>
+        <item>blu by BCA</item>
+        <item>DANA</item>
+        <item>BRI</item>
+        <item>BNI</item>
+        <item>ShopeePay</item>
+        <item>BCA</item>
+        <item>BSI</item>
+        <item>Jago</item>
+        <item>SeaBank</item>
+        <item>Jenius</item>
+        <item>GoPay</item>
+    </string-array>
+    <string-array name="k3_input_quick_category_expense">
+        <item>Jajan</item>
+        <item>Ojol</item>
+        <item>Kos</item>
+        <item>Pulsa</item>
+        <item>Nongkrong</item>
+        <item>Arisan</item>
+        <item>Sedekah</item>
+        <item>Skincare</item>
+    </string-array>
+    <string-array name="k3_input_quick_category_income">
+        <item>THR</item>
+        <item>Bonus</item>
+        <item>Freelance</item>
+        <item>Jualan</item>
+        <item>Uang saku</item>
+    </string-array>
+    <string-array name="k3_input_quick_subscription_expense">
+        <item>Token listrik</item>
+        <item>Pulsa</item>
+        <item>Kos</item>
+        <item>BPJS</item>
+        <item>WiFi</item>
+        <item>Arisan</item>
+        <item>Cicilan motor</item>
+    </string-array>
+    <string-array name="k3_input_quick_subscription_income">
+        <item>Gaji</item>
+        <item>Uang saku</item>
+        <item>Sewa kos</item>
+        <item>Freelance</item>
+    </string-array>
+    <string name="k3_input_key_delete">Hapus angka</string>
+    <string name="k3_input_period_until">Sampai %1$s</string>
+    <plurals name="k3_input_period_last_months">
+        <item quantity="other">%1$d bulan terakhir</item>
+    </plurals>
+    <plurals name="k3_input_count_months">
+        <item quantity="other">%1$d bulan</item>
+    </plurals>
+
+    <!-- Kerangka (02) -->
+    <string name="k3_frame_dock">Menu utama</string>
+    <string name="k3_frame_add_expense">Catat pengeluaran</string>
+    <string name="k3_frame_add_currency">Tambah mata uang</string>
+    <string name="k3_frame_cant_undo">%1$s, nggak bisa dibalikin</string>
+    <string name="k3_frame_hold_count">Tahan %1$d</string>
+    <string name="k3_frame_first_transaction">Catat transaksi pertama</string>
+    <string name="k3_frame_move">Pindahin %1$s</string>
+    <string name="k3_frame_move_up">Naikin</string>
+    <string name="k3_frame_move_down">Turunin</string>
+    <string name="k3_frame_move_up_item">Naikin %1$s</string>
+    <string name="k3_frame_move_down_item">Turunin %1$s</string>
+    <string name="k3_frame_moved">%1$s, urutan %2$d dari %3$d</string>
+
+    <!-- Beranda (beranda.md) -->
+    <string name="k3_home_balance_today">Saldo hari ini</string>
+    <string name="k3_home_balance_on">Saldo %1$s</string>
+    <string name="k3_home_budget_left">Sisa budget</string>
+    <string name="k3_home_budget_over">Over budget</string>
+    <string name="k3_home_summary">Ringkasan</string>
+    <string name="k3_home_tip_widget">Pasang widget</string>
+    <string name="k3_home_tip_choose">Pilih akun dan kategori</string>
+    <string name="k3_home_tip_close">Tutup %1$s</string>
+    <string name="k3_home_no_transactions_in">Belum ada transaksi di %1$s</string>
+    <plurals name="k3_home_payday_days">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+
+    <!-- Akun, satu akun (akun.md, satu-akun.md, kategori-akun.md) -->
+    <string name="k3_account_fill">Isi saldo %1$s</string>
+    <string name="k3_account_add">Tambah akun</string>
+    <string name="k3_account_outside">Di luar total</string>
+    <string name="k3_account_outside_suffix">%1$s, di luar total</string>
+    <string name="k3_account_reserve">Saldo cadangan</string>
+    <string name="k3_account_reserve_short">Kurang %1$s</string>
+    <string name="k3_account_reserve_available">Bisa dipakai</string>
+    <string name="k3_account_reserve_below">Kurang dari cadangan</string>
+    <string name="k3_account_reserve_options">Jumlah cadangan</string>
+    <string name="k3_account_reserve_other">Jumlah lain</string>
+    <string name="k3_account_enter">Isi</string>
+    <string name="k3_account_order">Urutan</string>
+    <string name="k3_account_order_own">Sendiri</string>
+    <string name="k3_account_order_reset">Pakai saldo</string>
+    <string name="k3_account_share_small">&lt;1%</string>
+    <string name="k3_account_opening">Saldo awal</string>
+    <string name="k3_account_adjustment">Penyesuaian saldo</string>
+    <string name="k3_account_edit_balance">Edit saldo</string>
+    <string name="k3_account_set_balance">Isi saldo</string>
+    <string name="k3_account_edit_balance_a11y">Edit saldo %1$s, %2$s</string>
+    <string name="k3_account_balance_updated">Saldo di-update</string>
+    <string name="k3_account_period_a11y">%1$s, %2$s, ganti periode</string>
+    <string name="k3_account_stat_a11y">%1$s %2$s, buka Insight</string>
+    <string name="k3_account_categories_out">Keluar dari %1$s</string>
+    <string name="k3_account_categories_in">Masuk ke %1$s</string>
+    <string name="k3_account_categories_income">Pemasukan %1$s</string>
+
+    <!-- Edit akun (akun-edit.md) -->
+    <string name="k3_accountedit_title">Edit akun</string>
+    <string name="k3_accountedit_name_hint">Nama akun</string>
+    <string name="k3_accountedit_type_bank">Bank</string>
+    <string name="k3_accountedit_type_ewallet">E-wallet</string>
+    <string name="k3_accountedit_type_savings">Tabungan</string>
+    <string name="k3_accountedit_type_credit">Kartu kredit</string>
+    <string name="k3_accountedit_in_total">Masuk total saldo</string>
+    <string name="k3_accountedit_color_red">Merah</string>
+    <string name="k3_accountedit_color_yellow">Kuning</string>
+    <string name="k3_accountedit_color_green">Hijau</string>
+    <string name="k3_accountedit_color_teal">Tosca</string>
+    <string name="k3_accountedit_color_blue">Biru</string>
+    <string name="k3_accountedit_color_purple">Ungu</string>
+    <string name="k3_accountedit_color_gray">Abu-abu</string>
+    <string name="k3_accountedit_color_black">Hitam</string>
+    <string name="k3_accountedit_saved_as">Disimpan jadi %1$s</string>
+    <string name="k3_accountedit_discard_new">Buang akun ini?</string>
+    <string name="k3_accountedit_delete">Hapus akun</string>
+    <string name="k3_accountedit_delete_title">Hapus akun %1$s?</string>
+    <string name="k3_accountedit_delete_a11y">Hapus akun %1$s, nggak bisa dibalikin</string>
+    <string name="k3_accountedit_delete_only">Nggak bisa dibalikin.</string>
+    <string name="k3_accountedit_delete_one">%1$s ikut hilang, nggak bisa dibalikin.</string>
+    <string name="k3_accountedit_delete_two">%1$s dan %2$s ikut hilang, nggak bisa dibalikin.</string>
+    <plurals name="k3_accountedit_n_templates">
+        <item quantity="other">%1$d template</item>
+    </plurals>
+
+    <!-- Saldo akhir bulan (saldo.md) -->
+    <string name="k3_forecast_end_of">Akhir %1$s</string>
+    <string name="k3_forecast_incoming">Bakal masuk</string>
+
+    <!-- Transaksi baru (transaksi-baru.md) -->
+    <string name="k3_entry_title">Transaksi baru</string>
+    <string name="k3_entry_add_category">Tambah kategori</string>
+    <string name="k3_entry_swap">Tukar akun</string>
+    <string name="k3_entry_someone_else">Orang lain</string>
+    <string name="k3_entry_repeat">Ulangi</string>
+    <string name="k3_entry_repeat_no">Nggak</string>
+    <string name="k3_entry_left">Sisa %1$s %2$s</string>
+    <string name="k3_entry_becomes">Jadi %1$s</string>
+    <string name="k3_entry_rate_title">Kurs 1 %1$s</string>
+    <string name="k3_entry_rate_today">Pakai kurs hari ini</string>
+    <string name="k3_entry_need_rate">Isi kurs dulu</string>
+    <string name="k3_entry_a11y_from">Dari %1$s, %2$s</string>
+    <string name="k3_entry_a11y_to">Ke %1$s, %2$s</string>
+    <string name="k3_entry_template_empty">Belum ada template</string>
+    <string name="k3_entry_template_save">Simpan jadi template</string>
+
+    <!-- Transaksi (transaksi.md) -->
+    <string name="k3_transaction_copy">Copy transaksi</string>
+    <string name="k3_transaction_delete">Hapus transaksi</string>
+    <string name="k3_transaction_edit_amount">Edit jumlah, %1$s</string>
+    <string name="k3_transaction_fee_of">Buat</string>
+    <string name="k3_transaction_add_fee">Tambah biaya admin</string>
+    <string name="k3_transaction_others">%1$s lainnya</string>
+    <string name="k3_transaction_delete_expense">%1$s balik ke %2$s.</string>
+    <string name="k3_transaction_delete_income">%1$s ditarik dari %2$s.</string>
+    <string name="k3_transaction_delete_transfer">Saldo %1$s dan %2$s ikut balik.</string>
+    <string name="k3_transaction_gone">Transaksinya udah nggak ada</string>
+
+    <!-- Insight, kategori (insight-kategori.md, satu-kategori.md) -->
+    <string name="k3_insight_menu">Menu Insight</string>
+    <string name="k3_insight_failed">Kategori belum bisa dimuat</string>
+    <string name="k3_insight_same">Sama</string>
+    <string name="k3_insight_same_as">Sama dengan %1$s</string>
+    <string name="k3_insight_previous_month">bulan sebelumnya</string>
+    <string name="k3_insight_a11y_coins">%1$s per kategori, satu koin %2$s</string>
+
+    <!-- Tren (tren.md) -->
+    <string name="k3_trend_average_per_day">Rata-rata per hari</string>
+    <string name="k3_trend_bucket_per_day">%1$s, per hari</string>
+    <string name="k3_trend_usual_short">Biasanya %1$s</string>
+    <string name="k3_trend_usual_at">%1$s, biasanya %2$s</string>
+    <string name="k3_trend_difference_of">Selisih %1$s</string>
+    <string name="k3_trend_average_expense">Rata-rata pengeluaran</string>
+    <string name="k3_trend_range_a11y">Ganti rentang bulan, sekarang %1$s</string>
+    <string name="k3_trend_failed">Tren belum bisa dimuat</string>
+    <string name="k3_trend_failed_memory">Memori HP penuh, tutup aplikasi lain dulu</string>
+    <string name="k3_trend_a11y_per_day">Pengeluaran per hari, rata-rata %1$s</string>
+    <string name="k3_trend_a11y_highest">paling besar %1$s, %2$s</string>
+    <string name="k3_trend_a11y_expense">Pengeluaran %1$s</string>
+    <string name="k3_trend_a11y_expense_usual">Pengeluaran %1$s, biasanya %2$s</string>
+
+    <!-- Ringkasan bulan (bulan.md) -->
+    <string name="k3_month_vs">vs %1$s</string>
+    <string name="k3_month_none">−</string>
+    <string name="k3_month_none_a11y">belum ada data</string>
+    <string name="k3_month_failed">Ringkasan belum bisa dimuat</string>
+
+    <!-- Cari (cari.md) -->
+    <string name="k3_search_hint">Cari transaksi</string>
+    <string name="k3_search_clear">Hapus teks</string>
+    <string name="k3_search_recent">Terakhir</string>
+    <string name="k3_search_from_subscription">Langganan %1$s</string>
+    <string name="k3_search_failed">Pencarian gagal</string>
+
+    <!-- Laporan (laporan.md) -->
+    <string name="k3_report_total">Total</string>
+    <string name="k3_report_failed">Laporan belum bisa dimuat</string>
+    <string name="k3_report_loading">Membuat laporan</string>
+    <string name="k3_report_day_total_a11y">Total %1$s, %2$s</string>
+
+    <!-- Filter (filter-export.md) -->
+    <string name="k3_filter_words">Kata</string>
+    <string name="k3_filter_count_transfers">Hitung transfer</string>
+    <string name="k3_filter_transfers_counted">Transfer dihitung</string>
+    <string name="k3_filter_from">Dari %1$s</string>
+    <string name="k3_filter_until">Sampai %1$s</string>
+    <string name="k3_filter_between">%1$s sampai %2$s</string>
+    <string name="k3_filter_any_amount">Bebas</string>
+    <string name="k3_filter_with_words">Ada kata</string>
+    <string name="k3_filter_without_words">Tanpa kata</string>
+    <string name="k3_filter_with_tag">Ada tag</string>
+    <string name="k3_filter_without_tag">Tanpa tag</string>
+    <string name="k3_filter_without">Tanpa %1$s</string>
+    <string name="k3_filter_without_inline">tanpa %1$s</string>
+    <string name="k3_filter_tag">#%1$s</string>
+    <string name="k3_filter_tag_hint">Cari tag</string>
+    <string name="k3_filter_tag_deleted">Tag dihapus</string>
+    <string name="k3_filter_back_a11y">Kembali ke Filter</string>
+    <string name="k3_filter_remove_word_a11y">Hapus %1$s</string>
+    <string name="k3_filter_add_a11y">Tambah, %1$s</string>
+    <plurals name="k3_filter_show">
+        <item quantity="other">Lihat %1$d transaksi</item>
+    </plurals>
+    <plurals name="k3_filter_show_planned">
+        <item quantity="other">Lihat %1$d terjadwal</item>
+    </plurals>
+
+    <!-- Export (filter-export.md) -->
+    <string name="k3_export_pdf">File PDF</string>
+    <string name="k3_export_backup">Backup lengkap</string>
+    <string name="k3_export_running">Lagi disimpan</string>
+    <string name="k3_export_ready">File jadi</string>
+    <string name="k3_export_failed">Export gagal</string>
+    <string name="k3_export_full">Memori HP penuh, hapus file lama dulu</string>
+    <string name="k3_export_other_folder">Coba simpan ke folder lain</string>
+    <string name="k3_export_page">%1$d / %2$d</string>
+
+    <!-- Langganan (langganan.md) -->
+    <string name="k3_subs_sort_date">Urut dari tanggal</string>
+    <string name="k3_subs_sort_amount">Urut dari jumlah</string>
+    <string name="k3_subs_a11y_finished">%1$s, selesai</string>
+    <string name="k3_subs_a11y_overdue">%1$s, telat</string>
+
+    <!-- Semua jadwal (semua-jadwal.md) -->
+    <string name="k3_schedules_title">Semua jadwal</string>
+    <string name="k3_schedules_average">Rata-rata per bulan</string>
+    <string name="k3_schedules_stopped">Di-stop</string>
+    <string name="k3_schedules_overdue">Telat, %1$s</string>
+    <string name="k3_schedules_delete_title">Hapus langganan %1$s?</string>
+    <string name="k3_schedules_delete_title_income">Hapus pemasukan %1$s?</string>
+    <string name="k3_schedules_delete_text">Yang udah dibayar tetap ada.</string>
+
+    <!-- Satu langganan (satu-langganan.md) -->
+    <string name="k3_sub_price">Harga</string>
+    <string name="k3_sub_yearly">Setahun</string>
+    <string name="k3_sub_in_currency">Dalam %1$s</string>
+    <string name="k3_sub_paid">Udah dibayar</string>
+    <string name="k3_sub_received">Udah masuk</string>
+    <string name="k3_sub_stop_subscription">Stop langganan</string>
+    <string name="k3_sub_stop_income">Stop pemasukan</string>
+    <string name="k3_sub_stop_once">Stop jadwal</string>
+    <string name="k3_sub_resume">Lanjutin lagi</string>
+    <string name="k3_sub_resumed">%1$s lanjut lagi</string>
+    <string name="k3_sub_stop">Stop</string>
+    <string name="k3_sub_stopped">%1$s di-stop</string>
+    <string name="k3_sub_stop_title">Stop catat %1$s?</string>
+    <string name="k3_sub_stop_text_service">%1$s tetap nagih. Stop juga di sana.</string>
+    <string name="k3_sub_stop_text_bill">Tagihannya tetap jalan.</string>
+    <string name="k3_sub_stop_text_income">Yang udah masuk tetap ada.</string>
+    <string name="k3_sub_skip_text">%1$s nggak dicatat.</string>
+    <string name="k3_sub_copy">Copy langganan</string>
+    <string name="k3_sub_a11y_edit_price">Edit harga, %1$s</string>
+
+    <!-- Langganan baru (langganan-baru.md) -->
+    <string name="k3_subnew_start">Mulai</string>
+    <string name="k3_subnew_need_account">Bikin akun dulu</string>
+    <string name="k3_subnew_discard_title">Buang langganan ini?</string>
+
+    <!-- Budget (budget.md, budget-baru.md, satu-budget.md) -->
+    <string name="k3_budget_first">Bikin budget pertama</string>
+    <string name="k3_budget_sort">Urutkan budget</string>
+    <string name="k3_budget_left">Sisa</string>
+    <string name="k3_budget_left_month">Sisa bulan ini</string>
+    <string name="k3_budget_left_week">Sisa minggu ini</string>
+    <string name="k3_budget_over">Over</string>
+    <string name="k3_budget_left_amount">Sisa %1$s</string>
+    <string name="k3_budget_over_amount">Over %1$s</string>
+    <string name="k3_budget_monthly">Bulanan</string>
+    <string name="k3_budget_weekly_range">Mingguan, %1$s sampai %2$s</string>
+    <string name="k3_budget_limit">Limit</string>
+    <string name="k3_budget_from_last_month">Dari bulan lalu</string>
+    <string name="k3_budget_from_last_week">Dari minggu lalu</string>
+    <string name="k3_budget_split">Dibagi ke kategori</string>
+    <string name="k3_budget_spent">Terpakai</string>
+    <string name="k3_budget_all">Semua pengeluaran</string>
+    <string name="k3_budget_category_deleted">Dihapus</string>
+    <string name="k3_budget_category_many_name">%1$s +%2$d</string>
+    <string name="k3_budget_more_categories">+%1$d</string>
+    <string name="k3_budget_pick_several">Beberapa</string>
+    <string name="k3_budget_pick_one">Satu aja</string>
+    <string name="k3_budget_rollover_month">Sisa ikut bulan depan</string>
+    <string name="k3_budget_rollover_week">Sisa ikut minggu depan</string>
+    <string name="k3_budget_delete_title">Hapus budget %1$s?</string>
+    <string name="k3_budget_discard">Buang budget ini?</string>
+    <string name="k3_budget_need_limit">Isi limit dulu</string>
+    <string name="k3_budget_a11y_left">%1$s, sisa %2$s</string>
+    <string name="k3_budget_a11y_over">%1$s, over %2$s</string>
+    <string name="k3_budget_a11y_detail">%1$s, per hari %2$s, terpakai %3$s, catat pengeluaran</string>
+    <string name="k3_budget_a11y_detail_over">%1$s, terpakai %2$s, catat pengeluaran</string>
+    <string name="k3_budget_a11y_detail_hidden">%1$s, catat pengeluaran</string>
+    <string name="k3_budget_a11y_delete">Hapus budget %1$s</string>
+    <string name="k3_budget_a11y_name">Nama budget</string>
+    <plurals name="k3_budget_category_count">
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
+
+    <!-- Goals (goals.md, goal-baru.md, satu-goal.md) -->
+    <string name="k3_goal_first">Bikin goal pertama</string>
+    <string name="k3_goal_saved">Udah kekumpul</string>
+    <string name="k3_goal_done">Kekumpul semua</string>
+    <string name="k3_goal_short_total">Saldonya kurang %1$s</string>
+    <string name="k3_goal_short_account">Saldo %1$s cuma %2$s</string>
+    <string name="k3_goal_target">Target</string>
+    <string name="k3_goal_deadline">Deadline</string>
+    <string name="k3_goal_deadline_past">Lewat, %1$s</string>
+    <string name="k3_goal_missing">Kurang</string>
+    <string name="k3_goal_extra">Lebih</string>
+    <string name="k3_goal_save">Nabung</string>
+    <string name="k3_goal_take">Ambil</string>
+    <string name="k3_goal_use">Pakai uangnya</string>
+    <string name="k3_goal_free">%1$s bebas di %2$s</string>
+    <string name="k3_goal_free_only">Cuma %1$s bebas di %2$s</string>
+    <string name="k3_goal_free_none">Uang %1$s udah kepakai semua</string>
+    <string name="k3_goal_account_empty">%1$s lagi kosong</string>
+    <string name="k3_goal_take_only">Cuma ada %1$s di %2$s</string>
+    <string name="k3_goal_taken">Udah diambil</string>
+    <string name="k3_goal_record">Catat</string>
+    <string name="k3_goal_delete_title">Hapus goal %1$s?</string>
+    <string name="k3_goal_delete_text">Saldo akunnya nggak berubah.</string>
+    <string name="k3_goal_discard">Buang goal ini?</string>
+    <string name="k3_goal_name_hint">Nama goal</string>
+    <string name="k3_goal_need_target">Isi target dulu</string>
+    <string name="k3_goal_a11y_item">%1$s, %2$d%%, %3$s dari %4$s</string>
+    <string name="k3_goal_a11y_save_to">Nabung ke %1$s</string>
+    <string name="k3_goal_a11y_delete">Hapus goal %1$s</string>
+    <string name="k3_goal_a11y_pick_icon">Pilih ikon</string>
+
+    <!-- Utang (utang.md, utang-baru.md, satu-utang.md) -->
+    <string name="k3_loan_sort_a11y">Urutkan utang</string>
+    <string name="k3_loan_type_a11y">Tipe utang</string>
+    <string name="k3_loan_lent">Aku pinjemin</string>
+    <string name="k3_loan_borrowed">Aku ngutang</string>
+    <string name="k3_loan_left_lent">Belum balik</string>
+    <string name="k3_loan_left_borrowed">Belum dibayar</string>
+    <string name="k3_loan_paid_off">Lunas</string>
+    <string name="k3_loan_overpaid">Lebih bayar</string>
+    <string name="k3_loan_first">Catat utang</string>
+    <string name="k3_loan_progress">%1$s dari %2$s</string>
+    <string name="k3_loan_order_a11y">Urutan utang</string>
+    <string name="k3_loan_a11y_left">%1$s, %2$s %3$s</string>
+    <string name="k3_loan_a11y_paid">dibayar %1$s dari %2$s</string>
+    <string name="k3_loan_a11y_due">jatuh tempo %1$s</string>
+    <string name="k3_loan_a11y_overpaid">lebih bayar %1$s</string>
+    <string name="k3_loan_a11y_paid_off">lunas, %1$s</string>
+    <string name="k3_loan_a11y_rename">ubah nama</string>
+    <string name="k3_loan_a11y_installment">cicilan %1$d dari %2$d</string>
+    <string name="k3_loan_a11y_pay">Catat bayar, %1$s</string>
+    <string name="k3_loan_delete_a11y">Hapus utang</string>
+    <string name="k3_loan_coupon_count">%1$d dari %2$d</string>
+    <string name="k3_loan_total">Total utang</string>
+    <string name="k3_loan_interest">Bunga</string>
+    <string name="k3_loan_interest_value">%1$s (%2$s%%)</string>
+    <string name="k3_loan_due">Jatuh tempo</string>
+    <string name="k3_loan_already_paid">Udah lunas</string>
+    <string name="k3_loan_history">Riwayat</string>
+    <string name="k3_loan_paid_sum">Dibayar %1$s</string>
+    <string name="k3_loan_record_first">Pinjaman awal</string>
+    <string name="k3_loan_record_pay">Bayar</string>
+    <string name="k3_loan_record_more">Pinjam lagi</string>
+    <string name="k3_loan_record_return">Balikin</string>
+    <string name="k3_loan_record_returned">Udah dibalikin</string>
+    <string name="k3_loan_pay">Catat bayar</string>
+    <string name="k3_loan_delete_title">Hapus utang %1$s?</string>
+    <string name="k3_loan_delete_balance">Saldo %1$s ikut balik.</string>
+    <string name="k3_loan_record_delete_pay">Hapus bayaran %1$s?</string>
+    <string name="k3_loan_record_delete_interest">Hapus bunga %1$s?</string>
+    <string name="k3_loan_record_delete_more">Hapus pinjaman %1$s?</string>
+    <string name="k3_loan_record_delete_return">Hapus balikan %1$s?</string>
+    <string name="k3_loan_move_title">Pindah ke %1$s?</string>
+    <string name="k3_loan_move">Pindah</string>
+    <string name="k3_loan_move_text">%1$s jadi %2$s. Semua catatan dihitung ulang pakai kurs hari ini.</string>
+    <string name="k3_loan_move_record_text">%1$s jadi %2$s.</string>
+    <string name="k3_loan_wait">Lagi dihitung</string>
+    <string name="k3_loan_no_rate">Kurs %1$s belum ada, isi dulu</string>
+    <string name="k3_loan_person">Nama orang</string>
+    <string name="k3_loan_installments">Cicilan</string>
+    <string name="k3_loan_affects_balance">Saldo ikut berubah</string>
+    <string name="k3_loan_date">Tanggal pinjam</string>
+    <string name="k3_loan_is_interest">Ini bunga</string>
+    <string name="k3_loan_record_type_a11y">Tipe catatan</string>
+    <string name="k3_loan_record_edit">Edit catatan</string>
+    <string name="k3_loan_first_edit">Edit pinjaman</string>
+    <string name="k3_loan_record_delete_a11y">Hapus catatan</string>
+    <string name="k3_loan_after_more">Lebih %1$s</string>
+    <string name="k3_loan_rate_title">Kurs %1$s</string>
+    <string name="k3_loan_rate_type">Ketik sendiri</string>
+    <string name="k3_loan_draft_new">Buang utang ini?</string>
+    <string name="k3_loan_draft_record">Buang catatan ini?</string>
+    <string name="k3_loan_category">Utang</string>
+    <string name="k3_loan_tx_lent">Pinjemin %1$s</string>
+    <string name="k3_loan_tx_borrowed">Ngutang ke %1$s</string>
+    <string name="k3_loan_tx_paid_me">%1$s bayar</string>
+    <string name="k3_loan_tx_i_paid">Bayar ke %1$s</string>
+    <string name="k3_loan_tx_interest_from">Bunga dari %1$s</string>
+    <string name="k3_loan_tx_interest_to">Bunga ke %1$s</string>
+    <string name="k3_loan_tx_return_to">Balikin ke %1$s</string>
+    <string name="k3_loan_tx_return_from">%1$s balikin</string>
+    <plurals name="k3_loan_overdue_days">
+        <item quantity="other">Telat %1$d hari</item>
+    </plurals>
+    <plurals name="k3_loan_a11y_overdue">
+        <item quantity="other">telat %1$d hari</item>
+    </plurals>
+    <plurals name="k3_loan_times">
+        <item quantity="other">%1$d kali</item>
+    </plurals>
+    <plurals name="k3_loan_delete_records">
+        <item quantity="other">%1$d catatan ikut kehapus.</item>
+    </plurals>
+    <plurals name="k3_loan_delete_records_balance">
+        <item quantity="other">%1$d catatan ikut kehapus, saldonya balik.</item>
+    </plurals>
+
+    <!-- Atur kategori (atur-kategori.md, satu-kategori.md) -->
+    <string name="k3_category_search">Cari kategori</string>
+    <string name="k3_category_unused">Belum kepakai</string>
+    <string name="k3_category_unused_a11y">%1$s, belum kepakai</string>
+    <string name="k3_category_first">Bikin kategori pertama</string>
+    <string name="k3_category_order_own">Urutan sendiri</string>
+    <string name="k3_category_order_biggest">Terbesar</string>
+    <string name="k3_category_order_often">Paling sering</string>
+    <string name="k3_category_order_az">A sampai Z</string>
+    <string name="k3_category_order_a11y">Urutan kategori</string>
+    <string name="k3_category_delete_a11y">Hapus kategori</string>
+    <string name="k3_category_delete_title">Hapus kategori %1$s?</string>
+    <string name="k3_category_exists">%1$s udah ada</string>
+    <string name="k3_category_draft_new">Buang kategori ini?</string>
+    <plurals name="k3_category_delete_text">
+        <item quantity="other">%1$d transaksinya jadi Tanpa kategori.</item>
+    </plurals>
+
+    <!-- Template (template.md) -->
+    <string name="k3_template_sort_a11y">Urutkan template</string>
+    <string name="k3_template_order_a11y">Urutan template</string>
+    <string name="k3_template_first">Bikin template pertama</string>
+    <string name="k3_template_edit">Edit template</string>
+    <string name="k3_template_record_a11y">Catat %1$s</string>
+    <string name="k3_template_recorded">%1$s dicatat</string>
+    <string name="k3_template_failed_account">Gagal, akunnya udah dihapus</string>
+    <string name="k3_template_failed">Gagal, cek akun dan jumlahnya</string>
+    <string name="k3_template_delete_title">Hapus template %1$s?</string>
+    <string name="k3_template_delete_a11y">Hapus template</string>
+    <string name="k3_template_name_a11y">Nama template</string>
+    <string name="k3_template_exists">Template ini udah ada</string>
+    <string name="k3_template_saved">Udah jadi template</string>
+    <string name="k3_template_saved_no_fee">Udah jadi template, tanpa biaya admin</string>
+    <string name="k3_template_draft_new">Buang template ini?</string>
+
+    <!-- Kurs (kurs.md) -->
+    <string name="k3_rates_offline">Kurs butuh internet</string>
+    <string name="k3_rates_own">Kurs sendiri</string>
+    <string name="k3_rates_use_auto">Pakai otomatis</string>
+    <string name="k3_rates_one">1 %1$s</string>
+    <string name="k3_rates_delete_text">Kurs yang kamu isi ikut hilang.</string>
+    <string name="k3_rates_swap">Tukar arah</string>
+    <string name="k3_rates_a11y_edit">Kurs %1$s %2$s, ubah</string>
+    <string name="k3_rates_a11y_input">Jumlah, %1$s %2$s</string>
+    <string name="k3_rates_a11y_delete">Hapus %1$s</string>
+
+    <!-- Lainnya (lainnya.md) -->
+    <string name="k3_more_next">Langganan berikutnya</string>
+    <string name="k3_more_next_a11y">Langganan berikutnya, %1$s, %2$s, %3$s</string>
+    <string name="k3_more_manage">Kelola</string>
+
+    <!-- Setting (setting.md) -->
+    <string name="k3_settings_theme">Tema</string>
+    <string name="k3_settings_theme_light">Terang</string>
+    <string name="k3_settings_theme_dark">Gelap</string>
+    <string name="k3_settings_theme_system">Tema ikut HP</string>
+    <string name="k3_settings_name_empty">Belum diisi</string>
+    <string name="k3_settings_language">Bahasa</string>
+    <string name="k3_settings_month_start">Awal bulan</string>
+    <string name="k3_settings_month_first">Tanggal 1</string>
+    <string name="k3_settings_month_payday_value">Gajian, tanggal %1$d</string>
+    <string name="k3_settings_month_day_a11y">Tanggal %1$d</string>
+    <string name="k3_settings_on">Nyala</string>
+    <string name="k3_settings_off">Mati</string>
+    <string name="k3_settings_privacy">Privasi</string>
+    <string name="k3_settings_hide_income">Hide pemasukan</string>
+    <string name="k3_settings_data">Data</string>
+    <string name="k3_settings_backup">Backup</string>
+    <string name="k3_settings_never">Belum pernah</string>
+    <string name="k3_settings_export_csv">Export CSV</string>
+    <string name="k3_settings_delete_all">Hapus semua data</string>
+    <string name="k3_settings_features">Fitur ekstra</string>
+    <string name="k3_settings_intro">Lihat intro</string>
+    <string name="k3_settings_delete_title">Hapus semua data?</string>
+    <string name="k3_settings_delete_no_backup">%1$s hilang, nggak bisa dibalikin. Belum ada backup.</string>
+    <string name="k3_settings_delete_no_backup_empty">Nggak bisa dibalikin. Belum ada backup.</string>
+    <string name="k3_settings_delete_has_backup">%1$s hilang. File backup di HP tetap ada.</string>
+    <string name="k3_settings_delete_has_backup_empty">File backup di HP tetap ada.</string>
+    <string name="k3_settings_delete_done">Semua data udah dihapus</string>
+    <plurals name="k3_settings_count_budgets">
+        <item quantity="other">%1$d budget</item>
+    </plurals>
+    <plurals name="k3_settings_count_debts">
+        <item quantity="other">%1$d utang</item>
+    </plurals>
+    <plurals name="k3_settings_count_accounts">
+        <item quantity="other">%1$d akun</item>
+    </plurals>
+
+    <!-- Bahasa (setting.md) -->
+    <string name="k3_language_id">Indonesia</string>
+    <string name="k3_language_en">Inggris</string>
+    <string name="k3_language_ar">Arab</string>
+    <string name="k3_language_bg">Bulgaria</string>
+    <string name="k3_language_zh_cn">China Sederhana</string>
+    <string name="k3_language_zh_tw">China Tradisional</string>
+    <string name="k3_language_gl">Galisia</string>
+    <string name="k3_language_hi">Hindi</string>
+    <string name="k3_language_it">Italia</string>
+    <string name="k3_language_de">Jerman</string>
+    <string name="k3_language_kn">Kannada</string>
+    <string name="k3_language_mn">Mongolia</string>
+    <string name="k3_language_pl">Polandia</string>
+    <string name="k3_language_pt_br">Portugis Brasil</string>
+    <string name="k3_language_ru">Rusia</string>
+    <string name="k3_language_es">Spanyol</string>
+    <string name="k3_language_vi">Vietnam</string>
+
+    <!-- Fitur ekstra (setting.md) -->
+    <string name="k3_features_input">Input</string>
+    <string name="k3_features_account_compact">Kartu akun ringkas</string>
+    <string name="k3_features_account_color">Label akun berwarna</string>
+    <string name="k3_features_category_compact">Kartu kategori ringkas</string>
+    <string name="k3_features_category_search">Cari kategori</string>
+    <string name="k3_features_name_suggestions">Saran nama</string>
+    <string name="k3_features_phone_keypad">Papan angka kayak telepon</string>
+    <string name="k3_features_transfers_count">Transfer ikut dihitung</string>
+
+    <!-- Backup (backup.md) -->
+    <string name="k3_autobackup_last">Backup terakhir</string>
+    <string name="k3_autobackup_at">Backup jam %1$s</string>
+    <string name="k3_autobackup_running">Lagi backup</string>
+    <string name="k3_autobackup_waiting">Nunggu baterai atau memori lega</string>
+    <string name="k3_autobackup_failed">Gagal</string>
+    <string name="k3_autobackup_storage_full">Memori HP penuh</string>
+    <string name="k3_autobackup_not_saved">File nggak kesimpan</string>
+    <string name="k3_autobackup_folder_lost">Folder hilang</string>
+    <string name="k3_autobackup_folder_lost_text">Udah dihapus atau dipindah</string>
+    <string name="k3_autobackup_daily">Harian</string>
+    <string name="k3_autobackup_frequency">Seberapa sering</string>
+    <string name="k3_autobackup_folder">Folder</string>
+    <string name="k3_autobackup_no_folder">Belum dipilih</string>
+    <string name="k3_autobackup_now">Backup sekarang</string>
+    <string name="k3_autobackup_pick_folder">Pilih folder</string>
+    <string name="k3_autobackup_need_account">Tambah akun dulu</string>
+    <string name="k3_autobackup_folder_refused">Folder %1$s nggak bisa buat backup</string>
+    <string name="k3_autobackup_no_picker">HP ini nggak punya aplikasi buat pilih folder</string>
+
+    <!-- Balikin backup (import.md) -->
+    <string name="k3_restore_source">Backup Wallet</string>
+    <string name="k3_restore_step_make">Bikin backup di Wallet lama</string>
+    <string name="k3_restore_step_make_text">Setting, lalu Backup. Bukan File CSV.</string>
+    <string name="k3_restore_step_pick">Pilih file ZIP atau JSON</string>
+    <plurals name="k3_restore_transactions">
+        <item quantity="other">transaksi</item>
+    </plurals>
+    <string name="k3_restore_action">Balikin</string>
+    <string name="k3_restore_confirm_title">Balikin backup?</string>
+    <string name="k3_restore_confirm_text">Setting dan data yang sama bakal ketimpa.</string>
+    <plurals name="k3_restore_done">
+        <item quantity="other">transaksi balik</item>
+    </plurals>
+    <string name="k3_restore_undo_row">Batalin backup ini</string>
+    <string name="k3_restore_undo_short">Batalin backup</string>
+    <string name="k3_restore_undo_title">Batalin backup ini?</string>
+    <string name="k3_restore_not_backup">Bukan file backup Wallet</string>
+
+    <!-- Import (import.md) -->
+    <string name="k3_import_other_apps">Aplikasi lain</string>
+    <string name="k3_import_step_export_csv">Export ke CSV</string>
+    <string name="k3_import_step_export_excel">Export ke Excel</string>
+    <string name="k3_import_step_convert">Ubah XLS ke CSV</string>
+    <string name="k3_import_step_convert_text">Kalau nama filenya nggak berakhiran .xls, tambahin dulu.</string>
+    <string name="k3_import_step_email">Cek email, termasuk folder Spam</string>
+    <string name="k3_import_step_download">Download semua file transactions_export</string>
+    <string name="k3_import_step_download_text">Satu file per mata uang, import satu-satu.</string>
+    <string name="k3_import_step_export_file">Export ke file</string>
+    <string name="k3_import_step_export_file_text">Karakter UTF-8, desimal titik, pemisah koma.</string>
+    <string name="k3_import_step_standard_text">Opsi standar, header ikut.</string>
+    <string name="k3_import_step_pick">Pilih file CSV</string>
+    <string name="k3_import_article">Cara export</string>
+    <string name="k3_import_converter">Konverter XLS ke CSV</string>
+    <string name="k3_import_play">Buka di Play Store</string>
+    <string name="k3_import_pick">Pilih file</string>
+    <string name="k3_import_pick_other">Pilih file lain</string>
+    <plurals name="k3_import_rows">
+        <item quantity="other">baris</item>
+    </plurals>
+    <string name="k3_import_required">Wajib</string>
+    <string name="k3_import_optional">Opsional</string>
+    <string name="k3_import_field_to_account">Ke akun</string>
+    <string name="k3_import_field_received">Jumlah diterima</string>
+    <string name="k3_import_field_to_currency">Mata uang tujuan</string>
+    <string name="k3_import_field_currency">Mata uang akun</string>
+    <string name="k3_import_choose_column">Pilih kolomnya</string>
+    <string name="k3_import_minus">Tanda minus</string>
+    <string name="k3_import_one_account">Satu akun</string>
+    <string name="k3_import_as_is">Asli</string>
+    <string name="k3_import_day_first">Hari dulu</string>
+    <string name="k3_import_month_first">Bulan dulu</string>
+    <string name="k3_import_multiplier">Pengali</string>
+    <string name="k3_import_date_order">Urutan tanggal</string>
+    <string name="k3_import_word_hint">Isi kolomnya</string>
+    <string name="k3_import_word_a11y">Kata untuk %1$s</string>
+    <string name="k3_import_ok">Oke</string>
+    <string name="k3_import_running">Lagi import</string>
+    <plurals name="k3_import_done">
+        <item quantity="other">transaksi di-import</item>
+    </plurals>
+    <string name="k3_import_failed_title">Import gagal</string>
+    <plurals name="k3_import_failed_of">
+        <item quantity="other">dari %1$d baris</item>
+    </plurals>
+    <plurals name="k3_import_failed_amount">
+        <item quantity="other">dari %1$d baris, sisanya tanpa jumlah</item>
+    </plurals>
+    <plurals name="k3_import_failed_date">
+        <item quantity="other">dari %1$d baris, sisanya tanggalnya nggak kebaca</item>
+    </plurals>
+    <plurals name="k3_import_failed_type">
+        <item quantity="other">dari %1$d baris, sisanya tanpa tipe</item>
+    </plurals>
+    <plurals name="k3_import_failed_account">
+        <item quantity="other">dari %1$d baris, sisanya tanpa akun</item>
+    </plurals>
+    <string name="k3_import_exists">Udah ada</string>
+    <string name="k3_import_unread">Nggak kebaca</string>
+    <string name="k3_import_row_amount">Jumlah kosong</string>
+    <string name="k3_import_row_date">Tanggal %1$s</string>
+    <string name="k3_import_row_type">Tipe nggak dikenal</string>
+    <string name="k3_import_row_account">Akun kosong</string>
+    <string name="k3_import_columns">Kolom</string>
+    <string name="k3_import_set_manually">Atur sendiri</string>
+    <string name="k3_import_see">Lihat transaksi</string>
+    <string name="k3_import_unreadable">File nggak kebaca</string>
+    <string name="k3_import_is_photo">Itu foto, bukan file CSV</string>
+    <string name="k3_import_not_csv">Bukan file CSV</string>
+    <string name="k3_import_empty_file">Filenya kosong</string>
+    <string name="k3_import_photo_toast">Itu foto, pilih file CSV</string>
+    <string name="k3_import_undo_row">Batalin import</string>
+    <string name="k3_import_undo_title">Batalin import?</string>
+    <string name="k3_import_undo_keep">Nggak jadi</string>
+    <string name="k3_import_a11y_file">Ganti file, sekarang %1$s</string>
+    <string name="k3_import_a11y_preview">Isi file</string>
+    <string name="k3_import_a11y_column">Kolom %1$s</string>
+    <plurals name="k3_import_undo_text">
+        <item quantity="other">%1$d transaksi dihapus lagi.</item>
+    </plurals>
+
+    <!-- Notifikasi (notifikasi.md, notifikasi-sistem.md) -->
+    <string name="k3_notif_allow_title">Izinkan notifikasi?</string>
+    <string name="k3_notif_allow">Izinkan</string>
+    <string name="k3_notif_later">Nanti</string>
+    <string name="k3_notif_blocked_title">Notifikasi diblokir HP</string>
+    <string name="k3_notif_why_daily">Buat ngingetin catat tiap hari.</string>
+    <string name="k3_notif_why_bills">Biar tagihan nggak telat.</string>
+    <string name="k3_notif_why_budget">Biar tahu sebelum budget habis.</string>
+    <string name="k3_notif_why_backup">Biar tahu kalau backup gagal.</string>
+    <string name="k3_notif_daily_title">Udah catat hari %1$s?</string>
+    <string name="k3_notif_bill_due">Harus dibayar %1$s</string>
+    <string name="k3_notif_budget_over">Budget over</string>
+    <string name="k3_notif_budget_amount">%1$s, %2$s dari %3$s</string>
+    <string name="k3_notif_backup_failed">Auto backup gagal</string>
+    <string name="k3_notif_backup_folder">Foldernya hilang. Pilih lagi.</string>
+    <string name="k3_notif_backup_space">Cek sisa ruang. Nanti dicoba lagi.</string>
+    <string name="k3_notif_daily">Catat harian</string>
+    <string name="k3_notif_budget">Budget hampir habis</string>
+
+    <!-- App lock (app-lock.md) -->
+    <string name="k3_lock_pin">PIN</string>
+    <string name="k3_lock_old_pin">PIN lama</string>
+    <string name="k3_lock_create_pin">Buat PIN</string>
+    <string name="k3_lock_repeat_pin">Ulangi PIN</string>
+    <string name="k3_lock_wrong_pin">PIN salah</string>
+    <string name="k3_lock_pin_differs">PIN-nya beda</string>
+    <plurals name="k3_lock_wait">
+        <item quantity="other">Tunggu %1$d detik</item>
+    </plurals>
+    <string name="k3_lock_digits">%1$d dari 6 angka</string>
+    <string name="k3_lock_forgot">Lupa PIN</string>
+    <string name="k3_lock_forgot_title">Lupa PIN?</string>
+    <string name="k3_lock_forgot_text">Buka pakai kunci HP, terus bikin PIN baru.</string>
+    <string name="k3_lock_forgot_no_phone_lock">Pasang kunci layar HP dulu, terus coba lagi.</string>
+    <string name="k3_lock_use_fingerprint">Pakai fingerprint</string>
+    <string name="k3_lock_unlock">Buka Wallet</string>
+    <string name="k3_lock_turn_off">Matiin App lock</string>
+    <string name="k3_lock_use_pin">Pakai PIN</string>
+    <string name="k3_lock_pin_changed">PIN udah diganti</string>
+
+    <!-- Setting App lock (app-lock.md) -->
+    <string name="k3_applock_fingerprint">Fingerprint</string>
+    <string name="k3_applock_lock_after">Lock setelah</string>
+    <string name="k3_applock_immediately">Langsung</string>
+    <string name="k3_applock_1_min">1 menit</string>
+    <string name="k3_applock_5_min">5 menit</string>
+    <string name="k3_applock_change_pin">Ganti PIN</string>
+    <string name="k3_applock_lock_now">Lock sekarang</string>
+
+    <!-- Tentang (tentang.md) -->
+    <string name="k3_about_source">Source code</string>
+    <string name="k3_about_no_browser">Pasang browser dulu buat buka ini</string>
+
+    <!-- Lisensi (tentang.md) -->
+    <string name="k3_license_icons">Ikon dan font</string>
+    <string name="k3_license_logos">Logo</string>
+    <string name="k3_license_tech">Teknologi</string>
+    <string name="k3_license_a11y">%1$s, %2$s, buka situsnya</string>
+
+    <!-- Intro (intro.md) -->
+    <string name="k3_intro_start">Mulai</string>
+    <string name="k3_intro_other_account">Akun lain</string>
+    <string name="k3_intro_acc_emergency">Dana darurat</string>
+    <string name="k3_intro_opening_balance">Saldo awal %1$s</string>
+    <string name="k3_intro_in_use">Udah dipakai di transaksi</string>
+    <string name="k3_intro_cat_food">Makan</string>
+    <string name="k3_intro_cat_shopping">Belanja</string>
+    <string name="k3_intro_cat_bills">Tagihan</string>
+    <string name="k3_intro_cat_transport">Transport</string>
+    <string name="k3_intro_cat_fun">Hiburan</string>
+    <string name="k3_intro_cat_salary">Gaji</string>
+    <string name="k3_intro_cat_groceries">Sembako</string>
+    <string name="k3_intro_cat_gifts">Kado</string>
+    <string name="k3_intro_cat_health">Kesehatan</string>
+    <string name="k3_intro_cat_investments">Investasi</string>
+    <string name="k3_intro_cat_loans">Pinjaman</string>
+    <string name="k3_intro_cat_car">Mobil</string>
+    <string name="k3_intro_cat_work">Kerja</string>
+    <string name="k3_intro_cat_home">Rumah</string>
+    <string name="k3_intro_cat_restaurant">Restoran</string>
+    <string name="k3_intro_cat_family">Keluarga</string>
+    <string name="k3_intro_cat_social">Nongkrong</string>
+    <string name="k3_intro_cat_order_food">Pesan makan</string>
+    <string name="k3_intro_cat_travel">Liburan</string>
+    <string name="k3_intro_cat_gym">Gym</string>
+    <string name="k3_intro_cat_courses">Kursus</string>
+    <string name="k3_intro_cat_clothes">Baju</string>
+    <string name="k3_intro_cat_beauty">Skincare</string>
+    <string name="k3_intro_cat_education">Kuliah</string>
+    <string name="k3_intro_cat_pets">Hewan</string>
+    <string name="k3_intro_cat_sports">Olahraga</string>
+
+    <!-- Perjanjian (intro.md) -->
+    <string name="k3_agree_title">Sebelum mulai</string>
+    <string name="k3_agree_accept">Setuju</string>
+
+    <!-- Widget, tile, shortcut (widget.md, notifikasi-sistem.md) -->
+    <string name="k3_widget_input">Input transaksi</string>
+    <string name="k3_widget_input_compact">Input ringkas</string>
+    <string name="k3_widget_balance_desc">Total saldo dan tombol catat</string>
+    <string name="k3_widget_template_desc">Sekali ketuk, langsung tercatat</string>
+    <string name="k3_widget_input_desc">Catat pemasukan, pengeluaran, transfer</string>
+    <string name="k3_widget_locked">Terkunci</string>
+    <string name="k3_widget_locked_open">Wallet terkunci, buka</string>
+    <string name="k3_widget_open">Buka Wallet</string>
+    <string name="k3_widget_recorded">Dicatat</string>
+    <string name="k3_widget_not_recorded">%1$s nggak kecatat. Cek akun dan jumlahnya.</string>
+    <string name="k3_widget_empty">Bikin template dulu</string>
+    <string name="k3_shortcut_income">Tambah pemasukan</string>
+    <string name="k3_shortcut_transfer">Transfer antar akun</string>
+    <plurals name="k3_widget_recorded_times">
+        <item quantity="other">Dicatat %1$d kali</item>
+    </plurals>
+</resources>
