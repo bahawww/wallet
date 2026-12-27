@@ -17,3 +17,6 @@
 - 3 Akun, jadwal, kategori selesai, semua uji unit lulus. Untuk 3a Akun: `AccountCreator` masih memakai judul "Adjust balance" 2.0; `DeleteAccountUseCase` belum dipakai layar. Untuk 3b Tren: `happened` di `TrendsCalculator` masih `utcNow()`. Untuk 3b Satu akun: `TransactionsViewModel.deleteAccount` masih 2.0.
 - 4 Utang dan Batalin selesai, semua uji unit lulus. Layar 2.0 masih memakai cara hapus lama sampai layarnya diganti. Ikon `kit_cat_hand_coins` baru ada sesudah `pasang.sh kit`.
 - 5 Pengingat selesai, semua uji unit lulus. Sampai layar Notifikasi 3.0 jadi (4b), sakelar notifikasi 2.0 di Setting tidak berpengaruh dan izin notifikasi tidak diminta.
+- TAHAP 1 SELESAI. Uji Android 17 dari 18; `SyncExchangeRatesUseCaseTest` butuh internet, emulator di sini tidak punya: ulangi di HP. Backup 2.0 dibaca 3.0 dan backup 3.0 dibaca kode v2.0 asli: 300 transaksi acak, saldo 3 akun sama.
+
+## Tahap 2
