@@ -70,3 +70,11 @@ KitPage(bar = { KitBar(judul, onBack = nav::back, mini = money(total)) { BarIcon
 `rememberKitEntry(kunci..., value, currency, decimals?, replaces?, allowsMinus?)`: di halaman, bukan di dalam lembar. `DeleteTxPopup(tx, fee?, onConfirm, onDismiss)`. `rememberTxMenu()`: menu tahan transaksi, jadi; parameter layar `txMenu: (TxUi) -> List<HoldAction> = { emptyList() }`. `rememberNotificationAsk()`, `notificationsAllowed(context)`.
 ## benda (05a, 05b)
 `dark = Kit.colors.isDark`, `font = Kit.type.font`, `ink = PaperInk.of(dark)`, `text = Kit.type.paint`, `m = rememberCardMetrics(Kit.window.size.width, Kit.window.size.height)`.
+
+## Tambahan saat tahap 2 (di luar paket)
+- `KitFloating.addLabel: Int?` = yang dibaca TalkBack di tombol +. `Floating(dock, tab, add, addLabel, accountId, categoryId)` di feature/main.
+- `Modifier.kitFlush()` = isi `KitPage(bottom)` yang mengatur inset navigasi sendiri. `Modifier.toastAbove()` = toast berhenti 12 di atasnya.
+- `Modifier.sharedFly(key: String?)`, `LocalKitFly`, `FlyKey`. `kitPlace(screen, ctx)`, `NavigationRoot(navigation, place, navGraph)`.
+- `Navigation.back(result: Picked?)`, `takeResult()`, `forget(...)`, `backTo(...)`, `isAtRoot`.
+- `Modifier.kitPressRow(interaction, selected)`, `Modifier.kitPressScale(interaction)`.
+- `IvyWalletCtx.insightPage: InsightPage`, `trendSheet`.
