@@ -4,7 +4,7 @@ Batas sama dengan banding.py (geser 1 dp mendatar, 2 dp tegak, beda 48, kotak 4%
 seperempat piksel: Chrome menggambar ikon dan huruf di pecahan piksel, Compose di piksel bulat.
 Masukan = gambar yang ditulis banding.py. Nama yang ada di catatan/wilayah.tsv: hanya kotaknya (sama dengan --tahap2), kecuali --penuh."""
 import os,sys,numpy as np
-from PIL import Image,ImageDraw
+from PIL import Image,ImageChops,ImageDraw
 def geser(a,fx,fy):
     ix,iy=int(np.floor(fx)),int(np.floor(fy));u,v=fx-ix,fy-iy
     r=lambda x,y:np.roll(a,(y,x),(0,1))
@@ -35,14 +35,21 @@ for f in [a for a in sys.argv[1:] if a!='--penuh']:
     im=np.asarray(Image.open(f).convert('RGB'),np.float32);w=(im.shape[1]-40)//3;h=im.shape[0]
     s,a=im[:,:w],im[:,w+20:2*w+20];S=1.5
     n=os.path.basename(f)[:-4];kotak=W.get(n)
+    X=Y=0;W0,H0=w,h
     if kotak:
         X=max(0,round((min(k[0] for k in kotak)-16)*S));Y=max(0,round((min(k[1] for k in kotak)-16)*S))
-        m=Image.new('L',(w,h),0);d=ImageDraw.Draw(m)
-        for x,y,ww,hh,*r in kotak:d.rounded_rectangle(((x+2)*S-X,(y+2)*S-Y,(x+ww-2)*S-1-X,(y+hh-2)*S-1-Y),max(0,(r or [0])[0]-2)*S,fill=1)
-    else:
-        X=Y=0;m=Image.new('L',(w,h),1);d=ImageDraw.Draw(m);c=46*S
-        d.rectangle((0,0,w,44*S),fill=0);d.rectangle((0,h-18*S,w,h),fill=0)
-        for x in(0,w-c):d.rectangle((x,h-c,x+c,h),fill=0)
+        G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','gambar')
+        g=[q for q in (f'{G}/{n}.webp',f'{G}/baru/{n}.webp') if os.path.exists(q)]
+        if not g:sys.exit(f'GAGAL: gambar spec {n} tidak ada')
+        W0,H0=Image.open(g[0]).size
+    # bar status, garis gestur, dan sudut layar, sama dengan banding.py
+    m=Image.new('L',(W0,H0),1);d=ImageDraw.Draw(m);c=46*S
+    d.rectangle((0,0,W0,44*S),fill=0);d.rectangle((0,H0-18*S,W0,H0),fill=0)
+    for x in(0,W0-c):d.rectangle((x,H0-c,x+c,H0),fill=0)
+    if kotak:
+        k2=Image.new('L',(W0,H0),0);d=ImageDraw.Draw(k2)
+        for x,y,ww,hh,*r in kotak:d.rounded_rectangle(((x+2)*S,(y+2)*S,(x+ww-2)*S-1,(y+hh-2)*S-1),max(0,(r or [0])[0]-2)*S,fill=1)
+        m=ImageChops.multiply(m.point(lambda v:v*255),k2.point(lambda v:v*255)).point(lambda v:v//255).crop((X,Y,X+w,Y+h))
     keras=(np.maximum(sisa(a,s),sisa(s,a))>48)&(np.asarray(m)>0)
     L=[];g=36
     for y in range(0,h-18,18):
