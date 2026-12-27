@@ -496,7 +496,7 @@ private fun Names(words: RowWords, lines: Int, modifier: Modifier) {
 
 @Composable
 private fun Value(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
-    BasicText(text, modifier.spoken(text.text), style, maxLines = 1, softWrap = false)
+    BasicText(text, modifier.spoken(text.text).advanceWidth(text.text, style), style, maxLines = 1, softWrap = false)
 }
 
 @Composable
@@ -512,7 +512,7 @@ private fun Subvalue(text: AnnotatedString, dot: Color?, modifier: Modifier = Mo
             )
             Spacer(Modifier.width(6.dp))
         }
-        BasicText(text, Modifier.spoken(text.text), style, maxLines = 1, softWrap = false)
+        BasicText(text, Modifier.spoken(text.text).advanceWidth(text.text, style), style, maxLines = 1, softWrap = false)
     }
 }
 

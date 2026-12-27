@@ -176,6 +176,7 @@ fun BigNumber(
                     isTyped = typed != null,
                     isRaised = isHidden,
                     hasCursor = hasCursor,
+                    isInSheet = place == BigPlace.Sheet,
                     modifier = Modifier.sharedFly(flyKey),
                     numberModifier = if (place == BigPlace.Sheet) Modifier else Modifier.heroEdge(),
                 )
@@ -217,6 +218,7 @@ private fun Number(
     isTyped: Boolean,
     isRaised: Boolean,
     hasCursor: Boolean,
+    isInSheet: Boolean,
     modifier: Modifier,
     numberModifier: Modifier,
 ) {
@@ -254,7 +256,8 @@ private fun Number(
             if (symbol != null) {
                 BasicText(
                     text = symbol,
-                    modifier = Modifier.padding(
+                    // In a sheet it stays where it is while the number gets smaller
+                    modifier = Modifier.offset(y = if (isInSheet) -boxHeight * (1f - f) / 2 else 0.dp).padding(
                         top = unitEm * UnitDown,
                         end = unitEm * (UnitGap + heroUnit.letterSpacing.em()),
                     ),
