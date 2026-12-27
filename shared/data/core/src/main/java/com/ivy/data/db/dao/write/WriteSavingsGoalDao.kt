@@ -14,9 +14,8 @@ interface WriteSavingsGoalDao {
     @Upsert
     suspend fun saveMany(value: List<SavingsGoalEntity>)
 
-    /** Changes nothing when the goal has a color by now, or is gone. */
-    @Query("UPDATE savings_goals SET color = :color WHERE accountId = :accountId AND color IS NULL")
-    suspend fun saveMissingColor(accountId: UUID, color: Int)
+    @Query("DELETE FROM savings_goals WHERE id = :id")
+    suspend fun deleteById(id: UUID)
 
     @Query("DELETE FROM savings_goals WHERE accountId = :accountId")
     suspend fun deleteByAccountId(accountId: UUID)

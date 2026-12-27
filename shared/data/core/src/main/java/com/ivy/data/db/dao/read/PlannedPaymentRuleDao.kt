@@ -26,4 +26,14 @@ interface PlannedPaymentRuleDao {
 
     @Query("SELECT COUNT(*) FROM planned_payment_rules WHERE isDeleted = 0 ")
     suspend fun countPlannedPayments(): Long
+
+    /** A stopped rule is a deleted row. The rules of a deleted account are not stopped ones. */
+    @Query(
+        "SELECT * FROM planned_payment_rules WHERE isDeleted = 1 AND oneTime = 0 " +
+            "AND accountId IN (SELECT id FROM accounts) ORDER BY title COLLATE NOCASE"
+    )
+    suspend fun findStopped(): List<PlannedPaymentRuleEntity>
+
+    @Query("SELECT * FROM planned_payment_rules WHERE id = :id")
+    suspend fun findAnyById(id: UUID): PlannedPaymentRuleEntity?
 }

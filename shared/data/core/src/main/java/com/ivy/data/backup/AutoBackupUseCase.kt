@@ -122,8 +122,9 @@ class AutoBackupUseCase @Inject constructor(
     private suspend fun writeVerified(folder: Uri, name: String): Uri {
         val file = backupFolder.create(folder, name)
         try {
-            val jsonSize = backupDataUseCase.exportToFile(file)
+            val jsonSize = backupDataUseCase.exportToFile(file, markDone = false)
             check(holdsBackup(backupFolder.open(file), jsonSize)) { "The backup file is not complete" }
+            backupDataUseCase.markBackedUp()
             return file
         } catch (e: Throwable) {
             backupFolder.delete(file)

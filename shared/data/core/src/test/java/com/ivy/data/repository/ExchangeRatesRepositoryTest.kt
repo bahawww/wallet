@@ -3,6 +3,7 @@ package com.ivy.data.repository
 import arrow.core.Either
 import arrow.core.left
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.dao.write.WriteExchangeRatesDao
 import com.ivy.data.model.ExchangeRate
@@ -15,6 +16,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -27,6 +29,8 @@ class ExchangeRatesRepositoryTest {
 
     private lateinit var repository: ExchangeRatesRepository
 
+    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+
     @Before
     fun setup() {
         repository = ExchangeRatesRepository(
@@ -35,6 +39,7 @@ class ExchangeRatesRepositoryTest {
             writeExchangeRatesDao = writeExchangeRatesDao,
             remoteExchangeRatesDataSource = remoteExchangeRatesDataSource,
             dispatchers = TestDispatchersProvider,
+            sharedPrefs = sharedPrefs,
         )
     }
 
@@ -42,7 +47,7 @@ class ExchangeRatesRepositoryTest {
     fun `fetchExchangeRates - successful network responses`() = runTest {
         // given
         val mockResponse = ExchangeRatesResponse(
-            date = "",
+            date = "2026-12-26",
             rates = emptyMap(),
         )
         val mockRates = mockk<List<ExchangeRate>>()
@@ -58,6 +63,7 @@ class ExchangeRatesRepositoryTest {
 
         // then
         result.shouldBeRight() shouldBe mockRates
+        verify { sharedPrefs.putString(SharedPrefs.RATES_DATE, "2026-12-26") }
     }
 
     @Test
@@ -73,5 +79,6 @@ class ExchangeRatesRepositoryTest {
 
         // then
         result.shouldBeLeft() shouldBe errResponse
+        verify(exactly = 0) { sharedPrefs.putString(any(), any()) }
     }
 }

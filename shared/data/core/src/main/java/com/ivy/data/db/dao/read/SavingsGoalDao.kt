@@ -6,6 +6,6 @@ import com.ivy.data.db.entity.SavingsGoalEntity
 
 @Dao
 interface SavingsGoalDao {
-    @Query("SELECT * FROM savings_goals ORDER BY name COLLATE NOCASE ASC")
+    @Query("SELECT * FROM savings_goals ORDER BY orderNum, name COLLATE NOCASE ASC")
     suspend fun findAll(): List<SavingsGoalEntity>
 }

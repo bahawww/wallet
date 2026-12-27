@@ -11,23 +11,23 @@ class FakeSavingsGoalDao : SavingsGoalDao, WriteSavingsGoalDao {
     private val goals = mutableMapOf<UUID, SavingsGoalEntity>()
 
     override suspend fun findAll(): List<SavingsGoalEntity> {
-        return goals.values.sortedBy { it.name.lowercase() }
+        return goals.values.sortedWith(compareBy({ it.orderNum }, { it.name.lowercase() }))
     }
 
     override suspend fun save(value: SavingsGoalEntity) {
-        goals[value.accountId] = value
+        goals[value.id] = value
     }
 
     override suspend fun saveMany(value: List<SavingsGoalEntity>) {
         value.forEach { save(it) }
     }
 
-    override suspend fun saveMissingColor(accountId: UUID, color: Int) {
-        goals.computeIfPresent(accountId) { _, goal -> goal.copy(color = goal.color ?: color) }
+    override suspend fun deleteById(id: UUID) {
+        goals.remove(id)
     }
 
     override suspend fun deleteByAccountId(accountId: UUID) {
-        goals.remove(accountId)
+        goals.values.removeAll { it.accountId == accountId }
     }
 
     override suspend fun deleteAll() {

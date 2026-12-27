@@ -162,26 +162,6 @@ class SavingsGoalsViewModelTest {
     }
 
     @Test
-    fun `a goal keeps the color it got when another goal is deleted`() {
-        runBlocking {
-            dao.save(goal(bank).copy(name = "A"))
-            dao.save(goal(wallet).copy(name = "B"))
-        }
-
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) {
-                state().goals?.map { it.color } shouldBe listOf(GoalPalette[0], GoalPalette[1])
-            }
-
-            viewModel.onEvent(SavingsGoalsEvent.Delete(bank.id.value))
-
-            eventually(5.seconds) {
-                state().goals?.map { it.color } shouldBe listOf(GoalPalette[1])
-            }
-        }
-    }
-
-    @Test
     fun `a goal of an account that is gone is not shown`() {
         runBlocking { dao.save(goal(account("Gone"))) }
 

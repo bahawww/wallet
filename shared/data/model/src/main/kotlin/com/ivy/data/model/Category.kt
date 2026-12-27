@@ -1,5 +1,6 @@
 package com.ivy.data.model
 
+import com.ivy.base.model.TransactionType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
@@ -10,10 +11,12 @@ import java.util.UUID
 @JvmInline
 value class CategoryId(override val value: UUID) : UniqueId
 
+@Suppress("DataClassDefaultValues")
 data class Category(
     override val id: CategoryId,
     val name: NotBlankTrimmedString,
     val color: ColorInt,
     val icon: IconAsset?,
     override val orderNum: Double,
+    val type: TransactionType? = null,
 ) : Identifiable<CategoryId>, Reorderable

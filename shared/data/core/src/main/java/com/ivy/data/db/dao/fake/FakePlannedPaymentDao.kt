@@ -11,7 +11,7 @@ class FakePlannedPaymentDao : PlannedPaymentRuleDao, WritePlannedPaymentRuleDao 
     private val items = mutableListOf<PlannedPaymentRuleEntity>()
 
     override suspend fun findAll(): List<PlannedPaymentRuleEntity> {
-        return items
+        return items.filter { !it.isDeleted }
     }
 
     override suspend fun findByIsSyncedAndIsDeleted(
@@ -26,6 +26,15 @@ class FakePlannedPaymentDao : PlannedPaymentRuleDao, WritePlannedPaymentRuleDao 
     }
 
     override suspend fun findById(id: UUID): PlannedPaymentRuleEntity? {
+        return items.find { it.id == id && !it.isDeleted }
+    }
+
+    /** Doesn't know the accounts, unlike the query of Room. */
+    override suspend fun findStopped(): List<PlannedPaymentRuleEntity> {
+        return items.filter { it.isDeleted && !it.oneTime }.sortedBy { it.title?.lowercase() }
+    }
+
+    override suspend fun findAnyById(id: UUID): PlannedPaymentRuleEntity? {
         return items.find { it.id == id }
     }
 
@@ -34,6 +43,7 @@ class FakePlannedPaymentDao : PlannedPaymentRuleDao, WritePlannedPaymentRuleDao 
     }
 
     override suspend fun save(value: PlannedPaymentRuleEntity) {
+        items.removeIf { it.id == value.id }
         items.add(value)
     }
 

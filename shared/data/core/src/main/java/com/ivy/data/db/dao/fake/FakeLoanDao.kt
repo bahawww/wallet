@@ -30,6 +30,7 @@ class FakeLoanDao : LoanDao, WriteLoanDao {
     }
 
     override suspend fun save(value: LoanEntity) {
+        items.removeIf { it.id == value.id }
         items.add(value)
     }
 

@@ -42,6 +42,10 @@ class FakeLoanRecordDao : LoanRecordDao, WriteLoanRecordDao {
         items.removeIf { it.id == id }
     }
 
+    override suspend fun deleteByLoanId(loanId: UUID) {
+        items.removeIf { it.loanId == loanId }
+    }
+
     override suspend fun deleteAll() {
         items.clear()
     }

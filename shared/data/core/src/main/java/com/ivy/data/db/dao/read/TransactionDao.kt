@@ -7,6 +7,9 @@ import com.ivy.data.db.entity.TransactionEntity
 import java.time.Instant
 import java.util.UUID
 
+@Suppress("DataClassTypedIDs")
+data class CategoryTypeCount(val categoryId: UUID, val income: Int, val expense: Int)
+
 @Dao
 interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE isDeleted = 0 ORDER BY dateTime DESC, dueDate ASC")
@@ -14,7 +17,7 @@ interface TransactionDao {
 
     @Suppress("FunctionNaming")
     @Deprecated("legacy remove")
-    @Query("SELECT * FROM transactions WHERE isDeleted = 0 LIMIT 1")
+    @Query("SELECT * FROM transactions WHERE isDeleted = 0 AND substr(id, 15, 1) <> '8' LIMIT 1")
     suspend fun findAll_LIMIT_1(): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE isDeleted = 0 AND type = :type ORDER BY dateTime DESC")
@@ -57,7 +60,8 @@ interface TransactionDao {
     ): List<TransactionEntity>
 
     @Query(
-        "SELECT * FROM transactions WHERE isDeleted = 0 AND dateTime >= :startDate AND dateTime <= :endDate ORDER BY dateTime DESC"
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND dateTime >= :startDate AND dateTime <= " +
+            ":endDate AND substr(id, 15, 1) <> '8' ORDER BY dateTime DESC"
     )
     suspend fun findAllBetween(
         startDate: Instant,
@@ -74,7 +78,8 @@ interface TransactionDao {
     ): List<TransactionEntity>
 
     @Query(
-        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND dateTime >= :startDate AND dateTime <= :endDate ORDER BY dateTime DESC"
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND dateTime >= " +
+            ":startDate AND dateTime <= :endDate AND substr(id, 15, 1) <> '8' ORDER BY dateTime DESC"
     )
     suspend fun findAllByCategoryAndBetween(
         categoryId: UUID,
@@ -83,7 +88,8 @@ interface TransactionDao {
     ): List<TransactionEntity>
 
     @Query(
-        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId IS NULL) AND dateTime >= :startDate AND dateTime <= :endDate ORDER BY dateTime DESC"
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId IS NULL) AND dateTime >= " +
+            ":startDate AND dateTime <= :endDate AND substr(id, 15, 1) <> '8' ORDER BY dateTime DESC"
     )
     suspend fun findAllUnspecifiedAndBetween(
         startDate: Instant,
@@ -91,7 +97,9 @@ interface TransactionDao {
     ): List<TransactionEntity>
 
     @Query(
-        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND type = :type AND dateTime >= :startDate AND dateTime <= :endDate ORDER BY dateTime DESC"
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND type = :type " +
+            "AND dateTime >= :startDate AND dateTime <= :endDate AND substr(id, 15, 1) <> '8' ORDER BY " +
+            "dateTime DESC"
     )
     suspend fun findAllByCategoryAndTypeAndBetween(
         categoryId: UUID,
@@ -101,7 +109,9 @@ interface TransactionDao {
     ): List<TransactionEntity>
 
     @Query(
-        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId IS NULL) AND type = :type AND dateTime >= :startDate AND dateTime <= :endDate ORDER BY dateTime DESC"
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId IS NULL) AND type = :type AND " +
+            "dateTime >= :startDate AND dateTime <= :endDate AND substr(id, 15, 1) <> '8' ORDER BY dateTime " +
+            "DESC"
     )
     suspend fun findAllUnspecifiedAndTypeAndBetween(
         type: TransactionType,
@@ -187,24 +197,39 @@ interface TransactionDao {
         deleted: Boolean = false
     ): List<TransactionEntity>
 
-    @Query("SELECT COUNT(*) FROM transactions WHERE isDeleted = 0 AND dateTime IS NOT null")
+    @Query(
+        "SELECT COUNT(*) FROM transactions WHERE isDeleted = 0 AND dateTime IS NOT null AND substr(id, " +
+            "15, 1) <> '8'"
+    )
     suspend fun countHappenedTransactions(): Long
 
     // Smart Title Suggestions
-    @Query("SELECT * FROM transactions WHERE title LIKE :pattern AND isDeleted = 0")
+    @Query(
+        "SELECT * FROM transactions WHERE title LIKE :pattern AND isDeleted = 0 AND substr(id, 15, 1) <> " +
+            "'8'"
+    )
     suspend fun findAllByTitleMatchingPattern(pattern: String): List<TransactionEntity>
 
-    @Query("SELECT COUNT(*) FROM transactions WHERE title LIKE :pattern AND isDeleted = 0")
+    @Query(
+        "SELECT COUNT(*) FROM transactions WHERE title LIKE :pattern AND isDeleted = 0 AND substr(id, " +
+            "15, 1) <> '8'"
+    )
     suspend fun countByTitleMatchingPattern(
         pattern: String,
     ): Long
 
-    @Query("SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) ORDER BY dateTime DESC")
+    @Query(
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND (categoryId = :categoryId) AND substr(id, " +
+            "15, 1) <> '8' ORDER BY dateTime DESC"
+    )
     suspend fun findAllByCategory(
         categoryId: UUID,
     ): List<TransactionEntity>
 
-    @Query("SELECT COUNT(*) FROM transactions WHERE title LIKE :pattern AND categoryId = :categoryId AND isDeleted = 0")
+    @Query(
+        "SELECT COUNT(*) FROM transactions WHERE title LIKE :pattern AND categoryId = :categoryId AND " +
+            "isDeleted = 0 AND substr(id, 15, 1) <> '8'"
+    )
     suspend fun countByTitleMatchingPatternAndCategoryId(
         pattern: String,
         categoryId: UUID
@@ -215,7 +240,10 @@ interface TransactionDao {
         accountId: UUID
     ): List<TransactionEntity>
 
-    @Query("SELECT COUNT(*) FROM transactions WHERE title LIKE :pattern AND accountId = :accountId AND isDeleted = 0")
+    @Query(
+        "SELECT COUNT(*) FROM transactions WHERE title LIKE :pattern AND accountId = :accountId AND " +
+            "isDeleted = 0 AND substr(id, 15, 1) <> '8'"
+    )
     suspend fun countByTitleMatchingPatternAndAccountId(
         pattern: String,
         accountId: UUID
@@ -235,4 +263,12 @@ interface TransactionDao {
     suspend fun findAllByLoanId(
         loanId: UUID
     ): List<TransactionEntity>
+
+    /** How often each category was used for money that came in and went out. */
+    @Query(
+        "SELECT categoryId, SUM(type = 'INCOME') AS income, SUM(type = 'EXPENSE') AS expense " +
+            "FROM transactions WHERE isDeleted = 0 AND dateTime IS NOT NULL " +
+            "AND categoryId IS NOT NULL GROUP BY categoryId"
+    )
+    suspend fun typeCounts(): List<CategoryTypeCount>
 }

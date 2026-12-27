@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.di.KtorClientModule
@@ -45,6 +46,7 @@ class SyncExchangeRatesUseCaseTest {
                 },
             ),
             dispatchers = TestDispatchersProvider,
+            sharedPrefs = SharedPrefs(context),
         )
 
         useCase = SyncExchangeRatesUseCase(repository)

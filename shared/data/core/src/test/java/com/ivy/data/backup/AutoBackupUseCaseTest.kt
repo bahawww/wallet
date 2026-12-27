@@ -25,6 +25,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -55,6 +56,7 @@ class AutoBackupUseCaseTest {
     private val folder = mockk<BackupFolder>()
     private val context = mockk<Context>()
     private val fileSystem = mockk<FileSystem>()
+    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
     private val account = AccountEntity(name = "Cash", currency = "IDR", color = 0)
 
     /** Stops the write of the ZIP after this many bytes, silently, as a full disk can do. */
@@ -110,6 +112,7 @@ class AutoBackupUseCaseTest {
         transactionDao = transactionDao,
         context = context,
         fileSystem = fileSystem,
+        sharedPrefs = sharedPrefs,
     )
 
     private suspend fun backUp(at: String = NOW, since: String = "2026-12-01T00:00:00") = AutoBackupUseCase(
@@ -147,6 +150,20 @@ class AutoBackupUseCaseTest {
         result.accountsImported shouldBe 1
         restoredAccounts.findAll().single().name shouldBe "Cash"
         restoredTransactions.findAll() shouldBe listOf(expense)
+    }
+
+    @Test
+    fun `the time of the last backup is that of the last one which is complete`() = runTest {
+        accountDao.save(account)
+        truncateTo = 10
+        backUp() shouldBe AutoBackupResult.FAILED
+        verify(exactly = 0) { sharedPrefs.putLong(SharedPrefs.LAST_BACKUP_AT, any()) }
+
+        truncateTo = null
+        backUp() shouldBe AutoBackupResult.SAVED
+        verify(exactly = 1) {
+            sharedPrefs.putLong(SharedPrefs.LAST_BACKUP_AT, BackupDataUseCaseTest.NOW)
+        }
     }
 
     @Test

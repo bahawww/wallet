@@ -1,7 +1,13 @@
 package com.ivy.base.legacy
 
 import android.content.Context
+import android.content.SharedPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
 
 @Deprecated("Use IvyWalletDataStore instead.")
@@ -50,6 +56,37 @@ class SharedPrefs @Inject constructor(
         const val AUTO_BACKUP_LAST_SUCCESS = "auto_backup_last_success"
         const val AUTO_BACKUP_LAST_RESULT = "auto_backup_last_result"
         const val AUTO_BACKUP_FAILURE_ANNOUNCED = "auto_backup_failure_announced"
+
+        // ----------------------------- Wallet 3.0 -------------------------------------------
+        const val WALLET3_READY = "wallet3_ready"
+        const val ACCOUNTS_OWN_ORDER = "accounts_own_order"
+        const val ACCOUNTS_WITHOUT_BALANCE = "accounts_without_balance"
+        const val ACCOUNTS_LAST_ORDER = "accounts_last_order"
+
+        /** The account's id follows. Only there when somebody picked the icon. */
+        const val ACCOUNT_TYPE_PREFIX = "account_type_"
+        const val INTRO_PICK_PENDING = "intro_pick_pending"
+        const val RECENT_SEARCHES = "recent_searches"
+        const val NOTIF_DAILY = "notif_daily"
+        const val NOTIF_BILLS = "notif_bills"
+        const val NOTIF_BUDGET = "notif_budget"
+        const val NOTIF_BACKUP = "notif_backup"
+
+        /** Minutes since midnight. */
+        const val NOTIF_DAILY_MINUTE = "notif_daily_minute"
+        const val NOTIF_DAILY_MINUTE_DEFAULT = 1200
+        const val NOTIF_ASKED = "notif_asked"
+        const val RATES_LIST = "rates_list"
+        const val RATES_SELECTED = "rates_selected"
+        const val RATES_DATE = "rates_date"
+        const val LAST_BACKUP_AT = "last_backup_at"
+        const val APP_LOCK_PIN = "app_lock_pin"
+        const val APP_LOCK_BIOMETRIC = "app_lock_biometric"
+        const val APP_LOCK_AFTER_SECONDS = "app_lock_after_seconds"
+        const val APP_LOCK_AFTER_SECONDS_DEFAULT = 60
+        const val APP_LOCK_WRONG_COUNT = "app_lock_wrong_count"
+        const val APP_LOCK_WAIT_UNTIL = "app_lock_wait_until"
+        const val APP_LOCK_BOOT = "app_lock_boot"
     }
 
     private val preferences = appContext.getSharedPreferences(PREFS_FILENAME, Context.MODE_PRIVATE)
@@ -112,6 +149,17 @@ class SharedPrefs @Inject constructor(
     fun getBoolean(key: String, defValue: Boolean): Boolean {
         return preferences.getBoolean(key, defValue)
     }
+
+    /** The value now, then every change of it. */
+    fun flow(key: String, default: Boolean): Flow<Boolean> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            // Null after everything was removed
+            if (changed == key || changed == null) trySend(getBoolean(key, default))
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(getBoolean(key, default))
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.conflate().distinctUntilChanged()
 
     fun getString(key: String): String {
         return preferences.getString(key, null)

@@ -18,6 +18,13 @@ class IvyFeatures @Inject constructor() : Features {
         defaultValue = false
     )
 
+    // Not in allFeatures yet: the settings page of 3.0 brings its text
+    override val compactAccountsMode = BoolFeature(
+        key = "compact_account_ui",
+        group = FeatureGroup.Account,
+        defaultValue = false
+    )
+
     override val showTitleSuggestions = BoolFeature(
         key = "show_title_suggestions",
         group = FeatureGroup.Other,
@@ -27,7 +34,7 @@ class IvyFeatures @Inject constructor() : Features {
     override val showCategorySearchBar = BoolFeature(
         key = "search_categories",
         group = FeatureGroup.Category,
-        defaultValue = true
+        defaultValue = false
     )
 
     override val hideTotalBalance = BoolFeature(

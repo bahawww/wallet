@@ -3,6 +3,7 @@ package com.ivy.data.db.dao.write
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
+import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionEntity
 import java.util.UUID
 
@@ -31,4 +32,20 @@ interface WriteTransactionDao {
 
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
+
+    /** The ids stay, so the notifications of the payments stay too. */
+    @Query(
+        "UPDATE transactions SET amount = :amount, title = :title, description = :description, " +
+            "accountId = :accountId, categoryId = :categoryId, type = :type " +
+            "WHERE recurringRuleId = :ruleId AND dateTime IS NULL AND isDeleted = 0"
+    )
+    suspend fun updateUnpaid(
+        ruleId: UUID,
+        amount: Double,
+        title: String?,
+        description: String?,
+        accountId: UUID,
+        categoryId: UUID?,
+        type: TransactionType,
+    )
 }

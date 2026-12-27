@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.entity.AccountEntity
@@ -110,6 +111,7 @@ class BackupDataUseCaseAndroidTest {
             transactionTemplateDao = db.transactionTemplateDao,
             transactionTemplateWriter = db.writeTransactionTemplateDao,
             databaseTransaction = { block -> db.withTransaction(block) },
+            timeProvider = DeviceTimeProvider(),
         )
     }
 

@@ -14,6 +14,7 @@ import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.feeId
+import com.ivy.data.model.isOpening
 import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.NonNegativeLong
 import com.ivy.data.model.primitive.toNonNegative
@@ -31,7 +32,11 @@ class TransactionRepository @Inject constructor(
     private val dispatchersProvider: DispatchersProvider,
     private val tagRepository: TagRepository
 ) {
-    suspend fun findAll(): List<Transaction> = withContext(dispatchersProvider.io) {
+    /** Without the opening balances, which count in balances only. */
+    suspend fun findAll(): List<Transaction> = findAllWithOpening().filterNot { it.id.isOpening }
+
+    /** Only for balances. */
+    suspend fun findAllWithOpening(): List<Transaction> = withContext(dispatchersProvider.io) {
         val tagMap = async { findAllTagAssociations() }
         retrieveTrns(
             dbCall = transactionDao::findAll,

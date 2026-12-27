@@ -153,10 +153,6 @@ class SavingsGoalsViewModel @Inject constructor(
         val today = timeProvider.localDateNow()
         val shown = goalDao.findAll().filter { it.accountId in byId }
         val colors = goalColors(shown.map { it.color })
-        shown.zip(colors) { goal, color ->
-            // Or the color would change when another goal is added or deleted
-            if (goal.color == null) goalWriter.saveMissingColor(goal.accountId, color)
-        }
         return shown.zip(colors) { goal, color ->
             item(goal, color, byId.getValue(goal.accountId), today)
         }.toImmutableList()

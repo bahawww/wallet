@@ -69,6 +69,7 @@ class RemoveManualRateTest {
             writeExchangeRatesDao = dao,
             remoteExchangeRatesDataSource = remote,
             dispatchers = TestDispatchersProvider,
+            sharedPrefs = mockk(relaxed = true),
         )
         SyncExchangeRatesUseCase(repository).removeManualRate(
             ExchangeRate(

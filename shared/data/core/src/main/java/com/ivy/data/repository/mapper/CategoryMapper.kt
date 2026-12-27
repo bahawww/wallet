@@ -20,6 +20,7 @@ class CategoryMapper @Inject constructor() {
             color = ColorInt(color),
             icon = icon?.let(IconAsset::from)?.getOrNull(),
             orderNum = orderNum,
+            type = type,
         )
     }
 
@@ -30,6 +31,7 @@ class CategoryMapper @Inject constructor() {
             icon = icon?.id,
             orderNum = orderNum,
             isSynced = true,
+            type = type,
             id = id.value
         )
     }

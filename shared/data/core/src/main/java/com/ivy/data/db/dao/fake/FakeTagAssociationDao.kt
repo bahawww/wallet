@@ -30,11 +30,12 @@ class FakeTagAssociationDao : TagAssociationDao, WriteTagAssociationDao {
     }
 
     override suspend fun save(value: TagAssociationEntity) {
+        items.removeIf { it.tagId == value.tagId && it.associatedId == value.associatedId }
         items.add(value)
     }
 
     override suspend fun save(value: List<TagAssociationEntity>) {
-        items.addAll(value)
+        value.forEach { save(it) }
     }
 
     override suspend fun deleteAll() {

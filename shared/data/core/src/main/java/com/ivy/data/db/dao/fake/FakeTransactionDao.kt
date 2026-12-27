@@ -1,9 +1,12 @@
 package com.ivy.data.db.dao.fake
 
 import com.ivy.base.model.TransactionType
+import com.ivy.data.db.dao.read.CategoryTypeCount
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.isOpening
 import org.jetbrains.annotations.VisibleForTesting
 import java.time.Instant
 import java.util.UUID
@@ -22,7 +25,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
     }
 
     override suspend fun findAll_LIMIT_1(): List<TransactionEntity> {
-        return findAll().take(1)
+        return findAll().filterNot { TransactionId(it.id).isOpening }.take(1)
     }
 
     override suspend fun findAllByType(type: TransactionType): List<TransactionEntity> {
@@ -78,7 +81,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         startDate: Instant,
         endDate: Instant
     ): List<TransactionEntity> {
-        return items.filter {
+        return counted().filter {
             val dateTime = it.dateTime ?: return@filter false
             isBetween(dateTime, startDate, endDate) && !it.isDeleted
         }.sortedByDescending { it.dateTime }
@@ -100,7 +103,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         startDate: Instant,
         endDate: Instant
     ): List<TransactionEntity> {
-        return items.filter {
+        return counted().filter {
             val dateTime = it.dateTime ?: return@filter false
             isBetween(dateTime, startDate, endDate) && it.categoryId == categoryId && !it.isDeleted
         }.sortedByDescending { it.dateTime }
@@ -110,7 +113,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         startDate: Instant,
         endDate: Instant
     ): List<TransactionEntity> {
-        return items.filter {
+        return counted().filter {
             val dateTime = it.dateTime ?: return@filter false
             isBetween(dateTime, startDate, endDate) && it.categoryId == null && !it.isDeleted
         }.sortedByDescending { it.dateTime }
@@ -122,7 +125,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         startDate: Instant,
         endDate: Instant
     ): List<TransactionEntity> {
-        return items.filter {
+        return counted().filter {
             val dateTime = it.dateTime ?: return@filter false
             isBetween(dateTime, startDate, endDate) &&
                     it.type == type &&
@@ -136,7 +139,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         startDate: Instant,
         endDate: Instant
     ): List<TransactionEntity> {
-        return items.filter {
+        return counted().filter {
             val dateTime = it.dateTime ?: return@filter false
             isBetween(dateTime, startDate, endDate) && it.type == type && !it.isDeleted
         }.sortedByDescending { it.dateTime }
@@ -243,20 +246,20 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
     }
 
     override suspend fun countHappenedTransactions(): Long {
-        return items.count { it.dateTime != null && !it.isDeleted }.toLong()
+        return counted().count { it.dateTime != null && !it.isDeleted }.toLong()
     }
 
     override suspend fun findAllByTitleMatchingPattern(pattern: String): List<TransactionEntity> {
-        return items.filter { it.title?.contains(pattern) == true && !it.isDeleted }
+        return counted().filter { it.title?.contains(pattern) == true && !it.isDeleted }
             .sortedByDescending { it.dateTime }
     }
 
     override suspend fun countByTitleMatchingPattern(pattern: String): Long {
-        return items.count { it.title?.contains(pattern) == true && !it.isDeleted }.toLong()
+        return counted().count { it.title?.contains(pattern) == true && !it.isDeleted }.toLong()
     }
 
     override suspend fun findAllByCategory(categoryId: UUID): List<TransactionEntity> {
-        return items.filter { it.categoryId == categoryId && !it.isDeleted }
+        return counted().filter { it.categoryId == categoryId && !it.isDeleted }
             .sortedByDescending { it.dateTime }
     }
 
@@ -264,7 +267,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         pattern: String,
         categoryId: UUID
     ): Long {
-        return items.count {
+        return counted().count {
             it.title?.contains(pattern) == true && it.categoryId == categoryId && !it.isDeleted
         }.toLong()
     }
@@ -278,7 +281,7 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         pattern: String,
         accountId: UUID
     ): Long {
-        return items.count {
+        return counted().count {
             it.title?.contains(pattern) == true && it.accountId == accountId && !it.isDeleted
         }.toLong()
     }
@@ -331,6 +334,45 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
     override suspend fun deleteAll() {
         items.clear()
     }
+
+    override suspend fun typeCounts(): List<CategoryTypeCount> {
+        return items.filter { !it.isDeleted && it.dateTime != null }
+            .groupBy { it.categoryId }
+            .mapNotNull { (categoryId, transactions) ->
+                CategoryTypeCount(
+                    categoryId = categoryId ?: return@mapNotNull null,
+                    income = transactions.count { it.type == TransactionType.INCOME },
+                    expense = transactions.count { it.type == TransactionType.EXPENSE },
+                )
+            }
+    }
+
+    override suspend fun updateUnpaid(
+        ruleId: UUID,
+        amount: Double,
+        title: String?,
+        description: String?,
+        accountId: UUID,
+        categoryId: UUID?,
+        type: TransactionType,
+    ) {
+        items.replaceAll {
+            if (it.recurringRuleId == ruleId && it.dateTime == null && !it.isDeleted) {
+                it.copy(
+                    amount = amount,
+                    title = title,
+                    description = description,
+                    accountId = accountId,
+                    categoryId = categoryId,
+                    type = type,
+                )
+            } else {
+                it
+            }
+        }
+    }
+
+    private fun counted(): List<TransactionEntity> = items.filterNot { TransactionId(it.id).isOpening }
 
     private fun isBetween(
         dateTime: Instant,

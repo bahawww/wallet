@@ -17,6 +17,7 @@ import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.feeId
+import com.ivy.data.model.openingId
 import com.ivy.data.model.testing.ModelFixtures
 import com.ivy.data.model.testing.accountId
 import com.ivy.data.model.testing.transaction
@@ -67,6 +68,43 @@ class TransactionRepositoryTest {
         dispatchersProvider = TestDispatchersProvider,
         tagRepository = tagRepository
     )
+
+    @Test
+    fun `an opening balance is listed only for balances`() = runTest {
+        val dao = FakeTransactionDao()
+        val account = AccountId(UUID.randomUUID())
+        val expense = TransactionEntity(
+            accountId = account.value,
+            type = TransactionType.EXPENSE,
+            amount = 1.0,
+            title = "Kopi",
+            dateTime = Instant.ofEpochMilli(2_000),
+        )
+        val opening = expense.copy(
+            type = TransactionType.INCOME,
+            title = "Saldo awal",
+            dateTime = Instant.ofEpochMilli(1_000),
+            id = openingId(account).value,
+        )
+        dao.save(expense)
+        dao.save(opening)
+        listOf(expense, opening).forEach { entity ->
+            val transaction = mockk<Income> { every { id } returns TransactionId(entity.id) }
+            coEvery { with(mapper) { entity.toDomain(any()) } } returns Either.Right(transaction)
+        }
+        val repository = newRepository(fakeDao = dao)
+
+        repository.findAll().map { it.id.value } shouldBe listOf(expense.id)
+        repository.findAllWithOpening().map { it.id.value } shouldBe listOf(expense.id, opening.id)
+
+        repository.countHappenedTransactions().value shouldBe 1L
+        dao.findAll_LIMIT_1() shouldBe listOf(expense)
+        dao.findAllBetween(Instant.EPOCH, Instant.ofEpochMilli(3_000)) shouldBe listOf(expense)
+        dao.findAllByTitleMatchingPattern("Saldo") shouldBe emptyList()
+        dao.countByTitleMatchingPatternAndAccountId("Saldo", account.value) shouldBe 0
+        dao.findAll() shouldBe listOf(expense, opening)
+        dao.findAllByAccount(account.value) shouldBe listOf(expense, opening)
+    }
 
     @Test
     fun `find by id - not existing`() = runTest {

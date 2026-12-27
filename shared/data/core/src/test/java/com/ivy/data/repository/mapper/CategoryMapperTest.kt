@@ -1,5 +1,6 @@
 package com.ivy.data.repository.mapper
 
+import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
@@ -106,6 +107,16 @@ class CategoryMapperTest {
 
         // then
         result.shouldBeRight()
+    }
+
+    @Test
+    fun `the type goes both ways`() {
+        TransactionType.entries.forEach { type ->
+            val domain = with(mapper) { ValidEntity.copy(type = type).toDomain() }.shouldBeRight()
+
+            domain.type shouldBe type
+            with(mapper) { domain.toEntity() }.type shouldBe type
+        }
     }
 
     companion object {

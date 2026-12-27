@@ -50,6 +50,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.io.path.createTempDirectory
 
 class BackupDataUseCaseTest {
     internal fun newBackupDataUseCase(
@@ -68,7 +69,9 @@ class BackupDataUseCaseTest {
         accountRepository: AccountRepository = accountRepository(accountDao, settingsDao),
         sharedPrefs: SharedPrefs = mockk(relaxed = true),
         databaseTransaction: DatabaseTransaction = DatabaseTransaction { it() },
-        context: Context = mockk(relaxed = true),
+        context: Context = mockk(relaxed = true) {
+            every { cacheDir } returns createTempDirectory().toFile()
+        },
         fileSystem: FileSystem = mockk(relaxed = true),
     ): BackupDataUseCase {
         return BackupDataUseCase(
@@ -122,6 +125,7 @@ class BackupDataUseCaseTest {
             transactionTemplateDao = transactionTemplateDao,
             transactionTemplateWriter = transactionTemplateDao,
             databaseTransaction = databaseTransaction,
+            timeProvider = mockk { every { utcNow() } returns Instant.ofEpochMilli(NOW) },
         )
     }
 
@@ -293,7 +297,7 @@ class BackupDataUseCaseTest {
 
         transactions shouldBe 1
         useCase.generateJsonBackup() shouldBe emptyJson
-        verify(exactly = 5) { sharedPrefs.putBoolean(any(), any()) }
+        verify(exactly = 12) { sharedPrefs.putBoolean(any(), any()) }
     }
 
     @Test
@@ -487,7 +491,7 @@ class BackupDataUseCaseTest {
             .importJson(backupOf(listOf(inBackup), listOf(goal)))
 
         accountDao.findAll().single().id shouldBe existing.id
-        savingsGoalDao.findAll() shouldBe listOf(goal.copy(accountId = existing.id))
+        savingsGoalDao.findAll() shouldBe listOf(goal.copy(accountId = existing.id, id = existing.id))
     }
 
     @Test
@@ -521,4 +525,8 @@ class BackupDataUseCaseTest {
             sharedPrefs = hashMapOf(SharedPrefs.APP_LOCK_ENABLED to "true"),
         )
     )
+
+    companion object {
+        const val NOW = 1_800_000_000_000L
+    }
 }

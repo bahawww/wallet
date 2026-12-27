@@ -2,6 +2,7 @@ package com.ivy.data.repository
 
 import arrow.core.Either
 import arrow.core.raise.either
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.dao.write.WriteExchangeRatesDao
@@ -21,11 +22,15 @@ class ExchangeRatesRepository @Inject constructor(
     private val writeExchangeRatesDao: WriteExchangeRatesDao,
     private val remoteExchangeRatesDataSource: RemoteExchangeRatesDataSource,
     private val dispatchers: DispatchersProvider,
+    private val sharedPrefs: SharedPrefs,
 ) {
     suspend fun fetchEurExchangeRates(): Either<String, List<ExchangeRate>> = either {
         withContext(dispatchers.io) {
             val response = remoteExchangeRatesDataSource.fetchEurExchangeRates().bind()
-            with(mapper) { response.toDomain().bind() }
+            val rates = with(mapper) { response.toDomain().bind() }
+            // The day of the rates as the server tells it, which can be before today
+            sharedPrefs.putString(SharedPrefs.RATES_DATE, response.date)
+            rates
         }
     }
 

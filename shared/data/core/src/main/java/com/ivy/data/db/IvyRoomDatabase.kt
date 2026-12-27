@@ -53,6 +53,7 @@ import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
 import com.ivy.data.db.migration.Migration130to131_SavingsGoals
 import com.ivy.data.db.migration.Migration131to132_TemplatesAndBudgetPeriod
 import com.ivy.data.db.migration.Migration132to133_SavingsGoalLook
+import com.ivy.data.db.migration.Migration133to134_Wallet3
 import com.ivy.domain.db.RoomTypeConverters
 import com.ivy.domain.db.migration.Migration105to106_TrnRecurringRules
 import com.ivy.domain.db.migration.Migration106to107_Wishlist
@@ -88,7 +89,7 @@ import com.ivy.domain.db.migration.Migration125to126_Tags
             spec = IvyRoomDatabase.DeleteSEMigration::class
         )
     ],
-    version = 133,
+    version = 134,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -152,7 +153,8 @@ abstract class IvyRoomDatabase : RoomDatabase() {
             Migration129to130_LoanIncludeNote(),
             Migration130to131_SavingsGoals(),
             Migration131to132_TemplatesAndBudgetPeriod(),
-            Migration132to133_SavingsGoalLook()
+            Migration132to133_SavingsGoalLook(),
+            Migration133to134_Wallet3()
         )
 
         @Suppress("SpreadOperator")

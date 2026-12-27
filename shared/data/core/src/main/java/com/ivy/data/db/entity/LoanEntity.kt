@@ -1,6 +1,7 @@
 package com.ivy.data.db.entity
 
 import androidx.annotation.Keep
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.ivy.base.kotlinxserilzation.KSerializerLocalDateTime
@@ -44,6 +45,16 @@ data class LoanEntity(
     @SerialName("dateTime")
     @Serializable(with = KSerializerLocalDateTime::class)
     val dateTime: LocalDateTime? = null,
+
+    @SerialName("installments")
+    @ColumnInfo(defaultValue = "1")
+    val installments: Int = 1,
+    /** Year x 12 + month - 1 of the first payment. Null without a due date. */
+    @SerialName("dueMonth")
+    val dueMonth: Int? = null,
+    /** 1 to 31, also when the month is shorter. */
+    @SerialName("dueDay")
+    val dueDay: Int? = null,
 
     @PrimaryKey
     @SerialName("id")

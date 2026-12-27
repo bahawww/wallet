@@ -1,6 +1,8 @@
 package com.ivy.data.repository
 
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.model.TransactionType
+import com.ivy.data.db.dao.fake.FakeCategoryDao
 import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
 import com.ivy.data.db.entity.CategoryEntity
@@ -36,6 +38,24 @@ class CategoryRepositoryTest {
             dispatchersProvider = TestDispatchersProvider,
             memoFactory = fakeRepositoryMemoFactory(),
         )
+    }
+
+    @Test
+    fun `saving a category keeps its type`() = runTest {
+        val dao = FakeCategoryDao()
+        val repository = CategoryRepository(
+            mapper = CategoryMapper(),
+            categoryDao = dao,
+            writeCategoryDao = dao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = fakeRepositoryMemoFactory(),
+        )
+        val entity = CategoryEntity(name = "Salary", color = 0, type = TransactionType.INCOME)
+        dao.save(entity)
+
+        repository.save(requireNotNull(repository.findById(CategoryId(entity.id))))
+
+        dao.findById(entity.id)?.type shouldBe TransactionType.INCOME
     }
 
     @Test

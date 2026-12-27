@@ -37,11 +37,12 @@ class FakeTagDao : TagDao, WriteTagDao {
     }
 
     override suspend fun save(value: TagEntity) {
+        items.removeIf { it.id == value.id }
         items.add(value)
     }
 
     override suspend fun save(value: List<TagEntity>) {
-        items.addAll(value)
+        value.forEach { save(it) }
     }
 
     override suspend fun deleteById(id: UUID) {
