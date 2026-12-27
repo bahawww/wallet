@@ -211,6 +211,7 @@ fun HideDock(isHidden: Boolean) {
 }
 
 /** A toast stays 12 above this: the buttons at the bottom of a page that has no KitPage(bottom), as the intro. */
+@Suppress("ModifierComposable")
 @Composable
 fun Modifier.toastAbove(): Modifier {
     val state = LocalKitWindowState.current ?: return this
@@ -234,6 +235,7 @@ internal val LocalKitDock = compositionLocalOf { KitDock.None }
 val LocalCalculatorOrder = staticCompositionLocalOf { false }
 
 /** Only KitShot gives it: [scroll] = where the page starts in dp, [held] = the contentDescription of a BarIcon or the title of a row that a finger holds. */
+@Suppress("DataClassDefaultValues")
 @Immutable
 data class KitPreview(val scroll: Int = 0, val held: String? = null)
 

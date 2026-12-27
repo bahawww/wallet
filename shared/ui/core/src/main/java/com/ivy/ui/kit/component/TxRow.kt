@@ -50,6 +50,7 @@ private val DayHeight = 32.dp
 
 /** One transaction, the table in 03. Flies with `tx-<id>`. [note] takes the place of the line below the name: "Udah ada".
  * [words] = what is searched, any case: a text of the row with one of them shows the matches in on and the rest in on2, the others stay as they are. */
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun TxRow(
     tx: TxUi,
@@ -81,7 +82,12 @@ fun TxRow(
     val arrived = tx.toAmount?.takeIf { isTransfer && place !is TxPlace.Account }
     val under = if (arrived != null) money(arrived, tx.toCurrency ?: tx.currency, KitSign.None) else account
 
-    val spoken = listOfNotNull(name, below, amount.spoken(), if (arrived != null) spokenMoney(under.orEmpty()) else under)
+    val spoken = listOfNotNull(
+        name,
+        below,
+        amount.spoken(),
+        if (arrived != null) spokenMoney(under.orEmpty()) else under,
+    )
         .joinToString(", ")
 
     val colors = Kit.colors

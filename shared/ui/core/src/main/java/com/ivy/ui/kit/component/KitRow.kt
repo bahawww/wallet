@@ -137,6 +137,7 @@ fun KitRow(
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun PlainRow(
     title: String,
@@ -173,7 +174,9 @@ private fun PlainRow(
         value = value?.let(::AnnotatedString),
         subvalue = subvalue?.let(::AnnotatedString),
         titleStyle = rowTitle(isQuiet, isDimmed),
-        valueStyle = if (isValueStrong) valueStyle.copy(fontWeight = FontWeight.SemiBold) else valueStyle, // kit-ok: w600 of 03
+        valueStyle = valueStyle.copy(
+            fontWeight = if (isValueStrong) FontWeight.SemiBold else valueStyle.fontWeight, // kit-ok: w600 of 03
+        ),
     )
     Holdable(title, actions, modifier) { outer ->
         RowFrame(
@@ -332,7 +335,13 @@ internal fun Modifier.rowTouch(onClick: (() -> Unit)?, enabled: Boolean, selecte
         .kitPressRow(interaction, selected)
         .then(
             if (onClick != null) {
-                Modifier.clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                Modifier.clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
             } else {
                 Modifier.semantics(mergeDescendants = true) { }
             },

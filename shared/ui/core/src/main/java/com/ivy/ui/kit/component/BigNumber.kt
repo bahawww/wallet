@@ -101,6 +101,7 @@ private const val DigitFrom = .22f
  * The number carries [heroEdge], except in a sheet: KitBar(mini) waits for it.
  * Under Hide saldo the number is dots; a typed one is not.
  */
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun BigNumber(
     value: Double?,
@@ -206,6 +207,7 @@ private fun TextStyle.lastSpace(density: Density): Float =
     with(density) { fontSize.toPx() } * letterSpacing.em()
 
 /** The currency and the number. All letters get smaller together when the number is too wide, the box keeps its height. */
+@Suppress("ModifierNotUsedAtRoot")
 @Composable
 private fun Number(
     text: String,
@@ -225,7 +227,8 @@ private fun Number(
     val heroUnit = Kit.type.heroUnit
     BoxWithConstraints(Modifier.fillMaxWidth().height(boxHeight), contentAlignment = Alignment.Center) {
         // The design counts the (negative) space after the last letter, Android does not
-        val numberWidth = measurer.measure(text, hero, softWrap = false, maxLines = 1).size.width + hero.lastSpace(density)
+        val numberWidth = measurer.measure(text, hero, softWrap = false, maxLines = 1).size.width +
+            hero.lastSpace(density)
         val unitWidth = symbol?.let {
             measurer.measure(it, heroUnit, softWrap = false, maxLines = 1).size.width + heroUnit.lastSpace(density) +
                 with(density) { heroUnit.fontSize.toPx() } * UnitGap
@@ -251,7 +254,10 @@ private fun Number(
             if (symbol != null) {
                 BasicText(
                     text = symbol,
-                    modifier = Modifier.padding(top = unitEm * UnitDown, end = unitEm * (UnitGap + heroUnit.letterSpacing.em())),
+                    modifier = Modifier.padding(
+                        top = unitEm * UnitDown,
+                        end = unitEm * (UnitGap + heroUnit.letterSpacing.em()),
+                    ),
                     style = currency,
                     maxLines = 1,
                     softWrap = false,
@@ -368,7 +374,8 @@ private fun Label(text: String, isStrong: Boolean, isLoading: Boolean, arrow: Ki
     val density = LocalDensity.current
     val height = with(density) { type.label.fontSize.toDp() * 1.3f }
     val style = if (isStrong) {
-        type.style(15, type.k, 1.3f, FontWeight.SemiBold, -.016f, cap = .048f).copy(color = colors.on) // kit-ok: isStrong of 03
+        type.style(15, type.k, 1.3f, FontWeight.SemiBold, -.016f, cap = .048f) // kit-ok: isStrong of 03
+            .copy(color = colors.on)
     } else {
         type.label.copy(color = colors.on2)
     }

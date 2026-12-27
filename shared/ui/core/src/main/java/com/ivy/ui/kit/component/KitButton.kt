@@ -124,7 +124,8 @@ private fun KitPillSize.shape(): PillShape {
     val type = Kit.type
     return when (this) {
         KitPillSize.Small -> PillShape(KitSize.Pill, 16.dp, type.pill)
-        KitPillSize.Big -> PillShape(44.dp, 16.dp, type.label.copy(fontWeight = FontWeight.SemiBold)) // kit-ok: 15 w600 of 03
+        // kit-ok: w600 of 03
+        KitPillSize.Big -> PillShape(44.dp, 16.dp, type.label.copy(fontWeight = FontWeight.SemiBold)) // kit-ok
         KitPillSize.Choice ->
             PillShape(44.dp, 17.dp, type.style(14.5f, type.k, 1.3f, FontWeight.SemiBold, -.016f)) // kit-ok: 14,5 of 03
     }
@@ -133,6 +134,7 @@ private fun KitPillSize.shape(): PillShape {
 /** [icon] before the text, [endIcon] after it (x of a filter, arrow). [isToggle]: read as a checkbox. [color] other than sf: `sel` on paper. [name] = other text for TalkBack.
  * [side] = other padding at both sides: 11 on the paper of Tren. [others] = the other texts this pill can show (sort of Langganan): it is always as wide as
  * the longest one, the text at the start, [endIcon] at the end. */
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun KitPill(
     text: String,
@@ -152,7 +154,11 @@ fun KitPill(
 ) {
     val colors = Kit.colors
     val shape = size.shape()
-    val fill by animateColorAsState(if (selected) colors.pri else color ?: colors.sf, kitFade(ColorFade), label = "pill")
+    val fill by animateColorAsState(
+        targetValue = if (selected) colors.pri else color ?: colors.sf,
+        animationSpec = kitFade(ColorFade),
+        label = "pill",
+    )
     val ink by animateColorAsState(
         when {
             !enabled -> colors.on3

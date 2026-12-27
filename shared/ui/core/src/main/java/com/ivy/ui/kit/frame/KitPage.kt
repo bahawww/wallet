@@ -74,6 +74,7 @@ private const val BlurFade = 220
  * The space for the dock is there on every page. BigNumber and KitBar(mini) find each other through [LocalKitHero].
  * A [bottom] that goes to the edges and pads itself for the navigation bar says so with [kitFlush].
  */
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun KitPage(
     bar: @Composable () -> Unit,

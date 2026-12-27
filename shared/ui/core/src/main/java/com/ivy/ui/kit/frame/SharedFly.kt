@@ -56,7 +56,7 @@ val LocalKitFly = staticCompositionLocalOf<KitFly?> { null }
 
 /** The object flies between two pages that have the same [key] ("Kunci SharedFly" in 02-peta). Null, a snapshot, two panes: nothing. */
 @OptIn(ExperimentalSharedTransitionApi::class)
-@Suppress("ModifierComposable")
+@Suppress("ModifierComposable", "ReturnCount")
 @Composable
 fun Modifier.sharedFly(key: String?): Modifier {
     val fly = LocalKitFly.current

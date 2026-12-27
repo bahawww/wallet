@@ -25,6 +25,7 @@ enum class KitRoot(val dockTab: Int) { Home(0), Category(1), Trend(1), Report(1)
 enum class KitMove { None, Push, Pop, Rise, Sink, TabNext, TabPrevious, Swap, Melt }
 
 /** [root] is null for a page with a back button. [dockTab] is the tab that it belongs to. */
+@Suppress("DataClassDefaultValues")
 data class KitPlace(val root: KitRoot?, val dockTab: Int, val rises: Boolean = false)
 
 /**

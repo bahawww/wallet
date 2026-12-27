@@ -305,6 +305,7 @@ fun BarTitle(
 }
 
 /** A title pulled more than 32 to the side goes to the month beside it: to the left = the next one. */
+@Suppress("ModifierComposable")
 @Composable
 private fun Modifier.swipeTitle(onSwipe: ((isNext: Boolean) -> Unit)?): Modifier {
     if (onSwipe == null) return this

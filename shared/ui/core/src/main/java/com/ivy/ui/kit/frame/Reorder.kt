@@ -211,6 +211,7 @@ private class ReorderState(
         return true
     }
 
+    @Suppress("ComplexCondition")
     override fun Modifier.reorderItem(index: Int, count: Int, name: String): Modifier = composed {
         this@ReorderState.count = count
         val current by rememberUpdatedState(index)
@@ -284,6 +285,7 @@ private class ReorderState(
             }
     }
 
+    @Suppress("LoopWithTooManyJumpStatements")
     override fun Modifier.reorderHandle(index: Int): Modifier = composed {
         val current by rememberUpdatedState(index)
         val own = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -327,6 +329,7 @@ private class ReorderState(
 }
 
 /** 300 ms without moving 8, then the item follows the finger. */
+@Suppress("LoopWithTooManyJumpStatements")
 private fun Modifier.holdToMove(state: ReorderState, index: () -> Int): Modifier =
     composed {
         val own = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -399,7 +402,7 @@ private fun AutoScroll(state: ReorderState, scroll: LazyListState) {
 }
 
 /** The list would follow the first item that it shows when that one moves. */
-private fun LazyListState.stay() = requestScrollToItem(firstVisibleItemIndex, firstVisibleItemScrollOffset)
+private fun LazyListState.stay(): Unit = requestScrollToItem(firstVisibleItemIndex, firstVisibleItemScrollOffset)
 
 @Composable
 private fun rememberReorderState(

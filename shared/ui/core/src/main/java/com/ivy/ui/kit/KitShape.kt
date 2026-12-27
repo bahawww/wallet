@@ -138,7 +138,7 @@ fun css(y: Int, blur: Int, spread: Int, color: Color, alpha: Float): Shadow = Sh
     offset = DpOffset(0.dp, y.dp),
 )
 
-private fun line(width: Dp, color: Color, alpha: Float) =
+private fun line(width: Dp, color: Color, alpha: Float): Shadow =
     Shadow(radius = 0.dp, color = color.copy(alpha = alpha), spread = width)
 
 private const val CssBlur = 0.866f

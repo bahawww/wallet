@@ -1,4 +1,12 @@
-@file:Suppress("DEPRECATION", "MagicNumber", "DataClassDefaultValues", "LongParameterList", "CompositionLocalAllowlist", "ArgumentListWrapping", "ParameterListWrapping")
+@file:Suppress(
+    "DEPRECATION",
+    "MagicNumber",
+    "DataClassDefaultValues",
+    "LongParameterList",
+    "CompositionLocalAllowlist",
+    "ArgumentListWrapping",
+    "ParameterListWrapping",
+)
 
 package com.ivy.ui.testing.kit
 
@@ -139,7 +147,7 @@ open class KitShot {
     }
 
     @Composable
-    private fun Window(floating: KitFloating, open: KitOpen, content: @Composable () -> Unit) = KitWindow(
+    private fun Window(floating: KitFloating, open: KitOpen, content: @Composable () -> Unit): Unit = KitWindow(
         floating = floating,
         state = rememberKitWindowState(isMenuOpen = open.isMenu, swipe = open.swipe, toast = open.toast),
         hideAmounts = open.hidesAmounts,
@@ -147,7 +155,13 @@ open class KitShot {
         page = content,
     )
 
-    private fun device(width: Int, height: Int, fontScale: Float, isDark: Boolean, language: String = "in"): DeviceConfig {
+    private fun device(
+        width: Int,
+        height: Int,
+        fontScale: Float,
+        isDark: Boolean,
+        language: String = "in",
+    ): DeviceConfig {
         val isTablet = minOf(width, height) >= TabletWidth
         return DeviceConfig.PIXEL_6_PRO.copy(
             screenWidth = width.px, screenHeight = height.px, xdpi = Dpi, ydpi = Dpi, density = Density.create(Dpi),

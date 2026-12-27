@@ -406,6 +406,7 @@ private fun AddButton(
 }
 
 /** Tap: the form. Held still: the menu. Pulled: up is Expense, up-left Income, up-right Transfer. */
+@Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements", "ComplexCondition")
 private suspend fun PointerInputScope.addGestures(
     state: KitWindowState,
     onPressed: (Boolean) -> Unit,

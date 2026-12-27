@@ -59,8 +59,8 @@ class FixedEntry(
     override val isNegative: Boolean = false,
     override val isTouched: Boolean = true,
 ) : KitEntry {
-    override fun press(key: KitKey) = Unit
-    override fun flipSign() = Unit
-    override fun set(value: Double) = Unit
+    override fun press(key: KitKey): Unit = Unit
+    override fun flipSign(): Unit = Unit
+    override fun set(value: Double): Unit = Unit
     override fun calculate(on: Boolean): Boolean = true
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /** The tones of the app. Color exists only on account cards and logos. */
+@Suppress("DataClassFunctions")
 @Immutable
 data class KitColors(
     val isDark: Boolean,

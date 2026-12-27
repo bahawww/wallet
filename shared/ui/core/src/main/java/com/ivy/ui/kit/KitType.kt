@@ -24,7 +24,7 @@ private val Semi = FontWeight(600)
 
 /** Inter draws small and large text differently. One family for each size on the display, 14 to 32. */
 @OptIn(ExperimentalTextApi::class)
-private fun inter(opticalSize: Float) = FontFamily(
+private fun inter(opticalSize: Float): FontFamily = FontFamily(
     listOf(Medium, Semi).map { weight ->
         Font(
             resId = R.font.inter_variable,

@@ -1,4 +1,4 @@
-@file:Suppress("DEPRECATION", "MagicNumber", "ArgumentListWrapping")
+@file:Suppress("ExplicitItLambdaParameter", "DEPRECATION", "MagicNumber", "ArgumentListWrapping")
 
 package com.ivy.ui.testing.kit
 

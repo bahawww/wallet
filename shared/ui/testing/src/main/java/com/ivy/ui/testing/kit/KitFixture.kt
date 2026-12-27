@@ -186,6 +186,7 @@ object KitFixture {
         payments = (1..paidTimes).map { FxPayment(start.plusMonths(it.toLong()), each) },
     )
 
+    @Suppress("DestructuringDeclarationWithTooManyEntries")
     private fun parse(rows: String, firstId: Int): List<FxTx> = rows.trim().lines().mapIndexed { index, row ->
         val (day, title, category, account, amount) = row.split('|')
         val (to, time) = row.split('|').drop(5)

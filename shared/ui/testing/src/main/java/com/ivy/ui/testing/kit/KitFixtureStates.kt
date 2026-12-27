@@ -71,7 +71,14 @@ object KitFixtureStates {
     val AllAndWeekly = listOf(
         FxEnvelope("Semua pengeluaran", emptyList(), 5_000_000, 4_260_000, 116, 92_500),
         FxEnvelope("Makan", listOf("makan"), 1_500_000, 1_280_000, 110, 84_700, carried = 458_000),
-        FxEnvelope("Belanja dan jalan-jalan", listOf("belanja", "hiburan", "transport"), 2_200_000, 2_130_000, 99, 8_700),
+        FxEnvelope(
+            "Belanja dan jalan-jalan",
+            listOf("belanja", "hiburan", "transport"),
+            2_200_000,
+            2_130_000,
+            99,
+            8_700,
+        ),
     ) + WeeklyOnly
 
     /** budget-satu */

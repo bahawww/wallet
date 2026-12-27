@@ -98,6 +98,7 @@ private class Pages {
  * below is as it was left, and the back gesture of Android 14 shows it before the finger lets go.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
+@Suppress("ModifierMissing") // fills the window
 @Composable
 fun NavigationRoot(
     navigation: Navigation,

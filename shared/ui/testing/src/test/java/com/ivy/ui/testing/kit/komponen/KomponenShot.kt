@@ -48,23 +48,23 @@ import java.util.UUID
 @RunWith(TestParameterInjector::class)
 class KomponenShot : KitShot() {
     @Test
-    fun dasar(@TestParameter("L", "D") frame: KitFrame) =
+    fun dasar(@TestParameter("L", "D") frame: KitFrame): Unit =
         shot("kom-dasar", frame, height = 1120) { Dasar() }
 
     @Test
-    fun dasarBesar() =
+    fun dasarBesar(): Unit =
         shot("kom-dasar-besar", KitFrame.L, width = 360, height = 1250, fontScale = 1.3f) { Dasar() }
 
     @Test
-    fun transaksi(@TestParameter("L", "D") frame: KitFrame) =
+    fun transaksi(@TestParameter("L", "D") frame: KitFrame): Unit =
         shot("kom-transaksi", frame, height = 1010) { Transaksi() }
 
     @Test
-    fun transaksiBesar() =
+    fun transaksiBesar(): Unit =
         shot("kom-transaksi-besar", KitFrame.L, width = 360, height = 1300, fontScale = 1.3f) { Transaksi() }
 
     @Test
-    fun transaksiHuruf160() =
+    fun transaksiHuruf160(): Unit =
         shot("kom-transaksi-huruf160", KitFrame.L, width = 360, height = 1700, fontScale = 1.6f) { Transaksi() }
 }
 
@@ -76,7 +76,7 @@ private fun Page(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Dasar() = Page("Komponen") {
+private fun Dasar(): Unit = Page("Komponen") {
     Segmented(listOf("Pengeluaran", "Pemasukan", "Transfer"), selected = 0, onSelect = {})
     BigNumber(-123_456_789_012.0, "Total saldo", place = BigPlace.UnderSegment)
     BigNumber(12_450_000.0, "Total saldo", onClick = {})
@@ -149,7 +149,7 @@ private fun tx(
     amount: Double,
     account: String,
     type: TransactionType = TransactionType.EXPENSE,
-) = TxUi(
+): TxUi = TxUi(
     id = UUID(0, number),
     type = type,
     title = title,
@@ -162,6 +162,6 @@ private fun tx(
     account = account,
 )
 
-private fun transfer(number: Long, title: String, amount: Double, from: String, to: String) =
+private fun transfer(number: Long, title: String, amount: Double, from: String, to: String): TxUi =
     tx(number, title, null, R.drawable.kit_cat_transfer, amount, from, TransactionType.TRANSFER)
         .copy(toAccountId = id(to), toAccount = to)

@@ -1104,16 +1104,28 @@ formatting:
     maxLineLength: 120
 
 Compose:
+  # Excluded for ui/kit: the signatures of the kit are fixed by docs/wallet-3 (API.md)
   CompositionLocalAllowlist:
     active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:
     active: true
+  ModifierComposed:
+    active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
+  ParameterNaming:
+    active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
+  ContentTrailingLambda:
+    active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
   ModifierComposable:
     active: true
   ModifierMissing:
     active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
   ModifierNaming:
     active: true
   ModifierNotUsedAtRoot:
@@ -1122,8 +1134,10 @@ Compose:
     active: true
   ModifierWithoutDefault:
     active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
   MultipleEmitters:
     active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
   MutableParams:
     active: true
   ComposableNaming:
@@ -1138,6 +1152,7 @@ Compose:
     active: true
   UnstableCollections:
     active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
   ViewModelForwarding:
     active: true
   ViewModelInjection:

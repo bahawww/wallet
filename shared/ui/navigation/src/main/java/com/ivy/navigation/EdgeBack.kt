@@ -87,6 +87,7 @@ internal class EdgeBack {
     )
 
     /** The same movement as [movingPage] without its clip, for the shadow around the page. */
+    @Suppress("MagicNumber")
     fun movingShadow(): Modifier = Modifier.graphicsLayer {
         val p = progress.coerceIn(0f, 1f)
         if (p == 0f) {

@@ -58,18 +58,18 @@ class KerangkaShot : KitShot() {
     private val home = floatingOn(KitTab.Home)
 
     @Test
-    fun menu(@TestParameter("L", "D") frame: KitFrame) =
+    fun menu(@TestParameter("L", "D") frame: KitFrame): Unit =
         shot("menu", frame, floating = home, open = KitOpen(isMenu = true)) { Empty() }
 
     @Test
-    fun usap() = shot("l-usap", KitFrame.L, floating = home, open = KitOpen(swipe = KitAdd.Expense)) { Empty() }
+    fun usap(): Unit = shot("l-usap", KitFrame.L, floating = home, open = KitOpen(swipe = KitAdd.Expense)) { Empty() }
 
     @Test
-    fun usapGelap() =
+    fun usapGelap(): Unit =
         shot("l-usap-gelap", KitFrame.D, floating = home, open = KitOpen(swipe = KitAdd.Expense)) { Empty() }
 
     @Test
-    fun labelIkon() = shot("label-ikon", KitFrame.L, open = KitOpen(held = "Copy transaksi")) {
+    fun labelIkon(): Unit = shot("label-ikon", KitFrame.L, open = KitOpen(held = "Copy transaksi")) {
         KitPage(
             bar = {
                 KitBar("Pengeluaran", onBack = {}) {
@@ -82,7 +82,7 @@ class KerangkaShot : KitShot() {
 
     /** The row of the picture stands so that its card ends where the card of the picture does. */
     @Test
-    fun tahan(@TestParameter("L", "D") frame: KitFrame) =
+    fun tahan(@TestParameter("L", "D") frame: KitFrame): Unit =
         shot("tahan", frame, floating = home, open = KitOpen(held = "Gojek")) {
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
                 Spacer(Modifier.height(738.5.dp))
@@ -91,7 +91,7 @@ class KerangkaShot : KitShot() {
         }
 
     @Test
-    fun tanyaHapus(@TestParameter("L", "D") frame: KitFrame) = shot("tnhapus", frame) {
+    fun tanyaHapus(@TestParameter("L", "D") frame: KitFrame): Unit = shot("tnhapus", frame) {
         ConfirmPopup(
             title = "Hapus Warung Bu Sri?",
             confirm = "Hapus",
@@ -103,7 +103,7 @@ class KerangkaShot : KitShot() {
     }
 
     @Test
-    fun hapusAkun() = shot("tnakun", KitFrame.L) {
+    fun hapusAkun(): Unit = shot("tnakun", KitFrame.L) {
         HoldConfirm(
             title = "Hapus akun BCA?",
             text = "352 transaksi dan 11 langganan ikut hilang, nggak bisa dibalikin.",
@@ -118,7 +118,7 @@ class KerangkaShot : KitShot() {
     }
 
     @Test
-    fun hapusSemua() = shot("tnsemua", KitFrame.D) {
+    fun hapusSemua(): Unit = shot("tnsemua", KitFrame.D) {
         HoldConfirm(
             title = "Hapus semua data?",
             text = "969 transaksi hilang, nggak bisa dibalikin. Belum ada backup.",
@@ -131,12 +131,15 @@ class KerangkaShot : KitShot() {
     }
 
     @Test
-    fun batal() = shot(
-        "l-batal", KitFrame.L, floating = home, open = KitOpen(toast = KitToast("Udah dihapus", "Batalin"))
+    fun batal(): Unit = shot(
+        "l-batal",
+        KitFrame.L,
+        floating = home,
+        open = KitOpen(toast = KitToast("Udah dihapus", "Batalin")),
     ) { Empty() }
 
     @Test
-    fun galat() = shot(
+    fun galat(): Unit = shot(
         "galat",
         KitFrame.L,
         floating = home,
@@ -145,44 +148,49 @@ class KerangkaShot : KitShot() {
 
     /** The popup before it gave the thing that the wait shows. */
     @Test
-    fun tunggu() = shot("l-tunggu", KitFrame.L) {
+    fun tunggu(): Unit = shot("l-tunggu", KitFrame.L) {
         ConfirmPopup("Pindah?", "Pindah", {}, {}, item = { KitTile(TileUi.Letter("R"), size = 60.dp) })
         WaitSheet("Lagi dihitung", progress = { .6f })
     }
 
     @Test
-    fun akunNaik() = shot("akun-naik", KitFrame.L, open = KitOpen(held = "GoPay")) { Urutkan() }
+    fun akunNaik(): Unit = shot("akun-naik", KitFrame.L, open = KitOpen(held = "GoPay")) { Urutkan() }
 
     /** No picture of the spec: what the parts look like together, 360 dp with large letters too. */
     @Test
-    fun dockBesar(@TestParameter("D", "K") frame: KitFrame) =
+    fun dockBesar(@TestParameter("D", "K") frame: KitFrame): Unit =
         shot("uji-dock", frame, floating = home) { Halaman() }
 
     @Test
-    fun menuBesar() = shot("uji-menu", KitFrame.K, floating = home, open = KitOpen(isMenu = true)) { Halaman() }
+    fun menuBesar(): Unit = shot("uji-menu", KitFrame.K, floating = home, open = KitOpen(isMenu = true)) { Halaman() }
 
     @Test
-    fun usapBesar() =
+    fun usapBesar(): Unit =
         shot("uji-usap", KitFrame.K, floating = home, open = KitOpen(swipe = KitAdd.Transfer)) { Halaman() }
 
     @Test
-    fun gulir(@TestParameter("L", "D") frame: KitFrame) =
+    fun gulir(@TestParameter("L", "D") frame: KitFrame): Unit =
         shot("uji-gulir", frame, floating = home, open = KitOpen(scroll = 40)) { Halaman() }
 
     @Test
-    fun lembar(@TestParameter("L", "D", "K") frame: KitFrame) = shot("uji-lembar", frame, floating = home) {
+    fun lembar(@TestParameter("L", "D", "K") frame: KitFrame): Unit = shot("uji-lembar", frame, floating = home) {
         Halaman()
-        KitSheet("Akun", onDismiss = {}, action = { SheetLink("Urutkan", onClick = {}) }, button = { KitButton("Simpan", {}) }) {
+        KitSheet(
+            title = "Akun",
+            onDismiss = {},
+            action = { SheetLink("Urutkan", onClick = {}) },
+            button = { KitButton("Simpan", {}) },
+        ) {
             SkeletonRows(3)
         }
     }
 
     @Test
-    fun urutkan(@TestParameter("D", "K") frame: KitFrame) =
+    fun urutkan(@TestParameter("D", "K") frame: KitFrame): Unit =
         shot("uji-urutkan", frame, open = KitOpen(held = "Tunai")) { Urutkan() }
 
     @Test
-    fun tanyaBesar() = shot("uji-tanya", KitFrame.K) {
+    fun tanyaBesar(): Unit = shot("uji-tanya", KitFrame.K) {
         HoldConfirm(
             title = "Hapus semua data?",
             text = "969 transaksi hilang, nggak bisa dibalikin. Belum ada backup.",
@@ -194,7 +202,7 @@ class KerangkaShot : KitShot() {
     }
 
     @Test
-    fun tahanBesar() = shot("uji-tahan", KitFrame.K, floating = home, open = KitOpen(held = "Gojek")) {
+    fun tahanBesar(): Unit = shot("uji-tahan", KitFrame.K, floating = home, open = KitOpen(held = "Gojek")) {
         KitPage(bar = { KitBar("Lainnya", onBack = {}) }) {
             items(8) { TxRow(gojek(), onClick = {}) }
             item { TxRow(gojek().copy(title = "Gojek"), onClick = {}, actions = txActions({}, {}, {}, {})) }
@@ -202,7 +210,7 @@ class KerangkaShot : KitShot() {
     }
 
     @Test
-    fun toastBesar() = shot(
+    fun toastBesar(): Unit = shot(
         "uji-toast",
         KitFrame.K,
         floating = home,
@@ -210,22 +218,22 @@ class KerangkaShot : KitShot() {
     ) { Halaman() }
 
     @Test
-    fun kosong() = shot("uji-kosong", KitFrame.L, floating = home) {
+    fun kosong(): Unit = shot("uji-kosong", KitFrame.L, floating = home) {
         KitPage(bar = { KitBar("Cari", onBack = {}) }) {
             item { KitEmpty("Nggak ketemu", action = "Hapus filter") {} }
         }
     }
 
     @Composable
-    private fun Empty() = Box(Modifier.fillMaxSize())
+    private fun Empty(): Unit = Box(Modifier.fillMaxSize())
 
     @Composable
-    private fun Halaman() = KitPage(bar = { KitBar("Lainnya", onBack = {}) }) {
+    private fun Halaman(): Unit = KitPage(bar = { KitBar("Lainnya", onBack = {}) }) {
         items(30) { TxRow(gojek(), onClick = {}) }
     }
 
     @Composable
-    private fun Urutkan() = SortSheet(
+    private fun Urutkan(): Unit = SortSheet(
         title = "Urutkan",
         groups = listOf(
             SortGroup(
@@ -242,10 +250,10 @@ class KerangkaShot : KitShot() {
         onDismiss = {},
     )
 
-    private fun account(name: String, color: Long, icon: Int) =
+    private fun account(name: String, color: Long, icon: Int): OptionUi =
         OptionUi(name, TileUi.Account(kitCardColor(name, color.toInt()), icon))
 
-    private fun gojek() = TxUi(
+    private fun gojek(): TxUi = TxUi(
         id = UUID(0, 1),
         type = TransactionType.EXPENSE,
         title = "Gojek",

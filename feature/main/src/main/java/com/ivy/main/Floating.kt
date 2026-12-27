@@ -54,6 +54,7 @@ import com.ivy.ui.kit.frame.KitTab
 import java.util.UUID
 
 /** What floats above a screen: columns "Tab, bentuk" and "+" of 02-peta. */
+@Suppress("DataClassDefaultValues", "DataClassTypedIDs")
 @Immutable
 data class Floating(
     val dock: KitDock,
@@ -114,7 +115,7 @@ internal fun floatingOfNew(screen: Screen, tab: MainTab): Floating = when (scree
     else -> Floating.Nothing
 }
 
-private fun dock(tab: KitTab, add: Screen?, @StringRes label: Int) =
+private fun dock(tab: KitTab, add: Screen?, @StringRes label: Int): Floating =
     Floating(KitDock.Tabs, tab, add, label)
 
 private fun expenseButton(
@@ -122,7 +123,7 @@ private fun expenseButton(
     tab: KitTab,
     accountId: UUID? = null,
     categoryId: UUID? = null,
-) = Floating(
+): Floating = Floating(
     dock = dock,
     tab = tab,
     add = EditTransactionScreen(null, TransactionType.EXPENSE, accountId, categoryId),

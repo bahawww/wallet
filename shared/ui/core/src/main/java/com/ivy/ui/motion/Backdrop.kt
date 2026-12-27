@@ -127,7 +127,7 @@ fun Modifier.backdropBlur(
  * 12, and while [isBlurred] is false, the tint covers the content without a blur. It is drawn only while it is
  * [visible].
  */
-@Suppress("ModifierComposable")
+@Suppress("ModifierComposable", "MagicNumber")
 @Composable
 fun Modifier.progressiveBlur(
     backdrop: Backdrop,

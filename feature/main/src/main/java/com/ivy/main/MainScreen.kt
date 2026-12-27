@@ -96,6 +96,7 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
  * A flat swipe of at least 56 that is 1.6 times as wide as it is high. What scrolls sideways inside
  * the page takes the finger first.
  */
+@Suppress("ModifierComposed")
 private fun Modifier.tabSwipe(onSwipe: (toLeft: Boolean) -> Unit): Modifier = composed {
     val latest by rememberUpdatedState(onSwipe)
     // Where the finger came down: the drag only starts some way from there

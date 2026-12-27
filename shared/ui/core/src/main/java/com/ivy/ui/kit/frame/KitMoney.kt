@@ -36,6 +36,7 @@ fun kitLocale(): Locale = LocalConfiguration.current.locales[0]
  * Every amount of the app goes through here, or through BigNumber: "28.000", "−USD 2,99", or [HiddenDots]. The code stands
  * there only for another currency than the one of the app. [isIncome] = also hidden by Hide pemasukan.
  */
+@Suppress("ReturnCount")
 @Composable
 @ReadOnlyComposable
 fun money(

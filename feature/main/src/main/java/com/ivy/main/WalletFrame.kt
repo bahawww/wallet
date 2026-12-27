@@ -133,7 +133,7 @@ private fun Navigation.openTab(ivyContext: IvyWalletCtx, tab: KitTab) {
     if (currentScreen != MainScreen) backTo(MainScreen) { it != MainScreen }
 }
 
-private fun AddActions.run(add: KitAdd) = when (add) {
+private fun AddActions.run(add: KitAdd): Unit = when (add) {
     KitAdd.Expense -> expense()
     KitAdd.Income -> income()
     KitAdd.Transfer -> transfer()

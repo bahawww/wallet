@@ -46,6 +46,7 @@ fun rememberChartScrub(index: Int = -1): ChartScrubState = remember { ChartScrub
  * On the chart. [indexAt] = `{ x, width -> sheet.indexAt(x, width) }`, [read] = what TalkBack says for a point: "14 Des, 2.150.000".
  * The page puts [chartScrubEnd] on its root: a touch outside the chart sets the index back to -1.
  */
+@Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
 fun Modifier.chartScrub(
     state: ChartScrubState,
     points: Int,
@@ -103,6 +104,7 @@ fun Modifier.chartScrub(
     }
 }
 
+@Suppress("LoopWithTooManyJumpStatements")
 fun Modifier.chartScrubEnd(state: ChartScrubState): Modifier = pointerInput(state) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)

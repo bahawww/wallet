@@ -290,6 +290,7 @@ private fun Scrim(layer: KitLayerEntry?, isShown: Boolean) {
  * Watches the whole window for a tap elsewhere or a scroll, which end an action toast. It takes nothing away from what
  * is under the finger.
  */
+@Suppress("ComplexCondition")
 internal fun Modifier.toastWatch(state: KitOverlayState): Modifier = pointerInput(state) {
     val scrolled = 40.dp.toPx()
     awaitEachGesture {

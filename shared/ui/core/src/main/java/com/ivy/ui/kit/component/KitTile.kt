@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight // kit-ok: for sizes made with Kit.type.style
@@ -34,6 +35,7 @@ private const val LetterSize = 19
 private const val PopupLetterSize = 26
 
 /** [selected] = pri/onpri. [isQuiet] = icon on2: below an empty CoinDent. Radius and icon follow [size]: 42 in rows, 58 in the category grid, 60 in a popup. Not read aloud. */
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun KitTile(
     tile: TileUi,
@@ -87,17 +89,17 @@ fun PlainTile(
     modifier: Modifier = Modifier,
     size: Dp = KitSize.Tile,
     selected: Boolean = false
-) =
+): Unit =
     KitTile(TileUi.Plain(icon), modifier, size, selected)
 
-private fun tileShape(size: Dp) = when (size) {
+private fun tileShape(size: Dp): Shape = when (size) {
     KitSize.Tile -> KitRadius.Tile
     GridTile -> RoundedCornerShape(17.dp)
     PopupTile -> KitRadius.Row
     else -> RoundedCornerShape(size * (12f / KitSize.Tile.value))
 }
 
-private fun KitCardColor.ink(): Color = if (brand) Color.White else inkOn(tile) // kit-ok: ink on a brand color is always white
+private fun KitCardColor.ink(): Color = if (brand) Color.White else inkOn(tile) // kit-ok: ink on a brand
 
 @Composable
 private fun TileIcon(@DrawableRes res: Int, size: Dp, color: Color) {

@@ -106,9 +106,11 @@ private const val NearDays = 97L
 fun kitSymbol(currency: String): String = Symbols[currency] ?: currency
 
 private val Symbols = mapOf(
-    "IDR" to "Rp", "AUD" to "A$", "BND" to "B$", "BRL" to "R$", "CAD" to "C$", "CHF" to "Fr", "CNY" to "¥", "CZK" to "Kč",
+    "IDR" to "Rp", "AUD" to "A$", "BND" to "B$", "BRL" to "R$", "CAD" to "C$", "CHF" to "Fr", "CNY" to "¥",
+    "CZK" to "Kč",
     "DKK" to "kr", "EGP" to "E£", "EUR" to "€", "GBP" to "£", "HKD" to "H$", "HUF" to "Ft", "ILS" to "₪", "INR" to "₹",
     "JPY" to "¥", "KHR" to "៛", "KRW" to "₩", "KWD" to "KD", "LAK" to "₭", "MMK" to "K", "MYR" to "RM", "NOK" to "kr",
-    "NZD" to "NZ$", "PHP" to "₱", "PLN" to "zł", "QAR" to "QR", "RUB" to "₽", "SAR" to "SR", "SEK" to "kr", "SGD" to "S$",
+    "NZD" to "NZ$", "PHP" to "₱", "PLN" to "zł", "QAR" to "QR", "RUB" to "₽", "SAR" to "SR", "SEK" to "kr",
+    "SGD" to "S$",
     "THB" to "฿", "TRY" to "₺", "TWD" to "NT$", "UAH" to "₴", "USD" to "$", "VND" to "₫", "ZAR" to "R",
 )

@@ -276,6 +276,7 @@ private fun Modifier.reaching(start: Dp, end: Dp): Modifier = layout { measurabl
     layout(constraints.maxWidth, placeable.height) { placeable.place(-start.roundToPx(), 0) }
 }
 
+@Suppress("LoopWithTooManyJumpStatements")
 private fun Modifier.pullsSheet(pull: SheetPull): Modifier = pointerInput(pull) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
