@@ -71,8 +71,8 @@ object CoinPile {
     }
     fun warm() { for (s in 1..3) of(s) }
 
-    /** Coins for [part] 0..1. At least 3 as soon as there is money. */
-    fun count(slot: Int, part: Double): Int { if (part <= 0) return 0; val l = of(slot); return max(3, l.indexOfFirst { it.fill >= part - 1e-9 } + 1) }
+    /** Coins for [part], full at 1 and above. At least 3 as soon as there is money. */
+    fun count(slot: Int, part: Double): Int { if (part <= 0) return 0; val l = of(slot); return max(3, l.indexOfFirst { it.fill >= min(part, 1.0) - 1e-9 } + 1) }
 
     private class Spot(val x: Double, val z: Double, val h: Double, val gx: Double, val gz: Double)
 
@@ -134,7 +134,7 @@ private val Leave = CubicBezierEasing(.3f, .1f, .6f, 1f)
 private val LidUp = CubicBezierEasing(.2f, .7f, .2f, 1f)
 private val LidDown = CubicBezierEasing(.6f, 0f, .3f, 1f)
 
-/** [slot] = pile number of the goal, 1.., kept for life. [part] = saved / target, 0..1. [hidden] = Hide saldo: frosted glass, no coins. Sticker = JarSticker in [sticker]. */
+/** [slot] = pile number of the goal, 1.., kept for life. [part] = saved / target, above 1 is full. [hidden] = Hide saldo: frosted glass, no coins. Sticker = JarSticker in [sticker]. */
 @Composable
 fun Jar(slot: Int, part: Double, ink: PaperInk, modifier: Modifier = Modifier, hidden: Boolean = false, motion: JarMotion? = null, sticker: @Composable (unit: Float) -> Unit) {
     val motion = motion.takeUnless { LocalInspectionMode.current }

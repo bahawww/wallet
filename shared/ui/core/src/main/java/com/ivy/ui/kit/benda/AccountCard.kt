@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlin.math.*
@@ -211,6 +212,7 @@ internal fun kitText(font: FontFamily, size: Dp, weight: Int, color: Color, spac
             color = color, fontSize = size.toSp(), fontWeight = FontWeight(weight), fontFamily = font, letterSpacing = spacing.em,
             lineHeight = (size * line).toSp(), fontFeatureSettings = if (tnum) TNUM else "calt, ss03",
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            textMotion = TextMotion.Animated, // unrounded glyph advances, like the pictures
         )
     }
 

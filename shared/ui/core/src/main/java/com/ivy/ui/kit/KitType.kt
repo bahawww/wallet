@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,7 +47,7 @@ class KitType internal constructor(private val density: Density, private val wid
 
     /** For the objects of ui.kit.benda, which take `font = Kit.type.font` or `text = Kit.type.paint` and set the size themselves. */
     val font: FontFamily = Families.getValue(16f)
-    val paint: TextStyle = TextStyle(fontFamily = font)
+    val paint: TextStyle = TextStyle(fontFamily = font, textMotion = Exact)
 
     // The amount and its currency
     val hero = style(50, kb, 1.06f, Semi, -.048f, cap = .126f, tabular = true)
@@ -108,6 +109,7 @@ class KitType internal constructor(private val density: Density, private val wid
             fontFamily = Families.getValue(OpticalSizes.minBy { kotlin.math.abs(it - px) }),
             fontFeatureSettings = if (tabular) "calt,tnum" else "calt",
             lineHeightStyle = if (lineHeight < InterHeight) Squeezed else Roomy,
+            textMotion = Exact,
         )
     }
 }
@@ -115,6 +117,9 @@ class KitType internal constructor(private val density: Density, private val wid
 /** The height of a line of Inter by itself. */
 private const val InterHeight = 1.21f
 private val Roomy = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/** Letters stay where the font puts them. Moved to whole pixels, a line is up to 2 dp off from the design. */
+private val Exact = TextMotion.Animated
 
 /** Compose makes the first and the last line less high than the font only with both of these. */
 private val Squeezed = LineHeightStyle(

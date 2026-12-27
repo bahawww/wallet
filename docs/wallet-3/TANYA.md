@@ -9,3 +9,5 @@
 - `08-data.md` butir 4 "Tanpa kurs: hanya kode" lawan `layar/akun-edit.md` "`balance` = angka di form": tanpa kurs angkanya tidak dikonversi, tetapi `setBalance(balance)` tetap jalan supaya saldo yang diketik tidak hilang. Benar?
 - `layar/satu-utang.md`, pindah mata uang utang: kurs lama ke baru hari ini belum ada (mis. belum pernah tersambung). Sementara: `SaveLoanUseCase.loan` balik `false`, tidak ada yang berubah. Benar, atau pindah tanpa konversi seperti akun ("hanya kode")?
 - `layar/utang-baru.md`, arah balik: pada data 2.0 judul transaksi AWAL adalah nama utang (bukan note), jadi dibaca harfiah note utang hilang begitu transaksinya diedit. Sementara: description kosong dan judul == note lama ATAU nama utang, note tetap.
+- `05a-benda-dompet-koin.md` "Beres kalau" 3, huruf 2x: dengan rumus k = 16.sp dalam dp / 16, Android 14 memberi k = 1,75 (huruf tidak diskalakan lurus), jadi dompet 474 tinggi, bukan 514. Sementara: rumusnya diikuti. Angka 514 boleh dianggap untuk skala lurus?
+- `05b-benda-kertas.md`: `benda-toples.webp` tidak ada di paket `05b`. Dibandingkan di tahap 4a bersama gambar Goals. (`benda-struk.webp` ada di paket Laporan, sudah cocok.)

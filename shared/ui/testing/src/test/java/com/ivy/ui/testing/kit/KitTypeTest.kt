@@ -24,8 +24,10 @@ class KitTypeTest : KitShot() {
             fun measure(text: String, style: TextStyle): Pair<Double, Double> {
                 val layout = measurer.measure(text, style)
                 val density = layout.layoutInput.density.density
-                return ((layout.getLineRight(0) - layout.getLineLeft(0)) / density).toDouble() to
-                    (layout.size.height / density).toDouble()
+                // Android leaves out the space after the last letter, the design has it
+                val lastSpace = style.letterSpacing.value * style.fontSize.value
+                val width = (layout.getLineRight(0) - layout.getLineLeft(0)) / density + lastSpace
+                return width.toDouble() to (layout.size.height / density).toDouble()
             }
             val hero = measure("12.450.000", type.hero)
             val row = measure("Warung Bu Sri", type.row)
