@@ -85,9 +85,13 @@ class LTLoanRecordMapper @Inject constructor(
                 accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() }
             )
 
+            // Without a description, a title that is the note is data of 2.0, which kept it there
+            val description = transaction.description?.takeUnless { it.isBlank() }
+            val isFrom2 = description == null && transaction.title == loanRecord.note
+
             val modifiedLoanRecord = loanRecord.copy(
                 amount = transaction.amount.toDouble(),
-                note = transaction.title,
+                note = if (isFrom2) loanRecord.note else description,
                 dateTime = transaction.dateTime ?: loanRecord.dateTime,
                 accountId = transaction.accountId,
                 convertedAmount = convertedAmount

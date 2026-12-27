@@ -1,5 +1,6 @@
 package com.ivy.legacy.domain.deprecated.logic.loantrasactions
 
+import android.content.Context
 import androidx.compose.ui.graphics.toArgb
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.LoanRecordType
@@ -24,7 +25,6 @@ import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
 import com.ivy.domain.usecase.fee.TransactionFeeUseCase
-import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.datamodel.LoanRecord
@@ -32,7 +32,9 @@ import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.utils.computationThread
 import com.ivy.legacy.utils.ioThread
+import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -41,7 +43,6 @@ import javax.inject.Inject
 class LoanTransactionsCore @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val transactionDao: TransactionDao,
-    private val ivyContext: IvyWalletCtx,
     private val loanRecordDao: LoanRecordDao,
     private val loanDao: LoanDao,
     private val settingsDao: SettingsDao,
@@ -53,6 +54,8 @@ class LoanTransactionsCore @Inject constructor(
     private val writeLoanDao: WriteLoanDao,
     private val timeProvider: TimeProvider,
     private val transactionFee: TransactionFeeUseCase,
+    @ApplicationContext
+    private val context: Context,
 ) {
     companion object {
         const val DEFAULT_COLOR_INDEX = 4
@@ -103,11 +106,12 @@ class LoanTransactionsCore @Inject constructor(
         loanType: LoanType,
         selectedAccountId: UUID?,
         title: String?,
-        category: Category? = null,
+        categoryId: UUID? = null,
         time: Instant? = null,
         isLoanRecord: Boolean = false,
         transaction: Transaction? = null,
-        loanRecordType: LoanRecordType
+        loanRecordType: LoanRecordType,
+        description: String? = transaction?.description,
     ) {
         if (isLoanRecord && loanRecordId == null) {
             return
@@ -121,11 +125,12 @@ class LoanTransactionsCore @Inject constructor(
                 loanType = loanType,
                 selectedAccountId = selectedAccountId,
                 title = title,
-                categoryId = category?.id?.value ?: transaction.categoryId,
+                categoryId = categoryId ?: transaction.categoryId,
                 time = time ?: transaction.dateTime ?: timeProvider.utcNow(),
                 isLoanRecord = isLoanRecord,
                 transaction = transaction,
-                loanRecordType = loanRecordType
+                loanRecordType = loanRecordType,
+                description = description,
             )
         } else if (createTransaction && transaction == null) {
             createMainTransaction(
@@ -135,11 +140,12 @@ class LoanTransactionsCore @Inject constructor(
                 loanType = loanType,
                 selectedAccountId = selectedAccountId,
                 title = title,
-                categoryId = category?.id?.value,
+                categoryId = categoryId,
                 time = time ?: timeProvider.utcNow(),
                 isLoanRecord = isLoanRecord,
                 transaction = transaction,
-                loanRecordType = loanRecordType
+                loanRecordType = loanRecordType,
+                description = description,
             )
         } else {
             deleteTransaction(transaction = transaction)
@@ -157,7 +163,8 @@ class LoanTransactionsCore @Inject constructor(
         time: Instant = timeProvider.utcNow(),
         isLoanRecord: Boolean = false,
         transaction: Transaction? = null,
-        loanRecordType: LoanRecordType
+        loanRecordType: LoanRecordType,
+        description: String? = null,
     ) {
         if (selectedAccountId == null) {
             return
@@ -176,6 +183,7 @@ class LoanTransactionsCore @Inject constructor(
             type = transType,
             accountId = selectedAccountId,
             title = title,
+            description = description,
             categoryId = transCategoryId,
             dateTime = time
         )
@@ -186,6 +194,7 @@ class LoanTransactionsCore @Inject constructor(
                 dateTime = time,
                 categoryId = transCategoryId,
                 title = title,
+                description = description,
                 loanId = loanId,
                 loanRecordId = if (isLoanRecord) loanRecordId else null
             )
@@ -206,42 +215,33 @@ class LoanTransactionsCore @Inject constructor(
         }
     }
 
-    private suspend fun getCategoryId(existingCategoryId: UUID? = null): UUID? {
-        if (existingCategoryId != null) {
-            return existingCategoryId
-        }
+    private suspend fun getCategoryId(existingCategoryId: UUID? = null): UUID =
+        existingCategoryId
+            ?: findLoanCategory()
+            ?: UUID.randomUUID().also { createLoanCategory(it) }
 
-        val categoryList = ioThread {
-            categoryRepository.findAll()
-        }
+    /** The category that loans use: "Utang" in one of the two languages, or what 2.0 made. */
+    suspend fun findLoanCategory(): UUID? {
+        val names = setOf("utang", "debt", context.getString(R.string.k3_loan_category).lowercase())
+        return ioThread { categoryRepository.findAll() }.find { category ->
+            val name = category.name.value.lowercase(Locale.ENGLISH)
+            name.contains("loan") || name in names
+        }?.id?.value
+    }
 
-        var addCategoryToDb = false
-
-        val loanCategory = categoryList.find { category ->
-            category.name.value.lowercase(Locale.ENGLISH).contains("loan")
-        } ?: if (ivyContext.isPremium || categoryList.size < 12) {
-            addCategoryToDb = true
-
-            Category(
-                name = NotBlankTrimmedString.unsafe("Loans"),
-                color = ColorInt(IVY_COLOR_PICKER_COLORS_FREE[DEFAULT_COLOR_INDEX].toArgb()),
-                icon = IconAsset.unsafe("loan"),
-                id = CategoryId(UUID.randomUUID()),
-                orderNum = 0.0,
+    suspend fun createLoanCategory(id: UUID) {
+        ioThread {
+            categoryRepository.save(
+                Category(
+                    name = NotBlankTrimmedString.unsafe(context.getString(R.string.k3_loan_category)),
+                    color = ColorInt(IVY_COLOR_PICKER_COLORS_FREE[DEFAULT_COLOR_INDEX].toArgb()),
+                    icon = IconAsset.unsafe("kit_cat_hand_coins"),
+                    id = CategoryId(id),
+                    orderNum = categoryRepository.findMaxOrderNum() + 1,
+                    type = TransactionType.EXPENSE,
+                )
             )
-        } else {
-            null
         }
-
-        if (addCategoryToDb) {
-            ioThread {
-                loanCategory?.let {
-                    categoryRepository.save(it)
-                }
-            }
-        }
-
-        return loanCategory?.id?.value
     }
 
     suspend fun computeConvertedAmount(

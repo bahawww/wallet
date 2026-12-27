@@ -30,6 +30,7 @@ import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.domain.usecase.fee.TransactionFeeUseCase
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.deprecated.logic.loantrasactions.LoanTransactionsCore
+import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanMapper
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanRecordMapper
@@ -84,7 +85,6 @@ class LoanTransactionsTest {
     private val core = LoanTransactionsCore(
         categoryRepository = mockk(relaxed = true),
         transactionDao = transactionDao,
-        ivyContext = mockk(relaxed = true),
         loanRecordDao = loanRecordDao,
         loanDao = loanDao,
         settingsDao = settingsDao,
@@ -108,6 +108,9 @@ class LoanTransactionsTest {
         writeLoanDao = loanDao,
         timeProvider = timeProvider,
         transactionFee = transactionFee,
+        context = mockk {
+            every { getString(R.string.k3_loan_category) } returns "Utang"
+        },
     )
     private val mapper = LTLoanMapper(core, StandardTimeConverter(timeProvider))
 

@@ -6,6 +6,7 @@ import com.ivy.data.model.IntervalType
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.domain.action.budget.BudgetLevel
 import com.ivy.legacy.domain.action.budget.budgetLevel
+import com.ivy.legacy.domain.action.budget.totals
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -28,6 +29,24 @@ class CurrentBudgetsTest {
         budgetLevel(spent = 100.0, limit = 100.0) shouldBe BudgetLevel.NEAR
         budgetLevel(spent = 100.01, limit = 100.0) shouldBe BudgetLevel.EXCEEDED
         budgetLevel(spent = 0.0, limit = 0.0) shouldBe null
+    }
+
+    @Test
+    fun `a budget for everything is the limit of its period, weeks and months apart`() = runTest {
+        val food = UUID.randomUUID()
+        val fixture = BudgetsFixture(today = "2027-03-10").prepare()
+        with(fixture) {
+            budgetDao.save(budgetEntity(amount = 100.0))
+            budgetDao.save(budgetEntity(amount = 40.0, categories = listOf(food)))
+            budgetDao.save(budgetEntity(amount = 30.0, period = IntervalType.WEEK))
+            spend("2027-03-09T10:00", 25.0, food)
+
+            val totals = currentBudgets().totals()
+
+            totals.month!!.limit.toDouble() shouldBe 100.0
+            totals.month!!.left.toDouble() shouldBe 75.0
+            totals.week!!.left.toDouble() shouldBe 5.0
+        }
     }
 
     @Test

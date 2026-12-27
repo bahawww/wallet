@@ -10,6 +10,9 @@ import com.ivy.data.model.AccountId
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.IntervalType
+import com.ivy.domain.money.BudgetShare
+import com.ivy.domain.money.BudgetTotals
+import com.ivy.domain.money.totals
 import com.ivy.data.temp.migration.getValue
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.data.model.toCloseTimeRange
@@ -52,6 +55,29 @@ data class CurrentBudgets(
     val accounts: ImmutableList<Account>,
 )
 
+/** The big numbers of Budget and the pocket of the wallet on Beranda. */
+fun CurrentBudgets.totals(): BudgetTotals = budgets.map {
+    BudgetShare(
+        isWeekly = it.budget.period == IntervalType.WEEK,
+        isForAll = it.budget.parseCategoryIds().isEmpty(),
+        limit = it.period.limit.toBigDecimal(),
+        spent = it.spent.toBigDecimal(),
+    )
+}.totals()
+
+/** Whether [expense] is of an account and a category of this budget. */
+fun Budget.counts(expense: Expense): Boolean = expenseFilter()(expense)
+
+/** Reads the ids of the budget once for many expenses. */
+private fun Budget.expenseFilter(): (Expense) -> Boolean {
+    val accounts = parseAccountIds().map(::AccountId).toSet()
+    val categories = parseCategoryIds().map(::CategoryId).toSet()
+    return { expense ->
+        (accounts.isEmpty() || expense.account in accounts) &&
+            (categories.isEmpty() || expense.category in categories)
+    }
+}
+
 enum class BudgetLevel { NEAR, EXCEEDED }
 
 private const val NearLimit = "0.8"
@@ -67,8 +93,7 @@ fun budgetLevel(spent: Double, limit: Double): BudgetLevel? = when {
 
 private data class DayExpense(
     val day: LocalDate,
-    val account: AccountId,
-    val category: CategoryId?,
+    val expense: Expense,
     val amount: BigDecimal,
 )
 
@@ -165,13 +190,10 @@ class CurrentBudgetsAct @Inject constructor(
         budget: Budget,
         expenses: List<DayExpense>,
     ): NavigableMap<LocalDate, BigDecimal> {
-        val accountsFilter = budget.parseAccountIds().map(::AccountId).toSet()
-        val categoryFilter = budget.parseCategoryIds().map(::CategoryId).toSet()
-
+        val counts = budget.expenseFilter()
         val byDay = TreeMap<LocalDate, BigDecimal>()
         expenses
-            .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.account) }
-            .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category) }
+            .filter { counts(it.expense) }
             .forEach { byDay.merge(it.day, it.amount, BigDecimal::add) }
         return byDay
     }
@@ -202,8 +224,7 @@ class CurrentBudgetsAct @Inject constructor(
                 ).orNull() ?: BigDecimal.ZERO
                 DayExpense(
                     day = with(timeConverter) { expense.time.toLocalDate() },
-                    account = expense.account,
-                    category = expense.category,
+                    expense = expense,
                     amount = amount,
                 )
             }

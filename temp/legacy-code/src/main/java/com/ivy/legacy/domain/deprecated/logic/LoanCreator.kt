@@ -36,7 +36,10 @@ class LoanCreator @Inject constructor(
                     orderNum = dao.findMaxOrderNum().nextOrderNum(),
                     isSynced = false,
                     accountId = data.account?.id,
-                    dateTime = data.dateTime
+                    dateTime = data.dateTime,
+                    installments = data.installments,
+                    dueMonth = data.dueMonth,
+                    dueDay = data.dueDay,
                 )
                 loanId = item.id
                 loanWriter.save(item.toEntity())

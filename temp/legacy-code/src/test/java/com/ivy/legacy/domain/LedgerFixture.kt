@@ -47,7 +47,7 @@ internal class LedgerFixture {
     val accountDao = FakeAccountDao()
     val transactionDao = FakeTransactionDao()
     val categoryDao = FakeCategoryDao()
-    private val settingsDao = FakeSettingsDao()
+    val settingsDao = FakeSettingsDao()
     val dataObserver = DataObserver()
 
     private val preferences = mutableMapOf<String, Any?>()

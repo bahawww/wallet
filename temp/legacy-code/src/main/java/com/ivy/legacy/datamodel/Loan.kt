@@ -22,6 +22,11 @@ data class Loan(
     val isSynced: Boolean = false,
     val isDeleted: Boolean = false,
     val dateTime: LocalDateTime? = null,
+    val installments: Int = 1,
+    /** Year x 12 + month - 1 of the first payment. Null without a due date. */
+    val dueMonth: Int? = null,
+    /** 1 to 31, also when the month is shorter. */
+    val dueDay: Int? = null,
 
     val id: UUID = UUID.randomUUID()
 ) {
@@ -37,6 +42,9 @@ data class Loan(
         isSynced = isSynced,
         isDeleted = isDeleted,
         id = id,
-        dateTime = dateTime
+        dateTime = dateTime,
+        installments = installments,
+        dueMonth = dueMonth,
+        dueDay = dueDay,
     )
 }

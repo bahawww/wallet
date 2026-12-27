@@ -117,9 +117,15 @@ class LTLoanMapper @Inject constructor(
                 ltCore.saveLoanRecords(newLoanRecords)
             }
 
+            // The name stays: the title is made from it. Without a description, a title that is the
+            // name or the note is data of 2.0, which kept the note in the loan only.
+            val description = transaction.description?.takeUnless { it.isBlank() }
+            val isFrom2 = description == null &&
+                (transaction.title == loan.name || transaction.title == loan.note)
+
             val modifiedLoan = loan.copy(
                 amount = transaction.amount.toDouble(),
-                name = if (transaction.title.isNullOrEmpty()) loan.name else transaction.title!!,
+                note = if (isFrom2) loan.note else description,
                 type = if (transaction.type == TransactionType.INCOME) LoanType.BORROW else LoanType.LEND,
                 accountId = transaction.accountId
             )

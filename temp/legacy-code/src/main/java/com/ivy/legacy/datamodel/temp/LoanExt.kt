@@ -16,7 +16,10 @@ fun LoanEntity.toLegacyDomain(): Loan = Loan(
     isSynced = isSynced,
     isDeleted = isDeleted,
     id = id,
-    dateTime = dateTime
+    dateTime = dateTime,
+    installments = installments,
+    dueMonth = dueMonth,
+    dueDay = dueDay,
 )
 
 fun LoanEntity.humanReadableType(): String {
