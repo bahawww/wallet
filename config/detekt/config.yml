@@ -581,9 +581,46 @@ style:
         value: 'TODO:'
     allowedPatterns: ''
   ForbiddenImport:
-    active: false
-    imports: []
-    forbiddenPatterns: ''
+    active: true
+    # Hanya layar yang SUDAH 3.0. Tambah satu baris tiap layar selesai, supaya layar 2.0 yang tersisa tidak ikut gagal.
+    # Setelah layar 2.0 terakhir hilang: hapus `includes`.
+    includes:
+      - '**/no-page-of-3-yet/**'
+    excludes: ['**/test/**', '**/androidTest/**', '**/ui/kit/**', '**/ui/testing/**']
+    # `*` juga cocok dengan titik. Impor bintang dilaporkan tanpa bintangnya, jadi polanya tidak berakhir `.*`.
+    imports:
+      - reason: 'Pakai komponen com.ivy.ui.kit (PEDOMAN 13).'
+        value: 'androidx.compose.ui.window.*'
+      - reason: 'Pakai KitToast.'
+        value: 'android.widget.Toast'
+      - reason: 'Pakai Kit.shadow.'
+        value: 'androidx.compose.ui.draw.*hadow'
+      - reason: 'Pakai kitTween, kitTap, kitFade. Tanpa spring (PEDOMAN 15).'
+        value: 'androidx.compose.animation.core.spring'
+      - reason: 'Pakai kitTween, kitTap, kitFade. Tanpa spring (PEDOMAN 15).'
+        value: 'androidx.compose.animation.core.Spring*'
+      - reason: 'Pakai kitTween, kitTap, kitFade.'
+        value: 'androidx.compose.animation.core.tween'
+      - reason: 'Pakai kitTween, kitTap, kitFade.'
+        value: 'androidx.compose.animation.core.keyframes'
+      - reason: 'Pakai KitCurve.'
+        value: 'androidx.compose.animation.core.*Easing'
+      - reason: 'Pakai Kit.type.'
+        value: 'androidx.compose.ui.text.font.*'
+      - reason: 'Pakai Kit.type.'
+        value: 'androidx.compose.ui.unit.sp'
+      - reason: 'Pakai Kit.type.'
+        value: 'androidx.compose.ui.unit.em'
+      - reason: 'UI 2.0. Pakai com.ivy.ui.kit.'
+        value: 'com.ivy.design.system*'
+      - reason: 'UI 2.0. Pakai com.ivy.ui.kit.'
+        value: 'com.ivy.design.l*'
+      - reason: 'UI 2.0. Pakai com.ivy.ui.kit.'
+        value: 'com.ivy.wallet.ui.theme*'
+      - reason: 'UI 2.0. Pakai com.ivy.ui.kit.'
+        value: 'com.ivy.ui.component*'
+    # Semua Material dan ikonnya, kecuali androidx.compose.material3.Icon. UI 2.0 di com.ivy.legacy.ui, kecuali penghubung com.ivy.legacy.ui.kit
+    forbiddenPatterns: '^(androidx\.compose\.material3?(\.(?!Icon$).*)?|com\.ivy\.legacy\.ui\.(?!kit(\.|$)).*)$'
   ForbiddenMethodCall:
     active: false
     methods:
@@ -608,7 +645,7 @@ style:
     maxJumpCount: 1
   MagicNumber:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/*.kts']
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**', '**/test/**', '**/androidTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/*.kts']
     ignoreNumbers:
       - '-1'
       - '0'
@@ -631,6 +668,7 @@ style:
     maxChainedCalls: 5
   MaxLineLength:
     active: true
+    excludes: ['**/ui/kit/**', '**/ui/testing/kit/**']
     maxLineLength: 120
     excludePackageStatements: true
     excludeImportStatements: true

@@ -16,4 +16,10 @@ sealed interface Screen {
     /** Comes from the bottom and not from the side, because it is a short task and not a next page. */
     val rises: Boolean
         get() = false
+
+    /** Where it goes on a display wide enough for two panes. */
+    val pane: PaneRole
+        get() = PaneRole.Detail
 }
+
+enum class PaneRole { List, Detail, Dialog, Full }

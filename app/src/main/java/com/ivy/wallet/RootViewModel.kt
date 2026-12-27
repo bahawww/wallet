@@ -121,10 +121,10 @@ class RootViewModel @Inject constructor(
         if (isOnboardingCompleted()) {
             navigateOnboardedUser(intent)
         } else {
-            nav.navigateTo(OnboardingScreen)
+            nav.navigateTo(OnboardingScreen())
         }
         if (!legalRepo.isDisclaimerAccepted()) {
-            nav.navigateTo(DisclaimerScreen)
+            nav.navigateTo(DisclaimerScreen())
         }
 
         // Shows the content or the lock

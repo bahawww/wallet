@@ -73,7 +73,7 @@ class LogoutLogic @Inject constructor(
 
         dataObserver.post(DataWriteEvent.AllDataChange)
         navigation.resetBackStack()
-        navigation.navigateTo(OnboardingScreen)
+        navigation.navigateTo(OnboardingScreen())
     }
 
     private suspend fun deleteAllData() {

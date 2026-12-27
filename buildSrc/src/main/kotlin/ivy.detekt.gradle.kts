@@ -35,6 +35,8 @@ tasks.withType<Detekt> {
 
     include("**/*.kt", "**/*.kts")
     exclude("**/resources/**", "**/build/**", "docs/**")
+    // Drawings and tables that come from the design as they are
+    exclude("**/ui/kit/benda/**", "**/ui/kit/KitIcons.kt", "**/ui/kit/KitLogos.kt")
 
     parallel = true
 

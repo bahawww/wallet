@@ -20,3 +20,6 @@
 - TAHAP 1 SELESAI. Uji Android 17 dari 18; `SyncExchangeRatesUseCaseTest` butuh internet, emulator di sini tidak punya: ulangi di HP. Backup 2.0 dibaca 3.0 dan backup 3.0 dibaca kode v2.0 asli: 300 transaksi acak, saldo 3 akun sama.
 
 ## Tahap 2
+- Kit terpasang; 16 Screen baru + parameter, tiap satu halaman berjudul. `KitShotTest` dan `KitTypeTest` lulus: hero 261,1 x 53,3 dp, `row` 106,0 x 20 dp.
+- Tinggi hero tadinya 61 dp. Sebab: Compose 1.13 hanya merapatkan baris pertama dan terakhir dengan `Mode.Tight` + `Trim.Both`. `KitType` memakainya untuk baris di bawah 1,21 (tinggi Inter sendiri). `BlurMask`: `asFrameworkPaint()` diganti `nativePaint` (usang).
+- detekt: kode gambar `kit/benda`, `KitIcons`, `KitLogos` dikecualikan (disalin apa adanya); angka dan panjang baris di kit dibiarkan. Parameter kerangka yang belum dipakai hilang saat diisi.

@@ -56,7 +56,7 @@ class OnboardingRestoreTest {
             transactionReminderLogic = mockk(relaxed = true),
             preloadDataLogic = mockk(),
         )
-        nav.navigateTo(OnboardingScreen)
+        nav.navigateTo(OnboardingScreen())
     }
 
     @After
@@ -83,7 +83,7 @@ class OnboardingRestoreTest {
         viewModel.importFinished(success = true)
 
         eventually(5.seconds) { viewModel.state.value shouldBe OnboardingState.CURRENCY }
-        nav.currentScreen shouldBe OnboardingScreen
+        nav.currentScreen shouldBe OnboardingScreen()
     }
 
     @Test
@@ -92,14 +92,14 @@ class OnboardingRestoreTest {
             startOnboarding()
             settings = listOf(settings.single().copy(currency = "EUR"))
 
-            viewModel.start(OnboardingScreen, isSystemDarkMode = false)
+            viewModel.start(OnboardingScreen(), isSystemDarkMode = false)
 
             eventually(5.seconds) { state().currency.code shouldBe "EUR" }
         }
     }
 
     private suspend fun startOnboarding() {
-        viewModel.start(OnboardingScreen, isSystemDarkMode = false)
+        viewModel.start(OnboardingScreen(), isSystemDarkMode = false)
         eventually(5.seconds) { viewModel.state.value shouldBe OnboardingState.LOGIN }
     }
 

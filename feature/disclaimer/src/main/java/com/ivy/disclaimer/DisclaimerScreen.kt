@@ -31,6 +31,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
+import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.component.GroupedListArrangement
@@ -38,7 +39,8 @@ import com.ivy.ui.component.GroupedListItem
 import com.ivy.ui.component.PrimaryButton
 
 @Composable
-fun DisclaimerScreenImpl() {
+@Suppress("UnusedParameter")
+fun DisclaimerScreenImpl(screen: DisclaimerScreen) {
     val viewModel: DisclaimerViewModel = screenScopedViewModel()
     val viewState = viewModel.uiState()
 

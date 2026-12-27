@@ -105,9 +105,9 @@ class NavigationTest {
         navigation.navigateTo(SettingsScreen)
         navigation.resetBackStack()
 
-        navigation.navigateTo(OnboardingScreen)
+        navigation.navigateTo(OnboardingScreen())
 
-        navigation.change.upper?.screen shouldBe OnboardingScreen
+        navigation.change.upper?.screen shouldBe OnboardingScreen()
         navigation.back() shouldBe false
     }
 

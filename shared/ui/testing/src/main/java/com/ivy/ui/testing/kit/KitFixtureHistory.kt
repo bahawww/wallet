@@ -1,0 +1,987 @@
+@file:Suppress("MaxLineLength", "TopLevelPropertyNaming")
+
+package com.ivy.ui.testing.kit
+
+// Dibuat mesin dari mockup. Jangan dibaca atau diubah dengan tangan.
+// hari|nama|kategori|akun|jumlah|akun tujuan|jam. Hari 1 = 1 Des 2026, 0 = 30 Nov 2026.
+
+/** 1 sampai 24 Desember 2026, urutannya seperti di layar. */
+internal const val DecemberRows = """
+24|Warung Bu Sri|makan|gopay|-28000||12.00
+24|Gojek|transport|gopay|-17500||12.17
+23|Indomaret|belanja|tunai|-86400||17.34
+23|Simpan ke Dana darurat|transfer|bca|1750000|darurat|09.51
+23|Gaji Desember|gaji|bca|10000000||14.08
+22|CGV|hiburan|bca|-120000||19.25
+22|Kopi Kenangan|makan|gopay|-24000||12.42
+21|Nasi Padang Sederhana|makan|tunai|-32000||19.59
+21|Isi saldo GoPay|transfer|bca|500000|gopay|08.16
+20|Superindo|belanja|bca|-312500||13.33
+20|Bakmi GM|makan|bca|-148000||19.50
+19|Gramedia|belanja|bca|-129000||10.07
+19|Kopi Kenangan|makan|gopay|-24000||12.24
+18|Pertamina|transport|tunai|-100000||07.41
+18|Ayam Geprek|makan|gopay|-36000||08.58
+17|Warung Bu Sri|makan|gopay|-28000||12.15
+17|Gojek|transport|gopay|-21000||09.32
+16|Tiket kereta|transport|bca|-240000||14.49
+16|Warung Bu Sri|makan|gopay|-28000||12.06
+15|IndiHome|tagihan|bca|-385000||11.23
+15|Kopi Kenangan|makan|gopay|-24000||08.40
+14|Alfamart|belanja|tunai|-64100||08.57
+14|Warung Bu Sri|makan|gopay|-26000||19.14
+13|Steam|hiburan|bca|-199000||18.31
+13|Solaria|makan|bca|-132000||12.48
+12|Superindo|belanja|bca|-289000||15.05
+12|Pizza Hut|makan|bca|-214000||08.22
+11|Ayam Geprek|makan|gopay|-51000||12.39
+11|Grab|transport|gopay|-38500||17.56
+10|Listrik PLN|tagihan|bca|-350000||09.13
+10|Nasi goreng|makan|tunai|-28000||12.30
+9|Kopi Kenangan|makan|gopay|-24000||19.47
+9|Gojek|transport|gopay|-19000||11.04
+8|Telkomsel|tagihan|bca|-115000||16.21
+8|Bakso Pak Kumis|makan|tunai|-30000||19.38
+7|Isi e-money|transport|bca|-52000||13.55
+7|Warteg Bahari|makan|tunai|-25000||12.12
+6|Sate Khas Senayan|makan|bca|-186000||19.29
+6|Futsal|hiburan|tunai|-75000||15.46
+5|Indomaret|belanja|tunai|-64000||07.03
+5|Spotify|hiburan|bca|-59000||12.20
+5|Martabak|makan|tunai|-48000||08.37
+4|Pertamina|transport|tunai|-100000||09.54
+3|HokBen|makan|bca|-98000||19.11
+2|Gojek|transport|gopay|-24000||19.28
+2|Kopi Tuku|makan|gopay|-22000||12.45
+1|Netflix|hiburan|bca|-120000||16.02
+1|Warteg Bahari|makan|tunai|-24000||08.19
+"""
+
+/** Akhir November 2026 yang ditulis tangan di mockup. */
+internal const val LateNovemberRows = """
+0|Warung Bu Sri|makan|gopay|-28000||12.10
+-1|Pertamina|transport|tunai|-100000||17.45
+-2|CGV|hiburan|bca|-100000||19.20
+-2|Kopi Kenangan|makan|gopay|-24000||16.05
+-3|Superindo|belanja|bca|-276000||18.30
+-4|Gojek|transport|gopay|-19000||08.15
+-5|Nasi Padang Sederhana|makan|tunai|-34000||12.40
+0|Gym|hiburan|bca|-150000||07.05
+-2|ChatGPT|tagihan|bca|-115000||07.00
+-4|YouTube|hiburan|gopay|-59000||07.00
+"""
+
+/** Oktober 2025 sampai 23 November 2026. */
+internal const val HistoryRows = """
+-7|Warteg Bahari|makan|tunai|-20000||19.51
+-7|Gaji November|gaji|bca|6000000||09.00
+-10|Superindo|belanja|bca|-236100||18.33
+-10|Iuran RT|tagihan|tunai|-50000||18.30
+-10|Superindo|belanja|bca|-187700||18.10
+-10|HokBen|makan|bca|-93000||13.53
+-11|Indomaret|belanja|tunai|-47000||17.49
+-12|Pertamina|transport|tunai|-100000||17.20
+-13|Bakso Pak Kumis|makan|tunai|-25000||19.35
+-15|Bakso Pak Kumis|makan|tunai|-30000||12.36
+-15|IndiHome|tagihan|bca|-385000||10.05
+-15|Tiket kereta|transport|bca|-245000||08.37
+-16|Bakmi GM|makan|bca|-97000||13.16
+-17|Warung Bu Sri|makan|gopay|-24000||19.06
+-17|Alfamart|belanja|tunai|-41700||16.41
+-17|Gojek|transport|gopay|-28000||08.17
+-18|Indomaret|belanja|tunai|-84000||16.32
+-18|Gojek|transport|gopay|-18000||07.39
+-19|Pizza Hut|makan|bca|-221000||13.27
+-20|Listrik PLN|tagihan|bca|-340000||19.40
+-21|Kopi Kenangan|makan|gopay|-24000||14.09
+-22|Gojek|transport|gopay|-25000||17.03
+-22|Telkomsel|tagihan|bca|-115000||09.10
+-23|Solaria|makan|bca|-95000||13.03
+-24|Superindo|belanja|bca|-229500||18.25
+-24|Sate Khas Senayan|makan|bca|-163000||13.26
+-25|Warteg Bahari|makan|tunai|-21000||12.56
+-25|Spotify|hiburan|bca|-59000||07.00
+-26|Pertamina|transport|tunai|-100000||17.35
+-27|Uniqlo|belanja|bca|-333000||18.21
+-27|Tarik tunai|transfer|bca|700000|tunai|12.05
+-28|HokBen|makan|bca|-108000||19.22
+-28|Isi saldo GoPay|transfer|bca|250000|gopay|08.30
+-29|Steam|hiburan|bca|-145000||17.45
+-29|Nasi Padang Sederhana|makan|tunai|-35000||12.44
+-29|Netflix|hiburan|bca|-120000||07.00
+-30|Futsal|hiburan|tunai|-75000||17.51
+-30|Indomaret|belanja|tunai|-43000||15.13
+-31|Uniqlo|belanja|bca|-353000||17.50
+-31|Martabak|makan|tunai|-48000||13.35
+-31|Gym|hiburan|bca|-150000||07.05
+-32|HokBen|makan|bca|-95000||12.07
+-33|Nasi Padang Sederhana|makan|tunai|-38000||12.28
+-33|ChatGPT|tagihan|bca|-115000||07.00
+-34|Kopi Kenangan|makan|gopay|-24000||09.44
+-35|Kopi Tuku|makan|gopay|-22000||16.33
+-35|YouTube|hiburan|gopay|-59000||07.00
+-36|Grab|transport|gopay|-35000||18.28
+-36|Alfamart|belanja|tunai|-71700||17.15
+-36|Steam|hiburan|bca|-155000||15.06
+-36|Warteg Bahari|makan|tunai|-22000||12.20
+-37|Gojek|transport|gopay|-25000||17.51
+-38|CGV|hiburan|bca|-66000||15.27
+-38|Gaji Oktober|gaji|bca|6000000||09.00
+-39|Kopi Kenangan|makan|gopay|-24000||14.24
+-39|Gojek|transport|gopay|-18000||08.10
+-40|Superindo|belanja|bca|-167400||18.10
+-40|Superindo|belanja|bca|-264300||16.26
+-41|Gojek|transport|gopay|-26000||18.37
+-41|Iuran RT|tagihan|tunai|-50000||18.30
+-41|Warteg Bahari|makan|tunai|-19000||12.11
+-42|Ayam Geprek|makan|gopay|-36000||12.11
+-43|Bakmi GM|makan|bca|-101000||19.55
+-43|Pertamina|transport|tunai|-100000||17.20
+-43|Solaria|makan|bca|-133000||12.30
+-44|Gojek|transport|gopay|-27000||17.54
+-44|Warung Bu Sri|makan|gopay|-29000||13.13
+-45|Gojek|transport|gopay|-30000||17.04
+-45|Futsal|hiburan|tunai|-75000||15.59
+-46|Pizza Hut|makan|bca|-162000||19.36
+-46|Nasi goreng|makan|tunai|-27000||13.27
+-46|IndiHome|tagihan|bca|-385000||10.05
+-47|HokBen|makan|bca|-110000||19.51
+-47|Kopi Kenangan|makan|gopay|-24000||14.12
+-48|CGV|hiburan|bca|-83000||18.19
+-49|Gojek|transport|gopay|-23000||07.45
+-49|Grab|transport|gopay|-37000||07.02
+-50|Bakso Pak Kumis|makan|tunai|-32000||12.30
+-50|Warung Bu Sri|makan|gopay|-25000||12.01
+-51|Bakso Pak Kumis|makan|tunai|-31000||19.59
+-51|Martabak|makan|tunai|-52000||19.54
+-51|Listrik PLN|tagihan|bca|-325000||19.40
+-52|Kopi Kenangan|makan|gopay|-24000||09.35
+-53|Telkomsel|tagihan|bca|-115000||09.10
+-54|Futsal|hiburan|tunai|-75000||15.27
+-54|Kopi Tuku|makan|gopay|-22000||09.35
+-55|Superindo|belanja|bca|-204600||18.25
+-55|Indomaret|belanja|tunai|-79000||15.59
+-55|Warung Bu Sri|makan|gopay|-22000||13.27
+-55|Gojek|transport|gopay|-22000||08.56
+-56|Spotify|hiburan|bca|-59000||07.00
+-57|Pertamina|transport|tunai|-100000||17.35
+-58|Indomaret|belanja|tunai|-84000||18.32
+-58|Grab|transport|gopay|-27000||17.38
+-58|Tarik tunai|transfer|bca|1150000|tunai|12.05
+-59|Uniqlo|belanja|bca|-276000||19.06
+-59|Kopi Tuku|makan|gopay|-22000||14.11
+-59|Isi saldo GoPay|transfer|bca|800000|gopay|08.30
+-60|Grab|transport|gopay|-36000||18.08
+-60|Netflix|hiburan|bca|-120000||07.00
+-61|Gramedia|belanja|bca|-146000||17.09
+-61|Kopi Tuku|makan|gopay|-22000||16.54
+-61|Sate Khas Senayan|makan|bca|-156000||12.56
+-61|Gym|hiburan|bca|-150000||07.05
+-62|Kopi Kenangan|makan|gopay|-24000||16.52
+-63|Kopi Kenangan|makan|gopay|-24000||09.59
+-63|Gojek|transport|gopay|-26000||07.27
+-63|ChatGPT|tagihan|bca|-115000||07.00
+-64|Indomaret|belanja|tunai|-87000||16.52
+-65|Uniqlo|belanja|bca|-308000||16.31
+-65|Warung Bu Sri|makan|gopay|-24000||13.09
+-65|YouTube|hiburan|gopay|-59000||07.00
+-66|Gojek|transport|gopay|-20000||18.25
+-66|Ayam Geprek|makan|gopay|-40000||12.03
+-67|Nasi goreng|makan|tunai|-28000||19.42
+-67|Gojek|transport|gopay|-15000||17.20
+-67|Warteg Bahari|makan|tunai|-25000||12.51
+-67|Simpan ke Dana darurat|transfer|bca|250000|darurat|09.15
+-68|Gaji September|gaji|bca|6000000||09.00
+-69|Steam|hiburan|bca|-165000||19.21
+-69|Indomaret|belanja|tunai|-60000||19.06
+-69|Nasi goreng|makan|tunai|-23000||12.06
+-71|Iuran RT|tagihan|tunai|-50000||18.30
+-71|Superindo|belanja|bca|-191700||18.10
+-71|Warung Bu Sri|makan|gopay|-30000||13.50
+-72|Gojek|transport|gopay|-29000||17.40
+-72|HokBen|makan|bca|-87000||13.42
+-73|Alfamart|belanja|tunai|-78300||19.48
+-73|Bakso Pak Kumis|makan|tunai|-31000||19.43
+-73|Pertamina|transport|tunai|-100000||17.20
+-73|Futsal|hiburan|tunai|-75000||15.40
+-74|Kopi Kenangan|makan|gopay|-24000||14.24
+-74|Solaria|makan|bca|-120000||12.34
+-74|Isi e-money|transport|bca|-100000||08.40
+-75|Warung Bu Sri|makan|gopay|-23000||19.08
+-75|Nasi goreng|makan|tunai|-27000||13.13
+-76|Nasi Padang Sederhana|makan|tunai|-31000||19.41
+-76|Indomaret|belanja|tunai|-78000||17.59
+-76|IndiHome|tagihan|bca|-385000||10.05
+-77|Warung Bu Sri|makan|gopay|-28000||19.16
+-77|CGV|hiburan|bca|-53000||18.42
+-78|Gramedia|belanja|bca|-156000||19.10
+-78|Warung Bu Sri|makan|gopay|-23000||13.08
+-79|Bakso Pak Kumis|makan|tunai|-30000||19.13
+-79|Alfamart|belanja|tunai|-47800||18.07
+-79|Gojek|transport|gopay|-21000||18.05
+-80|Indomaret|belanja|tunai|-88000||18.54
+-80|Gojek|transport|gopay|-24000||17.01
+-80|Bakmi GM|makan|bca|-117000||13.27
+-81|Listrik PLN|tagihan|bca|-310000||19.40
+-81|Uniqlo|belanja|bca|-275000||16.03
+-81|Nasi Padang Sederhana|makan|tunai|-32000||12.13
+-81|Grab|transport|gopay|-38000||07.26
+-83|Superindo|belanja|bca|-234200||18.25
+-83|Telkomsel|tagihan|bca|-115000||09.10
+-84|Gojek|transport|gopay|-15000||17.04
+-84|Ayam Geprek|makan|gopay|-33000||13.52
+-86|Gojek|transport|gopay|-25000||18.56
+-86|Pizza Hut|makan|bca|-221000||13.34
+-86|Warteg Bahari|makan|tunai|-21000||13.27
+-86|Servis motor|transport|bca|-385000||13.20
+-86|Spotify|hiburan|bca|-59000||07.00
+-87|Pertamina|transport|tunai|-100000||17.35
+-88|Isi e-money|transport|bca|-100000||17.13
+-88|Tarik tunai|transfer|bca|1200000|tunai|12.05
+-89|Nasi Padang Sederhana|makan|tunai|-30000||13.01
+-89|Isi saldo GoPay|transfer|bca|650000|gopay|08.30
+-90|Kopi Tuku|makan|gopay|-22000||16.34
+-90|Netflix|hiburan|bca|-120000||07.00
+-92|Warteg Bahari|makan|tunai|-18000||19.49
+-92|Warung Bu Sri|makan|gopay|-28000||12.10
+-93|Ayam Geprek|makan|gopay|-31000||19.20
+-93|Alfamart|belanja|tunai|-56400||16.58
+-94|Tiket kereta|transport|bca|-199000||17.38
+-95|Ayam Geprek|makan|gopay|-42000||12.58
+-95|Sate Khas Senayan|makan|bca|-187000||12.46
+-97|Warteg Bahari|makan|tunai|-25000||19.33
+-97|Gramedia|belanja|bca|-147000||18.34
+-99|Martabak|makan|tunai|-55000||13.33
+-100|Superindo|belanja|bca|-190700||18.10
+-100|Steam|hiburan|bca|-199000||17.37
+-101|Nasi goreng|makan|tunai|-22000||12.59
+-101|Gaji Agustus|gaji|bca|6000000||09.00
+-102|Solaria|makan|bca|-107000||12.01
+-103|Futsal|hiburan|tunai|-75000||15.02
+-103|Tiket kereta|transport|bca|-214000||08.06
+-104|Warung Bu Sri|makan|gopay|-22000||19.37
+-104|Pertamina|transport|tunai|-100000||17.20
+-104|Nasi Padang Sederhana|makan|tunai|-32000||13.06
+-104|Gojek|transport|gopay|-18000||07.10
+-105|Nasi Padang Sederhana|makan|tunai|-36000||13.23
+-106|Kopi Kenangan|makan|gopay|-24000||14.56
+-106|Kopi Tuku|makan|gopay|-22000||14.40
+-106|Lomba 17an|hiburan|tunai|-50000||13.20
+-107|IndiHome|tagihan|bca|-385000||10.05
+-108|Alfamart|belanja|tunai|-80500||15.08
+-109|Martabak|makan|tunai|-53000||19.59
+-109|Warteg Bahari|makan|tunai|-19000||19.47
+-109|Superindo|belanja|bca|-326300||17.30
+-110|Pizza Hut|makan|bca|-173000||13.26
+-112|Warung Bu Sri|makan|gopay|-28000||19.53
+-112|Listrik PLN|tagihan|bca|-345000||19.40
+-112|Steam|hiburan|bca|-99000||17.56
+-112|Kopi Kenangan|makan|gopay|-24000||16.56
+-113|Indomaret|belanja|tunai|-35000||19.54
+-113|Gojek|transport|gopay|-22000||17.58
+-113|HokBen|makan|bca|-98000||13.50
+-113|Sate Khas Senayan|makan|bca|-158000||13.48
+-114|Telkomsel|tagihan|bca|-115000||09.10
+-115|Isi e-money|transport|bca|-100000||08.30
+-116|Superindo|belanja|bca|-233000||18.25
+-117|Alfamart|belanja|tunai|-62100||19.28
+-117|Indomaret|belanja|tunai|-44000||16.10
+-117|Spotify|hiburan|bca|-59000||07.00
+-118|Pertamina|transport|tunai|-100000||17.35
+-118|Gojek|transport|gopay|-24000||17.29
+-119|Warteg Bahari|makan|tunai|-22000||13.40
+-119|Tarik tunai|transfer|bca|950000|tunai|12.05
+-120|Warung Bu Sri|makan|gopay|-25000||12.41
+-120|Kopi Kenangan|makan|gopay|-24000||09.34
+-120|Isi saldo GoPay|transfer|bca|450000|gopay|08.30
+-121|Warung Bu Sri|makan|gopay|-22000||13.03
+-121|Tiket kereta|transport|bca|-180000||07.28
+-121|Gojek|transport|gopay|-24000||07.20
+-121|Netflix|hiburan|bca|-120000||07.00
+-122|Grab|transport|gopay|-21000||18.43
+-122|Kopi Kenangan|makan|gopay|-24000||14.12
+-122|Warung Bu Sri|makan|gopay|-25000||13.33
+-123|Solaria|makan|bca|-108000||12.44
+-124|Isi e-money|transport|bca|-100000||18.05
+-125|Warteg Bahari|makan|tunai|-26000||19.30
+-125|Indomaret|belanja|tunai|-55000||16.34
+-125|Kopi Kenangan|makan|gopay|-24000||14.08
+-125|Martabak|makan|tunai|-53000||12.14
+-126|Indomaret|belanja|tunai|-84000||15.08
+-127|Indomaret|belanja|tunai|-52000||19.56
+-128|CGV|hiburan|bca|-97000||19.42
+-128|Uniqlo|belanja|bca|-204000||17.56
+-129|Gojek|transport|gopay|-22000||18.05
+-129|Steam|hiburan|bca|-189000||16.51
+-130|Gojek|transport|gopay|-25000||17.36
+-130|Kopi Kenangan|makan|gopay|-24000||09.38
+-130|Gaji Juli|gaji|bca|6000000||09.00
+-131|Pizza Hut|makan|bca|-217000||19.15
+-131|Ayam Geprek|makan|gopay|-35000||12.34
+-131|Martabak|makan|tunai|-45000||12.23
+-132|Superindo|belanja|bca|-180500||18.10
+-133|Warung Bu Sri|makan|gopay|-26000||19.56
+-133|Gojek|transport|gopay|-18000||17.04
+-133|Ayam Geprek|makan|gopay|-39000||12.43
+-134|Kopi Tuku|makan|gopay|-22000||16.05
+-134|Solaria|makan|bca|-102000||13.24
+-134|Bakso Pak Kumis|makan|tunai|-26000||12.01
+-135|Nasi Padang Sederhana|makan|tunai|-33000||19.08
+-135|Indomaret|belanja|tunai|-94000||18.10
+-135|Pertamina|transport|tunai|-100000||17.20
+-136|Ayam Geprek|makan|gopay|-33000||19.58
+-137|Ayam Geprek|makan|gopay|-36000||19.43
+-137|Warung Bu Sri|makan|gopay|-27000||12.10
+-137|Warteg Bahari|makan|tunai|-18000||12.01
+-137|Isi e-money|transport|bca|-100000||07.42
+-138|Ayam Geprek|makan|gopay|-39000||19.55
+-138|Gojek|transport|gopay|-22000||17.55
+-138|Kopi Kenangan|makan|gopay|-24000||14.31
+-138|IndiHome|tagihan|bca|-385000||10.05
+-139|Alfamart|belanja|tunai|-76800||15.53
+-139|Gojek|transport|gopay|-23000||07.59
+-140|Warteg Bahari|makan|tunai|-25000||19.19
+-140|Nasi Padang Sederhana|makan|tunai|-36000||13.40
+-140|Warung Bu Sri|makan|gopay|-27000||12.30
+-140|Sate Khas Senayan|makan|bca|-185000||12.23
+-142|Bakmi GM|makan|bca|-141000||19.35
+-142|Uniqlo|belanja|bca|-199000||18.44
+-142|Bakso Pak Kumis|makan|tunai|-26000||13.08
+-143|Warung Bu Sri|makan|gopay|-24000||19.54
+-143|Listrik PLN|tagihan|bca|-330000||19.40
+-143|Nasi Padang Sederhana|makan|tunai|-32000||12.36
+-144|Superindo|belanja|bca|-220700||18.25
+-144|Nasi Padang Sederhana|makan|tunai|-34000||13.40
+-144|Warung Bu Sri|makan|gopay|-27000||12.33
+-145|Kopi Kenangan|makan|gopay|-24000||14.11
+-145|Ayam Geprek|makan|gopay|-39000||13.20
+-145|Warung Bu Sri|makan|gopay|-27000||12.49
+-145|Telkomsel|tagihan|bca|-115000||09.10
+-146|Solaria|makan|bca|-120000||19.23
+-146|Futsal|hiburan|tunai|-75000||18.11
+-146|Kopi Kenangan|makan|gopay|-24000||14.36
+-146|Ayam Geprek|makan|gopay|-30000||13.58
+-146|Nasi Padang Sederhana|makan|tunai|-37000||12.54
+-146|HokBen|makan|bca|-97000||12.05
+-147|Warteg Bahari|makan|tunai|-26000||13.38
+-147|Warung Bu Sri|makan|gopay|-30000||12.00
+-147|Kopi Kenangan|makan|gopay|-24000||09.59
+-148|Warteg Bahari|makan|tunai|-24000||19.41
+-148|Spotify|hiburan|bca|-59000||07.00
+-149|Warung Bu Sri|makan|gopay|-30000||19.37
+-149|Pertamina|transport|tunai|-100000||17.35
+-150|Ayam Geprek|makan|gopay|-38000||19.29
+-150|Kopi Kenangan|makan|gopay|-24000||14.22
+-150|Tarik tunai|transfer|bca|1300000|tunai|12.05
+-151|Isi saldo GoPay|transfer|bca|1100000|gopay|08.30
+-152|Kopi Kenangan|makan|gopay|-24000||16.35
+-152|Indomaret|belanja|tunai|-54000||15.32
+-152|Ayam Geprek|makan|gopay|-30000||12.19
+-152|Warteg Bahari|makan|tunai|-18000||12.18
+-152|Netflix|hiburan|bca|-120000||07.00
+-153|Warteg Bahari|makan|tunai|-22000||12.25
+-154|CGV|hiburan|bca|-116000||19.19
+-154|Indomaret|belanja|tunai|-78000||17.49
+-154|HokBen|makan|bca|-81000||13.17
+-155|Pizza Hut|makan|bca|-219000||13.27
+-155|Bakso Pak Kumis|makan|tunai|-31000||13.02
+-157|Bakmi GM|makan|bca|-107000||12.30
+-158|Gramedia|belanja|bca|-132000||16.52
+-158|Superindo|belanja|bca|-262200||16.23
+-158|Warung Bu Sri|makan|gopay|-29000||13.51
+-159|Grab|transport|gopay|-26000||17.32
+-160|Alfamart|belanja|tunai|-51300||15.58
+-160|Gaji Juni|gaji|bca|5500000||09.00
+-161|Indomaret|belanja|tunai|-38000||17.42
+-161|Ayam Geprek|makan|gopay|-39000||13.07
+-162|Indomaret|belanja|tunai|-66000||19.24
+-162|Gojek|transport|gopay|-26000||18.55
+-162|Superindo|belanja|bca|-160100||18.10
+-163|Gojek|transport|gopay|-15000||18.08
+-165|Pertamina|transport|tunai|-100000||17.20
+-165|Alfamart|belanja|tunai|-38000||16.08
+-165|Ayam Geprek|makan|gopay|-40000||12.57
+-166|Bakmi GM|makan|bca|-90000||12.23
+-167|Kopi Kenangan|makan|gopay|-24000||09.24
+-168|IndiHome|tagihan|bca|-385000||10.05
+-168|Gojek|transport|gopay|-25000||08.55
+-169|Bakso Pak Kumis|makan|tunai|-27000||19.53
+-169|Futsal|hiburan|tunai|-75000||19.18
+-169|Superindo|belanja|bca|-224000||17.32
+-170|Warteg Bahari|makan|tunai|-25000||19.33
+-170|Dokter gigi|tagihan|bca|-350000||13.20
+-171|Nasi Padang Sederhana|makan|tunai|-36000||13.54
+-172|Warung Bu Sri|makan|gopay|-30000||13.03
+-172|Kopi Tuku|makan|gopay|-22000||09.39
+-173|Sate Khas Senayan|makan|bca|-171000||19.47
+-173|Listrik PLN|tagihan|bca|-315000||19.40
+-173|Indomaret|belanja|tunai|-69000||15.08
+-173|Nasi Padang Sederhana|makan|tunai|-28000||13.48
+-173|Kopi Kenangan|makan|gopay|-24000||09.52
+-174|Warung Bu Sri|makan|gopay|-29000||13.01
+-174|Ayam Geprek|makan|gopay|-30000||12.44
+-175|Alfamart|belanja|tunai|-36700||19.32
+-175|Solaria|makan|bca|-135000||12.51
+-175|Telkomsel|tagihan|bca|-115000||09.10
+-175|Gojek|transport|gopay|-27000||08.57
+-176|Nasi goreng|makan|tunai|-25000||19.40
+-176|Gojek|transport|gopay|-15000||18.35
+-176|Superindo|belanja|bca|-195700||18.25
+-177|Martabak|makan|tunai|-46000||12.29
+-177|Bakso Pak Kumis|makan|tunai|-32000||12.28
+-178|HokBen|makan|bca|-99000||13.29
+-178|Pizza Hut|makan|bca|-166000||12.31
+-178|Spotify|hiburan|bca|-59000||07.00
+-179|Pertamina|transport|tunai|-100000||17.35
+-179|Bakmi GM|makan|bca|-90000||13.15
+-179|Gojek|transport|gopay|-28000||07.43
+-180|Ayam Geprek|makan|gopay|-41000||13.00
+-180|Warung Bu Sri|makan|gopay|-30000||12.09
+-180|Tarik tunai|transfer|bca|1050000|tunai|12.05
+-181|Warung Bu Sri|makan|gopay|-27000||12.47
+-181|Isi saldo GoPay|transfer|bca|650000|gopay|08.30
+-182|Nasi Padang Sederhana|makan|tunai|-33000||19.18
+-182|Kopi Kenangan|makan|gopay|-24000||14.08
+-182|Netflix|hiburan|bca|-120000||07.00
+-183|Ayam Geprek|makan|gopay|-33000||19.56
+-183|Warung Bu Sri|makan|gopay|-28000||12.09
+-183|Tiket kereta|transport|bca|-243000||07.18
+-184|Solaria|makan|bca|-115000||19.35
+-184|HokBen|makan|bca|-92000||12.33
+-185|Pizza Hut|makan|bca|-219000||19.54
+-185|Martabak|makan|tunai|-57000||13.33
+-186|Warung Bu Sri|makan|gopay|-28000||19.37
+-186|Ayam Geprek|makan|gopay|-33000||12.08
+-187|Steam|hiburan|bca|-111000||17.07
+-187|Martabak|makan|tunai|-60000||12.55
+-187|Gojek|transport|gopay|-24000||07.07
+-188|Warung Bu Sri|makan|gopay|-29000||12.29
+-189|Isi e-money|transport|bca|-100000||18.26
+-190|Indomaret|belanja|tunai|-93000||16.36
+-190|Warung Bu Sri|makan|gopay|-23000||13.28
+-191|Gojek|transport|gopay|-15000||18.20
+-192|Gaji Mei|gaji|bca|5500000||09.00
+-193|Alfamart|belanja|tunai|-31700||18.43
+-193|Superindo|belanja|bca|-186000||18.10
+-193|Gramedia|belanja|bca|-100000||16.34
+-194|Nasi Padang Sederhana|makan|tunai|-28000||12.59
+-196|Tiket kereta|transport|bca|-192000||17.46
+-196|Pertamina|transport|tunai|-100000||17.20
+-196|Warung Bu Sri|makan|gopay|-30000||12.20
+-196|Warteg Bahari|makan|tunai|-20000||12.20
+-197|Indomaret|belanja|tunai|-49000||18.05
+-198|Gojek|transport|gopay|-27000||18.01
+-198|Indomaret|belanja|tunai|-82000||16.51
+-198|Bakmi GM|makan|bca|-121000||13.25
+-199|Warung Bu Sri|makan|gopay|-22000||13.54
+-199|IndiHome|tagihan|bca|-385000||10.05
+-201|Alfamart|belanja|tunai|-38400||15.14
+-204|Listrik PLN|tagihan|bca|-355000||19.40
+-205|Uniqlo|belanja|bca|-372000||17.42
+-205|Kopi Tuku|makan|gopay|-22000||09.42
+-206|Superindo|belanja|bca|-227400||18.25
+-206|Steam|hiburan|bca|-180000||15.14
+-206|Telkomsel|tagihan|bca|-115000||09.10
+-207|Warung Bu Sri|makan|gopay|-27000||13.18
+-207|Gojek|transport|gopay|-30000||07.07
+-208|Warteg Bahari|makan|tunai|-26000||19.01
+-208|CGV|hiburan|bca|-62000||17.12
+-208|Warung Bu Sri|makan|gopay|-22000||13.27
+-208|Gojek|transport|gopay|-20000||08.48
+-209|Grab|transport|gopay|-39000||08.50
+-209|Spotify|hiburan|bca|-59000||07.00
+-210|Superindo|belanja|bca|-238500||19.31
+-210|Pertamina|transport|tunai|-100000||17.35
+-210|Nasi Padang Sederhana|makan|tunai|-28000||12.30
+-210|Tiket kereta|transport|bca|-181000||08.54
+-211|Tarik tunai|transfer|bca|900000|tunai|12.05
+-212|Ayam Geprek|makan|gopay|-37000||19.24
+-212|Isi saldo GoPay|transfer|bca|650000|gopay|08.30
+-213|Kopi Kenangan|makan|gopay|-24000||09.49
+-213|Netflix|hiburan|bca|-120000||07.00
+-214|Alfamart|belanja|tunai|-47900||16.28
+-215|Tiket kereta|transport|bca|-241000||08.47
+-216|Warteg Bahari|makan|tunai|-26000||12.29
+-217|Gojek|transport|gopay|-18000||07.10
+-218|Solaria|makan|bca|-100000||19.43
+-218|Warung Bu Sri|makan|gopay|-30000||13.39
+-219|Bakmi GM|makan|bca|-122000||13.13
+-219|Sate Khas Senayan|makan|bca|-158000||13.07
+-220|Indomaret|belanja|tunai|-80000||18.50
+-221|Gojek|transport|gopay|-23000||18.05
+-221|Indomaret|belanja|tunai|-35000||15.46
+-221|Warung Bu Sri|makan|gopay|-30000||13.30
+-221|Gaji April|gaji|bca|5500000||09.00
+-222|Superindo|belanja|bca|-184400||18.10
+-222|Gojek|transport|gopay|-29000||17.16
+-223|Indomaret|belanja|tunai|-56000||19.12
+-224|Uniqlo|belanja|bca|-350000||18.36
+-224|Tiket kereta|transport|bca|-259000||17.59
+-224|Gojek|transport|gopay|-15000||17.15
+-224|CGV|hiburan|bca|-102000||16.30
+-224|Kopi Tuku|makan|gopay|-22000||14.37
+-226|Alfamart|belanja|tunai|-50200||19.40
+-226|Nasi Padang Sederhana|makan|tunai|-30000||19.15
+-226|Pertamina|transport|tunai|-100000||17.20
+-227|Superindo|belanja|bca|-233800||17.41
+-227|Bakso Pak Kumis|makan|tunai|-28000||12.27
+-229|Warung Bu Sri|makan|gopay|-25000||12.18
+-229|IndiHome|tagihan|bca|-385000||10.05
+-230|Indomaret|belanja|tunai|-85000||17.28
+-230|Kopi Kenangan|makan|gopay|-24000||14.11
+-231|Bakmi GM|makan|bca|-115000||12.32
+-233|Bakso Pak Kumis|makan|tunai|-29000||13.42
+-233|Nasi Padang Sederhana|makan|tunai|-33000||12.55
+-233|Warteg Bahari|makan|tunai|-21000||12.46
+-233|Warung Bu Sri|makan|gopay|-30000||12.44
+-234|Listrik PLN|tagihan|bca|-340000||19.40
+-235|Kopi Tuku|makan|gopay|-22000||14.46
+-236|Solaria|makan|bca|-97000||19.32
+-236|Telkomsel|tagihan|bca|-115000||09.10
+-237|Superindo|belanja|bca|-336300||18.49
+-237|HokBen|makan|bca|-97000||12.02
+-237|Kopi Kenangan|makan|gopay|-24000||09.16
+-237|Gojek|transport|gopay|-15000||07.44
+-238|Superindo|belanja|bca|-225400||18.25
+-238|Gojek|transport|gopay|-30000||07.55
+-239|Spotify|hiburan|bca|-59000||07.00
+-240|Pertamina|transport|tunai|-100000||17.35
+-241|Sate Khas Senayan|makan|bca|-164000||12.13
+-241|Tarik tunai|transfer|bca|850000|tunai|12.05
+-242|Warung Bu Sri|makan|gopay|-22000||19.39
+-242|Kopi Tuku|makan|gopay|-22000||14.30
+-242|Pizza Hut|makan|bca|-197000||13.18
+-242|Kopi Kenangan|makan|gopay|-24000||09.42
+-242|Isi saldo GoPay|transfer|bca|600000|gopay|08.30
+-243|Warung Bu Sri|makan|gopay|-25000||19.16
+-243|Gojek|transport|gopay|-28000||18.38
+-243|Warteg Bahari|makan|tunai|-20000||13.23
+-243|Netflix|hiburan|bca|-120000||07.00
+-245|Gojek|transport|gopay|-16000||17.03
+-245|Gramedia|belanja|bca|-95000||16.55
+-245|Sate Khas Senayan|makan|bca|-180000||12.43
+-245|Kopi Kenangan|makan|gopay|-24000||09.24
+-246|Bakso Pak Kumis|makan|tunai|-26000||12.53
+-247|Warteg Bahari|makan|tunai|-21000||19.18
+-247|Indomaret|belanja|tunai|-40000||17.41
+-248|Indomaret|belanja|tunai|-65000||15.37
+-248|Nasi goreng|makan|tunai|-28000||13.14
+-250|Grab|transport|gopay|-18000||17.33
+-250|CGV|hiburan|bca|-79000||15.59
+-250|Uniqlo|belanja|bca|-242000||15.31
+-251|Futsal|hiburan|tunai|-75000||18.41
+-252|Alfamart|belanja|tunai|-54000||17.01
+-252|Gaji Maret|gaji|bca|5500000||09.00
+-254|Superindo|belanja|bca|-181200||18.10
+-255|Warteg Bahari|makan|tunai|-24000||13.02
+-255|Solaria|makan|bca|-118000||12.45
+-256|Parsel Lebaran|belanja|bca|-350000||13.20
+-256|Nasi Padang Sederhana|makan|tunai|-35000||13.15
+-256|Martabak|makan|tunai|-47000||12.05
+-257|Pertamina|transport|tunai|-100000||17.20
+-257|Pizza Hut|makan|bca|-182000||13.42
+-258|Tiket kereta|transport|bca|-420000||13.20
+-259|CGV|hiburan|bca|-73000||18.13
+-260|IndiHome|tagihan|bca|-385000||10.05
+-263|Grab|transport|gopay|-37000||17.48
+-263|Bukber|makan|bca|-185000||13.20
+-263|Warung Bu Sri|makan|gopay|-30000||12.05
+-265|Listrik PLN|tagihan|bca|-320000||19.40
+-265|Gojek|transport|gopay|-25000||18.40
+-265|Indomaret|belanja|tunai|-57000||16.49
+-265|Nasi goreng|makan|tunai|-24000||12.59
+-266|Superindo|belanja|bca|-221400||18.25
+-266|Isi e-money|transport|bca|-100000||08.34
+-267|Nasi Padang Sederhana|makan|tunai|-34000||12.47
+-267|Telkomsel|tagihan|bca|-115000||09.10
+-268|Nasi Padang Sederhana|makan|tunai|-36000||13.45
+-269|Nasi Padang Sederhana|makan|tunai|-33000||19.29
+-269|Superindo|belanja|bca|-326500||16.11
+-270|Alfamart|belanja|tunai|-37600||18.34
+-270|Pizza Hut|makan|bca|-202000||13.03
+-270|Spotify|hiburan|bca|-59000||07.00
+-271|Martabak|makan|tunai|-46000||19.35
+-271|Pertamina|transport|tunai|-100000||17.35
+-272|Alfamart|belanja|tunai|-76300||18.52
+-272|Tarik tunai|transfer|bca|1100000|tunai|12.05
+-273|Isi saldo GoPay|transfer|bca|250000|gopay|08.30
+-274|CGV|hiburan|bca|-57000||17.51
+-274|Nasi Padang Sederhana|makan|tunai|-30000||13.17
+-274|Netflix|hiburan|bca|-120000||07.00
+-276|Warung Bu Sri|makan|gopay|-25000||13.37
+-276|Ayam Geprek|makan|gopay|-36000||12.16
+-276|Nasi goreng|makan|tunai|-22000||12.00
+-277|Nasi Padang Sederhana|makan|tunai|-29000||19.13
+-277|Gojek|transport|gopay|-30000||18.55
+-277|Nasi goreng|makan|tunai|-24000||13.55
+-277|Martabak|makan|tunai|-50000||13.22
+-278|Bakso Pak Kumis|makan|tunai|-30000||19.29
+-278|Gojek|transport|gopay|-27000||07.32
+-280|Kopi Tuku|makan|gopay|-22000||14.36
+-280|Gaji Februari|gaji|bca|5500000||09.00
+-280|Grab|transport|gopay|-40000||08.27
+-281|Ayam Geprek|makan|gopay|-37000||19.58
+-281|Warung Bu Sri|makan|gopay|-22000||19.17
+-281|Superindo|belanja|bca|-193500||18.10
+-282|Alfamart|belanja|tunai|-69500||16.07
+-282|Nasi Padang Sederhana|makan|tunai|-33000||12.16
+-283|Indomaret|belanja|tunai|-41000||19.05
+-283|Steam|hiburan|bca|-149000||18.56
+-283|Superindo|belanja|bca|-306700||18.14
+-285|Pertamina|transport|tunai|-100000||17.20
+-285|Gramedia|belanja|bca|-148000||15.05
+-286|Bakso Pak Kumis|makan|tunai|-25000||19.53
+-286|Warung Bu Sri|makan|gopay|-30000||12.01
+-287|Bakmi GM|makan|bca|-101000||19.44
+-288|IndiHome|tagihan|bca|-385000||10.05
+-289|Ayam Geprek|makan|gopay|-42000||13.07
+-290|Futsal|hiburan|tunai|-75000||15.26
+-290|Gojek|transport|gopay|-17000||07.34
+-291|Kopi Kenangan|makan|gopay|-24000||14.40
+-291|Ayam Geprek|makan|gopay|-42000||13.26
+-292|Bakso Pak Kumis|makan|tunai|-29000||19.50
+-293|Listrik PLN|tagihan|bca|-360000||19.40
+-293|HokBen|makan|bca|-85000||19.20
+-293|Uniqlo|belanja|bca|-248000||17.44
+-293|Bakso Pak Kumis|makan|tunai|-27000||13.29
+-293|Warteg Bahari|makan|tunai|-20000||12.53
+-294|Isi e-money|transport|bca|-100000||08.18
+-295|Steam|hiburan|bca|-150000||19.27
+-295|Kopi Kenangan|makan|gopay|-24000||16.02
+-295|Telkomsel|tagihan|bca|-115000||09.10
+-296|Warung Bu Sri|makan|gopay|-26000||12.04
+-296|Gojek|transport|gopay|-22000||08.24
+-297|Solaria|makan|bca|-135000||19.40
+-297|Superindo|belanja|bca|-236500||18.25
+-297|Kopi Kenangan|makan|gopay|-24000||16.46
+-297|Bakso Pak Kumis|makan|tunai|-31000||13.21
+-297|Nasi Padang Sederhana|makan|tunai|-37000||13.07
+-298|Kopi Kenangan|makan|gopay|-24000||16.19
+-298|Ayam Geprek|makan|gopay|-32000||13.57
+-298|Spotify|hiburan|bca|-59000||07.00
+-299|Bakso Pak Kumis|makan|tunai|-27000||19.15
+-299|Futsal|hiburan|tunai|-75000||18.28
+-299|Pertamina|transport|tunai|-100000||17.35
+-299|Nasi Padang Sederhana|makan|tunai|-33000||13.39
+-299|Grab|transport|gopay|-40000||08.41
+-300|Gojek|transport|gopay|-28000||18.19
+-300|Kopi Kenangan|makan|gopay|-24000||14.34
+-300|Nasi Padang Sederhana|makan|tunai|-28000||12.21
+-300|Tarik tunai|transfer|bca|1150000|tunai|12.05
+-301|Alfamart|belanja|tunai|-51500||17.08
+-301|Indomaret|belanja|tunai|-70000||16.51
+-301|Pizza Hut|makan|bca|-182000||12.26
+-301|Isi saldo GoPay|transfer|bca|750000|gopay|08.30
+-302|Warung Bu Sri|makan|gopay|-28000||19.17
+-302|Superindo|belanja|bca|-261300||17.36
+-302|Uniqlo|belanja|bca|-213000||17.04
+-302|Nasi Padang Sederhana|makan|tunai|-37000||12.14
+-302|Gojek|transport|gopay|-22000||08.25
+-302|Netflix|hiburan|bca|-120000||07.00
+-303|Indomaret|belanja|tunai|-83000||16.49
+-303|Kopi Kenangan|makan|gopay|-24000||09.01
+-303|Kopi Tuku|makan|gopay|-22000||09.00
+-304|Bakso Pak Kumis|makan|tunai|-31000||19.33
+-304|Nasi Padang Sederhana|makan|tunai|-32000||19.30
+-305|Nasi Padang Sederhana|makan|tunai|-37000||12.44
+-307|Warung Bu Sri|makan|gopay|-27000||19.55
+-307|Martabak|makan|tunai|-50000||19.12
+-307|Bakmi GM|makan|bca|-98000||13.52
+-308|Indomaret|belanja|tunai|-35000||18.42
+-308|Solaria|makan|bca|-125000||13.07
+-308|Gojek|transport|gopay|-26000||07.35
+-309|Alfamart|belanja|tunai|-47900||17.04
+-309|Kopi Kenangan|makan|gopay|-24000||14.56
+-310|Martabak|makan|tunai|-59000||19.05
+-310|Gojek|transport|gopay|-20000||08.52
+-311|Uniqlo|belanja|bca|-300000||19.55
+-311|Gaji Januari|gaji|bca|5500000||09.00
+-311|Gojek|transport|gopay|-26000||07.05
+-312|Isi e-money|transport|bca|-100000||18.27
+-312|Superindo|belanja|bca|-190800||18.10
+-312|Nasi Padang Sederhana|makan|tunai|-38000||12.46
+-313|Gramedia|belanja|bca|-106000||19.35
+-313|Kopi Kenangan|makan|gopay|-24000||09.13
+-314|Nasi goreng|makan|tunai|-26000||12.47
+-315|Futsal|hiburan|tunai|-75000||16.04
+-316|Bakso Pak Kumis|makan|tunai|-30000||19.15
+-316|Steam|hiburan|bca|-158000||17.57
+-316|Pertamina|transport|tunai|-100000||17.20
+-316|Indomaret|belanja|tunai|-51000||16.25
+-317|Warteg Bahari|makan|tunai|-23000||19.23
+-318|Warteg Bahari|makan|tunai|-23000||12.59
+-319|Grab|transport|gopay|-38000||18.58
+-319|IndiHome|tagihan|bca|-385000||10.05
+-320|CGV|hiburan|bca|-114000||18.04
+-320|Pizza Hut|makan|bca|-178000||12.32
+-320|Nasi Padang Sederhana|makan|tunai|-36000||12.06
+-320|Gojek|transport|gopay|-30000||08.07
+-321|Kopi Kenangan|makan|gopay|-24000||14.06
+-321|Ayam Geprek|makan|gopay|-37000||12.56
+-321|Bakso Pak Kumis|makan|tunai|-25000||12.35
+-322|Nasi Padang Sederhana|makan|tunai|-30000||13.37
+-322|Gojek|transport|gopay|-30000||08.09
+-323|Warteg Bahari|makan|tunai|-21000||13.03
+-323|Bakmi GM|makan|bca|-112000||12.36
+-323|Gojek|transport|gopay|-16000||08.17
+-324|Bakso Pak Kumis|makan|tunai|-32000||19.49
+-324|Listrik PLN|tagihan|bca|-345000||19.40
+-326|Warung Bu Sri|makan|gopay|-25000||13.36
+-326|Bakso Pak Kumis|makan|tunai|-30000||12.34
+-326|Martabak|makan|tunai|-52000||12.06
+-326|Telkomsel|tagihan|bca|-115000||09.10
+-327|Ayam Geprek|makan|gopay|-32000||19.14
+-327|Warteg Bahari|makan|tunai|-19000||19.10
+-327|Indomaret|belanja|tunai|-68000||15.20
+-327|Tiket kereta|transport|bca|-224000||07.38
+-328|Bakso Pak Kumis|makan|tunai|-28000||19.38
+-328|Superindo|belanja|bca|-233300||18.25
+-328|Kopi Kenangan|makan|gopay|-24000||16.54
+-328|Gramedia|belanja|bca|-151000||16.13
+-328|Warteg Bahari|makan|tunai|-24000||13.57
+-328|Warung Bu Sri|makan|gopay|-24000||13.42
+-329|Isi e-money|transport|bca|-100000||18.11
+-329|Nasi Padang Sederhana|makan|tunai|-38000||13.58
+-329|Spotify|hiburan|bca|-59000||07.00
+-330|Warung Bu Sri|makan|gopay|-22000||19.03
+-330|Pertamina|transport|tunai|-100000||17.35
+-331|Sate Khas Senayan|makan|bca|-150000||13.30
+-331|Warung Bu Sri|makan|gopay|-30000||13.02
+-331|Tarik tunai|transfer|bca|1400000|tunai|12.05
+-332|Warung Bu Sri|makan|gopay|-23000||12.31
+-332|Kopi Tuku|makan|gopay|-22000||09.40
+-332|Isi saldo GoPay|transfer|bca|700000|gopay|08.30
+-333|Kopi Tuku|makan|gopay|-22000||14.52
+-333|Netflix|hiburan|bca|-120000||07.00
+-334|Indomaret|belanja|tunai|-42000||18.41
+-334|Futsal|hiburan|tunai|-75000||17.53
+-335|Alfamart|belanja|tunai|-36000||15.10
+-335|Nasi Padang Sederhana|makan|tunai|-29000||12.48
+-335|Nasi goreng|makan|tunai|-28000||12.40
+-336|Kopi Kenangan|makan|gopay|-24000||16.43
+-337|Canva|tagihan|bca|-176000||07.00
+-338|Uniqlo|belanja|bca|-364000||16.11
+-339|Nasi goreng|makan|tunai|-27000||13.56
+-339|Gojek|transport|gopay|-29000||08.15
+-340|Gojek|transport|gopay|-28000||17.44
+-340|HokBen|makan|bca|-104000||12.20
+-341|Bakmi GM|makan|bca|-90000||13.58
+-341|Warung Bu Sri|makan|gopay|-22000||13.32
+-341|Nasi Padang Sederhana|makan|tunai|-31000||12.58
+-342|Nasi goreng|makan|tunai|-22000||13.29
+-342|Gaji Desember|gaji|bca|5500000||09.00
+-343|Warteg Bahari|makan|tunai|-24000||19.00
+-343|Gojek|transport|gopay|-24000||18.18
+-343|Superindo|belanja|bca|-185400||18.10
+-343|Warung Bu Sri|makan|gopay|-22000||13.33
+-343|Bakso Pak Kumis|makan|tunai|-27000||12.26
+-343|Kopi Kenangan|makan|gopay|-24000||09.21
+-344|Martabak|makan|tunai|-51000||13.25
+-344|Ayam Geprek|makan|gopay|-41000||13.21
+-344|Kopi Kenangan|makan|gopay|-24000||09.35
+-345|Bakso Pak Kumis|makan|tunai|-26000||19.58
+-345|Ayam Geprek|makan|gopay|-37000||19.13
+-345|Solaria|makan|bca|-103000||19.09
+-346|Gojek|transport|gopay|-30000||18.08
+-346|Sate Khas Senayan|makan|bca|-188000||12.25
+-347|Pertamina|transport|tunai|-100000||17.20
+-348|Warung Bu Sri|makan|gopay|-23000||19.48
+-348|Indomaret|belanja|tunai|-60000||17.49
+-348|Warteg Bahari|makan|tunai|-26000||13.35
+-349|Bakso Pak Kumis|makan|tunai|-26000||19.59
+-350|Nasi Padang Sederhana|makan|tunai|-38000||19.42
+-350|Warung Bu Sri|makan|gopay|-24000||19.35
+-350|Kopi Kenangan|makan|gopay|-24000||14.20
+-350|Bakmi GM|makan|bca|-126000||13.11
+-350|IndiHome|tagihan|bca|-385000||10.05
+-350|Gojek|transport|gopay|-16000||07.51
+-351|Ayam Geprek|makan|gopay|-37000||12.14
+-352|CGV|hiburan|bca|-72000||19.18
+-352|Kopi Kenangan|makan|gopay|-24000||14.33
+-352|Warung Bu Sri|makan|gopay|-23000||13.21
+-353|Indomaret|belanja|tunai|-94000||18.56
+-354|Indomaret|belanja|tunai|-46000||18.05
+-355|Listrik PLN|tagihan|bca|-330000||19.40
+-355|Solaria|makan|bca|-123000||12.39
+-356|Warteg Bahari|makan|tunai|-24000||19.38
+-356|Warung Bu Sri|makan|gopay|-28000||13.35
+-356|Nasi Padang Sederhana|makan|tunai|-33000||13.21
+-357|Telkomsel|tagihan|bca|-115000||09.10
+-358|Warteg Bahari|makan|tunai|-21000||13.17
+-359|Bakmi GM|makan|bca|-138000||19.45
+-359|Superindo|belanja|bca|-226600||18.25
+-360|Sate Khas Senayan|makan|bca|-158000||19.59
+-360|Spotify|hiburan|bca|-59000||07.00
+-361|Pertamina|transport|tunai|-100000||17.35
+-361|Warteg Bahari|makan|tunai|-18000||12.54
+-361|Gojek|transport|gopay|-23000||08.58
+-362|Futsal|hiburan|tunai|-75000||17.57
+-362|HokBen|makan|bca|-101000||13.02
+-362|Ayam Geprek|makan|gopay|-34000||12.31
+-362|Tarik tunai|transfer|bca|1200000|tunai|12.05
+-363|Gojek|transport|gopay|-30000||18.50
+-363|Uniqlo|belanja|bca|-353000||17.45
+-363|Isi saldo GoPay|transfer|bca|700000|gopay|08.30
+-364|Nasi goreng|makan|tunai|-28000||19.57
+-364|Nasi Padang Sederhana|makan|tunai|-37000||19.42
+-364|Ayam Geprek|makan|gopay|-38000||12.00
+-364|Netflix|hiburan|bca|-120000||07.00
+-365|Bakso Pak Kumis|makan|tunai|-25000||19.58
+-365|Warung Bu Sri|makan|gopay|-28000||19.06
+-365|Indomaret|belanja|tunai|-60000||17.13
+-365|Bakmi GM|makan|bca|-91000||13.40
+-365|Pizza Hut|makan|bca|-228000||12.25
+-365|Gojek|transport|gopay|-28000||08.07
+-366|HokBen|makan|bca|-74000||19.56
+-366|Kopi Kenangan|makan|gopay|-24000||16.48
+-366|Steam|hiburan|bca|-101000||16.42
+-367|Ayam Geprek|makan|gopay|-32000||12.05
+-369|Kopi Kenangan|makan|gopay|-24000||14.31
+-370|Nasi Padang Sederhana|makan|tunai|-33000||12.36
+-371|Superindo|belanja|bca|-228200||18.29
+-372|Warteg Bahari|makan|tunai|-18000||19.48
+-373|Bakso Pak Kumis|makan|tunai|-28000||19.41
+-373|Indomaret|belanja|tunai|-91000||19.12
+-374|Tiket kereta|transport|bca|-227000||18.55
+-374|Warung Bu Sri|makan|gopay|-29000||12.54
+-374|Bakmi GM|makan|bca|-120000||12.32
+-374|Gaji November|gaji|bca|5500000||09.00
+-374|Gojek|transport|gopay|-15000||07.25
+-375|Uniqlo|belanja|bca|-212000||19.26
+-375|Superindo|belanja|bca|-188600||18.10
+-375|Bakso Pak Kumis|makan|tunai|-32000||13.37
+-375|Warteg Bahari|makan|tunai|-18000||13.28
+-375|Pizza Hut|makan|bca|-211000||13.13
+-376|Ayam Geprek|makan|gopay|-40000||19.39
+-376|Alfamart|belanja|tunai|-34000||19.31
+-376|Warung Bu Sri|makan|gopay|-29000||12.06
+-377|Pertamina|transport|tunai|-100000||17.20
+-377|CGV|hiburan|bca|-111000||16.21
+-377|Kopi Tuku|makan|gopay|-22000||14.12
+-377|Nasi goreng|makan|tunai|-22000||13.21
+-377|Nasi Padang Sederhana|makan|tunai|-33000||12.21
+-377|Ayam Geprek|makan|gopay|-33000||12.13
+-378|Nasi Padang Sederhana|makan|tunai|-28000||19.06
+-378|Grab|transport|gopay|-26000||08.58
+-379|Nasi Padang Sederhana|makan|tunai|-30000||19.24
+-379|Warung Bu Sri|makan|gopay|-29000||19.14
+-379|Martabak|makan|tunai|-58000||12.56
+-380|Kopi Kenangan|makan|gopay|-24000||16.50
+-380|Warung Bu Sri|makan|gopay|-22000||12.34
+-380|IndiHome|tagihan|bca|-385000||10.05
+-381|Warteg Bahari|makan|tunai|-22000||13.52
+-381|Kopi Kenangan|makan|gopay|-24000||09.18
+-382|Warteg Bahari|makan|tunai|-18000||19.48
+-382|HokBen|makan|bca|-71000||19.05
+-382|Steam|hiburan|bca|-111000||19.04
+-382|Kopi Kenangan|makan|gopay|-24000||16.07
+-382|Gramedia|belanja|bca|-91000||15.13
+-382|Gojek|transport|gopay|-19000||08.01
+-383|Indomaret|belanja|tunai|-72000||18.29
+-383|Kopi Kenangan|makan|gopay|-24000||14.06
+-383|Nasi Padang Sederhana|makan|tunai|-29000||13.55
+-383|Ayam Geprek|makan|gopay|-38000||13.43
+-383|Warung Bu Sri|makan|gopay|-22000||12.12
+-385|Listrik PLN|tagihan|bca|-315000||19.40
+-385|Kopi Tuku|makan|gopay|-22000||16.19
+-385|Alfamart|belanja|tunai|-30800||15.50
+-385|Nasi Padang Sederhana|makan|tunai|-29000||13.21
+-385|Bakso Pak Kumis|makan|tunai|-27000||12.10
+-386|Superindo|belanja|bca|-230500||18.25
+-386|Indomaret|belanja|tunai|-38000||16.06
+-386|Alfamart|belanja|tunai|-63900||15.58
+-386|Kopi Tuku|makan|gopay|-22000||09.37
+-387|Indomaret|belanja|tunai|-40000||19.33
+-387|Nasi goreng|makan|tunai|-28000||13.41
+-387|Telkomsel|tagihan|bca|-115000||09.10
+-389|Tiket kereta|transport|bca|-196000||17.38
+-389|Bakso Pak Kumis|makan|tunai|-30000||13.34
+-389|Warung Bu Sri|makan|gopay|-23000||13.16
+-389|Kopi Tuku|makan|gopay|-22000||09.08
+-389|Gojek|transport|gopay|-27000||08.42
+-390|Spotify|hiburan|bca|-59000||07.00
+-391|Pertamina|transport|tunai|-100000||17.35
+-392|Nasi Padang Sederhana|makan|tunai|-32000||13.15
+-392|Tarik tunai|transfer|bca|1200000|tunai|12.05
+-393|Isi saldo GoPay|transfer|bca|700000|gopay|08.30
+-394|Gojek|transport|gopay|-23000||07.09
+-394|Netflix|hiburan|bca|-120000||07.00
+-395|Indomaret|belanja|tunai|-37400||18.15
+-395|Gojek|transport|gopay|-23500||17.47
+-395|Grab|transport|gopay|-27000||17.33
+-396|Steam|hiburan|bca|-192000||15.02
+-396|Kopi Kenangan|makan|gopay|-24000||14.10
+-397|Tiket kereta|transport|bca|-181000||18.52
+-397|Gramedia|belanja|bca|-114000||17.29
+-397|Alfamart|belanja|tunai|-32200||15.54
+-397|Warteg Bahari|makan|tunai|-25000||13.21
+-397|Solaria|makan|bca|-114000||12.07
+-399|Sate Khas Senayan|makan|bca|-164000||19.53
+-399|Kopi Kenangan|makan|gopay|-24000||09.40
+-399|Grab|transport|gopay|-40000||08.37
+-401|Superindo|belanja|bca|-272000||15.06
+-402|Warung Bu Sri|makan|gopay|-30000||19.18
+-402|Grab|transport|gopay|-24000||17.17
+-402|Nasi Padang Sederhana|makan|tunai|-29000||12.11
+-403|Uniqlo|belanja|bca|-390000||19.32
+-403|Indomaret|belanja|tunai|-79000||19.04
+-403|Warung Bu Sri|makan|gopay|-23000||12.11
+-403|Gaji Oktober|gaji|bca|5500000||09.00
+-403|Isi e-money|transport|bca|-100000||07.32
+-404|Superindo|belanja|bca|-193500||18.10
+-406|Gojek|transport|gopay|-17000||18.19
+-406|Warung Bu Sri|makan|gopay|-22000||13.43
+-406|Nasi goreng|makan|tunai|-26000||13.11
+-406|Nasi Padang Sederhana|makan|tunai|-28000||13.11
+-407|Warung Bu Sri|makan|gopay|-27000||19.41
+-407|Nasi goreng|makan|tunai|-25000||19.19
+-407|Gojek|transport|gopay|-21000||18.36
+-407|Bakmi GM|makan|bca|-128000||12.00
+-407|Kopi Kenangan|makan|gopay|-24000||09.48
+-408|Indomaret|belanja|tunai|-43000||18.58
+-408|Pertamina|transport|tunai|-100000||17.20
+-409|Nasi Padang Sederhana|makan|tunai|-31000||13.20
+-409|Kopi Kenangan|makan|gopay|-24000||09.48
+-410|Nasi Padang Sederhana|makan|tunai|-35000||19.37
+-410|Warteg Bahari|makan|tunai|-25000||19.27
+-410|Sate Khas Senayan|makan|bca|-163000||13.53
+-410|Warung Bu Sri|makan|gopay|-23000||12.55
+-410|Gojek|transport|gopay|-23000||07.22
+-411|Gojek|transport|gopay|-16000||18.34
+-411|Bakso Pak Kumis|makan|tunai|-29000||13.01
+-411|IndiHome|tagihan|bca|-385000||10.05
+-412|Warung Bu Sri|makan|gopay|-26000||19.02
+-412|Alfamart|belanja|tunai|-39700||17.36
+-412|Warteg Bahari|makan|tunai|-24000||13.00
+-414|Gojek|transport|gopay|-16000||18.48
+-414|Warteg Bahari|makan|tunai|-18000||13.46
+-414|Ayam Geprek|makan|gopay|-42000||12.52
+-414|Nasi Padang Sederhana|makan|tunai|-29000||12.20
+-415|Gramedia|belanja|bca|-105000||15.48
+-416|Listrik PLN|tagihan|bca|-350000||19.40
+-416|Indomaret|belanja|tunai|-72000||18.59
+-417|Kopi Tuku|makan|gopay|-22000||09.35
+-418|Telkomsel|tagihan|bca|-115000||09.10
+-418|Gojek|transport|gopay|-15000||08.23
+-419|CGV|hiburan|bca|-63000||16.09
+-419|Gojek|transport|gopay|-25000||07.46
+-420|Nasi Padang Sederhana|makan|tunai|-30000||19.19
+-420|Superindo|belanja|bca|-236500||18.25
+-420|Kopi Tuku|makan|gopay|-22000||16.09
+-420|Ayam Geprek|makan|gopay|-35000||13.16
+-421|Alfamart|belanja|tunai|-78000||17.30
+-421|Isi e-money|transport|bca|-100000||08.32
+-421|Spotify|hiburan|bca|-59000||07.00
+-422|Warung Bu Sri|makan|gopay|-25000||19.39
+-422|Pertamina|transport|tunai|-100000||17.35
+-423|Tarik tunai|transfer|bca|1000000|tunai|12.05
+-423|Gojek|transport|gopay|-21000||08.31
+-424|Alfamart|belanja|tunai|-30200||19.59
+-424|Solaria|makan|bca|-123000||19.34
+-424|Kopi Kenangan|makan|gopay|-24000||14.17
+-424|Isi saldo GoPay|transfer|bca|800000|gopay|08.30
+-424|Gojek|transport|gopay|-30000||07.00
+-425|Warung Bu Sri|makan|gopay|-27000||19.05
+-425|Kopi Kenangan|makan|gopay|-24000||09.15
+-425|Netflix|hiburan|bca|-120000||07.00
+"""

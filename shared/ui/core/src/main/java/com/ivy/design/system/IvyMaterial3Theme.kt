@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import com.ivy.ui.kit.KitTheme
 import com.ivy.ui.motion.WalletMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -24,7 +25,7 @@ fun IvyMaterial3Theme(
         colorScheme = ivyColorScheme(dark = dark, isTrueBlack = isTrueBlack),
         motionScheme = WalletMotion,
         typography = WalletTypography,
-        content = content,
+        content = { KitTheme(dark, content) },
     )
 }
 
