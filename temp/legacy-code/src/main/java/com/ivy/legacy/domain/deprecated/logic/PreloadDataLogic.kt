@@ -3,6 +3,7 @@ package com.ivy.wallet.domain.deprecated.logic
 import androidx.compose.ui.graphics.toArgb
 import arrow.core.raise.either
 import com.ivy.base.legacy.stringRes
+import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
@@ -174,7 +175,7 @@ class PreloadDataLogic @Inject constructor(
             color = BlueDark,
             icon = "loan"
         ),
-    )
+    ).map { it.copy(type = TransactionType.EXPENSE) }
 
     private suspend fun preloadCategory(
         data: CreateCategoryData,
@@ -186,6 +187,7 @@ class PreloadDataLogic @Inject constructor(
                 icon = data.icon?.let(IconAsset::from)?.getOrNull(),
                 orderNum = categoryOrderNum++,
                 id = CategoryId(UUID.randomUUID()),
+                type = data.type,
             )
         }.getOrNull()
 
@@ -286,6 +288,6 @@ class PreloadDataLogic @Inject constructor(
                     color = Purple1,
                     icon = "sports"
                 ),
-            )
+            ).map { it.copy(type = TransactionType.EXPENSE) }
         ).toImmutableList()
 }

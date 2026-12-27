@@ -94,6 +94,16 @@ class LogoutLogicTest {
     }
 
     @Test
+    fun `after deleting all data there are no settings of 2_0 to move`() = runTest {
+        logoutLogic.logout()
+
+        coVerifyOrder {
+            sharedPrefs.removeAll()
+            sharedPrefs.putBoolean(SharedPrefs.WALLET3_READY, true)
+        }
+    }
+
+    @Test
     fun `delete all data leaves no savings goal and no template`() = runTest {
         goals.save(SavingsGoalEntity("Holiday", 1_000.0, null, UUID.randomUUID()))
         templates.save(

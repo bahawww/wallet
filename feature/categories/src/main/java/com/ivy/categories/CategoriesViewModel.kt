@@ -234,7 +234,8 @@ class CategoriesViewModel @Inject constructor(
         sortOrder: SortOrder
     ): List<CategoryData> {
         return when (sortOrder) {
-            SortOrder.DEFAULT -> categoryData.sortedBy {
+            // FREQUENT is not offered on this screen
+            SortOrder.DEFAULT, SortOrder.FREQUENT -> categoryData.sortedBy {
                 it.category.orderNum
             }
 

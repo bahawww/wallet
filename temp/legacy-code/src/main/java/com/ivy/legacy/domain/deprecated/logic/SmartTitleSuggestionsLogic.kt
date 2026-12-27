@@ -3,6 +3,7 @@ package com.ivy.wallet.domain.deprecated.logic
 import com.ivy.base.legacy.Transaction
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.model.TransactionId
+import com.ivy.data.model.isOpening
 import com.ivy.data.model.looksLikeFeeId
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.utils.capitalizeWords
@@ -97,8 +98,11 @@ private fun List<Transaction>.extractUniqueTitles(
     excludeSuggestions: Set<String>? = null
 ): Set<String> {
     return this
-        // Every fee has the same title
-        .filter { it.title.isNotNullOrBlank() && !TransactionId(it.id).looksLikeFeeId() }
+        // Every fee has the same title, and the opening balance is no entry
+        .filter {
+            val id = TransactionId(it.id)
+            it.title.isNotNullOrBlank() && !id.looksLikeFeeId() && !id.isOpening
+        }
         .map { it.title!!.trim().capitalizeWords() }
         .filter { excludeSuggestions == null || !excludeSuggestions.contains(it) }
         .toSet()

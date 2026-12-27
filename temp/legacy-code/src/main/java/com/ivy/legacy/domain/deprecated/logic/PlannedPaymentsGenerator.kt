@@ -2,6 +2,10 @@ package com.ivy.wallet.domain.deprecated.logic
 
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
+import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.model.TransactionId
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.datamodel.PlannedPaymentRule
@@ -23,6 +27,8 @@ class PlannedPaymentsGenerator @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
     private val notificationService: NotificationService,
+    private val transactionDao: TransactionDao,
+    private val dataObserver: DataObserver,
 ) {
     companion object {
         private const val GENERATED_INSTANCES_LIMIT = 72
@@ -31,15 +37,26 @@ class PlannedPaymentsGenerator @Inject constructor(
 
     private val mutex = Mutex()
 
-    suspend fun generate(rule: PlannedPaymentRule) = mutex.withLock {
-        // delete all not happened transactions
-        erasePayments(rule.id)
+    /**
+     * With [fresh] the start date of [rule] begins a new schedule: payments for a day before it don't
+     * count, and the skips from it on are forgotten.
+     */
+    suspend fun generate(rule: PlannedPaymentRule, fresh: Boolean = false) {
+        mutex.withLock {
+            // delete all not happened transactions
+            erasePayments(rule.id)
+            if (fresh) {
+                eraseSkips(rule)
+            }
 
-        if (rule.oneTime) {
-            generateOneTime(rule)
-        } else {
-            generateRecurring(rule)
+            if (rule.oneTime) {
+                generateOneTime(rule, fresh)
+            } else {
+                generateRecurring(rule, fresh)
+            }
         }
+        // Outside of the lock: a listener can call back
+        dataObserver.post(DataWriteEvent.TransactionsChange)
     }
 
     /** Deletes the payments of a rule that did not happen. */
@@ -57,24 +74,37 @@ class PlannedPaymentsGenerator @Inject constructor(
         transactionRepository.deletedByRecurringRuleIdAndNoDateTime(recurringRuleId = ruleId)
     }
 
-    private suspend fun generateOneTime(rule: PlannedPaymentRule) {
+    private suspend fun eraseSkips(rule: PlannedPaymentRule) {
+        val start = rule.startDate?.localDate() ?: return
+        transactionDao.findByIsSyncedAndIsDeleted(synced = false, deleted = true)
+            .filter { it.recurringRuleId == rule.id }
+            .filter { skip -> skip.paidForDateTime?.let { it.localDate() >= start } == true }
+            .forEach { transactionRepository.deleteById(TransactionId(it.id)) }
+    }
+
+    private fun isBeforeStart(rule: PlannedPaymentRule, paidFor: Instant?): Boolean =
+        paidFor != null && paidFor.localDate() < rule.startDate!!.localDate()
+
+    private suspend fun generateOneTime(rule: PlannedPaymentRule, fresh: Boolean) {
         val trns = transactionRepository.findAllByRecurringRuleId(recurringRuleId = rule.id)
+            .filterNot { fresh && isBeforeStart(rule, it.metadata.paidForDateTime) }
 
         if (trns.isEmpty()) {
             generateTransaction(rule, rule.startDate!!)
         }
     }
 
-    private suspend fun generateRecurring(rule: PlannedPaymentRule) {
+    private suspend fun generateRecurring(rule: PlannedPaymentRule, fresh: Boolean) {
         val startDate = rule.startDate!!
         val endDate = maxOf(startDate, timeProvider.utcNow()).plusSeconds(GENERATED_PERIOD_SECONDS)
-        val occurrence = rule.occurrences() ?: return
+        val occurrence = occurrences(rule) ?: return
         val skippedDays = skippedDays(rule)
 
         // Payments made before the start date was moved forward aren't part of the new schedule
         val paidFor = transactionRepository.findAllByRecurringRuleId(recurringRuleId = rule.id)
             .map { it.metadata.paidForDateTime }
             .filter { it == null || rule.next(it).isAfter(startDate) }
+            .filterNot { fresh && isBeforeStart(rule, it) }
 
         // Paid out of order or not, each payment takes the closest due date that is still free
         val paid = mutableSetOf<Int>()
@@ -100,7 +130,7 @@ class PlannedPaymentsGenerator @Inject constructor(
      */
     suspend fun topUp(rule: PlannedPaymentRule): Unit = mutex.withLock {
         if (rule.oneTime || rule.startDate == null) return@withLock
-        val occurrence = rule.occurrences() ?: return@withLock
+        val occurrence = occurrences(rule) ?: return@withLock
 
         val transactions = transactionRepository.findAllByRecurringRuleId(recurringRuleId = rule.id)
         val pending = transactions.filter { !it.settled }
@@ -128,11 +158,16 @@ class PlannedPaymentsGenerator @Inject constructor(
 
     private fun Instant.localDate(): LocalDate = atZone(timeProvider.getZoneId()).toLocalDate()
 
+    /**
+     * The due date number n of a recurring [rule], 0 is the start date. Null without a start date or
+     * an interval. Skips and payments are not looked at.
+     */
     // Counted from the start date, so a payment on the 31st returns to the 31st after a shorter month
-    private fun PlannedPaymentRule.occurrences(): ((Int) -> Instant)? {
-        val start = startDate ?: return null
-        val interval = intervalN?.toLong()?.takeIf { it > 0 } ?: return null
-        val type = intervalType ?: return null
+    fun occurrences(rule: PlannedPaymentRule): ((Int) -> Instant)? {
+        val start = rule.startDate
+        val interval = rule.intervalN?.toLong()?.takeIf { it > 0 }
+        val type = rule.intervalType
+        if (start == null || interval == null || type == null) return null
         val zone = timeProvider.getZoneId()
         return { n -> type.incrementDate(date = start, intervalN = n * interval, zone = zone) }
     }

@@ -290,14 +290,15 @@ class TrendsDataTest {
     fun `the last days end today`() = runTest {
         val spending = spending(
             expense(bank, 5.0, time.at("2026-12-20T10:00")),
-            expense(bank, 2.0, time.at("2026-12-17T23:00")),
+            expense(bank, 2.0, time.at("2026-12-18T00:00")),
+            expense(bank, 9.0, time.at("2026-12-17T23:00")),
             period = TimePeriod(lastNRange = LastNTimeRange(7, IntervalType.DAY))
         )
 
-        spending.from shouldBe LocalDate.of(2026, 12, 17)
+        // Seven whole days, today included
+        spending.from shouldBe LocalDate.of(2026, 12, 18)
         spending.to shouldBe LocalDate.of(2026, 12, 24)
-        spending.days[3].amount shouldBe 5.0
-        // Seven days that touch eight dates
+        spending.days[2].amount shouldBe 5.0
         spending.averagePerDay shouldBe 1.0
     }
 }

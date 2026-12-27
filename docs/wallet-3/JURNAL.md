@@ -14,3 +14,4 @@
 - Pekerja Simpanan dihentikan di tengah, ubahannya di commit WIP (terkompilasi, ujinya belum dijalankan lengkap, belum ditinjau). Berikutnya: jawaban Bahar, lalu lanjutkan Simpanan.
 - 1 Simpanan selesai: 1248 uji unit 0 gagal, uji Android shared:data:core 15 dari 15.
 - 2 Hitungan selesai: 1279 uji 0 gagal, ganti mata uang aktif (Room asli 2 dari 2). `LogoutLogic.logout()` belum menulis `wallet3_ready`: pekerja 3.
+- 3 Akun, jadwal, kategori selesai, semua uji unit lulus. Untuk 3a Akun: `AccountCreator` masih memakai judul "Adjust balance" 2.0; `DeleteAccountUseCase` belum dipakai layar. Untuk 3b Tren: `happened` di `TrendsCalculator` masih `utcNow()`. Untuk 3b Satu akun: `TransactionsViewModel.deleteAccount` masih 2.0.

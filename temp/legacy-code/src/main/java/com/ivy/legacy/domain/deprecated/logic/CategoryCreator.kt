@@ -13,18 +13,20 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.domain.pure.util.nextOrderNum
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class CategoryCreator @Inject constructor(
     private val categoryRepository: CategoryRepository,
 ) {
+    /** The saved category, or null when nothing was saved. */
     suspend fun createCategory(
         data: CreateCategoryData,
-        onRefreshUI: suspend (Category) -> Unit
-    ) {
+        onRefreshUI: suspend (Category) -> Unit = {}
+    ): Category? {
         val name = data.name
-        if (name.isBlank()) return
+        if (name.isBlank()) return null
 
-        try {
+        return try {
             val newCategory = ioThread {
                 val newCategory: Category? = either {
                     Category(
@@ -33,6 +35,7 @@ class CategoryCreator @Inject constructor(
                         icon = data.icon?.let(IconAsset::from)?.getOrNull(),
                         orderNum = categoryRepository.findMaxOrderNum().nextOrderNum(),
                         id = CategoryId(UUID.randomUUID()),
+                        type = data.type,
                     )
                 }.getOrNull()
 
@@ -42,9 +45,12 @@ class CategoryCreator @Inject constructor(
                 newCategory
             }
 
-            newCategory?.let { onRefreshUI(it) }
+            newCategory?.also { onRefreshUI(it) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
+            null
         }
     }
 
@@ -60,6 +66,8 @@ class CategoryCreator @Inject constructor(
             }
 
             onRefreshUI(updatedCategory)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
         }

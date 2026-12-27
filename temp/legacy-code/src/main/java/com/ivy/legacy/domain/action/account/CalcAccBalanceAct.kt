@@ -19,7 +19,8 @@ class CalcAccBalanceAct @Inject constructor(
     override suspend fun Input.compose(): suspend () -> Output = suspend {
         AccTrnsAct.Input(
             accountId = account.id.value,
-            range = range ?: ClosedTimeRange.allTimeIvy(timeProvider)
+            range = range ?: ClosedTimeRange.allTimeIvy(timeProvider),
+            withOpening = true
         )
     } then accTrnsAct then { accTrns ->
         foldTransactions(

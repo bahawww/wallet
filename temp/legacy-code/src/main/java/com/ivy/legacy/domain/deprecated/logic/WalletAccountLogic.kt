@@ -5,6 +5,8 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
@@ -30,7 +32,8 @@ class WalletAccountLogic @Inject constructor(
     private val accountDataAct: AccountDataAct,
     private val sharedPrefs: SharedPrefs,
     private val currencyRepository: CurrencyRepository,
-    private val timeProvider: TimeProvider
+    private val timeProvider: TimeProvider,
+    private val dataObserver: DataObserver,
 ) {
 
     suspend fun adjustBalance(
@@ -60,6 +63,7 @@ class WalletAccountLogic @Inject constructor(
                     isSynced = trnIsSyncedFlag
                 ).toDomain(transactionMapper)?.let {
                     transactionRepository.save(it)
+                    dataObserver.post(DataWriteEvent.TransactionsChange)
                 }
             }
 
@@ -75,6 +79,7 @@ class WalletAccountLogic @Inject constructor(
                     isSynced = trnIsSyncedFlag
                 ).toDomain(transactionMapper)?.let {
                     transactionRepository.save(it)
+                    dataObserver.post(DataWriteEvent.TransactionsChange)
                 }
             }
         }

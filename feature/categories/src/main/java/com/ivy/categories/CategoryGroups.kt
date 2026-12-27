@@ -54,7 +54,7 @@ internal fun CategoryGroups.toReorder(
 
 private fun SortOrder.isByAmount(): Boolean = when (this) {
     SortOrder.BALANCE_AMOUNT, SortOrder.EXPENSES -> true
-    SortOrder.DEFAULT, SortOrder.ALPHABETICAL -> false
+    SortOrder.DEFAULT, SortOrder.ALPHABETICAL, SortOrder.FREQUENT -> false
 }
 
 /**

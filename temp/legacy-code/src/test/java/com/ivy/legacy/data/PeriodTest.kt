@@ -7,8 +7,10 @@ import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
 import com.ivy.base.time.impl.StandardTimeConverter
+import com.ivy.data.model.IntervalType
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.FromToTimeRange
+import com.ivy.legacy.data.model.LastNTimeRange
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.filterOverdueLegacy
@@ -146,4 +148,24 @@ class PeriodTest {
         type = TransactionType.EXPENSE,
         amount = 1.0.toBigDecimal(),
     )
+
+    private fun lastRange(periodN: Int, type: IntervalType, startDay: Int = 1) =
+        TimePeriod(lastNRange = LastNTimeRange(periodN, type))
+            .toRange(startDay, timeConverter, timeProvider)
+
+    @Test
+    fun `the last days and weeks are whole days until the end of today`() {
+        val days = lastRange(7, IntervalType.DAY)
+
+        days.from shouldBe local("2026-12-17T00:00")
+        days.to shouldBe local("2026-12-23T23:59:59.999999999")
+        lastRange(4, IntervalType.WEEK).from shouldBe local("2026-11-26T00:00")
+    }
+
+    @Test
+    fun `the last months and years begin where a period begins`() {
+        lastRange(6, IntervalType.MONTH).from shouldBe local("2026-07-01T00:00")
+        lastRange(6, IntervalType.MONTH, startDay = 25).from shouldBe local("2026-06-25T00:00")
+        lastRange(1, IntervalType.YEAR).from shouldBe local("2026-01-01T00:00")
+    }
 }

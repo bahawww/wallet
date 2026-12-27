@@ -116,6 +116,15 @@ class CategoriesViewModelTest {
     }
 
     @Test
+    fun `the order by frequency is not offered here and shows the custom order`() {
+        every { sharedPrefs.getInt(any(), any()) } returns SortOrder.FREQUENT.orderNum
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().names() shouldBe listOf("Food", "Bills", "Car") }
+            state().sortOrderItems shouldBe SortOrder.values().toList() - SortOrder.FREQUENT
+        }
+    }
+
+    @Test
     fun `search matches only the category name`() {
         viewModel.runAsyncTest { state ->
             eventually(5.seconds) { state().categories.size shouldBe 3 }

@@ -2,13 +2,13 @@ package com.ivy.wallet.domain.action.wallet
 
 import arrow.core.nonEmptyListOf
 import arrow.core.toOption
+import com.ivy.base.time.TimeProvider
 import com.ivy.frp.action.FPAction
 import com.ivy.frp.action.thenMap
 import com.ivy.frp.then
 import com.ivy.legacy.datamodel.Account
 import com.ivy.wallet.domain.action.account.AccTrnsAct
 import com.ivy.wallet.domain.action.exchange.ExchangeAct
-import com.ivy.wallet.domain.pure.account.filterExcluded
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
@@ -20,18 +20,23 @@ import javax.inject.Inject
 
 class CalcIncomeExpenseAct @Inject constructor(
     private val accTrnsAct: AccTrnsAct,
-    private val exchangeAct: ExchangeAct
+    private val exchangeAct: ExchangeAct,
+    private val timeProvider: TimeProvider,
 ) : FPAction<CalcIncomeExpenseAct.Input, IncomeExpensePair>() {
 
     override suspend fun Input.compose(): suspend () -> IncomeExpensePair = suspend {
-        filterExcluded(accounts)
+        // All accounts, also those outside the total
+        accounts
     } thenMap { acc ->
         Pair(
             acc,
             accTrnsAct(
                 AccTrnsAct.Input(
                     accountId = acc.id,
-                    range = range
+                    // Entries after today didn't happen yet
+                    range = range.copy(
+                        to = minOf(range.to, ClosedTimeRange.endOfToday(timeProvider))
+                    )
                 )
             )
         )

@@ -2,6 +2,7 @@ package com.ivy.legacy.domain
 
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.model.TransactionType
+import com.ivy.data.DataObserver
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakePlannedPaymentDao
@@ -10,10 +11,16 @@ import com.ivy.data.db.dao.fake.FakeTransactionDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.IntervalType
+import com.ivy.data.model.Tag
+import com.ivy.data.model.TagId
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.feeId
+import com.ivy.data.model.primitive.AssociationId
+import com.ivy.data.model.primitive.ColorInt
+import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CurrencyRepository
+import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
 import com.ivy.data.repository.mapper.AccountMapper
@@ -26,6 +33,8 @@ import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -47,6 +56,7 @@ class PlannedPaymentsTest {
     private val timeProvider = mockk<TimeProvider> {
         every { getZoneId() } returns jakarta
         every { utcNow() } returns NOW
+        every { localDateNow() } returns LocalDate.parse("2026-12-23")
     }
     private val accountDao = FakeAccountDao()
     private val transactionDao = FakeTransactionDao()
@@ -70,7 +80,16 @@ class PlannedPaymentsTest {
         dispatchersProvider = TestDispatchersProvider,
         tagRepository = mockk(relaxed = true),
     )
-    private val generator = PlannedPaymentsGenerator(mapper, repository, timeProvider, notifications)
+    private val dataObserver = DataObserver()
+    private val tags = mockk<TagRepository>(relaxed = true)
+    private val generator = PlannedPaymentsGenerator(
+        mapper,
+        repository,
+        timeProvider,
+        notifications,
+        transactionDao,
+        dataObserver,
+    )
     private val logic = PlannedPaymentsLogic(
         plannedPaymentRuleDao = ruleDao,
         transactionDao = transactionDao,
@@ -82,6 +101,9 @@ class PlannedPaymentsTest {
         transactionRepository = repository,
         timeProvider = timeProvider,
         notificationService = notifications,
+        plannedPaymentsGenerator = generator,
+        tagRepository = tags,
+        dataObserver = dataObserver,
     )
 
     @Before
@@ -328,6 +350,113 @@ class PlannedPaymentsTest {
         )
 
         history.map { it.id.value } shouldBe listOf(transferIn.id, expense.id)
+    }
+
+    @Test
+    fun `a new schedule doesn't count the payments for the days before it`() = runTest {
+        val rule = rule(start = local("2027-01-10"))
+        transactionDao.save(paid(rule, local("2026-12-28")))
+
+        generator.generate(rule)
+        dueDates().first() shouldBe LocalDate.parse("2027-02-10")
+
+        generator.generate(rule, fresh = true)
+        dueDates().first() shouldBe LocalDate.parse("2027-01-10")
+    }
+
+    @Test
+    fun `a new schedule forgets the skips from its start date on`() = runTest {
+        val rule = rule(start = local("2026-12-10"))
+        generator.generate(rule)
+        skip("2026-12-10")
+        skip("2027-02-10")
+
+        generator.generate(rule.copy(startDate = local("2027-02-10")), fresh = true)
+
+        dueDates().take(2) shouldBe dates("2027-02-10", "2027-03-10")
+        transactionDao.findByIsSyncedAndIsDeleted(synced = false, deleted = true)
+            .map { it.paidForDateTime } shouldBe listOf(local("2026-12-10"))
+    }
+
+    @Test
+    fun `a stopped rule keeps what was paid and nothing else`() = runTest {
+        val rule = rule(start = local("2026-11-10")).also { ruleDao.save(it.toEntity()) }
+        val paid = paid(rule, local("2026-11-10")).also { transactionDao.save(it) }
+        generator.generate(rule)
+
+        logic.stop(rule.id)
+
+        transactionDao.findAll().map { it.id } shouldBe listOf(paid.id)
+        ruleDao.findById(rule.id) shouldBe null
+        ruleDao.findStopped().map { it.id } shouldBe listOf(rule.id)
+    }
+
+    @Test
+    fun `stopping a one-time rule deletes it`() = runTest {
+        val rule = rule(start = NOW).copy(oneTime = true).also { ruleDao.save(it.toEntity()) }
+        generator.generate(rule)
+
+        logic.stop(rule.id)
+
+        ruleDao.findAnyById(rule.id) shouldBe null
+        transactionDao.findAll() shouldBe emptyList()
+    }
+
+    @Test
+    fun `a resumed rule goes on from today without the payments of the pause`() = runTest {
+        val rule = rule(start = local("2026-09-10", "09:00")).copy(isDeleted = true)
+        ruleDao.save(rule.toEntity())
+
+        logic.resume(rule.id)
+
+        ruleDao.findById(rule.id)!!.startDate shouldBe local("2027-01-10", "09:00")
+        dueDates().first() shouldBe LocalDate.parse("2027-01-10")
+    }
+
+    @Test
+    fun `resuming a rule of the 31st in a shorter month keeps the 31st`() = runTest {
+        every { timeProvider.utcNow() } returns local("2027-02-05")
+        every { timeProvider.localDateNow() } returns LocalDate.parse("2027-02-05")
+        val rule = rule(start = local("2026-10-31")).copy(isDeleted = true)
+        ruleDao.save(rule.toEntity())
+
+        logic.resume(rule.id)
+
+        ruleDao.findById(rule.id)!!.startDate shouldBe local("2027-01-31")
+        dueDates().take(3) shouldBe dates("2027-02-28", "2027-03-31", "2027-04-30")
+    }
+
+    @Test
+    fun `resuming a rule that runs changes nothing`() = runTest {
+        val rule = rule(start = local("2026-09-10")).also { ruleDao.save(it.toEntity()) }
+
+        logic.resume(rule.id)
+
+        ruleDao.findById(rule.id)!!.startDate shouldBe local("2026-09-10")
+        transactionDao.findAll() shouldBe emptyList()
+    }
+
+    @Test
+    fun `a deleted rule keeps what was paid and loses its tags`() = runTest {
+        val rule = rule(start = local("2026-11-10")).also { ruleDao.save(it.toEntity()) }
+        val paid = paid(rule, local("2026-11-10")).also { transactionDao.save(it) }
+        generator.generate(rule)
+        val tag = Tag(
+            id = TagId(UUID.randomUUID()),
+            name = NotBlankTrimmedString.unsafe("Home"),
+            description = null,
+            color = ColorInt(0),
+            icon = null,
+            orderNum = 0.0,
+            creationTimestamp = NOW,
+        )
+        coEvery { tags.findByAssociatedId(AssociationId(rule.id)) } returns listOf(tag)
+
+        logic.delete(rule.id)
+
+        transactionDao.findAll().map { it.id } shouldBe listOf(paid.id)
+        ruleDao.findAnyById(rule.id) shouldBe null
+        coVerify { tags.removeTagAssociation(AssociationId(rule.id), tag.id) }
     }
 
     private suspend fun skip(date: String) {

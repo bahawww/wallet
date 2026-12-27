@@ -3,6 +3,8 @@ package com.ivy.wallet.domain.deprecated.logic
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.SettingsDao
@@ -10,6 +12,8 @@ import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.model.IntervalType
 import com.ivy.data.model.TransactionId
+import com.ivy.data.model.primitive.AssociationId
+import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.temp.migration.settleNow
@@ -21,6 +25,8 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
+import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 
@@ -36,6 +42,9 @@ class PlannedPaymentsLogic @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
     private val notificationService: NotificationService,
+    private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
+    private val tagRepository: TagRepository,
+    private val dataObserver: DataObserver,
 ) {
     companion object {
         private const val AVG_DAYS_IN_MONTH = 30.436875
@@ -159,6 +168,73 @@ class PlannedPaymentsLogic @Inject constructor(
             null -> amountBaseCurrency
         }
     }
+
+    /**
+     * No more payments until [resume]. The rule stays, marked as deleted, and so does what was paid.
+     * A one-time rule has nothing to resume, so it is deleted.
+     */
+    suspend fun stop(ruleId: UUID) {
+        val rule = ioThread { plannedPaymentRuleDao.findById(ruleId) } ?: return
+        if (rule.oneTime) {
+            delete(ruleId)
+            return
+        }
+        ioThread {
+            plannedPaymentRuleWriter.save(rule.copy(isDeleted = true))
+            plannedPaymentsGenerator.deleteUnpaid(ruleId)
+        }
+        dataObserver.post(DataWriteEvent.TransactionsChange)
+    }
+
+    /** A stopped rule goes on with its first due date from today on. */
+    suspend fun resume(ruleId: UUID) {
+        val stored = ioThread { plannedPaymentRuleDao.findAnyById(ruleId) } ?: return
+        if (!stored.isDeleted) return
+
+        val stopped = stored.toLegacyDomain()
+        val rule = stopped.copy(isDeleted = false, startDate = resumeDate(stopped))
+        val today = timeProvider.localDateNow()
+        ioThread {
+            plannedPaymentRuleWriter.save(rule.toEntity())
+            plannedPaymentsGenerator.generate(rule, fresh = true)
+            // Only there when the start date had to be before today, see resumeDate
+            transactionRepository.findAllByRecurringRuleId(recurringRuleId = ruleId)
+                .filter { !it.settled && it.time.localDate() < today }
+                .forEach { transactionRepository.skipById(it.id) }
+        }
+        dataObserver.post(DataWriteEvent.TransactionsChange)
+    }
+
+    /** Deletes the rule, what is not paid of it, and its tags. What was paid stays. */
+    suspend fun delete(ruleId: UUID) {
+        ioThread {
+            plannedPaymentsGenerator.deleteUnpaid(ruleId)
+            plannedPaymentRuleWriter.deleteById(ruleId)
+            val association = AssociationId(ruleId)
+            tagRepository.findByAssociatedId(association)
+                .forEach { tagRepository.removeTagAssociation(association, it.id) }
+        }
+        dataObserver.post(DataWriteEvent.TransactionsChange)
+    }
+
+    private fun resumeDate(rule: PlannedPaymentRule): Instant? {
+        // Without a start date or an interval there is nothing to move
+        val occurrence = plannedPaymentsGenerator.occurrences(rule) ?: return rule.startDate
+        val start = occurrence(0)
+        val today = timeProvider.localDateNow()
+        var n = 0
+        while (occurrence(n).localDate() < today) n++
+
+        // A schedule that starts on a shortened day, as 28 February for the 31st, would keep it
+        val isByMonth = rule.intervalType == IntervalType.MONTH ||
+            rule.intervalType == IntervalType.YEAR
+        val day = start.localDate().dayOfMonth
+        while (n > 0 && isByMonth && occurrence(n).localDate().dayOfMonth != day) n--
+
+        return occurrence(n)
+    }
+
+    private fun Instant.localDate(): LocalDate = atZone(timeProvider.getZoneId()).toLocalDate()
 
     /** Skips a planned payment, or deletes a transaction that isn't one. */
     suspend fun skip(id: TransactionId) {

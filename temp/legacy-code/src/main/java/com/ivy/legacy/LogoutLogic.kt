@@ -60,6 +60,8 @@ class LogoutLogic @Inject constructor(
                 it.clear()
             }
             sharedPrefs.removeAll()
+            // Like a new installation: there are no settings of 2.0 to move
+            sharedPrefs.putBoolean(SharedPrefs.WALLET3_READY, true)
         }
         // They show amounts and bills of the data that is gone
         notificationService.dismissAll()

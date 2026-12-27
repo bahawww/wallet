@@ -94,9 +94,10 @@ data class TimePeriod(
             }
 
             lastNRange != null -> {
+                val days = lastNRange.days(startDateOfMonth, timeProvider.localDateNow())
                 FromToTimeRange(
-                    from = lastNRange.fromDate(timeProvider),
-                    to = timeProvider.utcNow()
+                    from = days.from.atStartOfDay().toUTC(),
+                    to = days.to.atEndOfDay().toUTC()
                 )
             }
 

@@ -555,7 +555,7 @@ private fun SortOrderRow(
         Text(
             text = stringResource(
                 when (sortOrder) {
-                    SortOrder.DEFAULT -> R.string.custom_order
+                    SortOrder.DEFAULT, SortOrder.FREQUENT -> R.string.custom_order
                     SortOrder.BALANCE_AMOUNT -> R.string.balance_screen_title
                     SortOrder.EXPENSES -> R.string.expenses
                     SortOrder.ALPHABETICAL -> R.string.alphabetical
