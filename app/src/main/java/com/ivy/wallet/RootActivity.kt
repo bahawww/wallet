@@ -1,12 +1,10 @@
 package com.ivy.wallet
 
-import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -38,7 +36,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.IvyNavGraph
-import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -89,9 +86,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Inject
     lateinit var dateTimePicker: DateTimePicker
 
-    @Inject
-    lateinit var sharedPrefs: SharedPrefs
-
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
 
     private lateinit var openFileLauncher: ActivityResultLauncher<Unit>
@@ -136,9 +130,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Composable
     private fun AppContent(isLocked: Boolean?, viewModel: RootViewModel) {
         if (isLocked == null) return
-        if (!isLocked) {
-            LaunchedEffect(Unit) { requestNotificationPermission() }
-        }
         IvyUI(
             design = appDesign(ivyContext),
             timeConverter = timeConverter,
@@ -201,17 +192,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val display = ContextCompat.getDisplayOrDefault(this)
         val fastest = fastestMode(display.mode, display.supportedModes.asList())
         window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
-    }
-
-    // Android 13+ drops the daily reminder unless the permission was granted at runtime.
-    // The system stops showing the dialog after the user declines it twice.
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false) &&
-            sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        }
     }
 
     // Since targetSdk 36 the system no longer calls Activity.onBackPressed(),

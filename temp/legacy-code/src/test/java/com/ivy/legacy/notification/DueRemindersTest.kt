@@ -76,8 +76,25 @@ class DueRemindersTest {
 
     @Test
     fun `the next run is today or tomorrow`() {
-        secondsUntil(9, LocalDateTime.of(2027, 1, 10, 8, 0)) shouldBe 3600
-        secondsUntil(9, LocalDateTime.of(2027, 1, 10, 9, 0)) shouldBe 86400
+        fun next(hour: Int, minute: Int) = nextTimeAt(
+            hour = 9,
+            now = LocalDateTime.of(2027, 1, 10, hour, minute).atZone(jakarta),
+        ).toLocalDateTime()
+
+        next(8, 0) shouldBe LocalDateTime.of(2027, 1, 10, 9, 0)
+        next(9, 0) shouldBe LocalDateTime.of(2027, 1, 11, 9, 0)
+    }
+
+    @Test
+    fun `the next run keeps the minute`() {
+        fun next(hour: Int, minute: Int) = nextTimeAt(
+            hour = 7,
+            now = LocalDateTime.of(2027, 1, 10, hour, minute).atZone(jakarta),
+            minute = 30,
+        ).toLocalDateTime()
+
+        next(7, 29) shouldBe LocalDateTime.of(2027, 1, 10, 7, 30)
+        next(7, 30) shouldBe LocalDateTime.of(2027, 1, 11, 7, 30)
     }
 
     @Test

@@ -34,7 +34,11 @@ import java.util.UUID
 
 class PlannedPaymentReminderWorkerTest {
     private val workManager = mockk<WorkManager>(relaxed = true)
-    private val sharedPrefs = mockk<SharedPrefs>()
+    private val saved = mutableMapOf<String, Any>()
+    private val sharedPrefs = mockk<SharedPrefs> {
+        every { getBoolean(any(), any()) } answers { saved[firstArg()] as Boolean? ?: secondArg() }
+        every { getInt(any(), any()) } answers { saved[firstArg()] as Int? ?: secondArg() }
+    }
     private val transactionDao = mockk<TransactionDao>()
     private val categoryDao = mockk<CategoryDao>()
     private val appContext = mockk<Context>(relaxed = true)
@@ -73,8 +77,31 @@ class PlannedPaymentReminderWorkerTest {
         transactionReminderLogic = TransactionReminderLogic(mockk(), sharedPrefs, timeProvider),
     )
 
+    /** Before the upgrade to 3.0 ran. */
     private fun notifications(shown: Boolean) {
-        every { sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true) } returns shown
+        saved[SharedPrefs.SHOW_NOTIFICATIONS] = shown
+    }
+
+    private fun upgraded(bills: Boolean, daily: Boolean = false) {
+        saved[SharedPrefs.WALLET3_READY] = true
+        saved[SharedPrefs.NOTIF_BILLS] = bills
+        saved[SharedPrefs.NOTIF_DAILY] = daily
+    }
+
+    private fun billDueToday() {
+        coEvery { transactionDao.findAllDueToBetween(any(), any()) } returns listOf(
+            TransactionEntity(
+                accountId = UUID.randomUUID(),
+                type = TransactionType.EXPENSE,
+                amount = 10.0,
+                title = "Rent",
+                dueDate = Instant.parse("2027-01-10T05:00:00Z"),
+            )
+        )
+    }
+
+    private fun notified(times: Int) = verify(exactly = times) {
+        notificationService.notifyMoney(any(), any(), any(), any(), any(), any())
     }
 
     private fun nextRunIsTomorrowAt9() {
@@ -164,6 +191,82 @@ class PlannedPaymentReminderWorkerTest {
         worker().doWork()
 
         titles shouldBe listOf("Rent", "Water", "Expense", "Expense")
+    }
+
+    @Test
+    fun `before the upgrade the one switch of 2_0 stands for the bills`() = runTest {
+        billDueToday()
+        saved[SharedPrefs.NOTIF_BILLS] = false
+        notifications(shown = true)
+        worker().doWork()
+        notified(1)
+
+        saved[SharedPrefs.NOTIF_BILLS] = true
+        notifications(shown = false)
+        worker().doWork()
+        notified(1)
+    }
+
+    @Test
+    fun `with the bill switch off nothing is shown and the run still moves to 9`() = runTest {
+        billDueToday()
+        notifications(shown = true)
+        upgraded(bills = false)
+
+        worker().doWork()
+
+        notified(0)
+        nextRunIsTomorrowAt9()
+    }
+
+    @Test
+    fun `with the bill switch on the bill is shown`() = runTest {
+        billDueToday()
+        notifications(shown = false)
+        upgraded(bills = true)
+
+        worker().doWork()
+
+        notified(1)
+    }
+
+    @Test
+    fun `the time of the daily reminder does not move the bills`() = runTest {
+        billDueToday()
+        upgraded(bills = true)
+        saved[SharedPrefs.NOTIF_DAILY_MINUTE] = 450
+
+        worker().doWork()
+
+        nextRunIsTomorrowAt9()
+    }
+
+    @Test
+    fun `before 9 the next bill reminder is today`() = runTest {
+        billDueToday()
+        upgraded(bills = true)
+        // 08:00 in Jakarta
+        every { timeProvider.utcNow() } returns Instant.parse("2027-01-10T01:00:00Z")
+
+        worker().doWork()
+
+        val request = slot<PeriodicWorkRequest>()
+        verify { workManager.enqueueUniquePeriodicWork(any(), any(), capture(request)) }
+        request.captured.workSpec.nextScheduleTimeOverride shouldBe
+            Instant.parse("2027-01-10T02:00:00Z").toEpochMilli()
+    }
+
+    @Test
+    fun `a bill reminder that is off is cancelled`() {
+        upgraded(bills = false, daily = true)
+
+        TransactionReminderLogic(mockk(), sharedPrefs, timeProvider).scheduleReminder()
+
+        verify { workManager.cancelUniqueWork("planned_payment_reminder_work") }
+        verify(exactly = 0) {
+            workManager.enqueueUniquePeriodicWork("planned_payment_reminder_work", any(), any())
+        }
+        verify(exactly = 0) { workManager.cancelUniqueWork("transaction_reminder_work_v2") }
     }
 
     @Test

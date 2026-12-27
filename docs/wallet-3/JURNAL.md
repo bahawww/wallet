@@ -16,3 +16,4 @@
 - 2 Hitungan selesai: 1279 uji 0 gagal, ganti mata uang aktif (Room asli 2 dari 2). `LogoutLogic.logout()` belum menulis `wallet3_ready`: pekerja 3.
 - 3 Akun, jadwal, kategori selesai, semua uji unit lulus. Untuk 3a Akun: `AccountCreator` masih memakai judul "Adjust balance" 2.0; `DeleteAccountUseCase` belum dipakai layar. Untuk 3b Tren: `happened` di `TrendsCalculator` masih `utcNow()`. Untuk 3b Satu akun: `TransactionsViewModel.deleteAccount` masih 2.0.
 - 4 Utang dan Batalin selesai, semua uji unit lulus. Layar 2.0 masih memakai cara hapus lama sampai layarnya diganti. Ikon `kit_cat_hand_coins` baru ada sesudah `pasang.sh kit`.
+- 5 Pengingat selesai, semua uji unit lulus. Sampai layar Notifikasi 3.0 jadi (4b), sakelar notifikasi 2.0 di Setting tidak berpengaruh dan izin notifikasi tidak diminta.

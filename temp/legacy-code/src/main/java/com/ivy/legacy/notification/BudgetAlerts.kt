@@ -100,7 +100,7 @@ class BudgetAlerts @Inject constructor(
                 ?.split("\n")?.toSet(),
         )
 
-        if (sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)) {
+        if (sharedPrefs.isNotifying(SharedPrefs.NOTIF_BUDGET)) {
             decision.notify.forEach { notify(it, current.baseCurrency) }
         }
         // Recorded even when they are off, so that turning them on doesn't bring up old alerts.

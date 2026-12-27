@@ -202,6 +202,75 @@ class BudgetAlertsTest {
         verify(exactly = 1) { notificationService.notifyMoney(any(), any(), any(), any(), any(), any()) }
     }
 
+    private class Alert(val notified: Int, val seen: String)
+
+    /** One check of a budget that is over, with [switches] stored. */
+    private suspend fun alertWith(vararg switches: Pair<String, Boolean>): Alert {
+        val stored = mapOf(SharedPrefs.ONBOARDING_COMPLETED to true, *switches)
+        var seen = ""
+        var notified = 0
+        val sharedPrefs = mockk<SharedPrefs> {
+            every { getBoolean(any(), any()) } answers { stored[firstArg()] ?: secondArg() }
+            every { getString(SharedPrefs.BUDGET_ALERTS_SEEN, null) } answers { seen }
+            every { putString(SharedPrefs.BUDGET_ALERTS_SEEN, any()) } answers { seen = secondArg() }
+        }
+
+        BudgetAlerts(
+            context = mockk(relaxed = true),
+            db = mockk {
+                every { invalidationTracker.createFlow("transactions", "budgets") } returns flow {
+                    emit(emptySet())
+                }
+            },
+            currentBudgetsAct = mockk {
+                coEvery { this@mockk.invoke() } returns currentBudgets(listOf(spent(120.0)))
+            },
+            notificationService = mockk {
+                every { notifyMoney(any(), any(), any(), any(), any(), any()) } answers { notified++ }
+            },
+            sharedPrefs = sharedPrefs,
+            appStarter = mockk(relaxed = true),
+            features = mockk {
+                every { hideZeroDecimalsOfIdr } returns mockk { coEvery { isEnabled(any()) } returns false }
+            },
+        ).watch()
+
+        return Alert(notified, seen)
+    }
+
+    @Test
+    fun `before the upgrade the one switch of 2_0 stands for the budgets`() = runTest {
+        alertWith(
+            SharedPrefs.SHOW_NOTIFICATIONS to true,
+            SharedPrefs.NOTIF_BUDGET to false,
+        ).notified shouldBe 1
+        alertWith(
+            SharedPrefs.SHOW_NOTIFICATIONS to false,
+            SharedPrefs.NOTIF_BUDGET to true,
+        ).notified shouldBe 0
+    }
+
+    @Test
+    fun `with the budget switch off nothing is shown, but the level is recorded`() = runTest {
+        val alert = alertWith(
+            SharedPrefs.WALLET3_READY to true,
+            SharedPrefs.SHOW_NOTIFICATIONS to true,
+            SharedPrefs.NOTIF_BUDGET to false,
+        )
+
+        alert.notified shouldBe 0
+        alert.seen.contains("EXCEEDED") shouldBe true
+    }
+
+    @Test
+    fun `with the budget switch on the budget is announced`() = runTest {
+        alertWith(
+            SharedPrefs.WALLET3_READY to true,
+            SharedPrefs.SHOW_NOTIFICATIONS to false,
+            SharedPrefs.NOTIF_BUDGET to true,
+        ).notified shouldBe 1
+    }
+
     private fun currentBudgets(budgets: List<BudgetSpent>) = CurrentBudgets(
         budgets = budgets,
         month = FromToTimeRange(from = null, to = null),

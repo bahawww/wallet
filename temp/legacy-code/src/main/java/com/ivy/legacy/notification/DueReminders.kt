@@ -3,9 +3,7 @@ package com.ivy.legacy.notification
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionEntity
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.UUID
 
@@ -39,19 +37,15 @@ internal fun dueReminders(
     return due.filterNot { !it.isToday && it.transaction.recurringRuleId in onlyOnTheDay }
 }
 
-/** Seconds until the next [hour] o'clock. At the hour itself that is the one of tomorrow. */
-internal fun secondsUntil(hour: Int, now: LocalDateTime): Long {
-    val today = now.withHour(hour).withMinute(0)
-    val next = if (today.isAfter(now)) today else today.plusDays(1)
-    return next.toEpochSecond(ZoneOffset.UTC) - now.toEpochSecond(ZoneOffset.UTC)
-}
-
-/** The next time the clock shows [hour] o'clock in the zone of [now], also across a clock change. */
-internal fun nextTimeAt(hour: Int, now: ZonedDateTime): ZonedDateTime {
-    val today = now.toLocalDate().atTime(hour, 0).atZone(now.zone)
+/**
+ * The next time the clock shows [hour]:[minute] in the zone of [now], also across a clock change.
+ * At that time itself it is the one of tomorrow.
+ */
+internal fun nextTimeAt(hour: Int, now: ZonedDateTime, minute: Int = 0): ZonedDateTime {
+    val today = now.toLocalDate().atTime(hour, minute).atZone(now.zone)
     return if (today.isAfter(now)) {
         today
     } else {
-        now.toLocalDate().plusDays(1).atTime(hour, 0).atZone(now.zone)
+        now.toLocalDate().plusDays(1).atTime(hour, minute).atZone(now.zone)
     }
 }

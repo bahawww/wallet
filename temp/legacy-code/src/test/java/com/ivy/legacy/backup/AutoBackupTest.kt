@@ -241,6 +241,37 @@ class AutoBackupTest {
     }
 
     @Test
+    fun `before the upgrade the one switch of 2_0 stands for the backup`() = runTest {
+        saved[SharedPrefs.SHOW_NOTIFICATIONS] = true
+        saved[SharedPrefs.NOTIF_BACKUP] = false
+        val autoBackup = autoBackup()
+        autoBackup.chooseFolder(folder)
+        coEvery { useCase.backUp(any(), any()) } returns AutoBackupResult.FOLDER_LOST
+
+        worker(autoBackup).doWork()
+
+        announcedTimes(1)
+    }
+
+    @Test
+    fun `after the upgrade the backup switch decides about the announcement`() = runTest {
+        saved[SharedPrefs.WALLET3_READY] = true
+        saved[SharedPrefs.SHOW_NOTIFICATIONS] = true
+        saved[SharedPrefs.NOTIF_BACKUP] = false
+        val autoBackup = autoBackup()
+        autoBackup.chooseFolder(folder)
+        coEvery { useCase.backUp(any(), any()) } returns AutoBackupResult.FOLDER_LOST
+
+        worker(autoBackup).doWork()
+        announcedTimes(0)
+
+        saved[SharedPrefs.SHOW_NOTIFICATIONS] = false
+        saved[SharedPrefs.NOTIF_BACKUP] = true
+        worker(autoBackup).doWork()
+        announcedTimes(1)
+    }
+
+    @Test
     fun `an error is retried and announced when the retries are used up`() = runTest {
         val autoBackup = autoBackup()
         autoBackup.chooseFolder(folder)

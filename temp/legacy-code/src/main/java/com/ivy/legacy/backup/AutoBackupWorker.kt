@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.backup.AutoBackupResult
 import com.ivy.domain.AppStarter
+import com.ivy.legacy.notification.isNotifying
 import com.ivy.ui.R
 import com.ivy.wallet.android.notification.IvyNotificationChannel
 import com.ivy.wallet.android.notification.NotificationService
@@ -54,7 +55,7 @@ class AutoBackupWorker @AssistedInject constructor(
     }
 
     private fun announceOnce(@StringRes messageId: Int) {
-        val isAllowed = sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
+        val isAllowed = sharedPrefs.isNotifying(SharedPrefs.NOTIF_BACKUP)
         val isAnnounced = sharedPrefs.getBoolean(SharedPrefs.AUTO_BACKUP_FAILURE_ANNOUNCED, false)
         if (!isAllowed || isAnnounced) return
 

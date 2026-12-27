@@ -53,7 +53,7 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            if (sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)) {
+            if (sharedPrefs.isNotifying(SharedPrefs.NOTIF_BILLS)) {
                 remind()
             }
         } catch (e: CancellationException) {
