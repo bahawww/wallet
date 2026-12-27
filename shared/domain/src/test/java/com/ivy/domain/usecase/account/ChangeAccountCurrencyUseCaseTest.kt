@@ -252,6 +252,20 @@ class ChangeAccountCurrencyUseCaseTest {
     }
 
     @Test
+    fun `a template between two currencies does not get an amount that nobody gave it`() = runTest {
+        fill()
+        val outward = template(changed.id.value, 4.0, to = rupiah.id.value)
+        val arriving = template(rupiah.id.value, 1_000.0, to = changed.id.value)
+        world.templateDao.saveMany(listOf(outward, arriving))
+
+        change()
+
+        val templates = world.snapshot().templates.associate { it.id to (it.amount to it.toAmount) }
+        templates[outward.id] shouldBe (64_000.0 to null)
+        templates[arriving.id] shouldBe (1_000.0 to null)
+    }
+
+    @Test
     fun `an amount never rounds away to nothing`() = runTest {
         world.add(changed)
         val small = world.entry(changed, 0.2)

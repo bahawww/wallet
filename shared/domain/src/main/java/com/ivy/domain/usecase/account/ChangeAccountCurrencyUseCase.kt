@@ -90,7 +90,7 @@ class ChangeAccountCurrencyUseCase @Inject constructor(
                 check(old == account.asset || old == new) { "The currency changed in between" }
                 // Already new: the second tap of a double tap must not convert again
                 if (old != new && rate != null) {
-                    convertAll(account.id.value, Exchange(rate, currencyDecimals(new.code)))
+                    convertAll(account.id.value, Exchange(rate, currencyDecimals(new.code)), base)
                 }
                 openingBalance.write(account.copy(asset = new), balance, title)
                 accountWriter.save(stored.copy(currency = new.code))
@@ -106,7 +106,7 @@ class ChangeAccountCurrencyUseCase @Inject constructor(
     }
 
     /** Every table is read once and every row written once. */
-    private suspend fun convertAll(account: UUID, exchange: Exchange) {
+    private suspend fun convertAll(account: UUID, exchange: Exchange, base: AssetCode) {
         val loans = loanDao.findAll().filter { it.accountId == account }
         val records = loanRecordDao.findAll()
         val movedLoans = loans.associateWith { move(it, records, exchange) }
@@ -114,7 +114,7 @@ class ChangeAccountCurrencyUseCase @Inject constructor(
         saveLoans(movedLoans, account, records, exchange)
         convertTransactions(account, exchange, movedLoans.mapKeys { it.key.id })
         convertRules(account, exchange)
-        convertTemplates(account, exchange)
+        convertTemplates(account, exchange, base)
         convertGoals(account, exchange)
     }
 
@@ -199,17 +199,22 @@ class ChangeAccountCurrencyUseCase @Inject constructor(
         ruleWriter.saveMany(rules.map { it.copy(amount = exchange.amount(it.amount)) })
     }
 
-    private suspend fun convertTemplates(account: UUID, exchange: Exchange) {
+    private suspend fun convertTemplates(account: UUID, exchange: Exchange, base: AssetCode) {
+        // The account still has its old currency here
+        val currencies = accountDao.findAll().associate { it.id to (it.currency ?: base.code) }
+
         fun TransactionTemplateEntity.isFrom() = accountId == account
         fun TransactionTemplateEntity.isTo() =
             type == TransactionType.TRANSFER && toAccountId == account
 
         templateWriter.saveMany(
             templateDao.findAll().filter { it.isFrom() || it.isTo() }.map { template ->
-                // A template without an amount stays without one
-                val received = template.toAmount ?: template.amount.takeIf {
-                    template.type == TransactionType.TRANSFER && it > 0
-                }
+                // A template without an amount stays without one. Between two currencies nobody said
+                // what arrives: it stays unknown, and such a template is not recorded.
+                val isOneCurrency = template.type == TransactionType.TRANSFER &&
+                    currencies[template.accountId] == currencies[template.toAccountId]
+                val received = template.toAmount
+                    ?: template.amount.takeIf { isOneCurrency && it > 0 }
                 template.copy(
                     amount = if (template.isFrom()) exchange.amount(template.amount) else template.amount,
                     toAmount = if (template.isTo()) received?.let(exchange::amount) else received,

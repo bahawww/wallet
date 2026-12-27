@@ -5,5 +5,5 @@
 - `Migration133to134Test.kt` baris 48 (paket desain) gagal di Android 11: kolom REAL dibaca dengan `getString`, dan Android memberi `6e+06` untuk 6000000.5, juga di data 133 sebelum migrasi. `getDouble` memberi 6000000.5 sebelum dan sesudahnya. Boleh ujinya membaca kolom itu dengan `getDouble`? SELESAI: Bahar bilang boleh, 12 uji migrasi lulus.
 
 - `08-data.md` butir 4, ganti mata uang akun: jumlah kecil bisa bulat jadi 0 (mis. Rp 50 ke USD), padahal transaksi 0 tidak tampil di mana pun. Sementara: disimpan satuan terkecil (0,01 USD; 1 untuk IDR). Setuju?
-- `08-data.md` butir 4: template transfer dua mata uang tanpa `toAmount` ikut aturan "diisi amount dulu", sehingga sesudah ganti mata uang ia tercatat satu banding satu (di 2.0 ditolak). Diikuti sesuai spec; mau dibiarkan kosong saja?
+- `08-data.md` butir 4: template transfer dua mata uang tanpa `toAmount` ikut aturan "diisi amount dulu", sehingga sesudah ganti mata uang ia tercatat satu banding satu (di 2.0 ditolak). SELESAI: Bahar bilang tolak seperti 2.0. `toAmount` hanya diisi kalau kedua akun tadinya satu mata uang; selain itu tetap kosong dan templatenya tidak tercatat.
 - `08-data.md` butir 4 "Tanpa kurs: hanya kode" lawan `layar/akun-edit.md` "`balance` = angka di form": tanpa kurs angkanya tidak dikonversi, tetapi `setBalance(balance)` tetap jalan supaya saldo yang diketik tidak hilang. Benar?
