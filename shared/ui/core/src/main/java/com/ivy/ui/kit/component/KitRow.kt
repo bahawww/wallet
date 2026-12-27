@@ -207,6 +207,7 @@ fun DetailRow(
     val text = value ?: empty
     val labelStyle = Kit.type.body.copy(color = colors.on2)
     val valueStyle = Kit.type.body.copy(
+        fontFeatureSettings = "calt,tnum", // digits as in the pictures
         color = if (isValueQuiet && !isStrong) colors.on2 else colors.on,
         textAlign = TextAlign.End,
     ).let { if (isStrong) it.copy(fontWeight = FontWeight.SemiBold) else it } // kit-ok: MissingField is w600

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -82,6 +81,9 @@ private val TitleHeight = 44.dp
 
 /** How far the icon buttons of the title row reach past the edge of the content. */
 internal val IconReach = 12.dp
+
+/** The arrow back is 30 from the edge and the title starts at 54, right after the 48 that can be tapped. */
+private val BackReach = 14.dp
 private const val SettleMillis = 320
 
 /**
@@ -250,13 +252,12 @@ private fun SheetTitle(title: String, onBack: (() -> Unit)?, action: @Composable
     Row(
         Modifier
             .fillMaxWidth()
-            .reaching(start = if (onBack != null) IconReach else 0.dp, end = IconReach)
+            .reaching(start = if (onBack != null) BackReach else 0.dp, end = IconReach)
             .heightIn(min = TitleHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
             BarIcon(R.drawable.kit_left, stringResource(R.string.k3_common_back), onBack)
-            Spacer(Modifier.width(2.dp))
         }
         BasicText(
             text = title,

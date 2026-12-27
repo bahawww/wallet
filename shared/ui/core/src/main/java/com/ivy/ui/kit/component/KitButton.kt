@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight // kit-ok: for sizes made with Kit.type.style
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -42,6 +44,7 @@ import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.kitFade
+import kotlin.math.roundToInt
 
 /** Main = pri, Alt = sf, Popup = the gray one of a popup or a pair in a sheet (on 7%), Plain = only text (Batal below HoldConfirm). */
 enum class KitButtonKind { Main, Alt, Popup, Plain }
@@ -213,11 +216,29 @@ fun KitPill(
         Box(if (name != null) Modifier.clearAndSetSemantics { } else Modifier) {
             // Not drawn: they only give the width
             others.forEach {
-                BasicText(it, Modifier.clearAndSetSemantics { }, style.copy(color = Color.Transparent), maxLines = 1)
+                BasicText(
+                    text = it,
+                    modifier = Modifier.clearAndSetSemantics { }.advanceWidth(it, style),
+                    style = style.copy(color = Color.Transparent),
+                    maxLines = 1,
+                )
             }
-            BasicText(text, style = style, maxLines = 1)
+            BasicText(text, Modifier.advanceWidth(text, style), style, maxLines = 1)
         }
         if (endIcon != null) PillIcon(endIcon, iconColor)
+    }
+}
+
+/** As wide as the letters advance, as in the design: the width of a text is rounded up, and a row of pills adds that up. */
+@Suppress("ModifierComposable")
+@Composable
+internal fun Modifier.advanceWidth(text: String, style: TextStyle): Modifier {
+    val measurer = rememberTextMeasurer()
+    val advance = remember(measurer, text, style) { measurer.measure(text, style, maxLines = 1).getLineRight(0) }
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val width = minOf(placeable.width, advance.roundToInt()).coerceIn(constraints.minWidth, constraints.maxWidth)
+        layout(width, placeable.height) { placeable.place(0, 0) }
     }
 }
 
