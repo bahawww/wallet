@@ -112,6 +112,23 @@ class RecordTemplateUseCaseTest {
     }
 
     @Test
+    fun `a template without an amount writes nothing and asks for it`() = runTest {
+        templates.save(coffee.copy(amount = 0.0))
+
+        useCase.record(coffee.id) shouldBe RecordResult.NeedsAmount
+        // Not remembered as a tap
+        useCase.record(coffee.id) shouldBe RecordResult.NeedsAmount
+
+        transactions.findAll().shouldBeEmpty()
+    }
+
+    @Test
+    fun `without its account a template needs no amount, it is gone`() = runTest {
+        notRecorded(coffee.copy(amount = 0.0, accountId = UUID.randomUUID()))
+        notRecorded(transferTo(UUID.randomUUID(), toAmount = null).copy(amount = 0.0))
+    }
+
+    @Test
     fun `a deleted category is dropped`() = runTest {
         categories.save(food)
         categories.deleteById(food.id)

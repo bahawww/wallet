@@ -32,7 +32,10 @@ sealed interface RecordResult {
     /** The second tap of a double tap. */
     data object Ignored : RecordResult
 
-    /** The template or its account is gone, it has no usable amount, or the write failed. */
+    /** The template has no amount: nothing is written, the form asks for it. */
+    data object NeedsAmount : RecordResult
+
+    /** The template or its account is gone, what arrives is unknown, or the write failed. */
     data object NotRecorded : RecordResult
 }
 
@@ -60,8 +63,10 @@ class RecordTemplateUseCase @Inject constructor(
     suspend fun record(templateId: UUID): RecordResult = mutex.withLock {
         if (isDoubleTap(templateId)) return RecordResult.Ignored
         try {
-            val transaction = templateDao.findById(templateId)?.let { transactionOf(it) }
-                ?: return RecordResult.NotRecorded
+            val template = templateDao.findById(templateId) ?: return RecordResult.NotRecorded
+            // Not remembered as a tap: the form opens, and it can be tapped again right away
+            if (needsAmount(template)) return RecordResult.NeedsAmount
+            val transaction = transactionOf(template) ?: return RecordResult.NotRecorded
             transactionRepository.save(transaction)
             last = Handled(templateId, timeProvider.utcNow())
             dataObserver.post(DataWriteEvent.TransactionsChange)
@@ -95,6 +100,18 @@ class RecordTemplateUseCase @Inject constructor(
         val passed = Duration.between(handled.at, timeProvider.utcNow())
         // Negative after the clock was set back
         return !passed.isNegative && passed < DoubleTapWindow
+    }
+
+    private suspend fun needsAmount(template: TransactionTemplateEntity): Boolean {
+        if (template.amount != 0.0) return false
+        val accounts = listOfNotNull(
+            template.accountId,
+            template.toAccountId.takeIf { template.type == TransactionType.TRANSFER },
+        )
+        val isTransferWithoutTarget =
+            template.type == TransactionType.TRANSFER && template.toAccountId == null
+        return !isTransferWithoutTarget &&
+            accounts.all { accountRepository.findById(AccountId(it)) != null }
     }
 
     private suspend fun transactionOf(template: TransactionTemplateEntity): Transaction? {

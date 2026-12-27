@@ -13,3 +13,4 @@
 - Emulator jalan tanpa KVM: `ANDROID_I_WANT_MY_TCG=yes`, `-accel off`, `system-images;android-30;aosp_atd;x86_64`, menyala sekitar 4 menit.
 - Pekerja Simpanan dihentikan di tengah, ubahannya di commit WIP (terkompilasi, ujinya belum dijalankan lengkap, belum ditinjau). Berikutnya: jawaban Bahar, lalu lanjutkan Simpanan.
 - 1 Simpanan selesai: 1248 uji unit 0 gagal, uji Android shared:data:core 15 dari 15.
+- 2 Hitungan selesai: 1279 uji 0 gagal, ganti mata uang aktif (Room asli 2 dari 2). `LogoutLogic.logout()` belum menulis `wallet3_ready`: pekerja 3.

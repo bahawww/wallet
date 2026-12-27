@@ -96,6 +96,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     private lateinit var openFileLauncher: ActivityResultLauncher<Unit>
 
+    /** Name and MIME type of the new file. */
+    private lateinit var createDocumentLauncher: ActivityResultLauncher<Pair<String, String>>
+
     private val viewModel: RootViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -245,6 +248,27 @@ class RootActivity : AppCompatActivity(), RootScreen {
         createFileLauncher()
 
         openFileLauncher()
+
+        createDocumentLauncher()
+    }
+
+    private fun createDocumentLauncher() {
+        createDocumentLauncher = activityForResultLauncher(
+            createIntent = { _, (name, mime) ->
+                Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = mime
+                    putExtra(Intent.EXTRA_TITLE, name)
+                }
+            }
+        ) { _, intent ->
+            viewModel.onDocumentCreated?.invoke(intent?.data)
+        }
+    }
+
+    override fun createDocument(name: String, mime: String, onResult: (Uri?) -> Unit) {
+        viewModel.onDocumentCreated = onResult
+        createDocumentLauncher.launch(name to mime)
     }
 
     private fun createFileLauncher() {
@@ -388,25 +412,20 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     override fun shareCSVFile(fileUri: Uri) {
-        val intent = Intent.createChooser(
-            Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_STREAM, fileUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                type = "text/csv"
-            },
-            null
-        )
-        startActivity(intent)
+        shareFile(fileUri, "text/csv")
     }
 
     override fun shareZipFile(fileUri: Uri) {
+        shareFile(fileUri, "application/zip")
+    }
+
+    override fun shareFile(uri: Uri, mime: String) {
         val intent = Intent.createChooser(
             Intent().apply {
                 action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_STREAM, fileUri)
+                putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                type = "application/zip"
+                type = mime
             },
             null
         )

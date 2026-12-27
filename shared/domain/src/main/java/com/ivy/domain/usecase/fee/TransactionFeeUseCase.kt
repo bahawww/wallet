@@ -1,5 +1,6 @@
 package com.ivy.domain.usecase.fee
 
+import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
@@ -119,6 +120,7 @@ class TransactionFeeUseCase @Inject constructor(
                 color = FEE_CATEGORY_COLOR,
                 icon = IconAsset.unsafe("bills"),
                 orderNum = categoryRepository.findMaxOrderNum() + 1,
+                type = TransactionType.EXPENSE,
             ).also { categoryRepository.save(it) }
         return category.id
     }

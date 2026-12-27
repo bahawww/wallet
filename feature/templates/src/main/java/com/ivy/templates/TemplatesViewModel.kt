@@ -108,7 +108,7 @@ class TemplatesViewModel @Inject constructor(
                     refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 }
 
-                RecordResult.NotRecorded -> message = TemplatesMessage.NotRecorded(template)
+                RecordResult.NotRecorded, RecordResult.NeedsAmount -> message = TemplatesMessage.NotRecorded(template)
                 RecordResult.Ignored -> Unit
             }
         }

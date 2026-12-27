@@ -1,6 +1,7 @@
 package com.ivy.domain.usecase.fee
 
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.model.TransactionType
 import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeCategoryDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
@@ -78,6 +79,7 @@ class TransactionFeeUseCaseTest {
         useCase.set(transfer, amount(2_500.0), label)
 
         val category = categories.findAll().single()
+        category.type shouldBe TransactionType.EXPENSE
         category.name shouldBe label
         category.icon shouldBe IconAsset.unsafe("bills")
         transactions.findAll() shouldBe listOf(

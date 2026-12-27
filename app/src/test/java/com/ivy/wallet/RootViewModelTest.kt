@@ -15,6 +15,7 @@ import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
+import com.ivy.domain.usecase.upgrade.UpgradeToWallet3
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.EditTransactionScreen
@@ -25,8 +26,10 @@ import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLo
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,6 +51,7 @@ class RootViewModelTest {
     private val transactionRepository = mockk<TransactionRepository>()
     private val settingsWriter = mockk<WriteSettingsDao>(relaxed = true)
     private val transactionReminderLogic = mockk<TransactionReminderLogic>(relaxed = true)
+    private val upgradeToWallet3 = mockk<UpgradeToWallet3>(relaxed = true)
     private lateinit var viewModel: RootViewModel
 
     @Before
@@ -72,6 +76,7 @@ class RootViewModelTest {
         currencyRepository = mockk { coEvery { getBaseCurrency() } returns AssetCode.unsafe("IDR") },
         syncExchangeRatesUseCase = syncExchangeRates,
         transactionRepository = transactionRepository,
+        upgradeToWallet3 = upgradeToWallet3,
     )
 
     private fun notificationIntent(
@@ -92,6 +97,20 @@ class RootViewModelTest {
         runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
         navigation.back() shouldBe true
         return navigation
+    }
+
+    @Test
+    fun `the settings of 2_0 are upgraded before the first screen`() {
+        val navigation = spyk(Navigation())
+        val viewModel = createViewModel(navigation = navigation)
+
+        viewModel.start(systemDarkMode = false, intent = notificationIntent())
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+
+        coVerifyOrder {
+            upgradeToWallet3.invoke()
+            navigation.navigateTo(MainScreen)
+        }
     }
 
     @Test

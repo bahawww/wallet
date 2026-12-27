@@ -46,7 +46,7 @@ class AccountBalanceUseCase @Inject constructor(
     ): Map<AssetCode, NonZeroDouble> {
         val accountStats = accountStatsUseCase.calculate(
             account = account,
-            transactions = transactionRepository.findAll()
+            transactions = transactionRepository.findAllWithOpening()
         )
 
         return BalanceBuilder().run {

@@ -51,7 +51,8 @@ class TemplatesWidgetUpdater @Inject constructor(
                 WalletBalanceWidgetReceiver.updateBroadcast(context)
             }
 
-            RecordResult.NotRecorded -> show(context.getString(R.string.template_not_recorded, name))
+            RecordResult.NotRecorded, RecordResult.NeedsAmount ->
+                show(context.getString(R.string.template_not_recorded, name))
             RecordResult.Ignored -> Unit
         }
     }

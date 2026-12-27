@@ -20,6 +20,7 @@ import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.LegalRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
+import com.ivy.domain.usecase.upgrade.UpgradeToWallet3
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.utils.ioThread
@@ -52,6 +53,7 @@ class RootViewModel @Inject constructor(
     private val currencyRepository: CurrencyRepository,
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val transactionRepository: TransactionRepository,
+    private val upgradeToWallet3: UpgradeToWallet3,
 ) : ViewModel() {
 
     companion object {
@@ -70,6 +72,7 @@ class RootViewModel @Inject constructor(
     // Held here so a picker result still reaches its caller after the activity is recreated
     var onFileCreated: ((Uri) -> Unit)? = null
     var onFileOpened: ((Uri) -> Unit)? = null
+    var onDocumentCreated: ((Uri?) -> Unit)? = null
 
     private val _appLocked = MutableStateFlow<Boolean?>(null)
     val appLocked = _appLocked.readOnly()
@@ -83,6 +86,9 @@ class RootViewModel @Inject constructor(
             TestIdlingResource.increment()
 
             ioThread {
+                // Before the first screen reads a setting
+                if (firstStart) upgradeToWallet3()
+
                 // Before anything is on the screen: a late theme leaves the wrong color of the
                 // status bar icons and a flash of the light theme
                 initTheme(systemDarkMode)
