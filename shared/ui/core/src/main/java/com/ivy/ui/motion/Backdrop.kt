@@ -21,10 +21,13 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,7 +70,8 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
 /**
  * Glass over the [backdrop]. [background] is the page color behind the backdrop and [tint] goes on
  * top of the blur, so text on the glass stays readable. Before Android 12 there is no blur and
- * the glass is solid. Return false from [visible] while something opaque covers the glass.
+ * the glass is [fallback]. Return false from [visible] while something opaque covers the glass.
+ * [saturation] is applied to the blurred content.
  */
 @Suppress("ModifierComposable")
 @Composable
@@ -77,9 +81,16 @@ fun Modifier.backdropBlur(
     background: Color,
     tint: Color,
     radius: Dp = 24.dp,
+    saturation: Float = 1f,
+    fallback: Color = tint.copy(alpha = 1f),
     visible: () -> Boolean = { true },
 ): Modifier {
     val blurred = rememberGraphicsLayer()
+    if (saturation != 1f) {
+        blurred.colorFilter = remember(saturation) {
+            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
+        }
+    }
     var coordinates by remember {
         mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy())
     }
@@ -103,7 +114,7 @@ fun Modifier.backdropBlur(
                     if (visible()) drawBlurred(blurred)
                     drawRect(tint)
                 } else {
-                    drawRect(tint.copy(alpha = 1f))
+                    drawRect(fallback)
                 }
                 drawContent()
             }
@@ -111,9 +122,10 @@ fun Modifier.backdropBlur(
 }
 
 /**
- * The backdrop gets more blurred from the bottom of this area to its top, where it is strongest. There
- * is no edge where the blur starts. [tint] goes on top, so text on it stays readable. Before Android
- * 12 the tint covers the content without a blur. It is drawn only while it is [visible].
+ * The backdrop blurred at the top of this area, fading out over the last fifth of [blurHeight] (the whole area when
+ * null), so there is no edge where the blur starts. [tint] goes on top, so text on it stays readable. Before Android
+ * 12, and while [isBlurred] is false, the tint covers the content without a blur. It is drawn only while it is
+ * [visible].
  */
 @Suppress("ModifierComposable")
 @Composable
@@ -121,37 +133,33 @@ fun Modifier.progressiveBlur(
     backdrop: Backdrop,
     background: Color,
     tint: () -> Color,
+    blurHeight: Dp? = null,
+    isBlurred: () -> Boolean = { true },
     visible: () -> Boolean = { true },
 ): Modifier {
-    // The same list again, or every recomposition would record the blurs
-    val layers = BlurSteps.map { rememberGraphicsLayer() }.let { remember(it) { it } }
+    val blurred = rememberGraphicsLayer()
     return this.drawWithCache {
-        if (canBlur()) {
-            BlurSteps.forEachIndexed { index, step ->
-                recordBlurred(layers[index], backdrop.layer, Offset.Zero, background, step.radius)
-            }
-        }
-        val masks = BlurSteps.map { step ->
-            Brush.verticalGradient(
-                step.solidUntil to Color.Black,
-                step.goneFrom to Color.Transparent,
-                endY = size.height
-            )
-        }
+        if (canBlur()) recordBlurred(blurred, backdrop.layer, Offset.Zero, background, BarBlur)
+        val end = blurHeight?.toPx()?.coerceAtMost(size.height) ?: size.height
+        val mask = Brush.verticalGradient(
+            0.8f to Color.Black,
+            0.91f to Color.Black.copy(alpha = 0.5f),
+            1f to Color.Transparent,
+            endY = end
+        )
         val area = Rect(Offset.Zero, size)
         val paint = Paint()
         onDrawBehind {
             if (!visible()) return@onDrawBehind
-            if (canBlur()) {
-                BlurSteps.indices.forEach { index ->
-                    drawContext.canvas.withSaveLayer(area, paint) {
-                        drawBlurred(layers[index])
-                        drawRect(masks[index], blendMode = BlendMode.DstIn)
-                    }
+            val isGlass = canBlur() && isBlurred()
+            if (isGlass) {
+                drawContext.canvas.withSaveLayer(area, paint) {
+                    clipRect(bottom = end) { drawBlurred(blurred) }
+                    drawRect(mask, blendMode = BlendMode.DstIn)
                 }
             }
             val color = tint()
-            val stops = if (canBlur()) TintOverBlur else TintWithoutBlur
+            val stops = if (isGlass) TintOverBlur else TintWithoutBlur
             drawRect(
                 Brush.verticalGradient(
                     *stops.map { (stop, alpha) -> stop to color.copy(alpha = alpha) }.toTypedArray(),
@@ -162,19 +170,9 @@ fun Modifier.progressiveBlur(
     }
 }
 
-/** A blur of [radius] that covers the top of the area and fades out below it. */
-private class BlurStep(val radius: Dp, val solidUntil: Float, val goneFrom: Float)
-
-// From the weaker to the stronger, which covers it further up. Each one draws the page again on every
-// frame of a scroll, and under the tint more of them look the same
-private val BlurSteps = listOf(
-    BlurStep(radius = 4.dp, solidUntil = 0.62f, goneFrom = 1f),
-    BlurStep(radius = 16.dp, solidUntil = 0.2f, goneFrom = 0.62f),
-)
-
-private val TintOverBlur =
-    listOf(0f to 0.9f, 0.3f to 0.82f, 0.5f to 0.64f, 0.68f to 0.36f, 0.84f to 0.13f, 1f to 0f)
-private val TintWithoutBlur = listOf(0f to 1f, 0.56f to 1f, 0.74f to 0.7f, 1f to 0f)
+private val BarBlur = 14.dp
+private val TintOverBlur = listOf(0f to 0.92f, 0.45f to 0.82f, 0.74f to 0.5f, 1f to 0f)
+private val TintWithoutBlur = listOf(0f to 1f, 0.72f to 1f, 1f to 0f)
 
 /**
  * Fades the content into its own blur as [progress] goes from 0 to 1. The blur is made once and only

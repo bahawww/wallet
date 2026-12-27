@@ -109,6 +109,12 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
     fun selectMainTab(tab: com.ivy.legacy.data.model.MainTab) {
         mainTab = tab
     }
+
+    /** The part of Insight that is open. Set it before [selectMainTab] to come to another one. */
+    var insightPage by mutableStateOf(com.ivy.legacy.data.model.InsightPage.Categories)
+
+    /** The sheet of Tren that another page asks for (number in tren.md). Tren reads it and sets null. */
+    var trendSheet: Int? by mutableStateOf(null)
     // ------------------------------------------ State ---------------------------------------------
 
     // Activity help -------------------------------------------------------------------------------
@@ -161,6 +167,8 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
     @Deprecated("Legacy code. Don't use it, please.")
     fun reset() {
         mainTab = com.ivy.legacy.data.model.MainTab.HOME
+        insightPage = com.ivy.legacy.data.model.InsightPage.Categories
+        trendSheet = null
         startDayOfMonth = 1
         isPremium = true
         transactionsListState = null

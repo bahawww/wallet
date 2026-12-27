@@ -1,0 +1,553 @@
+package com.ivy.ui.kit.frame
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.ivy.ui.R
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitHaptic
+import com.ivy.ui.kit.KitRadius
+import com.ivy.ui.kit.KitSize
+import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.benda.LocalKitInsets
+import com.ivy.ui.kit.kitDrops
+import com.ivy.ui.kit.kitFade
+import com.ivy.ui.kit.kitHaptic
+import com.ivy.ui.kit.kitTap
+import com.ivy.ui.kit.kitTween
+import com.ivy.ui.motion.Backdrop
+import com.ivy.ui.motion.backdropBlur
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.hypot
+
+private val AddSize = 62.dp
+private val DockBottom = 12.dp
+private val DockPadding = 6.dp
+private val DockBlur = 41.dp
+private val VeilBlur = 31.dp
+private const val VeilAlpha = .6f
+private const val DockSaturation = 1.6f
+
+/** Width of the window less the margins, the add button and the padding of the dock. */
+private val DockTaken = 122.dp
+private const val HideFade = 220
+
+private enum class DockItem(
+    val tab: KitTab,
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+    @param:DrawableRes val filled: Int
+) {
+    Home(KitTab.Home, R.string.k3_common_home, R.drawable.kit_home_o, R.drawable.kit_home),
+    Insight(KitTab.Insight, R.string.k3_common_insight, R.drawable.kit_chart_o, R.drawable.kit_chart),
+    More(KitTab.More, R.string.k3_common_more, R.drawable.kit_more_o, R.drawable.kit_more),
+}
+
+/** Top to bottom in the menu. */
+private enum class MenuItem(val add: KitAdd, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+    Template(KitAdd.Template, R.string.k3_common_template, R.drawable.kit_template),
+    Subscription(KitAdd.Subscription, R.string.k3_common_subscription, R.drawable.kit_calendar),
+    Transfer(KitAdd.Transfer, R.string.k3_common_transfer, R.drawable.kit_cat_transfer),
+    Income(KitAdd.Income, R.string.k3_common_income, R.drawable.kit_in),
+    Expense(KitAdd.Expense, R.string.k3_common_expense, R.drawable.kit_out),
+}
+
+/** Left to right in the pill of the swipe. */
+private val SwipeItems = listOf(MenuItem.Income, MenuItem.Expense, MenuItem.Transfer)
+
+/** Dock, add button, AddMenu, AddSwipe. [backdrop] is the page under them. */
+@Composable
+internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop: Backdrop) {
+    val nav = kitInsets().nav
+    val dock = if (state.isDockHidden) KitDock.None else floating.dock
+    // Glass only while nothing covers it: it would blur the page again on every frame
+    val isSolid = state.overlay.isCovered || state.isMenuOpen || LocalKitInsets.current != null
+    var plusPull by remember { mutableStateOf(Offset.Zero) }
+    Box(Modifier.fillMaxSize()) {
+        MenuVeil(state, backdrop)
+        DockBar(floating, state, backdrop, isSolid, isShown = dock == KitDock.Tabs, isGone = dock == KitDock.None)
+        AddMenu(floating, state)
+        SwipePill(state)
+        AddButton(
+            floating = floating,
+            state = state,
+            isShown = dock != KitDock.None,
+            pull = { plusPull },
+            onPull = { plusPull = it },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = KitSize.Side, bottom = nav + DockBottom)
+        )
+    }
+    if (state.isMenuOpen && LocalKitInsets.current == null) {
+        BackHandler { state.isMenuOpen = false }
+    }
+}
+
+@Composable
+private fun MenuVeil(state: KitWindowState, backdrop: Backdrop) {
+    val shown by animateFloatAsState(if (state.isMenuOpen) 1f else 0f, kitFade(250), label = "veil")
+    if (!state.isMenuOpen && shown == 0f) return
+    val tint = Kit.colors.bg.copy(alpha = VeilAlpha)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = shown }
+            .backdropBlur(backdrop, RectangleShape, Kit.colors.bg, tint, radius = VeilBlur, fallback = tint)
+            .then(
+                if (state.isMenuOpen) {
+                    Modifier.pointerInput(Unit) { detectTapGestures { state.isMenuOpen = false } }
+                } else {
+                    Modifier
+                }
+            )
+    )
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.DockBar(
+    floating: KitFloating,
+    state: KitWindowState,
+    backdrop: Backdrop,
+    isSolid: Boolean,
+    isShown: Boolean,
+    isGone: Boolean,
+) {
+    val shown by animateFloatAsState(if (isShown) 1f else 0f, kitFade(HideFade), label = "dock")
+    val down by animateDpAsState(if (isGone) 40.dp else 0.dp, kitTween(KitTime.Page), label = "dockDown")
+    // The page that hides the dock has no tab: the marker stays where it was while the dock fades
+    val last = remember { arrayOf(floating.tab ?: KitTab.Home) }
+    floating.tab?.let { last[0] = it }
+    val selected = last[0]
+    if (!isShown && shown == 0f) return
+
+    val width = (Kit.window.size.width - DockTaken) / DockItem.entries.size
+    val nav = kitInsets().nav
+    val colors = Kit.colors
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val marker by animateFloatAsState(selected.ordinal.toFloat(), kitTween(KitTime.Marker), label = "marker")
+    val glass = if (isSolid) {
+        Modifier.background(colors.dockS, KitRadius.Dock)
+    } else {
+        Modifier.backdropBlur(
+            backdrop = backdrop,
+            shape = KitRadius.Dock,
+            background = colors.bg,
+            tint = colors.dock,
+            radius = DockBlur,
+            saturation = DockSaturation,
+            fallback = colors.dockS,
+        )
+    }
+    val name = stringResource(R.string.k3_frame_dock)
+    Box(
+        Modifier
+            .align(Alignment.BottomStart)
+            .padding(start = KitSize.Side, bottom = nav + DockBottom)
+            .graphicsLayer {
+                alpha = shown
+                translationY = down.toPx()
+            }
+            .kitDrops(Kit.shadow.soft, KitRadius.Dock)
+            .then(glass)
+            // A tap between two tabs must not reach the page
+            .pointerInput(Unit) { detectTapGestures { } }
+            .height(KitSize.Dock)
+            .padding(DockPadding)
+            .semantics { contentDescription = name }
+    ) {
+        Box(
+            Modifier
+                .graphicsLayer { translationX = marker * width.toPx() }
+                .size(width, KitSize.DockItem)
+                .background(colors.mark, RoundedCornerShape(25.dp))
+        )
+        Row(Modifier.selectableGroup()) {
+            DockItem.entries.forEach { item ->
+                Tab(
+                    item = item,
+                    isSelected = item.tab == selected,
+                    enabled = isShown,
+                    modifier = Modifier.size(width, KitSize.DockItem),
+                ) {
+                    if (state.isMenuOpen) {
+                        state.isMenuOpen = false
+                    } else {
+                        if (item.tab == floating.tab) {
+                            val scroll = state.scrolls.lastOrNull()
+                            if (scroll != null) scope.launch { scroll.animateScrollToItem(0) }
+                        } else {
+                            view.kitHaptic(KitHaptic.Tick)
+                        }
+                        floating.onTab(item.tab)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tab(item: DockItem, isSelected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = Kit.colors
+    val on by animateFloatAsState(if (isSelected) 1f else 0f, kitFade(), label = "tab")
+    val ink = lerp(colors.on2, colors.on, on)
+    Column(
+        modifier.selectable(
+            selected = isSelected,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            enabled = enabled,
+            role = Role.Tab,
+            onClick = onClick,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(KitSize.Icon)) {
+            if (on < 1f) Icon(item.icon, ink, Modifier.graphicsLayer { alpha = 1f - on })
+            if (on > 0f) Icon(item.filled, ink, Modifier.graphicsLayer { alpha = on })
+        }
+        Spacer(Modifier.height(1.dp))
+        BasicText(
+            text = stringResource(item.label),
+            style = Kit.type.dock.copy(color = ink),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun Icon(@DrawableRes res: Int, color: Color, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(res),
+        contentDescription = null,
+        modifier = modifier.size(KitSize.Icon),
+        colorFilter = ColorFilter.tint(color),
+    )
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.AddMenu(floating: KitFloating, state: KitWindowState) {
+    val shown by animateFloatAsState(if (state.isMenuOpen) 1f else 0f, kitTween(300), label = "menu")
+    if (!state.isMenuOpen && shown == 0f) return
+    val colors = Kit.colors
+    val pill = RoundedCornerShape(27.dp)
+    val hasTemplates = floating.hasTemplates && floating.dock == KitDock.Tabs
+    Column(
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = KitSize.Side, bottom = kitInsets().nav + 86.dp)
+            .graphicsLayer {
+                alpha = shown
+                translationY = (1f - shown) * 20.dp.toPx()
+            },
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        MenuItem.entries.filter { it != MenuItem.Template || hasTemplates }.forEach { item ->
+            Row(
+                Modifier
+                    .kitDrops(Kit.shadow.soft, pill)
+                    .background(colors.dockS, pill)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = state.isMenuOpen,
+                        role = Role.Button,
+                    ) {
+                        state.isMenuOpen = false
+                        floating.onAddMenu(item.add)
+                    }
+                    .height(54.dp)
+                    .padding(start = 18.dp, end = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(item.icon, colors.on)
+                BasicText(stringResource(item.label), style = Kit.type.button.copy(color = colors.on), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddButton(
+    floating: KitFloating,
+    state: KitWindowState,
+    isShown: Boolean,
+    pull: () -> Offset,
+    onPull: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shown by animateFloatAsState(if (isShown) 1f else 0f, kitFade(HideFade), label = "add")
+    val down by animateDpAsState(if (isShown) 0.dp else 40.dp, kitTween(KitTime.Page), label = "addDown")
+    if (!isShown && shown == 0f) return
+    val colors = Kit.colors
+    val view = LocalView.current
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (isPressed) .95f else 1f, kitTap(KitTime.PressAdd), label = "press")
+    val turn by animateFloatAsState(if (state.isMenuOpen) 45f else 0f, kitTween(320), label = "plus")
+    val current by rememberUpdatedState(floating)
+    val label = floating.addLabel ?: stringResource(R.string.k3_frame_add_expense)
+    val add = { state.pageAdd?.invoke() ?: current.onAdd() }
+    Box(
+        modifier
+            .graphicsLayer {
+                alpha = shown
+                translationY = down.toPx()
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin.Center
+            }
+            .size(AddSize)
+            .kitDrops(Kit.shadow.soft, CircleShape)
+            .background(colors.pri, CircleShape)
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+                onClick {
+                    if (state.isMenuOpen) state.isMenuOpen = false else add()
+                    true
+                }
+                onLongClick {
+                    state.isMenuOpen = true
+                    true
+                }
+            }
+            .then(
+                if (isShown) {
+                    Modifier.pointerInput(Unit) {
+                        addGestures(
+                            state = state,
+                            onPressed = { isPressed = it },
+                            onTap = { add() },
+                            onPick = { current.onAddMenu(it) },
+                            onPull = onPull,
+                            haptic = view::kitHaptic,
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.kit_plus),
+            contentDescription = null,
+            modifier = Modifier
+                .graphicsLayer {
+                    rotationZ = turn
+                    translationX = pull().x
+                    translationY = pull().y
+                }
+                .size(KitSize.IconAdd),
+            colorFilter = ColorFilter.tint(colors.onpri),
+        )
+    }
+}
+
+/** Tap: the form. Held still: the menu. Pulled: up is Expense, up-left Income, up-right Transfer. */
+private suspend fun PointerInputScope.addGestures(
+    state: KitWindowState,
+    onPressed: (Boolean) -> Unit,
+    onTap: () -> Unit,
+    onPick: (KitAdd) -> Unit,
+    onPull: (Offset) -> Unit,
+    haptic: (KitHaptic) -> Unit,
+) {
+    val slop = 10.dp.toPx()
+    val far = 44.dp.toPx()
+    val high = 26.dp.toPx()
+    val plusReach = 8.4.dp.toPx()
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        down.consume()
+        onPressed(true)
+        val wasOpen = state.isMenuOpen
+        var isPull = false
+        var isUp = false
+        var isLost = false
+        val settled = withTimeoutOrNull(KitTime.Hold) {
+            while (!isUp && !isPull && !isLost) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                if (change == null) {
+                    isLost = true
+                } else if (!change.pressed) {
+                    change.consume()
+                    isUp = true
+                } else {
+                    val way = change.position - down.position
+                    if (way.getDistance() >= slop) {
+                        if (way.y < 4.dp.toPx()) isPull = true else isLost = true
+                    }
+                }
+            }
+        }
+        if (settled == null && !wasOpen) {
+            haptic(KitHaptic.Hold)
+            state.isMenuOpen = true
+        }
+        if (isPull && !wasOpen) {
+            var aim = KitAdd.Expense
+            var isValid = false
+            var isFirst = true
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                val way = change.position - down.position
+                val up = -way.y
+                val distance = hypot(way.x, way.y)
+                val next = when {
+                    abs(way.x) <= .55f * up -> KitAdd.Expense
+                    way.x < 0 -> KitAdd.Income
+                    else -> KitAdd.Transfer
+                }
+                val nextValid = up > high && distance > far
+                if (!isFirst && (nextValid != isValid || next != aim) && nextValid) haptic(KitHaptic.Tick)
+                isFirst = false
+                aim = next
+                isValid = nextValid
+                if (!change.pressed) {
+                    change.consume()
+                    break
+                }
+                change.consume()
+                state.swipe = aim
+                state.isSwipeValid = isValid
+                onPull(if (distance > plusReach) way * (plusReach / distance) else way)
+            }
+            state.swipe = null
+            onPull(Offset.Zero)
+            if (isValid) onPick(aim)
+        } else if (isUp) {
+            if (wasOpen) state.isMenuOpen = false else onTap()
+        } else if (!isLost) {
+            // The menu opened under the finger: the rest of the gesture is nothing
+            do {
+                val event = awaitPointerEvent()
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+            if (wasOpen) state.isMenuOpen = false
+        }
+        onPressed(false)
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SwipePill(state: KitWindowState) {
+    val shown by animateFloatAsState(if (state.swipe != null) 1f else 0f, kitTween(180), label = "swipe")
+    // It goes away with the last target
+    val last = remember { arrayOf(KitAdd.Expense) }
+    state.swipe?.let { last[0] = it }
+    if (state.swipe == null && shown == 0f) return
+    val colors = Kit.colors
+    val density = LocalDensity.current
+    val aim = last[0]
+    val isValid = state.isSwipeValid
+    val wide = 74.dp + 81.dp * density.fontScale
+    val round = RoundedCornerShape(25.dp)
+    Row(
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = KitSize.Side, bottom = kitInsets().nav + 90.dp)
+            .graphicsLayer {
+                alpha = shown
+                translationY = (1f - shown) * 12.dp.toPx()
+                scaleX = .97f + .03f * shown
+                scaleY = scaleX
+            }
+            .kitDrops(Kit.shadow.soft, KitRadius.Dock)
+            .background(colors.dockS, KitRadius.Dock)
+            .height(KitSize.Dock)
+            .padding(DockPadding),
+    ) {
+        SwipeItems.forEach { item ->
+            val isAimed = item.add == aim
+            val width by animateDpAsState(if (isAimed) wide else 56.dp, kitTween(300), label = "slot")
+            val fill by animateFloatAsState(if (isAimed) 1f else 0f, kitTween(300), label = "fill")
+            val ink = when {
+                !isAimed -> colors.on2
+                isValid -> colors.onpri
+                else -> colors.on
+            }
+            val ground = if (isValid) colors.pri else colors.sf
+            Row(
+                Modifier
+                    .width(width)
+                    .height(KitSize.DockItem)
+                    .background(ground.copy(alpha = ground.alpha * fill), round),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(item.icon, ink)
+                if (isAimed) {
+                    Spacer(Modifier.width(9.dp))
+                    BasicText(
+                        text = stringResource(item.label),
+                        style = Kit.type.label.copy(color = ink, fontWeight = Kit.type.button.fontWeight),
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            }
+        }
+    }
+}

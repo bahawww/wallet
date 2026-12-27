@@ -1,12 +1,82 @@
+@file:Suppress("CompositionLocalAllowlist")
+
 package com.ivy.ui.kit.frame
 
+import android.annotation.SuppressLint
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.ivy.ui.kit.KitCurve
+import com.ivy.ui.kit.KitTime
+
+/** The keys of the objects of one page. NavigationRoot keeps one for each page. */
+@Stable
+class KitFlyPage {
+    private val owners = HashMap<String, Any>()
+    private val shown = HashSet<String>()
+
+    /** Is an object with a key that [matches] in the window right now? */
+    fun shows(matches: (String) -> Boolean): Boolean = shown.any(matches)
+
+    /** Only the first object of a key flies. */
+    internal fun claim(key: String, owner: Any): Boolean = owners.getOrPut(key) { owner } === owner
+
+    internal fun place(key: String, isShown: Boolean) {
+        if (isShown) shown += key else shown -= key
+    }
+
+    internal fun leave(key: String, owner: Any) {
+        if (owners[key] === owner) {
+            owners -= key
+            shown -= key
+        }
+    }
+}
+
+/** What [sharedFly] needs of the page around it. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Stable
+class KitFly(val transition: SharedTransitionScope, val visibility: AnimatedVisibilityScope, val page: KitFlyPage)
+
+/** NavigationRoot gives it. Null in a snapshot, in a layer and in two panes. */
+@SuppressLint("ComposeCompositionLocalUsage")
+val LocalKitFly = staticCompositionLocalOf<KitFly?> { null }
 
 /** The object flies between two pages that have the same [key] ("Kunci SharedFly" in 02-peta). Null, a snapshot, two panes: nothing. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Suppress("ModifierComposable")
 @Composable
-fun Modifier.sharedFly(key: String?): Modifier = this
+fun Modifier.sharedFly(key: String?): Modifier {
+    val fly = LocalKitFly.current
+    if (key == null || fly == null) return this
+    val owner = remember(fly.page, key) { Any() }
+    DisposableEffect(fly.page, key) { onDispose { fly.page.leave(key, owner) } }
+    if (!fly.page.claim(key, owner)) return this
+    val placed = onGloballyPositioned {
+        val bounds = it.boundsInWindow()
+        fly.page.place(key, bounds.width > 0f && bounds.height > 0f)
+    }
+    return with(fly.transition) {
+        placed.sharedBounds(
+            sharedContentState = rememberSharedContentState(key),
+            animatedVisibilityScope = fly.visibility,
+            boundsTransform = BoundsTransform { _, _ -> tween(KitTime.Fly, easing = KitCurve.Move) },
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
+        )
+    }
+}
 
 /** The big number of Beranda and Akun: the same label and amount on both = it flies. For `BigNumber(flyKey)`. */
 fun heroKey(label: String, amount: Double, currency: String): String = "hd-$label-$currency-$amount"

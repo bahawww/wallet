@@ -27,3 +27,4 @@
 - Teks geser sampai 2 dp dari gambar. Sebab: Android membulatkan lebar tiap huruf ke piksel. `KitType` memakai `TextMotion.Animated`; jangan menambalnya per komponen.
 - Komponen: tujuh gambar `kom-*` cocok (`banding-halus.py` 0 kotak beda; `banding.py` lihat TANYA). Yang tadinya salah: `opsz` harus dari ukuran huruf akhir, garis dasar dibulatkan ke dp, lebar angka besar termasuk jarak huruf terakhir, tinggi baris KitRow dibulatkan sekali saja.
 - KitShot: `LocalInspectionMode` harus di luar tema, kalau tidak lembar dan popup terpotret sebelum masuk.
+- Kerangka: 13 dari 15 gambar cocok (`banding-halus.py` 0); `tahan-l/d` beda hanya di ikon Copy (TANYA). SharedTransition + tumpukan + geser kembali lolos (`StackTest`), jadi tidak perlu Push biasa. TxRow dan KitRow memakai `holdActions()` supaya TalkBack mendapat aksi menu tahan. Uji dan 16 snapshot dock 2.0 dihapus, dock-nya diganti. Belum: NavRail (tahap 6), fokus TalkBack ke judul halaman baru.

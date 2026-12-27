@@ -1,7 +1,7 @@
 package com.ivy.navigation
 
 import androidx.compose.runtime.Composable
-import com.ivy.design.system.IvyMaterial3Theme
+import com.ivy.design.system.IvyMaterial3Theme // kit-ok: preview of 2.0 screens, goes with them
 
 @Composable
 fun IvyPreview(

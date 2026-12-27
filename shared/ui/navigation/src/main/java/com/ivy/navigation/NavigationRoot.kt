@@ -1,31 +1,41 @@
 package com.ivy.navigation
 
 import android.annotation.SuppressLint
+import android.os.SystemClock
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.foundation.background
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -36,47 +46,134 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitMove
+import com.ivy.ui.kit.KitPlace
+import com.ivy.ui.kit.KitRoot
+import com.ivy.ui.kit.doubleTapGuard
+import com.ivy.ui.kit.frame.KitFly
+import com.ivy.ui.kit.frame.KitFlyPage
+import com.ivy.ui.kit.frame.LocalKitFly
+import com.ivy.ui.kit.kitMove
+import com.ivy.ui.kit.transform
 import com.ivy.ui.motion.LocalScreenVisibilityScope
-import com.ivy.ui.motion.PageMillis
-import com.ivy.ui.motion.isScreenCurrent
-import com.ivy.ui.motion.movement
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @SuppressLint("ComposeCompositionLocalUsage")
 private val LocalNavigation = compositionLocalOf<Navigation> { error("No LocalNavigation") }
 
+/** Where a screen is, for [kitMove]. Only feature/main knows the tab, so this is for previews. */
+private fun placeOf(screen: Screen): KitPlace =
+    KitPlace(root = KitRoot.Home.takeIf { screen == MainScreen }, dockTab = 0, rises = screen.rises)
+
+/** What NavigationRoot remembers of the screens for the movement between them. */
+private class Pages {
+    private val flying = HashMap<Int, KitFlyPage>()
+
+    /** By the id of the deeper screen: something flew to it, so it flies back too. */
+    private val shares = HashMap<Int, Boolean>()
+
+    fun flyOf(id: Int): KitFlyPage = flying.getOrPut(id, ::KitFlyPage)
+
+    fun sharesBetween(below: ScreenEntry, deeper: ScreenEntry, goingBack: Boolean): Boolean {
+        if (goingBack) return shares[deeper.id] == true
+        // Asked again while the transition runs: the answer of the start counts
+        return shares.getOrPut(deeper.id) {
+            val key = flyKeyOf(deeper.screen)
+            key != null && flying[below.id]?.shows(matchesFlyKey(key)) == true
+        }
+    }
+
+    fun remove(id: Int) {
+        flying -= id
+        shares -= id
+    }
+}
+
 /**
- * Shows the current screen. A page comes in from the end of the display, while the one below it moves
- * back a little and gets darker. A screen that [rises][Screen.rises] comes from the bottom instead.
- * Going back is the same movement in reverse, and the screen below is as it was left.
+ * Shows the current screen and moves between screens as 02-kerangka says: see [kitMove]. The screen
+ * below is as it was left, and the back gesture of Android 14 shows it before the finger lets go.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun NavigationRoot(
     navigation: Navigation,
+    place: (Screen) -> KitPlace = ::placeOf,
     navGraph: @Composable (screen: Screen?) -> Unit
 ) {
     val savedStates = rememberSaveableStateHolder()
+    // Null in previews and screenshot tests, which have no activity
+    val activityOwner = LocalViewModelStoreOwner.current
+    val stores = if (activityOwner != null) viewModel<ScreenStores>() else remember { ScreenStores() }
+    val pages = remember { Pages() }
+    val edge = remember { EdgeBack() }
+    val change = navigation.change
+    val state = remember { SeekableTransitionState(change.to) }
+    val calm = Kit.calm
+    val tabShift = with(LocalDensity.current) { 20.dp.roundToPx() }
+    var changedAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
+
+    fun sweep() {
+        stores.sweep(navigation.openIds()).forEach {
+            savedStates.removeState(it)
+            pages.remove(it)
+        }
+    }
+
+    LaunchedEffect(change) {
+        changedAt = SystemClock.uptimeMillis()
+        if (edge.isDone) {
+            state.snapTo(change.to)
+            edge.end()
+        } else {
+            // A step that came while the finger was still on the way
+            if (edge.isOn) edge.end()
+            state.animateTo(change.to) // kit-ok: each move takes its own time and curve from kitMove
+        }
+        sweep()
+    }
+
+    // Before the screens, so that their own back handlers come first
+    if (LocalOnBackPressedDispatcherOwner.current != null) {
+        EdgeBackHandler(navigation, edge, state, calm)
+    }
+
+    val statusBar = WindowInsets.statusBars
+    val density = LocalDensity.current
+    // The back button of a KitBar: two quick taps on it are two steps back
     CompositionLocalProvider(LocalNavigation provides navigation) {
-        AnimatedContent(
-            targetState = navigation.change.to,
-            transitionSpec = {
-                ContentTransform(
-                    targetContentEnter = EnterTransition.None,
-                    initialContentExit = ExitTransition.KeepUntilTransitionsFinished,
-                    targetContentZIndex = targetState?.depth?.toFloat() ?: 0f,
-                    sizeTransform = null
-                )
-            },
-            label = "screen"
-        ) { entry ->
-            DisposableEffect(entry) {
-                onDispose {
-                    if (entry != null && !navigation.isOpen(entry)) savedStates.removeState(entry.id)
+        SharedTransitionLayout(
+            Modifier.doubleTapGuard(
+                changedAt = { changedAt },
+                isBackButton = {
+                    with(density) { it.x < 64.dp.toPx() && it.y < statusBar.getTop(this) + 56.dp.toPx() }
+                },
+            )
+        ) {
+            val transition = rememberTransition(state, label = "screen")
+            transition.AnimatedContent(
+                transitionSpec = { screenTransform(place, pages, edge, calm, tabShift) }
+            ) { entry ->
+                val id = entry?.id ?: NoScreen
+                DisposableEffect(id) {
+                    stores.show(id)
+                    onDispose {
+                        stores.hide(id)
+                        sweep()
+                    }
                 }
-            }
-            CompositionLocalProvider(LocalScreenVisibilityScope provides this) {
-                ScreenContainer(entry = entry, change = navigation.change) {
-                    savedStates.SaveableStateProvider(entry?.id ?: NoScreen) {
-                        ScreenViewModels(entry?.screen) { navGraph(entry?.screen) }
+                val page = pages.flyOf(id)
+                val fly = remember(this, page) { KitFly(this@SharedTransitionLayout, this, page) }
+                CompositionLocalProvider(
+                    LocalScreenVisibilityScope provides this,
+                    // Under the finger the objects stay on their pages
+                    LocalKitFly provides fly.takeUnless { edge.isOn },
+                ) {
+                    ScreenContainer(entry = entry, isCurrent = entry === navigation.change.to, edge = edge) {
+                        ScreenContent(entry, savedStates, stores, navGraph)
                     }
                 }
             }
@@ -84,65 +181,112 @@ fun NavigationRoot(
     }
 }
 
+private fun AnimatedContentTransitionScope<ScreenEntry?>.screenTransform(
+    place: (Screen) -> KitPlace,
+    pages: Pages,
+    edge: EdgeBack,
+    calm: Boolean,
+    tabShift: Int,
+): ContentTransform {
+    val from = initialState
+    val to = targetState
+    // A deeper screen is drawn above the others
+    val depth = to?.depth?.toFloat() ?: 0f
+    if (edge.isOn) {
+        return ContentTransform(EnterTransition.None, ExitTransition.KeepUntilTransitionsFinished, depth, null)
+    }
+    val goingBack = from != null && to != null && from.depth > to.depth
+    val move = if (from == null || to == null) {
+        KitMove.None
+    } else {
+        kitMove(
+            from = place(from.screen),
+            to = place(to.screen),
+            goingBack = goingBack,
+            shares = pages.sharesBetween(
+                below = if (goingBack) to else from,
+                deeper = if (goingBack) from else to,
+                goingBack = goingBack,
+            ),
+            animate = !calm,
+        )
+    }
+    val transform = move.transform(tabShift)
+    return ContentTransform(transform.targetContentEnter, transform.initialContentExit, depth, null)
+}
+
 @Composable
-private fun ScreenContainer(
-    entry: ScreenEntry?,
-    change: ScreenChange,
-    content: @Composable () -> Unit
+private fun EdgeBackHandler(
+    navigation: Navigation,
+    edge: EdgeBack,
+    state: SeekableTransitionState<ScreenEntry?>,
+    calm: Boolean,
 ) {
-    val transition = checkNotNull(LocalScreenVisibilityScope.current).transition
-    val leaving = !isScreenCurrent()
-    val away = change.awayPlaceOf(entry)
-    val sinks = change.from?.screen?.rises == true && change.upper == change.from
-    val place = transition.animateFloat(
-        transitionSpec = { movement(if (sinks) SinkMillis else PageMillis) },
-        label = "place"
-    ) { state ->
-        if (state == EnterExitState.Visible) InPlace else away
-    }
-    val covering = remember { CoveringScreen() }
-    // An older screen that is still on its way out goes on below the one that covered it
-    if (entry == change.from || entry == change.to) covering.rises = change.upper?.screen?.rises == true
+    val scope = rememberCoroutineScope()
+    val returning = remember { arrayOfNulls<Job>(1) }
 
-    val focusManager = LocalFocusManager.current
-    LaunchedEffect(leaving) {
-        // Hides the keyboard now and not when the transition ends
-        if (leaving) focusManager.clearFocus()
+    fun stay() {
+        returning[0] = scope.launch {
+            edge.cancel()
+            state.snapTo(navigation.change.to)
+            edge.end()
+        }
     }
-    // Back must not reach the back handlers of a screen that is on its way out
-    val lifecycleOwner = rememberLifecycleOwner(
-        maxLifecycle = if (leaving) Lifecycle.State.CREATED else Lifecycle.State.RESUMED
-    )
 
-    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-    Box(
-        // Only the layer moves, so nothing on the screen is measured or drawn again
-        modifier = Modifier
-            .graphicsLayer {
-                val shift = place.value
-                when {
-                    shift > 0f && entry?.screen?.rises == true -> translationY = shift * size.height
-                    shift > 0f -> translationX = shift * size.width * towardsEnd
-                    !covering.rises -> translationX = shift * CoveredShift * size.width * towardsEnd
+    @Suppress("DEPRECATION")
+    PredictiveBackHandler(enabled = navigation.previous != null) { events ->
+        val screen = navigation.change.to
+        val below = navigation.previous
+        val shows = !calm && navigation.isPlainBack
+        try {
+            events.collect { event ->
+                if (shows && screen != null) {
+                    if (edge.page !== screen) {
+                        returning[0]?.cancel()
+                        edge.start(screen, event)
+                        state.seekTo(0f, below)
+                    }
+                    returning[0]?.cancel()
+                    edge.move(event)
                 }
             }
-            .then(
-                if (leaving) Modifier.clearAndSetSemantics {}.ignoreTouches() else Modifier
-            )
-    ) {
-        CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner, content = content)
-        Spacer(
-            Modifier
-                .matchParentSize()
-                .graphicsLayer { alpha = (-place.value).coerceIn(0f, 1f) }
-                .background(CoveredShade)
-        )
+        } catch (e: CancellationException) {
+            if (edge.isOn) stay()
+            throw e
+        }
+        if (edge.isOn) edge.leave()
+        navigation.onBackPressed()
+        // Something else took the step back, so this screen stays
+        if (edge.isOn && navigation.change.to === screen) stay()
     }
 }
 
-/** Set before the layer of the screen reads it, so it needs no state. */
-private class CoveringScreen {
-    var rises = false
+@Composable
+private fun ScreenContainer(
+    entry: ScreenEntry?,
+    isCurrent: Boolean,
+    edge: EdgeBack,
+    content: @Composable () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(isCurrent) {
+        // Hides the keyboard now and not when the transition ends
+        if (!isCurrent && !edge.isOn) focusManager.clearFocus()
+    }
+    // Back must not reach the back handlers of a screen that is not the current one
+    val lifecycleOwner = rememberLifecycleOwner(
+        maxLifecycle = if (isCurrent) Lifecycle.State.RESUMED else Lifecycle.State.CREATED
+    )
+
+    // One place for the content in the composition, with or without the gesture
+    val page = remember { movableContentOf { inner: @Composable () -> Unit -> inner() } }
+    Box(modifier = if (isCurrent) Modifier else Modifier.clearAndSetSemantics {}.ignoreTouches()) {
+        val shown: @Composable () -> Unit = {
+            page { CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner, content = content) }
+        }
+        if (edge.isOn && entry === edge.page) EdgePage(edge, shown) else shown()
+        if (edge.isOn && entry !== edge.page) EdgeShade(edge)
+    }
 }
 
 /** A second tap on the row that opened a screen must not navigate again. */
@@ -155,39 +299,41 @@ private fun Modifier.ignoreTouches(): Modifier = pointerInput(Unit) {
 }
 
 private const val NoScreen = -1
-private const val SinkMillis = 360
-
-// How far a covered screen moves back, as a part of its width
-private const val CoveredShift = 0.24f
-private val CoveredShade = Color(0x210A0E18)
 
 @Composable
-private fun ScreenViewModels(screen: Screen?, content: @Composable () -> Unit) {
-    // Null in previews and screenshot tests, which have no activity
+private fun ScreenContent(
+    entry: ScreenEntry?,
+    savedStates: SaveableStateHolder,
+    stores: ScreenStores,
+    navGraph: @Composable (screen: Screen?) -> Unit,
+) {
     val activityOwner = LocalViewModelStoreOwner.current
     // Legacy screens keep their viewModels in the activity
-    val owner = remember(screen) {
-        if (screen?.isLegacy == false || activityOwner == null) {
-            ScreenViewModelStoreOwner(activityOwner)
+    val owner = remember(entry) {
+        if (entry != null && (!entry.screen.isLegacy || activityOwner == null)) {
+            ScreenViewModelStoreOwner(activityOwner, stores.of(entry.id))
         } else {
             activityOwner
         }
     }
-    DisposableEffect(owner) {
-        onDispose { (owner as? ScreenViewModelStoreOwner)?.viewModelStore?.clear() }
+    savedStates.SaveableStateProvider(entry?.id ?: NoScreen) {
+        if (owner == null) {
+            navGraph(entry?.screen)
+        } else {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) { navGraph(entry?.screen) }
+        }
     }
-    CompositionLocalProvider(LocalViewModelStoreOwner provides owner, content = content)
 }
 
 /**
  * Each screen owns its viewModels, so leaving a screen can't destroy those of the next one.
  */
 private class ScreenViewModelStoreOwner(
-    activityOwner: ViewModelStoreOwner?
+    activityOwner: ViewModelStoreOwner?,
+    override val viewModelStore: ViewModelStore,
 ) : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
     private val defaults = activityOwner as? HasDefaultViewModelProviderFactory
 
-    override val viewModelStore = ViewModelStore()
     override val defaultViewModelProviderFactory: ViewModelProvider.Factory =
         defaults?.defaultViewModelProviderFactory ?: ViewModelProvider.NewInstanceFactory()
     override val defaultViewModelCreationExtras: CreationExtras

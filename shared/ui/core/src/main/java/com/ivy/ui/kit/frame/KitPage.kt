@@ -3,31 +3,76 @@
 package com.ivy.ui.kit.frame
 
 import android.annotation.SuppressLint
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitSize
+import com.ivy.ui.kit.benda.LocalKitInsets
+import com.ivy.ui.kit.kitFade
+import com.ivy.ui.motion.backdropSource
+import com.ivy.ui.motion.progressiveBlur
+import com.ivy.ui.motion.rememberBackdrop
+
+/** The end of the content is this far above the navigation bar: the dock fits there. */
+private val DockSpace = 110.dp
+
+/** Between the end of the content and a bottom slot. */
+private val BottomGap = 24.dp
+private val SlotBottom = 16.dp
+
+/** Height of the tint below the status bar; the blur ends [BlurShort] above it. */
+private val TintBelowStatus = 88.dp
+private val BlurShort = 4.dp
+private val FadeOverDock = 102.dp
+private val FadeAlone = 30.dp
+private val ThreeButtons = 32.dp
+private const val ScrolledDp = 8
+private const val BlurFade = 220
 
 /**
  * A page: [bar], blur, fades and the scrolling [content] with 20 at the sides. What goes from edge to edge: [kitBleed].
  * [bottom] stays at the bottom: KitButton, two buttons or KeypadPanel; the end of the content follows its height.
  * The space for the dock is there on every page. BigNumber and KitBar(mini) find each other through [LocalKitHero].
+ * A [bottom] that goes to the edges and pads itself for the navigation bar says so with [kitFlush].
  */
 @Composable
 fun KitPage(
@@ -38,18 +83,155 @@ fun KitPage(
     hasBottomFade: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
-    TODO("02 KitPage")
+    val colors = Kit.colors
+    val insets = kitInsets()
+    val window = LocalKitWindowState.current
+    val isStill = LocalKitInsets.current != null
+    val hero = remember { KitHero() }
+    val backdrop = rememberBackdrop()
+    val density = LocalDensity.current
+    val keyboard = with(density) { WindowInsets.ime.getBottom(this).toDp() }
+    val floor = remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val hasBottom = bottom != null
+
+    if (window != null && !isStill) {
+        DisposableEffect(window, scroll) {
+            window.scrolls += scroll
+            onDispose { window.scrolls -= scroll }
+        }
+        if (hasBottom) {
+            DisposableEffect(window) {
+                window.toastFloor = floor
+                onDispose { if (window.toastFloor === floor) window.toastFloor = null }
+            }
+        }
+    }
+
+    val scrolled by remember(scroll, density) {
+        val line = with(density) { ScrolledDp.dp.toPx() }
+        derivedStateOf { scroll.firstVisibleItemIndex > 0 || scroll.firstVisibleItemScrollOffset > line }
+    }
+    val blur = animateFloatAsState(if (scrolled) 1f else 0f, kitFade(BlurFade), label = "bar")
+
+    CompositionLocalProvider(LocalKitHero provides hero, LocalKitPageScroll provides scroll) {
+        Box(
+            modifier
+                .fillMaxSize()
+                .background(colors.bg)
+                .onGloballyPositioned { hero.pageTop = it.positionInWindow().y }
+        ) {
+            Layout(
+                modifier = Modifier.fillMaxSize(),
+                contents = listOf(
+                    {
+                        LazyColumn(
+                            state = scroll,
+                            modifier = Modifier.fillMaxSize().backdropSource(backdrop),
+                            contentPadding = PaddingValues(
+                                start = KitSize.Side,
+                                top = insets.status + KitSize.BarSpace,
+                                end = KitSize.Side,
+                                bottom = if (hasBottom) {
+                                    BottomGap
+                                } else {
+                                    maxOf(insets.nav + DockSpace, keyboard + BottomGap)
+                                },
+                            ),
+                            content = content,
+                        )
+                    },
+                    { bottom?.invoke() },
+                ),
+            ) { (list, slot), constraints ->
+                val width = constraints.maxWidth
+                val height = constraints.maxHeight
+                val isFlush = slot.any { it.isFlush() }
+                val side = if (isFlush) 0 else KitSize.Side.roundToPx()
+                val below = if (isFlush) 0 else maxOf(insets.nav, keyboard).roundToPx() + SlotBottom.roundToPx()
+                val slotted = slot.map {
+                    it.measure(constraints.copy(minWidth = 0, maxWidth = width - 2 * side, minHeight = 0))
+                }
+                val taken = if (slotted.isEmpty()) 0 else slotted.sumOf { it.height } + below
+                val rest = (height - taken).coerceAtLeast(0)
+                val listed = list.map {
+                    it.measure(constraints.copy(minHeight = rest, maxHeight = rest))
+                }
+                layout(width, height) {
+                    listed.forEach { it.place(0, 0) }
+                    if (slotted.isNotEmpty()) {
+                        val top = coordinates?.takeIf { it.isAttached }?.positionInWindow()?.y
+                        if (top != null) floor.floatValue = top + rest
+                    }
+                    var y = rest
+                    slotted.forEach {
+                        it.place((width - it.width) / 2, y)
+                        y += it.height
+                    }
+                }
+            }
+            if (hasBottomFade) {
+                BottomFade(hasBottom, colors.bg, Modifier.align(Alignment.BottomCenter))
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(insets.status + TintBelowStatus)
+                    .graphicsLayer { alpha = blur.value }
+                    .progressiveBlur(
+                        backdrop = backdrop,
+                        background = colors.bg,
+                        tint = { colors.bg },
+                        blurHeight = insets.status + TintBelowStatus - BlurShort,
+                        isBlurred = { !isStill && window?.overlay?.isCovered != true && window?.isMenuOpen != true },
+                        visible = { blur.value > 0f },
+                    )
+            )
+            Box(Modifier.padding(top = insets.status)) { bar() }
+        }
+    }
 }
+
+/** Behind the dock a fade into the page. Above a bottom slot the content fades out before it is cut. */
+@Composable
+private fun BottomFade(hasBottom: Boolean, color: Color, modifier: Modifier = Modifier) {
+    if (hasBottom) return
+    val nav = kitInsets().nav
+    val hasDock = LocalKitDock.current == KitDock.Tabs
+    val solidAt = if (!hasDock && nav > ThreeButtons) .42f else .82f
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(nav + if (hasDock) FadeOverDock else FadeAlone)
+            .drawBehind {
+                drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0f), solidAt to color, 1f to color))
+            }
+    )
+}
+
+private object KitFlush : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = this@KitFlush
+}
+
+private fun Measurable.isFlush(): Boolean = parentData === KitFlush
+
+/** For the content of `KitPage(bottom)` that goes to the edges and pads itself for the navigation bar: KeypadPanel. */
+fun Modifier.kitFlush(): Modifier = then(KitFlush)
 
 /** Where the big number of the page ends. KitPage provides one, BigNumber fills it with [heroEdge], KitBar(mini) reads it. */
 @Stable
 internal class KitHero {
     /** Bottom edge in px from the top of the window. Null = no number is composed: never there, or far above (then the first visible item is not 0). */
     var bottom: Float? by mutableStateOf(null)
+
+    /** Top of the page in the window, in px. */
+    var pageTop: Float by mutableFloatStateOf(0f)
 }
 
 @SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalKitHero = staticCompositionLocalOf<KitHero?> { null }
+
+@SuppressLint("ComposeCompositionLocalUsage")
+internal val LocalKitPageScroll = staticCompositionLocalOf<LazyListState?> { null }
 
 /** On the text of BigNumber, but not with place Sheet (a sheet sees the locals of its page). Outside of a KitPage it does nothing. */
 @Suppress("ModifierComposable")
@@ -73,51 +255,4 @@ fun Modifier.kitBleed(side: Dp = KitSize.Side): Modifier = layout { measurable, 
     val width = constraints.maxWidth + extra
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
-}
-
-/**
- * [onBack] null = a tab, nothing on the left unless [left]. [onTitle] makes the title a button, [hasArrow] puts the arrow
- * beside it (a period has one, the name of a budget does not). [onSwipeTitle] true = next month. [subtitle] only on the
- * page of one account. [mini] = the amount of BigNumber without Rp, it takes the place of the title once that is gone.
- */
-@Composable
-fun KitBar(
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    left: (@Composable () -> Unit)? = null,
-    mini: String? = null,
-    subtitle: String? = null,
-    onTitle: (() -> Unit)? = null,
-    hasArrow: Boolean = onTitle != null,
-    onSwipeTitle: ((isNext: Boolean) -> Unit)? = null,
-    right: @Composable RowScope.() -> Unit = {},
-) {
-    TODO("02 KitBar")
-}
-
-/** The title of [KitBar] on its own. */
-@Composable
-fun BarTitle(
-    text: String,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    hasArrow: Boolean = onClick != null,
-    onSwipe: ((isNext: Boolean) -> Unit)? = null,
-) {
-    TODO("02 BarTitle")
-}
-
-/** 48x48. Held for 420 ms it shows [description] below itself (IconTip). [isOn] = a gray circle of 40 behind it, only the calculator. */
-@Composable
-fun BarIcon(
-    @DrawableRes icon: Int,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = KitSize.Icon,
-    enabled: Boolean = true,
-    isOn: Boolean = false,
-) {
-    TODO("02 BarIcon")
 }

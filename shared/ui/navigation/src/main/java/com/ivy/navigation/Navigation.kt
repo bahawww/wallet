@@ -2,6 +2,7 @@ package com.ivy.navigation
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Stack
@@ -20,8 +21,11 @@ class Navigation @Inject constructor() {
   val currentScreen: Screen?
     get() = change.to?.screen
 
+  /** Counts what changes in the stack and the modals without a new screen, so that [isAtRoot] is read again. */
+  private var edits by mutableIntStateOf(0)
+
   @Deprecated("Legacy code. Don't use it, please.")
-  val modalBackHandling: Stack<ModalBackHandler> = Stack()
+  val modalBackHandling: Stack<ModalBackHandler> = ObservedStack { edits++ }
 
   @Deprecated("Legacy code. Use Compose `BackHandler {}` instead.")
   val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableMapOf()
@@ -36,6 +40,28 @@ class Navigation @Inject constructor() {
   var lastScreen: Screen? = null
     private set
 
+  /** What [back] was given, until it is read or the next step. */
+  private var result: Any? = null
+
+  /** True when there is no screen to go back to and no 2.0 modal to close. Back is up to the screen then. */
+  @Suppress("DEPRECATION")
+  val isAtRoot: Boolean
+    get() = previous == null && modalBackHandling.isEmpty()
+
+  /** The screen that [back] would show. */
+  internal val previous: ScreenEntry?
+    get() {
+      // Both are read, so that whoever asks is told about the next change
+      change
+      edits
+      return backStack.lastOrNull()
+    }
+
+  /** Back only leaves the screen: the back gesture can show where it goes. */
+  @Suppress("DEPRECATION")
+  internal val isPlainBack: Boolean
+    get() = previous != null && modalBackHandling.isEmpty() && currentScreen !in onBackPressed
+
   @Deprecated("Legacy code. Don't use it, please.")
   data class ModalBackHandler(
     val id: UUID,
@@ -44,6 +70,7 @@ class Navigation @Inject constructor() {
 
   fun navigateTo(screen: Screen) {
     if (screen == lastScreen) return
+    result = null
     if (lastScreen != null) {
       change.to?.let(backStack::push)
     }
@@ -59,6 +86,9 @@ class Navigation @Inject constructor() {
   /** False for a screen that nobody can come back to. */
   internal fun isOpen(entry: ScreenEntry): Boolean = entry == change.to || entry in backStack
 
+  /** The ids of the current screen and of all that are below it. */
+  internal fun openIds(): Set<Int> = backStack.mapTo(HashSet()) { it.id }.apply { change.to?.let { add(it.id) } }
+
   private fun popBackStack() {
     backStack.pop()
   }
@@ -72,14 +102,41 @@ class Navigation @Inject constructor() {
     return specialHandling || back()
   }
 
-  fun back(): Boolean {
+  /** [result] is for the screen that comes back, which reads it with [takeResult]. */
+  fun back(result: Any? = null): Boolean {
     if (!backStack.empty()) {
+      this.result = result
       val entry = backStack.pop()
       lastScreen = entry.screen
       show(entry)
       return true
     }
     return false
+  }
+
+  /** What the screen that was just left came back with. It can be read once. */
+  fun takeResult(): Any? = result.also { result = null }
+
+  /** Takes the screens below the current one for which [drop] is true out of the stack: what they show is gone. */
+  fun forget(drop: (Screen) -> Boolean) {
+    if (backStack.removeAll { drop(it.screen) }) edits++
+  }
+
+  /**
+   * Goes back to [screen], without the screens for which [drop] is true. When [screen] is not below
+   * the current one, it is put there first, so it still comes as a step back.
+   */
+  fun backTo(screen: Screen, drop: (Screen) -> Boolean = { false }) {
+    forget(drop)
+    val current = change.to
+    if (current?.screen == screen) return
+    if (backStack.lastOrNull()?.screen != screen) {
+      val depth = (backStack.lastOrNull()?.depth ?: 0) + 1
+      opened++
+      backStack.push(ScreenEntry(screen, depth = depth, id = opened))
+      current?.let { it.depth = maxOf(it.depth, depth + 1) }
+    }
+    back()
   }
 
   private fun show(entry: ScreenEntry) {
@@ -91,14 +148,23 @@ class Navigation @Inject constructor() {
       popBackStack()
     }
     lastScreen = null
+    result = null
+    edits++
   }
+}
+
+/** A stack that says when it changes: all that the 2.0 modals do with it is add and remove. */
+private class ObservedStack<T>(private val onChange: () -> Unit) : Stack<T>() {
+  override fun add(element: T): Boolean = super.add(element).also { onChange() }
+
+  override fun remove(element: T): Boolean = super.remove(element).also { onChange() }
 }
 
 /**
  * One opening of a screen and how deep it is. A deeper screen is always drawn above the others.
  * Not a data class: the same screen opened twice must not continue with the state of the first one.
  */
-internal class ScreenEntry(val screen: Screen, val depth: Int, val id: Int)
+internal class ScreenEntry(val screen: Screen, var depth: Int, val id: Int)
 
 internal data class ScreenChange(val from: ScreenEntry?, val to: ScreenEntry?) {
   /** The screen that comes or goes, while the other one stays below it. */

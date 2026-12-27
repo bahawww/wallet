@@ -15,3 +15,6 @@
 
 - `kom-*` (7 gambar, 03): `banding.py` masih GAGAL dengan 9 sampai 31 kotak beda per gambar (bentuk paling banyak 0,24%, maks 1), semuanya ikon dan huruf yang beda pecahan piksel (di bawah 1 dp). Dengan batas yang sama tetapi geseran seperempat piksel (`alat/banding-halus.py`, tambahan pemimpin) ketujuhnya 0 kotak beda. `banding.py` dan toleransinya tidak diubah. Sementara: gambar yang hanya gagal begini dianggap lolos sesudah dilihat. Boleh?
 - `KitType.section` (03 DayHeader): spec dan kode jarak huruf -.03em, di gambar -.023em di ketiga ukuran huruf (1, 1,3, 1,6). Sementara: ikut gambar.
+- `tahan-l/d` (02, menu tahan baris): di gambar ikon Copy bertanda tambah, sedangkan `06-aset.md` ("Di isi, menu, popup: `kit_copy`") dan asetnya tanpa tambah. Sementara: ikut 06, jadi kedua gambar GAGAL di ikon itu saja (juga di `banding-halus.py`). Ganti isi `kit_copy`, atau gambarnya yang lama?
+- `02-kerangka.md` KitToast "dengan aksi: tetap sampai aksi lain diketuk atau gulir > 40": sementara dibaca sebagai ketukan apa pun di luar toast atau gulir > 40, sesudah 4 s. Atau hanya ketukan pada tombol/baris yang berbuat sesuatu?
+- `02-kerangka.md` Skeleton "denyut alfa 1 ke .5 selama 1,8 s bolak-balik": sementara 1,8 s sekali jalan (3,6 s bolak-balik). Atau 1,8 s satu putaran penuh?

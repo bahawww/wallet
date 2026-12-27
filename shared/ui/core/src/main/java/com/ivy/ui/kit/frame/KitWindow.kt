@@ -4,12 +4,19 @@ package com.ivy.ui.kit.frame
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -20,10 +27,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.benda.KitInsets
+import com.ivy.ui.kit.benda.LocalKitInsets
+import com.ivy.ui.motion.backdropSource
+import com.ivy.ui.motion.rememberBackdrop
 
 /** Tabs = dock and add button, AddOnly = only the button, None = neither. Column "Tab, bentuk" of 02-peta. */
 enum class KitDock { Tabs, AddOnly, None }
@@ -43,19 +60,38 @@ class KitFloating(
     /** Tap on the add button: `add` of 02-peta. [PageAdd] of the page comes first. */
     val onAdd: () -> Unit = {},
     val onAddMenu: (KitAdd) -> Unit = {},
+    /** What the add button does, for TalkBack. Null = "Catat pengeluaran". */
+    val addLabel: String? = null,
 )
 
 /** [isMenuOpen] and [swipe] can be given for a snapshot of the add menu or of the swipe from the add button. */
 @Stable
 class KitWindowState internal constructor(menu: Boolean, swipe: KitAdd?, val overlay: KitOverlayState) {
     var isMenuOpen: Boolean by mutableStateOf(menu)
+
+    /** The target under the finger while it swipes from the add button, null = no swipe. */
     var swipe: KitAdd? by mutableStateOf(swipe)
+
+    /** False while the finger of [swipe] is still too close to the button: letting go does nothing. */
+    internal var isSwipeValid: Boolean by mutableStateOf(swipe != null)
     internal var isDockHidden: Boolean by mutableStateOf(false)
     internal var pageAdd: (() -> Unit)? by mutableStateOf(null)
 
     /** Top in the window, in px, of what a toast must not cover: [toastAbove]. Null = nothing. KitPage sets it for `bottom`. */
     internal var toastFloor: MutableFloatState? by mutableStateOf(null)
+
+    /** The scrolls of the pages that are composed, the newest last: a tap on the open tab goes to the top. */
+    internal val scrolls = mutableListOf<LazyListState>()
+
+    internal var tip: KitTip? by mutableStateOf(null)
+
+    /** Above everything: Naikin / Turunin of a sorted row. */
+    internal var topMenu: KitTopMenu? by mutableStateOf(null)
 }
+
+/** The content of a menu that is drawn above sheets, with the locals of the place that opens it. */
+@Stable
+internal class KitTopMenu(val locals: CompositionLocalContext, val content: @Composable () -> Unit)
 
 @Composable
 fun rememberKitWindowState(
@@ -70,6 +106,7 @@ fun rememberKitWindowState(
  * toasts. WalletFrame only gives it data and navigation. KitShot uses the same one, so a feature needs no feature:main.
  * Bars: LocalKitInsets (ui.kit.benda) first, then WindowInsets; with LocalKitInsets no blur and no back handler. Order and blur: "Lapisan" of 02. A window of 600 dp or more has the rail of 07 in the place of the dock.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun KitWindow(
     floating: KitFloating,
@@ -81,26 +118,72 @@ fun KitWindow(
     isCalculatorOrder: Boolean = false,
     page: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(
-        LocalKitWindowState provides state,
-        LocalKitOverlay provides state.overlay,
-        LocalAmountsHidden provides hideAmounts,
-        LocalIncomeHidden provides hideIncome,
-        LocalBaseCurrency provides baseCurrency,
-        LocalCalculatorOrder provides isCalculatorOrder,
-    ) {
-        Box(modifier.fillMaxSize().background(Kit.colors.bg)) {
-            page()
-            KitDockLayer(floating, state)
-            KitOverlayHost(state.overlay)
+    // Behind the menu of a held row is the whole window, behind the dock and the add menu only the page
+    val windowBackdrop = rememberBackdrop()
+    val pageBackdrop = rememberBackdrop()
+    val isCovered = state.overlay.isCovered
+    val dock = if (state.isDockHidden) KitDock.None else floating.dock
+    CoveredFocus(isCovered) { pageFocus ->
+        CompositionLocalProvider(
+            LocalKitWindowState provides state,
+            LocalKitOverlay provides state.overlay,
+            LocalAmountsHidden provides hideAmounts,
+            LocalIncomeHidden provides hideIncome,
+            LocalBaseCurrency provides baseCurrency,
+            LocalCalculatorOrder provides isCalculatorOrder,
+        ) {
+            Box(modifier.fillMaxSize().background(Kit.colors.bg).toastWatch(state.overlay)) {
+                Box(pageFocus.fillMaxSize().backdropSource(windowBackdrop)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .backdropSource(pageBackdrop)
+                            .hiddenFromTalkBack(isCovered || state.isMenuOpen)
+                    ) {
+                        CompositionLocalProvider(LocalKitDock provides dock, content = page)
+                    }
+                    Box(Modifier.fillMaxSize().hiddenFromTalkBack(isCovered)) {
+                        KitDockLayer(floating, state, pageBackdrop)
+                    }
+                }
+                KitOverlayHost(state.overlay, windowBackdrop, hasDock = dock == KitDock.Tabs)
+                KitTopLayer(state)
+            }
         }
     }
 }
 
-/** Dock or rail, add button, AddMenu, AddSwipe. Kerangka draws it. */
-@Suppress("UnusedParameter")
+/** The field that had the focus loses it under a sheet, and gets it back when the last one is closed. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun KitDockLayer(floating: KitFloating, state: KitWindowState) = Unit
+private fun CoveredFocus(isCovered: Boolean, content: @Composable (Modifier) -> Unit) {
+    val focus = LocalFocusManager.current
+    val page = remember { FocusRequester() }
+    val wasCovered = remember { booleanArrayOf(false) }
+    LaunchedEffect(isCovered) {
+        if (isCovered) {
+            page.saveFocusedChild()
+            focus.clearFocus()
+        } else if (wasCovered[0]) {
+            page.restoreFocusedChild()
+        }
+        wasCovered[0] = isCovered
+    }
+    content(Modifier.focusRequester(page).focusGroup())
+}
+
+private fun Modifier.hiddenFromTalkBack(isHidden: Boolean): Modifier =
+    if (isHidden) clearAndSetSemantics { } else this
+
+/** Status and navigation bar: those of a still picture first, else those of the window. */
+@Composable
+internal fun kitInsets(): KitInsets {
+    LocalKitInsets.current?.let { return it }
+    val density = LocalDensity.current
+    val status = WindowInsets.statusBars.getTop(density)
+    val nav = WindowInsets.navigationBars.getBottom(density)
+    return with(density) { KitInsets(status.toDp(), nav.toDp()) }
+}
 
 /**
  * The add button of this page does [onAdd], for as long as the page is shown. Only where the target depends on what
@@ -141,6 +224,10 @@ fun Modifier.toastAbove(): Modifier {
 
 @SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalKitWindowState = staticCompositionLocalOf<KitWindowState?> { null }
+
+/** What floats above the page now: the fade at the bottom of a KitPage follows it. */
+@SuppressLint("ComposeCompositionLocalUsage")
+internal val LocalKitDock = compositionLocalOf { KitDock.None }
 
 /** 7 8 9 above on every keypad: the feature `standardKeypadLayout` is off. */
 @SuppressLint("ComposeCompositionLocalUsage")

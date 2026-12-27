@@ -32,6 +32,7 @@ import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.HoldAction
 import com.ivy.ui.kit.frame.LocalBaseCurrency
+import com.ivy.ui.kit.frame.holdActions
 import com.ivy.ui.kit.frame.kitCurrencyName
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.kitNow
@@ -100,6 +101,7 @@ fun TxRow(
             // The click stays, the texts of the row are read as one sentence
             modifier = outer
                 .rowTouch(onClick, enabled = true, selected = selected)
+                .holdActions()
                 .clearAndSetSemantics { contentDescription = spoken },
             tile = tile.flying("tx-${tx.id}"),
             opens = KitOpens.Nothing,

@@ -60,6 +60,7 @@ import com.ivy.ui.kit.css
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.HoldAction
 import com.ivy.ui.kit.frame.HoldMenu
+import com.ivy.ui.kit.frame.holdActions
 import com.ivy.ui.kit.frame.sharedFly
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitDrops
@@ -177,7 +178,7 @@ private fun PlainRow(
     Holdable(title, actions, modifier) { outer ->
         RowFrame(
             words = words,
-            modifier = outer.rowTouch(onClick, enabled, selected),
+            modifier = outer.rowTouch(onClick, enabled, selected).holdActions(),
             tile = tile?.flying(flyKey),
             opens = opens,
             minHeight = minHeight,

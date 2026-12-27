@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -28,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,15 +47,19 @@ import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.domain.RootScreen
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.appDesign
+import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.utils.activityForResultLauncher
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
 import com.ivy.main.WalletFrame
+import com.ivy.main.kitPlace
+import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
 import com.ivy.ui.R
 import com.ivy.ui.component.LocalStatusBarGround
 import com.ivy.ui.component.StatusBarGround
 import com.ivy.ui.component.SystemBarIcons
+import com.ivy.ui.kit.benda.PaperCache
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.ui.applocked.AppLockedScreen
@@ -95,8 +101,26 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     private val viewModel: RootViewModel by viewModels()
 
+    /** Off on a clean Beranda, so that the system shows where back goes before the finger lets go. */
+    private val backCallback = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            val handledInApp = !viewModel.isAppLocked() && navigation.onBackPressed()
+            if (!handledInApp) {
+                delegateBackToSystem()
+            }
+        }
+
+        private fun delegateBackToSystem() {
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        // The pages go under the navigation bar as they are, also with three buttons
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
         if (finishIfLauncherStartAboveAnother()) return
         setupApp(isRecreated = savedInstanceState != null)
@@ -117,6 +141,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     isTrueBlack = ivyContext.amoledDark
                 ) {
                     SystemBarIcons(statusBarGround)
+                    BackAtRest(isLocked = appLocked)
                     AppContent(appLocked, viewModel)
                     dateTimePicker.Content()
                 }
@@ -147,7 +172,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 )
             } else {
                 WalletFrame(navigation) {
-                    NavigationRoot(navigation) { screen ->
+                    NavigationRoot(navigation, place = { kitPlace(it, ivyContext) }) { screen ->
                         // Each screen covers the one below it
                         Surface {
                             Box(Modifier.fillMaxSize()) { this@IvyUI.IvyNavGraph(screen) }
@@ -156,6 +181,15 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
             }
         }
+    }
+
+    /** Nothing to close in the app: back belongs to the system. */
+    @Suppress("FunctionNaming")
+    @Composable
+    private fun BackAtRest(isLocked: Boolean?) {
+        val isAtRest = isLocked == true || navigation.isAtRoot &&
+            navigation.currentScreen == MainScreen && ivyContext.mainTab == MainTab.HOME
+        SideEffect { backCallback.isEnabled = !isAtRest }
     }
 
     private fun finishIfLauncherStartAboveAnother(): Boolean =
@@ -197,23 +231,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
     // Since targetSdk 36 the system no longer calls Activity.onBackPressed(),
     // so back must go through the OnBackPressedDispatcher.
     private fun setupBackNavigation() {
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    val handledInApp = !viewModel.isAppLocked() && navigation.onBackPressed()
-                    if (!handledInApp) {
-                        delegateBackToSystem()
-                    }
-                }
-
-                private fun delegateBackToSystem() {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                    isEnabled = true
-                }
-            }
-        )
+        onBackPressedDispatcher.addCallback(this, backCallback)
     }
 
     private fun isDarkThemeEnabled(ivyDesign: IvyDesign, systemDarkTheme: Boolean): Boolean {
@@ -298,6 +316,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
             openFileLauncher.launch(Unit)
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Drawn again when a page needs it
+        PaperCache.clear()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
