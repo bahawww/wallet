@@ -11,3 +11,7 @@
 - `layar/utang-baru.md`, arah balik: pada data 2.0 judul transaksi AWAL adalah nama utang (bukan note), jadi dibaca harfiah note utang hilang begitu transaksinya diedit. Sementara: description kosong dan judul == note lama ATAU nama utang, note tetap.
 - `05a-benda-dompet-koin.md` "Beres kalau" 3, huruf 2x: dengan rumus k = 16.sp dalam dp / 16, Android 14 memberi k = 1,75 (huruf tidak diskalakan lurus), jadi dompet 474 tinggi, bukan 514. Sementara: rumusnya diikuti. Angka 514 boleh dianggap untuk skala lurus?
 - `05b-benda-kertas.md`: `benda-toples.webp` tidak ada di paket `05b`. Dibandingkan di tahap 4a bersama gambar Goals. (`benda-struk.webp` ada di paket Laporan, sudah cocok.)
+- `03-komponen.md` KitTile "logo gelap di mode gelap: latar #f4f4f5": `06-aset.md` dan KitLogos tidak menandai logo mana yang gelap (hanya `darkRes` dan putih di mode gelap). Sementara: ikut 06, tanpa pelat. Logo mana yang perlu pelat?
+
+- `kom-*` (7 gambar, 03): `banding.py` masih GAGAL dengan 9 sampai 31 kotak beda per gambar (bentuk paling banyak 0,24%, maks 1), semuanya ikon dan huruf yang beda pecahan piksel (di bawah 1 dp). Dengan batas yang sama tetapi geseran seperempat piksel (`alat/banding-halus.py`, tambahan pemimpin) ketujuhnya 0 kotak beda. `banding.py` dan toleransinya tidak diubah. Sementara: gambar yang hanya gagal begini dianggap lolos sesudah dilihat. Boleh?
+- `KitType.section` (03 DayHeader): spec dan kode jarak huruf -.03em, di gambar -.023em di ketiga ukuran huruf (1, 1,3, 1,6). Sementara: ikut gambar.

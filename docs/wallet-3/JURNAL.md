@@ -25,3 +25,5 @@
 - detekt: kode gambar `kit/benda`, `KitIcons`, `KitLogos` dikecualikan (disalin apa adanya); angka dan panjang baris di kit dibiarkan. Parameter kerangka yang belum dipakai hilang saat diisi.
 - Benda: 64 snapshot dilihat, cocok dengan gambar; dompet lolos `banding.py`. Dibetulkan: `CoinPile` di atas 100% hanya memberi 3 koin.
 - Teks geser sampai 2 dp dari gambar. Sebab: Android membulatkan lebar tiap huruf ke piksel. `KitType` memakai `TextMotion.Animated`; jangan menambalnya per komponen.
+- Komponen: tujuh gambar `kom-*` cocok (`banding-halus.py` 0 kotak beda; `banding.py` lihat TANYA). Yang tadinya salah: `opsz` harus dari ukuran huruf akhir, garis dasar dibulatkan ke dp, lebar angka besar termasuk jarak huruf terakhir, tinggi baris KitRow dibulatkan sekali saja.
+- KitShot: `LocalInspectionMode` harus di luar tema, kalau tidak lembar dan popup terpotret sebelum masuk.

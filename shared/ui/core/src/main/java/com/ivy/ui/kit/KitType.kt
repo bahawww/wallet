@@ -14,11 +14,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.ivy.ui.R
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
 private val Medium = FontWeight(500)
 private val Semi = FontWeight(600)
 
-/** Inter draws small and large text differently. One family for each size in use, 14 to 32. */
+/** Inter draws small and large text differently. One family for each size on the display, 14 to 32. */
 @OptIn(ExperimentalTextApi::class)
 private fun inter(opticalSize: Float) = FontFamily(
     listOf(Medium, Semi).map { weight ->
@@ -33,8 +37,16 @@ private fun inter(opticalSize: Float) = FontFamily(
     }
 )
 
-private val OpticalSizes = listOf(14f, 16f, 19f, 22f, 25f, 32f)
-private val Families = OpticalSizes.associateWith(::inter)
+private val Families = ConcurrentHashMap<Float, FontFamily>()
+
+private fun familyFor(size: Float): FontFamily =
+    // In steps of a half, so that the sizes of a moving text don't each make a font
+    ((size.coerceIn(SmallestOptical, LargestOptical) * 2).roundToInt() / 2f).let { optical ->
+        Families.getOrPut(optical) { inter(optical) }
+    }
+
+private const val SmallestOptical = 14f
+private const val LargestOptical = 32f
 
 /** The whole scale. Colors are given where the text is used. */
 @Immutable
@@ -46,7 +58,7 @@ class KitType internal constructor(private val density: Density, private val wid
     val kb: Float = 1f + (k - 1f) * 0.3f
 
     /** For the objects of ui.kit.benda, which take `font = Kit.type.font` or `text = Kit.type.paint` and set the size themselves. */
-    val font: FontFamily = Families.getValue(16f)
+    val font: FontFamily = familyFor(16f)
     val paint: TextStyle = TextStyle(fontFamily = font, textMotion = Exact)
 
     // The amount and its currency
@@ -64,7 +76,7 @@ class KitType internal constructor(private val density: Density, private val wid
     val cell = style(16, kb, 1.3f, Medium, -.015f, tabular = true)
 
     // Texts
-    val section = style(19, k, 1.3f, Semi, -.03f)
+    val section = style(19, k, 1.3f, Semi, -.023f)
     val menu = style(17, k, 1.3f, Medium, -.02f)
     val field = style(17, k, 1.2f, Medium, -.02f, min = 16)
     val row = style(16, k, 1.25f, Semi, -.02f)
@@ -106,17 +118,32 @@ class KitType internal constructor(private val density: Density, private val wid
             lineHeight = lineHeight.em,
             letterSpacing = if (tight) spacing.em else 0.em,
             fontWeight = weight,
-            fontFamily = Families.getValue(OpticalSizes.minBy { kotlin.math.abs(it - px) }),
+            fontFamily = familyFor(dp),
             fontFeatureSettings = if (tabular) "calt,tnum" else "calt",
-            lineHeightStyle = if (lineHeight < InterHeight) Squeezed else Roomy,
+            lineHeightStyle = if (lineHeight < InterHeight) Squeezed else roomy(dp, lineHeight),
             textMotion = Exact,
         )
+    }
+
+    /**
+     * Puts the letters as high in their line as the design does: there the font is rounded to whole dp, and here to
+     * pixels. In the middle of the line they would be up to 1 dp too high.
+     */
+    private fun roomy(size: Float, lineHeight: Float): LineHeightStyle {
+        val inDesign = (InterAscent * size).roundToInt() + (InterDescent * size).roundToInt()
+        val baseline = (InterAscent * size).roundToInt() + floor((lineHeight * size - inDesign) / 2)
+        val font = size * density.density
+        val ascent = (InterAscent * font).roundToInt()
+        val free = ceil(lineHeight * font) - ascent - (InterDescent * font).roundToInt()
+        val above = if (free > 0f) ((baseline * density.density - ascent) / free).coerceIn(0f, 1f) else .5f
+        return LineHeightStyle(LineHeightStyle.Alignment(above), LineHeightStyle.Trim.None)
     }
 }
 
 /** The height of a line of Inter by itself. */
 private const val InterHeight = 1.21f
-private val Roomy = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+private const val InterAscent = .96875f
+private const val InterDescent = .2412f
 
 /** Letters stay where the font puts them. Moved to whole pixels, a line is up to 2 dp off from the design. */
 private val Exact = TextMotion.Animated

@@ -115,17 +115,18 @@ open class KitShot {
         if (language != "in") Locale.setDefault(Locale.forLanguageTag(language))
         val screen = ComposeView(paparazzi.context).apply {
             setContent {
-                // 2.0 screens and Kit get the same dark. Dark is always #000.
-                IvyMaterial3Theme(dark = frame.isDark, isTrueBlack = frame.isDark) {
-                    CompositionLocalProvider(
-                        // Shows what moves in at the start in its final state
-                        LocalInspectionMode provides true,
-                        LocalTimeProvider provides KitClock,
-                        LocalTimeConverter provides StandardTimeConverter(KitClock),
-                        LocalKitNow provides { KitFixture.Now },
-                        LocalKitPreview provides KitPreview(open.scroll, open.held),
-                    ) {
-                        if (floating == null) content() else Window(floating, open, content)
+                // Shows what moves in at the start in its final state. Outside of the theme, which reads it for Kit.calm
+                CompositionLocalProvider(LocalInspectionMode provides true) {
+                    // 2.0 screens and Kit get the same dark. Dark is always #000.
+                    IvyMaterial3Theme(dark = frame.isDark, isTrueBlack = frame.isDark) {
+                        CompositionLocalProvider(
+                            LocalTimeProvider provides KitClock,
+                            LocalTimeConverter provides StandardTimeConverter(KitClock),
+                            LocalKitNow provides { KitFixture.Now },
+                            LocalKitPreview provides KitPreview(open.scroll, open.held),
+                        ) {
+                            if (floating == null) content() else Window(floating, open, content)
+                        }
                     }
                 }
             }

@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""banding-halus.py HASIL_BANDING.png...   Pelengkap banding.py, BUKAN penggantinya. Dibuat pemimpin, bukan bagian paket desain.
+Batas sama dengan banding.py (geser 1 dp mendatar, 2 dp tegak, beda 48, kotak 4%), tetapi geserannya juga dicoba tiap
+seperempat piksel: Chrome menggambar ikon dan huruf di pecahan piksel, Compose di piksel bulat.
+Masukan = gambar yang ditulis banding.py. Nama yang ada di catatan/wilayah.tsv: hanya kotaknya (sama dengan --tahap2), kecuali --penuh."""
+import os,sys,numpy as np
+from PIL import Image,ImageDraw
+def geser(a,fx,fy):
+    ix,iy=int(np.floor(fx)),int(np.floor(fy));u,v=fx-ix,fy-iy
+    r=lambda x,y:np.roll(a,(y,x),(0,1))
+    return (1-u)*(1-v)*r(ix,iy)+u*(1-v)*r(ix+1,iy)+(1-u)*v*r(ix,iy+1)+u*v*r(ix+1,iy+1)
+def sisa(p,q):
+    b=np.full(p.shape[:2],255,np.float32)
+    for fx in range(-2,3):
+        for fy in range(-3,4):np.minimum(b,np.abs(p-geser(q,fx,fy)).max(2),out=b)
+    # pecahan hanya di sekitar yang masih beda
+    H,W=b.shape;T=120;P=6
+    for y in range(0,H,T):
+        for x in range(0,W,T):
+            t=b[y:y+T,x:x+T]
+            if (t>48).sum()<20:continue
+            y0,x0=max(0,y-P),max(0,x-P);pp,qq=p[y0:y+T+P,x0:x+T+P],q[y0:y+T+P,x0:x+T+P]
+            for fx in np.arange(-2,2.01,.25):
+                for fy in np.arange(-3,3.01,.25):
+                    d=np.abs(pp-geser(qq,fx,fy)).max(2)[y-y0:y-y0+T,x-x0:x-x0+T]
+                    np.minimum(t,d,out=t)
+    return b
+gagal=0
+D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','catatan','wilayah.tsv');W={}
+if '--penuh' not in sys.argv and os.path.exists(D):
+    for l in open(D):
+        k=l.rstrip('\n').split('|')
+        if len(k)>1 and not l.startswith('#'):W.setdefault(k[0].strip(),[]).extend([float(v) for v in b.split(',')] for b in k[1].split(';') if b.strip())
+for f in [a for a in sys.argv[1:] if a!='--penuh']:
+    im=np.asarray(Image.open(f).convert('RGB'),np.float32);w=(im.shape[1]-40)//3;h=im.shape[0]
+    s,a=im[:,:w],im[:,w+20:2*w+20];S=1.5
+    n=os.path.basename(f)[:-4];kotak=W.get(n)
+    if kotak:
+        X=max(0,round((min(k[0] for k in kotak)-16)*S));Y=max(0,round((min(k[1] for k in kotak)-16)*S))
+        m=Image.new('L',(w,h),0);d=ImageDraw.Draw(m)
+        for x,y,ww,hh,*r in kotak:d.rounded_rectangle(((x+2)*S-X,(y+2)*S-Y,(x+ww-2)*S-1-X,(y+hh-2)*S-1-Y),max(0,(r or [0])[0]-2)*S,fill=1)
+    else:
+        X=Y=0;m=Image.new('L',(w,h),1);d=ImageDraw.Draw(m);c=46*S
+        d.rectangle((0,0,w,44*S),fill=0);d.rectangle((0,h-18*S,w,h),fill=0)
+        for x in(0,w-c):d.rectangle((x,h-c,x+c,h),fill=0)
+    keras=(np.maximum(sisa(a,s),sisa(s,a))>48)&(np.asarray(m)>0)
+    L=[];g=36
+    for y in range(0,h-18,18):
+        for x in range(0,w-18,18):
+            q=keras[y:y+g,x:x+g].mean()
+            if q>.04:L.append((round(q*100),round((x+X)/S),round((y+Y)/S)))
+    gagal+=bool(L);print(f.split('/')[-1],'GAGAL' if L else 'LOLOS-HALUS',len(L),sorted(L,reverse=True)[:6])
+sys.exit(gagal>0)
