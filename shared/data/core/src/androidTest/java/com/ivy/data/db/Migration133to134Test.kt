@@ -45,8 +45,10 @@ class Migration133to134Test {
         ).use {
             it.count shouldBe 2
             it.moveToFirst()
-            (0..6).map(it::getString) shouldBe
-                listOf("Laptop", "6000000.5", "20818", Account, "-5", "laptop", Account)
+            // getString rounds a REAL: 6e+06
+            it.getDouble(1) shouldBe 6_000_000.5
+            listOf(0, 2, 3, 4, 5, 6).map(it::getString) shouldBe
+                listOf("Laptop", "20818", Account, "-5", "laptop", Account)
             it.isNull(7) shouldBe true
             it.getInt(8) shouldBe 0
         }
