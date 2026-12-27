@@ -41,12 +41,14 @@ class SharedRulesTest {
 
     @Test
     fun `while the wallet loads it has the cards of the last time`() {
-        val (a, b, c, d, e) = List(5) { UUID.randomUUID() }
-        val all = listOf(a, b, c, d, e)
+        val all = List(5) { UUID.randomUUID() }
+        val (a, b, c) = all
+        val (d, e) = all.drop(3)
         val money = mapOf(a to 1, b to 50, c to 40, d to 2, e to 30).mapValues { it.value.toBigDecimal() }
 
         walletCards(all, money, last = emptyList()) shouldBe WalletCards(listOf(b, c, e), listOf(a, d))
-        walletCards(all, balances = null, last = listOf(b, c, e, d, a)) shouldBe WalletCards(listOf(b, c, e), listOf(a, d))
+        walletCards(all, balances = null, last = listOf(b, c, e, d, a)) shouldBe
+            WalletCards(listOf(b, c, e), listOf(a, d))
         walletCards(all, balances = null, last = emptyList()) shouldBe WalletCards(listOf(a, b, c), listOf(d, e))
         walletCards(all.take(4), money, last = emptyList()) shouldBe WalletCards(all.take(4), emptyList())
     }
@@ -54,10 +56,18 @@ class SharedRulesTest {
     @Test
     fun `the cells of a year have the spending of their own months`() {
         fun spent(day: String, amount: Int, isIncome: Boolean = false) = Entry(
-            UUID.randomUUID(), LocalDate.parse(day), isIncome, amount.toBigDecimal(), cash.value, food,
+            UUID.randomUUID(),
+            LocalDate.parse(day),
+            isIncome,
+            amount.toBigDecimal(),
+            cash.value,
+            food,
         )
         val entries = listOf(
-            spent("2025-12-25", 1), spent("2026-01-24", 2), spent("2026-01-25", 4), spent("2026-03-01", 8, isIncome = true),
+            spent("2025-12-25", 1),
+            spent("2026-01-24", 2),
+            spent("2026-01-25", 4),
+            spent("2026-03-01", 8, isIncome = true),
             spent("2025-12-24", 16),
         )
 
@@ -153,7 +163,13 @@ class SharedRulesTest {
     @Test
     fun `an opening balance fills what the transactions do not explain`() {
         val account = Account(
-            cash, NotBlankTrimmedString.unsafe("Tunai"), AssetCode.unsafe("IDR"), ColorInt(0), null, true, 0.0
+            cash,
+            NotBlankTrimmedString.unsafe("Tunai"),
+            AssetCode.unsafe("IDR"),
+            ColorInt(0),
+            null,
+            true,
+            0.0
         )
         val title = NotBlankTrimmedString.unsafe("Saldo awal")
         val time = today.noon()

@@ -15,6 +15,7 @@ import java.util.Currency
 import java.util.UUID
 
 /** An income or an expense that counts. All totals of the app add up these and nothing else. */
+@Suppress("DataClassTypedIDs")
 data class Entry(
     val id: UUID,
     val day: LocalDate,
@@ -26,6 +27,7 @@ data class Entry(
 )
 
 /** Empty means all. In [categories] null is "without a category". */
+@Suppress("DataClassDefaultValues", "DataClassFunctions")
 data class InsightFilter(
     val categories: Set<UUID?> = emptySet(),
     val accounts: Set<UUID> = emptySet(),
@@ -127,8 +129,12 @@ fun List<Transaction>.balanceAt(
     .sumOf { it.effectOn(accounts, toBase) }
 
 /** For rounding. A code that is no real currency (crypto, own code) has eight. */
-fun currencyDecimals(code: String): Int =
-    if (code == "IDR") 0 else runCatching { Currency.getInstance(code).defaultFractionDigits }.getOrNull()?.coerceIn(0, 2) ?: OwnDecimals
+fun currencyDecimals(code: String): Int = if (code == "IDR") {
+    0
+} else {
+    runCatching { Currency.getInstance(code).defaultFractionDigits }.getOrNull()?.coerceIn(0, 2)
+        ?: OwnDecimals
+}
 
 private const val OwnDecimals = 8
 private const val UsualMonths = 3L

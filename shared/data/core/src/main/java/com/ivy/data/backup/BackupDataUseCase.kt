@@ -7,6 +7,7 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.unzip
 import com.ivy.base.legacy.zip
+import com.ivy.base.model.TransactionType
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
@@ -50,6 +51,7 @@ import com.ivy.data.repository.mapper.AccountMapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.collections.immutable.persistentListOf
@@ -393,15 +395,31 @@ class BackupDataUseCase @Inject constructor(
             }
             json.decodeFromString<IvyWalletCompleteData>(text)
         }
-        // The id of an opening balance comes from the account, so that an account never has two
-        return replaced.copy(
-            transactions = replaced.transactions.map {
-                if (TransactionId(it.id).isOpening) {
-                    it.copy(id = openingId(AccountId(it.accountId)).value)
-                } else {
-                    it
-                }
+        return replaced.copy(transactions = replaced.transactions.withOneOpeningPerAccount())
+    }
+
+    /**
+     * The id of an opening balance comes from the account, so that an account never has two. A file
+     * which went through version 2.0 can bring two: their sum leaves the balance as it was.
+     */
+    private fun List<TransactionEntity>.withOneOpeningPerAccount(): List<TransactionEntity> {
+        val (openings, others) = partition { TransactionId(it.id).isOpening }
+        return others + openings.filterNot { it.isDeleted }
+            .groupBy { it.accountId }
+            .map { (accountId, rows) ->
+                sumOfOpenings(rows).copy(id = openingId(AccountId(accountId)).value)
             }
+    }
+
+    private fun sumOfOpenings(rows: List<TransactionEntity>): TransactionEntity {
+        if (rows.size == 1) return rows.single()
+        val total = rows.sumOf {
+            val amount = it.amount.toBigDecimal()
+            if (it.type == TransactionType.EXPENSE) amount.negate() else amount
+        }
+        return rows.minBy { it.dateTime ?: Instant.MAX }.copy(
+            type = if (total.signum() < 0) TransactionType.EXPENSE else TransactionType.INCOME,
+            amount = total.abs().toDouble(),
         )
     }
 

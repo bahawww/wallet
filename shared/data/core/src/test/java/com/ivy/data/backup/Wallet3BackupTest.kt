@@ -282,6 +282,41 @@ class Wallet3BackupTest {
         }
 
     @Test
+    fun `two opening balances of one account in a backup become their sum`() = runTest {
+        val phone = Phone()
+        phone.accounts.save(cash)
+        phone.transactions.save(opening(cash, 100.0))
+        val bank = AccountEntity(name = "Bank", currency = "IDR", color = 0)
+        val other = AccountEntity(name = "Other", currency = "IDR", color = 0)
+        val earlier = Instant.ofEpochMilli(500)
+
+        // As version 2.0 leaves it: the id still comes from the account the file was made with
+        fun moved(account: AccountEntity, type: TransactionType, amount: Double) =
+            opening(other.copy(id = UUID.randomUUID()), amount)
+                .copy(accountId = account.id, type = type, dateTime = earlier)
+        val backup = IvyWalletCompleteData(
+            accounts = listOf(cash, bank),
+            transactions = listOf(
+                opening(cash, 500.0),
+                moved(cash, TransactionType.EXPENSE, 200.0),
+                moved(cash, TransactionType.INCOME, 999.0).copy(isDeleted = true),
+                opening(bank, 30.0),
+                moved(bank, TransactionType.EXPENSE, 80.5),
+            ),
+        )
+        val expected = listOf(
+            opening(cash, 300.0).copy(dateTime = earlier),
+            opening(bank, 50.5).copy(type = TransactionType.EXPENSE, dateTime = earlier),
+        )
+
+        repeat(2) {
+            phone.useCase.restore(backup)
+
+            phone.transactions.findAll().shouldContainExactlyInAnyOrder(expected)
+        }
+    }
+
+    @Test
     fun `an opening balance is not counted as an imported transaction`() = runTest {
         val backup = IvyWalletCompleteData(
             accounts = listOf(cash),

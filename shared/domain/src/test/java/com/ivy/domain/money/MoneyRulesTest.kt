@@ -83,7 +83,12 @@ class MoneyRulesTest {
             income(50.0),
         )
         fun at(daysAgo: Long, accounts: Set<AccountId>, now: Int) = transactions.balanceAt(
-            today.minusDays(daysAgo), BigDecimal(now), today, accounts.map { it.value }.toSet(), dayOf, toBase
+            today.minusDays(daysAgo),
+            BigDecimal(now),
+            today,
+            accounts.map { it.value }.toSet(),
+            dayOf,
+            toBase
         ).toDouble()
 
         at(0, setOf(cash), now = 4_650) shouldBe 4_650.0
@@ -160,7 +165,8 @@ class MoneyRulesTest {
         fun step(amount: Int, more: Boolean = false, interest: Boolean = false) =
             LoanStep(BigDecimal(amount), more, interest)
 
-        val open = loanSum(BigDecimal(1_000), 3, listOf(step(333), step(50, interest = true), step(200, more = true)), 0)
+        val steps = listOf(step(333), step(50, interest = true), step(200, more = true))
+        val open = loanSum(BigDecimal(1_000), 3, steps, 0)
         open.coupons.map { it.toInt() } shouldBe listOf(333, 333, 334, 200)
         open.paidCoupons shouldBe 1
         open.rest.toInt() shouldBe 867

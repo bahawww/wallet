@@ -16,6 +16,7 @@ import java.util.Locale
 import java.util.UUID
 
 /** One filter for the lists, CSV and PDF of Laporan, Kategori and Tren. Empty or null means all. */
+@Suppress("DataClassDefaultValues")
 data class TransactionFilter(
     val range: DayRange? = null,
     val types: Set<TransactionType> = emptySet(),
@@ -45,31 +46,9 @@ fun List<Transaction>.matching(
     toBase: (PositiveValue) -> BigDecimal?,
     decimals: Int,
 ): List<Transaction> {
-    val limits = listOfNotNull(filter.minAmount, filter.maxAmount).filter { it.signum() > 0 }
-    val isSwapped = limits.size == 2 && limits.first() > limits.last()
-    val min = (if (isSwapped) filter.maxAmount else filter.minAmount)?.takeIf { it.signum() > 0 }
-    val max = (if (isSwapped) filter.minAmount else filter.maxAmount)?.takeIf { it.signum() > 0 }
+    val limits = filter.limits()
     val words = filter.words.clean()
     val withoutWords = filter.withoutWords.clean()
-
-    fun Transaction.isInAmount(): Boolean {
-        if (min == null && max == null) return true
-        val amount = (toBase(getFromValue()) ?: BigDecimal.ZERO).setScale(decimals, RoundingMode.HALF_UP)
-        return (min == null || amount >= min) && (max == null || amount <= max)
-    }
-
-    fun Transaction.hasText(): Boolean {
-        if (words.isEmpty() && withoutWords.isEmpty()) return true
-        // Not joined: a word must not match over the end of the title
-        val texts = listOfNotNull(title?.value, description?.value).map { it.lowercase(Locale.ROOT) }
-        fun has(word: String) = texts.any { word in it }
-        return (words.isEmpty() || words.any(::has)) && withoutWords.none(::has)
-    }
-
-    fun Transaction.isTagged(): Boolean {
-        val ids = tags.map { it.value }
-        return (filter.tags.isEmpty() || ids.any { it in filter.tags }) && ids.none { it in filter.withoutTags }
-    }
 
     return filter {
         !it.id.isOpening &&
@@ -77,8 +56,43 @@ fun List<Transaction>.matching(
             (filter.types.isEmpty() || it.type() in filter.types) &&
             it.isInAccount(filter.accounts) &&
             it.isInCategory(filter.categories, knownCategories) &&
-            it.isTagged() && it.hasText() && it.isInAmount()
+            it.isTagged(filter.tags, filter.withoutTags) &&
+            it.hasText(words, withoutWords) &&
+            it.isInAmount(limits, toBase, decimals)
     }
+}
+
+/** The smallest and the biggest amount, each null without a limit. */
+private fun TransactionFilter.limits(): Pair<BigDecimal?, BigDecimal?> {
+    val set = listOfNotNull(minAmount, maxAmount).filter { it.signum() > 0 }
+    val isSwapped = set.size == 2 && set.first() > set.last()
+    val min = (if (isSwapped) maxAmount else minAmount)?.takeIf { it.signum() > 0 }
+    val max = (if (isSwapped) minAmount else maxAmount)?.takeIf { it.signum() > 0 }
+    return min to max
+}
+
+private fun Transaction.isInAmount(
+    limits: Pair<BigDecimal?, BigDecimal?>,
+    toBase: (PositiveValue) -> BigDecimal?,
+    decimals: Int,
+): Boolean {
+    val (min, max) = limits
+    if (min == null && max == null) return true
+    val amount = (toBase(getFromValue()) ?: BigDecimal.ZERO).setScale(decimals, RoundingMode.HALF_UP)
+    return (min == null || amount >= min) && (max == null || amount <= max)
+}
+
+private fun Transaction.hasText(words: List<String>, withoutWords: List<String>): Boolean {
+    if (words.isEmpty() && withoutWords.isEmpty()) return true
+    // Not joined: a word must not match over the end of the title
+    val texts = listOfNotNull(title?.value, description?.value).map { it.lowercase(Locale.ROOT) }
+    fun has(word: String) = texts.any { word in it }
+    return (words.isEmpty() || words.any(::has)) && withoutWords.none(::has)
+}
+
+private fun Transaction.isTagged(wanted: Set<UUID>, unwanted: Set<UUID>): Boolean {
+    val ids = tags.map { it.value }
+    return (wanted.isEmpty() || ids.any { it in wanted }) && ids.none { it in unwanted }
 }
 
 private fun List<String>.clean(): List<String> =

@@ -5,6 +5,7 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 /** First and last day, both included. */
+@Suppress("DataClassFunctions")
 data class DayRange(val from: LocalDate, val to: LocalDate) {
     val days: Int get() = ChronoUnit.DAYS.between(from, to).toInt() + 1
     operator fun contains(day: LocalDate): Boolean = day in from..to
@@ -31,22 +32,26 @@ class PeriodRules(private val startDay: Int) {
     /** From the name that is shown to `TimePeriod`. */
     fun stored(shown: YearMonth): YearMonth = if (startsBefore) shown.minusMonths(1) else shown
 
-    fun lastDays(n: Int, today: LocalDate) = DayRange(today.minusDays(n - 1L), today)
+    fun lastDays(n: Int, today: LocalDate): DayRange = DayRange(today.minusDays(n - 1L), today)
 
-    fun lastWeeks(n: Int, today: LocalDate) = lastDays(n * DaysInWeek, today)
+    fun lastWeeks(n: Int, today: LocalDate): DayRange = lastDays(n * DaysInWeek, today)
 
     /** The current month and the n - 1 before it. A year is 12 months. */
-    fun lastMonths(n: Int, today: LocalDate) =
+    fun lastMonths(n: Int, today: LocalDate): DayRange =
         DayRange(range(monthOf(today).minusMonths(n - 1L)).from, today)
 
     /** What [month] is compared with: the month before it, until the same day while it still runs. */
     fun comparison(month: YearMonth, today: LocalDate): DayRange? {
         val current = range(month)
-        if (today < current.from) return null
         val before = range(month.minusMonths(1))
-        if (today > current.to) return before
-        val passed = ChronoUnit.DAYS.between(current.from, today)
-        return DayRange(before.from, minOf(before.to, before.from.plusDays(passed)))
+        return when {
+            today < current.from -> null
+            today > current.to -> before
+            else -> {
+                val passed = ChronoUnit.DAYS.between(current.from, today)
+                DayRange(before.from, minOf(before.to, before.from.plusDays(passed)))
+            }
+        }
     }
 
     private fun startIn(month: YearMonth): LocalDate = month.atDay(minOf(startDay, month.lengthOfMonth()))

@@ -12,3 +12,4 @@
 - sqlite3 dengan 0, 1, 500 baris: data utuh, tabel sama dengan 134.json. Emulator Android 11: 11 uji migrasi lama lulus, `Migration133to134Test` gagal (TANYA.md, baris terakhir).
 - Emulator jalan tanpa KVM: `ANDROID_I_WANT_MY_TCG=yes`, `-accel off`, `system-images;android-30;aosp_atd;x86_64`, menyala sekitar 4 menit.
 - Pekerja Simpanan dihentikan di tengah, ubahannya di commit WIP (terkompilasi, ujinya belum dijalankan lengkap, belum ditinjau). Berikutnya: jawaban Bahar, lalu lanjutkan Simpanan.
+- 1 Simpanan selesai: 1248 uji unit 0 gagal, uji Android shared:data:core 15 dari 15.
