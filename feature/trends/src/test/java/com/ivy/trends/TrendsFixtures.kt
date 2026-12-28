@@ -12,6 +12,10 @@ import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
+import com.ivy.domain.money.InsightFilter
+import com.ivy.domain.money.MoneyContext
+import com.ivy.ui.testing.kit.KitFixture
+import com.ivy.ui.testing.kit.KitFixtureDomain
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -37,18 +41,51 @@ class FakeTime(
     fun at(local: String): Instant = LocalDateTime.parse(local).toUTC()
 }
 
+private val KitAsset = AssetCode.unsafe(KitFixture.Currency)
+
+/** The money of the pictures: all of it in rupiah, on the day of the fixtures. */
+fun kitMoneyContext(): MoneyContext = MoneyContext(
+    today = KitFixture.Today,
+    base = KitAsset,
+    decimals = 0,
+    knownCategories = KitFixtureDomain.categories().map { it.id.value }.toSet(),
+    dayOf = { it.atZone(KitFixture.Zone).toLocalDate() },
+    toBase = { it.amount.value.toBigDecimal() },
+)
+
+/** The calculator over the data of the pictures. */
+internal fun kitCalculator(
+    transactions: List<Transaction> = KitFixtureDomain.transactions(KitFixture.All),
+    filter: InsightFilter = InsightFilter(),
+    startDay: Int = 1,
+    unfilled: Set<UUID> = emptySet(),
+): TrendsCalculator = TrendsCalculator(
+    transactions = transactions,
+    money = kitMoneyContext(),
+    accounts = KitFixtureDomain.accounts(),
+    unfilled = unfilled,
+    filter = filter,
+    startDay = startDay,
+)
+
 private val NoMetadata = TransactionMetadata(
     recurringRuleId = null,
     paidForDateTime = null,
     loanRecordId = null
 )
 
-private fun value(amount: Double): PositiveValue =
-    PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe("USD"))
+private fun value(amount: Double, currency: String = "USD"): PositiveValue =
+    PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe(currency))
 
 private fun newId(): TransactionId = TransactionId(UUID.randomUUID())
 
-fun income(account: UUID, amount: Double, time: Instant, settled: Boolean = true): Transaction =
+fun income(
+    account: UUID,
+    amount: Double,
+    time: Instant,
+    settled: Boolean = true,
+    currency: String = "USD",
+): Transaction =
     Income(
         id = newId(),
         title = null,
@@ -58,11 +95,17 @@ fun income(account: UUID, amount: Double, time: Instant, settled: Boolean = true
         settled = settled,
         metadata = NoMetadata,
         tags = emptyList(),
-        value = value(amount),
+        value = value(amount, currency),
         account = AccountId(account),
     )
 
-fun expense(account: UUID, amount: Double, time: Instant, settled: Boolean = true): Transaction =
+fun expense(
+    account: UUID,
+    amount: Double,
+    time: Instant,
+    settled: Boolean = true,
+    currency: String = "USD",
+): Transaction =
     Expense(
         id = newId(),
         title = null,
@@ -72,7 +115,7 @@ fun expense(account: UUID, amount: Double, time: Instant, settled: Boolean = tru
         settled = settled,
         metadata = NoMetadata,
         tags = emptyList(),
-        value = value(amount),
+        value = value(amount, currency),
         account = AccountId(account),
     )
 
@@ -82,6 +125,7 @@ fun transfer(
     amount: Double,
     time: Instant,
     toAmount: Double = amount,
+    toCurrency: String = "USD",
 ): Transaction = Transfer(
     id = newId(),
     title = null,
@@ -94,5 +138,5 @@ fun transfer(
     fromAccount = AccountId(from),
     fromValue = value(amount),
     toAccount = AccountId(to),
-    toValue = value(toAmount),
+    toValue = value(toAmount, toCurrency),
 )

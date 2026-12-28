@@ -1,188 +1,269 @@
 package com.ivy.trends
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.api.LocalTimeFormatter
-import com.ivy.design.api.LocalTimeProvider
-import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.utils.format
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.ChoiceChip
-import com.ivy.ui.component.ConnectedChoice
-import com.ivy.ui.component.EmptyState
-import com.ivy.ui.component.FirstTransactionRow
-import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.PrimaryButton
-import com.ivy.ui.component.TabBottomSpace
-import com.ivy.ui.component.TabScaffold
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitSign
+import com.ivy.ui.kit.KitSize
+import com.ivy.ui.kit.component.BigNumber
+import com.ivy.ui.kit.component.BigPlace
+import com.ivy.ui.kit.component.ChartScrubState
+import com.ivy.ui.kit.component.chartScrubEnd
+import com.ivy.ui.kit.component.rememberChartScrub
+import com.ivy.ui.kit.filter.FilterChips
 import com.ivy.ui.kit.filter.InsightActions
-import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
-import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
+import com.ivy.ui.kit.frame.BarIcon
+import com.ivy.ui.kit.frame.KitBar
+import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.kitLocale
+import com.ivy.ui.kit.frame.kitNow
+import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.rememberKitScroll
+import com.ivy.ui.kit.input.PeriodSheet
+import com.ivy.ui.kit.input.periodName
+import com.ivy.ui.kit.kitFade
+import com.ivy.ui.kit.model.KitPeriod
+import kotlinx.coroutines.launch
 
-private const val LoadingPart = 0.5f
+/** A page that is scrolled further than this goes back to the top when another sheet is chosen. */
+private val ScrolledFar = 60.dp
 
-/** The second page of the analysis: how spending and the balance change over time. */
+private const val Dimmed = .2f
+private const val NumberFade = 260
+private val ChipsBottom = 6.dp
+
+/** The second page of Insight: how spending, the balance and the difference change over time. */
 @Composable
-@Suppress("UnusedParameter") // Tren of 3.0 uses it
 fun TrendsPage(pages: @Composable () -> Unit, actions: InsightActions = InsightActions()) {
-    val viewModel: TrendsViewModel = screenScopedViewModel()
-    TrendsUi(state = viewModel.uiState(), pages = pages, onEvent = viewModel::onEvent)
-}
-
-/** [heldDay] and [heldMonth] show a chart as if a finger was on it, for screenshots. */
-@Composable
-internal fun TrendsUi(
-    state: TrendsState,
-    pages: @Composable () -> Unit,
-    onEvent: (TrendsEvent) -> Unit,
-    listState: LazyListState = rememberLazyListState(),
-    heldDay: Int? = null,
-    heldMonth: Int? = null,
-) {
-    var periodModal by remember { mutableStateOf<ChoosePeriodModalData?>(null) }
-    TabScaffold(
-        title = stringResource(R.string.analysis),
-        actions = {
-            PeriodChip(period = state.period, onClick = { periodModal = ChoosePeriodModalData(period = state.period) })
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                top = innerPadding.calculateTopPadding(),
-                end = 16.dp,
-                bottom = innerPadding.calculateBottomPadding() + TabBottomSpace
+    val model: TrendsViewModel = screenScopedViewModel()
+    val viewModel = remember(model) { model.apply { open() } }
+    val navigation = navigation()
+    TrendsUi(
+        state = viewModel.uiState(),
+        onEvent = viewModel::onEvent,
+        pages = pages,
+        actions = actions,
+        onAdd = {
+            navigation.navigateTo(
+                EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE)
             )
-        ) {
-            item(key = "pages", contentType = "choice") { pages() }
-            when (val content = state.content) {
-                TrendsContent.Loading -> item(key = "loading") {
-                    LoadingState(Modifier.fillParentMaxHeight(LoadingPart))
-                }
-
-                is TrendsContent.Empty -> empty(content.currency)
-                is TrendsContent.Failed -> failed(content.message, onRetry = { onEvent(TrendsEvent.Retry) })
-                is TrendsContent.Charts -> charts(
-                    charts = content,
-                    range = state.range,
-                    onSelectRange = { onEvent(TrendsEvent.SelectRange(it)) },
-                    heldDay = heldDay,
-                    heldMonth = heldMonth
-                )
-            }
-        }
-        BoxWithConstraints {
-            ChoosePeriodModal(
-                modal = periodModal,
-                dismiss = { periodModal = null },
-                onPeriodSelected = { onEvent(TrendsEvent.SelectPeriod(it)) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun PeriodChip(period: TimePeriod, onClick: () -> Unit) {
-    ChoiceChip(
-        // The dates of a period without a name leave room for the title
-        modifier = Modifier.widthIn(max = 212.dp),
-        text = period.toDisplayShort(
-            startDateOfMonth = ivyWalletCtx().startDayOfMonth,
-            timeConverter = LocalTimeConverter.current,
-            timeProvider = LocalTimeProvider.current,
-            timeFormatter = LocalTimeFormatter.current,
-        ),
-        onClick = onClick
+        },
     )
 }
 
-private fun LazyListScope.empty(currency: String) {
-    item(key = "empty") {
-        SpendingHeader(label = stringResource(R.string.expenses), amount = 0.0.format(currency))
-    }
-    item(key = "first") {
-        val nav = navigation()
-        FirstTransactionRow(
-            onClick = {
-                nav.navigateTo(EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE))
-            }
-        )
-    }
-}
-
-private fun LazyListScope.failed(message: String, onRetry: () -> Unit) {
-    item(key = "failed") {
-        EmptyState(
-            icon = R.drawable.ic_line_trend_up,
-            title = stringResource(R.string.trends_failed),
-            text = message
-        ) {
-            PrimaryButton(text = stringResource(R.string.trends_retry), onClick = onRetry)
-        }
-    }
-}
-
-private fun LazyListScope.charts(
-    charts: TrendsContent.Charts,
-    range: TrendsRange,
-    onSelectRange: (TrendsRange) -> Unit,
-    heldDay: Int?,
-    heldMonth: Int?,
+/** [held] reads a point as if a finger was on it, for screenshots. */
+@Composable
+internal fun TrendsUi(
+    state: TrendsState,
+    onEvent: (TrendsEvent) -> Unit,
+    pages: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: InsightActions = InsightActions(),
+    onAdd: () -> Unit = {},
+    held: Int = -1,
 ) {
-    item(key = "days", contentType = "days") {
-        SpendingSection(chart = charts.spending, currency = charts.currency, heldAtFirst = heldDay)
-    }
-    item(key = "range", contentType = "choice") {
-        ConnectedChoice(
-            modifier = Modifier.padding(top = 28.dp),
-            options = TrendsRange.entries,
-            selected = range,
-            onSelect = onSelectRange,
-            label = { option ->
-                stringResource(
-                    when (option) {
-                        TrendsRange.SixMonths -> R.string.trends_six_months
-                        TrendsRange.TwelveMonths -> R.string.trends_twelve_months
-                        TrendsRange.All -> R.string.trends_all
-                    }
-                )
-            }
-        )
-    }
-    item(key = "balance", contentType = "balance") {
-        BalanceCard(charts, range, Modifier.padding(top = CardGap), heldMonth)
-    }
-    item(key = "flow", contentType = "flow") {
-        FlowCard(charts, range, Modifier.padding(top = CardGap), heldMonth)
-    }
-    charts.months.averageExpense?.let { average ->
-        item(key = "average", contentType = "average") {
-            AverageCard(average, charts.currency, Modifier.padding(top = CardGap))
+    var isPickingPeriod by remember { mutableStateOf(false) }
+    val scroll = rememberKitScroll()
+    // Another sheet, range or period is not read yet
+    val scrub = key(state.sheet, state.range, state.period) { rememberChartScrub(held) }
+    val view = trendsView(state)
+
+    KitPage(
+        bar = {
+            TrendsBar(
+                state = state,
+                view = view,
+                scrub = scrub,
+                actions = actions,
+                onEvent = onEvent,
+                onPickPeriod = {
+                    val year = (state.period as? KitPeriod.Month)?.name?.year ?: state.firstYear
+                    onEvent(TrendsEvent.LoadSpending(year))
+                    isPickingPeriod = true
+                },
+            )
+        },
+        modifier = modifier.chartScrubEnd(scrub),
+        scroll = scroll,
+    ) {
+        item(key = "pages") { pages() }
+        item(key = "number") { TrendsNumber(state, view, scrub) }
+        item(key = "chips") {
+            FilterChips(actions.chips, actions.onRemoveChip, Modifier.padding(bottom = ChipsBottom))
         }
+        when (val content = state.content) {
+            TrendsContent.Loading -> loading()
+            is TrendsContent.Failed -> failed(content.isOutOfMemory) { onEvent(TrendsEvent.Retry) }
+            is TrendsContent.Shown -> if (view.sheets.isEmpty()) {
+                empty(onAdd)
+            } else {
+                charts(state, view, scrub, scroll, onEvent)
+            }
+        }
+    }
+
+    if (isPickingPeriod) {
+        PeriodSheet(
+            period = state.period,
+            startDay = state.startDay,
+            onPick = { onEvent(TrendsEvent.SelectPeriod(it)) },
+            onDismiss = { isPickingPeriod = false },
+            firstYear = state.firstYear,
+            spending = state.monthlySpending,
+            onYear = { onEvent(TrendsEvent.LoadSpending(it)) },
+        )
     }
 }
 
-private val CardGap = 12.dp
+/** What the state shows, in the words and formats of the app. */
+internal class TrendsView(
+    val words: TrendWords,
+    /** The sheet on top: the one of the balance is not there without a balance. */
+    val sheet: TrendsSheet,
+    /** Empty while there is nothing to draw. */
+    val sheets: List<SheetUi>,
+    val window: MonthWindow?,
+    /** Under the big number when there is nothing to draw. */
+    val restLabel: String,
+    val hasBalance: Boolean,
+) {
+    val top: SheetUi? = sheets.getOrNull(sheet.ordinal)
+}
+
+@Composable
+private fun trendsView(state: TrendsState): TrendsView {
+    val shown = state.content as? TrendsContent.Shown
+    val trends = shown?.trends
+    val today = trends?.days?.today ?: kitNow().toLocalDate()
+    val words = trendWords(shown?.currency.orEmpty(), today)
+    val hasBalance = trends?.hasBalance ?: true
+    val isMissing = trends?.isRecorded == false || !hasBalance && state.sheet == TrendsSheet.Balance
+    val sheet = if (isMissing) TrendsSheet.PerDay else state.sheet
+    val window = remember(trends, state.range) { trends?.window(state.range) }
+    val width = (Kit.window.size.width - KitSize.Side - KitSize.Side).value
+    val sheets = if (trends != null && window != null && trends.isRecorded) {
+        words.sheets(trends, state.period, window, width)
+    } else {
+        emptyList()
+    }
+    return TrendsView(
+        words = words,
+        sheet = sheet,
+        sheets = sheets,
+        window = window,
+        restLabel = words.restLabel(sheet, state.period),
+        hasBalance = hasBalance,
+    )
+}
+
+/** The point that is read on the sheet on top, or null. */
+private fun SheetUi.read(scrub: ChartScrubState): Int? = scrub.index.takeIf { it in 0 until points }
+
+@Composable
+private fun TrendsBar(
+    state: TrendsState,
+    view: TrendsView,
+    scrub: ChartScrubState,
+    actions: InsightActions,
+    onEvent: (TrendsEvent) -> Unit,
+    onPickPeriod: () -> Unit,
+) {
+    val top = view.top
+    val mini = top?.let { sheet ->
+        money(sheet.read(scrub)?.let(sheet.valueAt) ?: sheet.value, sign = sheet.sign)
+    }
+    val swipe = (state.period as? KitPeriod.Month)?.let { month ->
+        {
+                isNext: Boolean ->
+            val other = KitPeriod.Month(month.name.plusMonths(if (isNext) 1L else -1L))
+            onEvent(TrendsEvent.SelectPeriod(other))
+        }
+    }
+    KitBar(
+        title = periodName(state.period, state.startDay, kitNow().toLocalDate(), kitLocale()),
+        left = {
+            BarIcon(
+                icon = R.drawable.kit_filter,
+                description = stringResource(R.string.k3_common_filter),
+                onClick = actions.onFilter,
+            )
+        },
+        mini = mini,
+        onTitle = onPickPeriod,
+        onSwipeTitle = swipe,
+        right = {
+            BarIcon(
+                icon = R.drawable.kit_export,
+                description = stringResource(R.string.k3_common_export),
+                onClick = actions.onExport,
+            )
+        },
+    )
+}
+
+@Composable
+private fun TrendsNumber(state: TrendsState, view: TrendsView, scrub: ChartScrubState) {
+    val top = view.top
+    val read = top?.read(scrub)
+    val fade = remember { Animatable(1f) }
+    var faded by remember { mutableStateOf(view.sheet) }
+    LaunchedEffect(view.sheet) {
+        if (view.sheet != faded) {
+            faded = view.sheet
+            fade.snapTo(Dimmed)
+            fade.animateTo(1f, kitFade(NumberFade))
+        }
+    }
+    val isLoading = state.content == TrendsContent.Loading
+    val value = when {
+        top != null -> read?.let(top.valueAt) ?: top.value
+        state.content is TrendsContent.Shown -> 0.0
+        else -> null
+    }
+    BigNumber(
+        value = value,
+        label = if (top == null) view.restLabel else read?.let(top.labelAt) ?: top.label,
+        modifier = Modifier.graphicsLayer { alpha = fade.value },
+        sign = top?.sign ?: KitSign.Minus,
+        place = BigPlace.UnderSegment,
+        isFailed = !isLoading && value == null,
+    )
+}
+
+/** Brings the chosen sheet to the top, and the page back up when it is far down. */
+@Composable
+internal fun rememberPickSheet(
+    current: TrendsSheet,
+    scroll: LazyListState,
+    onEvent: (TrendsEvent) -> Unit,
+): (TrendsSheet) -> Unit {
+    val scope = rememberCoroutineScope()
+    val far = with(LocalDensity.current) { ScrolledFar.toPx() }
+    return { sheet ->
+        if (sheet != current) {
+            onEvent(TrendsEvent.SelectSheet(sheet))
+            if (scroll.firstVisibleItemIndex > 0 || scroll.firstVisibleItemScrollOffset > far) {
+                scope.launch { scroll.animateScrollToItem(0) }
+            }
+        }
+    }
+}

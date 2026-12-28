@@ -1,231 +1,230 @@
 package com.ivy.trends
 
 import android.content.Context
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.appContext
-import com.ivy.data.db.dao.read.ExchangeRatesDao
-import com.ivy.data.db.entity.ExchangeRateEntity
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.Transaction
+import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.domain.money.InsightFilter
+import com.ivy.domain.money.MoneyContextUseCase
+import com.ivy.domain.usecase.insight.InsightFilterStore
+import com.ivy.domain.usecase.transaction.MonthlySpending
+import com.ivy.domain.usecase.transaction.MonthlySpendingUseCase
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
+import com.ivy.ui.kit.model.KitPeriod
+import com.ivy.ui.testing.kit.KitClock
+import com.ivy.ui.testing.kit.KitFixture
+import com.ivy.ui.testing.kit.KitFixtureDomain
 import com.ivy.ui.testing.runAsyncTest
-import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
-import java.util.UUID
+import java.time.YearMonth
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
 
 class TrendsViewModelTest {
-    private val time = FakeTime()
-    private val bank = Account(name = "Bank", color = 0, currency = "USD", id = UUID.randomUUID())
-    private val savings = Account(
-        name = "Savings",
-        color = 0,
-        currency = "USD",
-        includeInBalance = false,
-        id = UUID.randomUUID()
-    )
     private val transactionRepository = mockk<TransactionRepository>()
-    private val accountsAct = mockk<AccountsAct>()
-    private val baseCurrencyAct = mockk<BaseCurrencyAct>()
-    private val startDayOfMonthAct = mockk<StartDayOfMonthAct>()
-    private val shouldHideBalanceAct = mockk<ShouldHideBalanceAct>()
-    private val shouldHideIncomeAct = mockk<ShouldHideIncomeAct>()
-    private val exchangeRatesDao = mockk<ExchangeRatesDao>()
+    private val accountRepository = mockk<AccountRepository>()
+    private val moneyContext = mockk<MoneyContextUseCase>()
+    private val sharedPrefs = mockk<SharedPrefs>()
+    private val monthlySpending = mockk<MonthlySpendingUseCase>()
+    private val filter = MutableStateFlow(InsightFilter())
+    private val insightFilter = mockk<InsightFilterStore> { every { filter } returns this@TrendsViewModelTest.filter }
+    private val writes = MutableSharedFlow<DataWriteEvent>()
+    private val dataObserver = mockk<DataObserver> { every { writeEvents } returns writes }
     private lateinit var ivyContext: IvyWalletCtx
     private lateinit var viewModel: TrendsViewModel
 
     @Before
     fun setup() {
         appContext = mockk<Context>(relaxed = true)
-        coEvery { accountsAct(Unit) } returns persistentListOf(bank, savings)
-        coEvery { baseCurrencyAct(Unit) } returns "USD"
-        coEvery { startDayOfMonthAct(Unit) } returns 1
-        coEvery { shouldHideBalanceAct(Unit) } returns false
-        coEvery { shouldHideIncomeAct(Unit) } returns false
-        coEvery { exchangeRatesDao.findByBaseCurrencyAndCurrency(any(), any()) } returns null
+        coEvery { moneyContext() } returns kitMoneyContext()
+        coEvery { accountRepository.findAll() } returns KitFixtureDomain.accounts()
+        every { sharedPrefs.getString(SharedPrefs.ACCOUNTS_WITHOUT_BALANCE, any()) } returns ""
+        every { sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, any()) } returns 1
+        transactions(KitFixtureDomain.transactions(KitFixture.All))
         // Reads the names of the months from the app context
         ivyContext = IvyWalletCtx()
         ivyContext.updateSelectedPeriodInMemory(month(12))
         viewModel = TrendsViewModel(
-            transactionRepository = transactionRepository,
-            exchangeRatesDao = exchangeRatesDao,
-            accountsAct = accountsAct,
-            baseCurrencyAct = baseCurrencyAct,
-            startDayOfMonthAct = startDayOfMonthAct,
-            shouldHideBalanceAct = shouldHideBalanceAct,
-            shouldHideIncomeAct = shouldHideIncomeAct,
+            source = TrendsSource(transactionRepository, accountRepository, moneyContext, sharedPrefs),
+            monthlySpendingUseCase = monthlySpending,
+            insightFilter = insightFilter,
+            dataObserver = dataObserver,
             ivyContext = ivyContext,
-            timeProvider = time,
-            timeConverter = time,
+            timeProvider = KitClock,
         )
     }
 
-    private fun transactions(vararg transactions: Transaction) {
-        coEvery { transactionRepository.findAll() } returns transactions.toList()
+    private fun transactions(transactions: List<Transaction>) {
+        coEvery { transactionRepository.findAllWithOpening() } returns transactions
     }
 
     private fun month(value: Int) = TimePeriod(month = Month(value, ""), year = 2026)
 
-    private fun TrendsState.charts() = content.shouldBeInstanceOf<TrendsContent.Charts>()
+    private fun TrendsState.trends() = content.shouldBeInstanceOf<TrendsContent.Shown>().trends
 
     @Test
-    fun `shows the chosen month and the last six months`() {
-        transactions(
-            income(bank.id, 500.0, time.at("2026-10-05T10:00")),
-            expense(bank.id, 100.0, time.at("2026-10-06T10:00")),
-            expense(bank.id, 40.0, time.at("2026-12-06T10:00")),
-            expense(savings.id, 999.0, time.at("2026-12-06T10:00")),
-        )
-
+    fun `shows the chosen month, per day, over six months`() {
         viewModel.runAsyncTest { state ->
             eventually(5.seconds) {
-                val charts = state().charts()
-                charts.spending.spending.total shouldBe 40.0
-                charts.spending.line.size shouldBe 24
-                charts.months.months.size shouldBe 6
-                charts.months.months[5].expense shouldBe 40.0
-                charts.months.months[5].balance shouldBe 360.0
-                // October and November: the months with history that are over
-                charts.months.averageExpense shouldBe 50.0
-                charts.currency shouldBe "USD"
+                state().trends().days.total shouldBe 4_260_000.0
+                state().sheet shouldBe TrendsSheet.PerDay
+                state().range shouldBe TrendsRange.SixMonths
+                state().period shouldBe KitPeriod.Month(YearMonth.of(2026, 12))
             }
         }
     }
 
     @Test
-    fun `another range comes from what is loaded`() {
-        transactions(expense(bank.id, 10.0, time.at("2025-01-06T10:00")))
-
+    fun `another range and another sheet come from what is loaded`() {
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().charts() }
+            eventually(5.seconds) { state().trends() }
 
-            viewModel.onEvent(TrendsEvent.SelectRange(TrendsRange.All))
-            eventually(5.seconds) { state().charts().months.months.size shouldBe 24 }
+            viewModel.onEvent(TrendsEvent.NextRange)
+            viewModel.onEvent(TrendsEvent.SelectSheet(TrendsSheet.Balance))
+            eventually(5.seconds) {
+                state().range shouldBe TrendsRange.TwelveMonths
+                state().sheet shouldBe TrendsSheet.Balance
+            }
 
-            viewModel.onEvent(TrendsEvent.SelectRange(TrendsRange.TwelveMonths))
-            eventually(5.seconds) { state().charts().months.months.size shouldBe 12 }
-            coVerify(exactly = 1) { transactionRepository.findAll() }
+            viewModel.onEvent(TrendsEvent.NextRange)
+            viewModel.onEvent(TrendsEvent.NextRange)
+            eventually(5.seconds) { state().range shouldBe TrendsRange.SixMonths }
+            coVerify(exactly = 1) { transactionRepository.findAllWithOpening() }
         }
     }
 
     @Test
-    fun `another period changes the days, and the months go on until now`() {
-        transactions(
-            expense(bank.id, 10.0, time.at("2026-11-06T10:00")),
-            expense(bank.id, 40.0, time.at("2026-12-06T10:00")),
-        )
-
+    fun `another period is read and the other pages follow it`() {
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().charts().spending.spending.total shouldBe 40.0 }
-            val months = state().charts().months
+            eventually(5.seconds) { state().trends() }
 
-            viewModel.onEvent(TrendsEvent.SelectPeriod(month(11)))
+            viewModel.onEvent(TrendsEvent.SelectPeriod(KitPeriod.Month(YearMonth.of(2026, 11))))
 
             eventually(5.seconds) {
-                state().period shouldBe month(11)
-                state().charts().spending.spending.total shouldBe 10.0
-                state().charts().months shouldBe months
+                state().period shouldBe KitPeriod.Month(YearMonth.of(2026, 11))
+                state().trends().days.total shouldBe 4_750_000.0
             }
-            // The other screens follow it
-            ivyContext.selectedPeriod shouldBe month(11)
+            ivyContext.selectedPeriod.month?.monthValue shouldBe 11
         }
     }
 
     @Test
     fun `opens with the period of the other screens`() {
-        transactions(expense(bank.id, 10.0, time.at("2026-11-06T10:00")))
         ivyContext.updateSelectedPeriodInMemory(month(11))
 
         viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().trends().days.total shouldBe 4_750_000.0 }
+        }
+    }
+
+    @Test
+    fun `a pocket of home asks for its sheet once`() {
+        ivyContext.trendSheet = 1
+
+        viewModel.open()
+
+        ivyContext.trendSheet shouldBe null
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().sheet shouldBe TrendsSheet.Spending }
+            viewModel.open()
+            eventually(5.seconds) { state().sheet shouldBe TrendsSheet.Spending }
+        }
+    }
+
+    @Test
+    fun `without a transaction nothing is recorded`() {
+        transactions(emptyList())
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().trends().isRecorded shouldBe false }
+        }
+    }
+
+    @Test
+    fun `a new filter and a written transaction are read in place`() {
+        val bank = KitFixtureDomain.accountId("bca")
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().trends().days.total shouldBe 4_260_000.0 }
+
+            filter.value = InsightFilter(accounts = setOf(bank))
             eventually(5.seconds) {
-                state().period shouldBe month(11)
-                state().charts().spending.spending.total shouldBe 10.0
+                state().trends().months.last().balance shouldBe 8_465_500.0
             }
+
+            transactions(emptyList())
+            writes.emit(DataWriteEvent.AllDataChange)
+            eventually(5.seconds) { state().trends().isRecorded shouldBe false }
         }
     }
 
     @Test
-    fun `without transactions there is nothing to show`() {
-        // A planned payment that is not paid is no transaction yet
-        transactions(expense(bank.id, 10.0, time.at("2026-12-28T10:00"), settled = false))
+    fun `the years of the period sheet`() {
+        coEvery { monthlySpending(2025) } returns
+            MonthlySpending(firstYear = 2025, months = mapOf(YearMonth.of(2025, 10) to 5_400_000.0))
 
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().content shouldBe TrendsContent.Empty("USD") }
-        }
-    }
+            eventually(5.seconds) { state().trends() }
 
-    @Test
-    fun `transactions of accounts that do not count are not an empty app`() {
-        transactions(expense(savings.id, 10.0, time.at("2026-12-06T10:00")))
+            viewModel.onEvent(TrendsEvent.LoadSpending(2025))
 
-        viewModel.runAsyncTest { state ->
             eventually(5.seconds) {
-                state().charts().spending.spending.total shouldBe 0.0
-                state().charts().months.averageExpense shouldBe null
-            }
-        }
-    }
-
-    @Test
-    fun `amounts of another currency are exchanged`() {
-        val euro = bank.copy(currency = "EUR", id = UUID.randomUUID())
-        coEvery { accountsAct(Unit) } returns persistentListOf(bank, euro)
-        coEvery { exchangeRatesDao.findByBaseCurrencyAndCurrency("USD", "EUR") } returns
-            ExchangeRateEntity(baseCurrency = "USD", currency = "EUR", rate = 0.5)
-        transactions(
-            expense(bank.id, 1.0, time.at("2026-12-06T10:00")),
-            expense(euro.id, 10.0, time.at("2026-12-06T10:00")),
-        )
-
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) {
-                state().charts().spending.spending.total shouldBe 21.0
-                state().charts().months.months.last().expense shouldBe 21.0
-            }
-        }
-    }
-
-    @Test
-    fun `hidden amounts are marked`() {
-        transactions(expense(bank.id, 10.0, time.at("2026-12-06T10:00")))
-        coEvery { shouldHideBalanceAct(Unit) } returns true
-        coEvery { shouldHideIncomeAct(Unit) } returns true
-
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) {
-                state().charts().hideBalance shouldBe true
-                state().charts().months.income shouldBe null
+                state().firstYear shouldBe 2025
+                state().monthlySpending[YearMonth.of(2025, 10)] shouldBe 5_400_000.0
             }
         }
     }
 
     @Test
     fun `a failed load is shown and can be tried again`() {
-        coEvery { transactionRepository.findAll() } throws IllegalStateException("Broken database")
+        coEvery { transactionRepository.findAllWithOpening() } throws IllegalStateException("Broken database")
 
         viewModel.runAsyncTest { state ->
             eventually(5.seconds) {
-                state().content shouldBe TrendsContent.Failed("Broken database")
+                state().content shouldBe TrendsContent.Failed(isOutOfMemory = false)
             }
 
-            transactions(expense(bank.id, 10.0, time.at("2026-12-06T10:00")))
+            transactions(KitFixtureDomain.transactions(KitFixture.All))
             viewModel.onEvent(TrendsEvent.Retry)
 
-            eventually(5.seconds) { state().charts() }
+            eventually(5.seconds) { state().trends() }
+        }
+    }
+
+    @Test
+    fun `a full memory is told apart`() {
+        coEvery { transactionRepository.findAllWithOpening() } throws OutOfMemoryError()
+
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) {
+                state().content shouldBe TrendsContent.Failed(isOutOfMemory = true)
+            }
+        }
+    }
+
+    @Test
+    fun `the lines are drawn once`() {
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().isDrawn shouldBe false }
+
+            viewModel.onEvent(TrendsEvent.Drawn)
+
+            eventually(5.seconds) { state().isDrawn shouldBe true }
         }
     }
 }
