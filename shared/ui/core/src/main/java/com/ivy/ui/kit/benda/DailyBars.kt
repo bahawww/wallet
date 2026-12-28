@@ -145,7 +145,7 @@ fun DailyBars(
                         if (g >= 1f) drawPath(c, col, style = lineStroke)
                         else { seg.reset(); measures[q].getSegment(0f, measures[q].length * g, seg, true); drawPath(seg, col, style = lineStroke) }
                     }
-                    if (hf > 0f) drawLine(ink.on, Offset(x(i), top - 14), Offset(x(i), BASE + 8), 1f, StrokeCap.Round, alpha = .5f * hf)
+                    if (hf > 0f) drawLine(ink.on, Offset(x(i), HoldTop), Offset(x(i), BASE + 8), 1f, StrokeCap.Round, alpha = .5f * hf)
                     ys.forEachIndexed { q, a -> val o = Offset(x(i), a[i]); drawCircle(ink.paper, 8f, o, late); drawCircle(if (ys.size > 1 && q == 0) ink.on4 else ink.on, 5f, o, late) }
                 }
             }
@@ -171,6 +171,9 @@ fun TrendSheet.indexAt(fraction: Float, widthDp: Float): Int =
     Math.round((fraction * widthDp - PX) / (widthDp - 2 * PX) * (n - 1)).coerceIn(first, max(first, last))
 
 internal class Tag(val width: Float, val end: Float, val dir: Int)
+
+/** The line of a hold starts at one height on every sheet, wherever its highest value is. */
+private const val HoldTop = 3 * GRID - 14.5f
 
 /** Y centre of each tag. Tries dir, then the other side, in 4 dp steps, first keeping the order of the lines. */
 internal fun placeTags(w: Float, k: Float, top: Float, lines: List<List<Offset>>, tags: List<Tag>): List<Float> {

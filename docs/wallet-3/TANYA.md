@@ -53,6 +53,7 @@
 - `semua-jadwal-tahan-l/d`: latar menu tahan buram di gambar, tajam di snapshot (blur tidak tergambar di bingkai uji). `-hapus-l` sebaliknya: baris di bawah bar tajam di gambar, pudar di app. Dilihat di HP pada tahap 7.
 - BigNumber dan KitBar dua baris belum punya kalimat TalkBack sendiri ("Buka Transport", "ganti periode"). Dikerjakan pemimpin di tahap 6 bersama fokus judul.
 - `tren-bawah-l` (y=300): gambar bisa bergulir 145 dp, app 83 dp karena `02` bawah = inset nav + 110 (gambar seperti nav + 172). Sementara: ikut 02, gambar ini GAGAL.
-- `tren-saldo-baca-l`, `-selisih-baca-l` (05b DailyBars): garis tahan di gambar mulai y 320 dp, di app 369 dan 386 (top-14 menurut `topRows`). Sementara: komponen kit tidak diubah, keduanya GAGAL.
 - `tren-tanpa-pemasukan-l`: ikon baris "Per bulan" di gambar garis turun, `layar/tren.md` menulis `kit_trend_expense` (hampir datar). Sementara: ikut spec, GAGAL di ikon.
 - `layar/tren.md`: bulan lampau yang dipilih sebelum bulan pertama berdata. Sementara: saldo dan selisih memakai bulan berjalan.
+- `atur-kategori-cari-l`: gambar memberi jarak 16 di atas kotak cari, `layar/atur-kategori.md` hanya menulis bawah 26. Sementara: ikut gambar.
+- `kategori-baru-*`: `iconGroups(...)` di dalam `KitPage` (sisi 20) menyusun kisi ikon untuk sisi 15 lembar: judul kelompok 5 dp ke kanan, kisi 5 dp lebih sempit tiap sisi (kit `input/CategorySheet.kt`). 5 gambar GAGAL hanya di situ. Sementara: komponen tidak ditambal.
