@@ -105,6 +105,7 @@ private const val HalfTurn = 180f
 private const val LoadingWait = 250L
 private const val LoadingInside = .12f
 private const val LoadingLines = 5
+private val TotalsAbove = (-2).dp
 private val LoadingLine = 34.dp
 private val LoadingBar = 8.dp
 
@@ -306,7 +307,7 @@ private fun Lines(
 /** What comes after the sum of a day brings its own space, except another row. */
 private fun spaceBefore(next: ReportLine?): Dp = when (next) {
     is ReportLine.Entry -> 4.dp
-    null -> (-2).dp
+    null -> TotalsAbove
     else -> 0.dp
 }
 
