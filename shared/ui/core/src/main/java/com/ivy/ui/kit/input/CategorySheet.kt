@@ -726,7 +726,7 @@ fun IconSheet(
                 modifier = Modifier
                     .weight(1f)
                     .kitBleed(KitSize.Side - GridSide),
-            ) { iconGroups(selected, onPick) }
+            ) { iconGroups(selected, onPick = onPick) }
         } else {
             FoundIcons(typed, selected, onPick, found, Modifier.weight(1f))
         }
@@ -815,30 +815,38 @@ fun iconGroupStart(group: Int): Int = KitIconGroups.take(
 /** The group of lazy item [item], counted from the first one of [iconGroups]. */
 fun iconGroupAt(item: Int): Int = KitIconGroups.indices.last { it == 0 || iconGroupStart(it) <= item }
 
-/** The groups themselves on a page: for each group one item for the title and one for each row of 6. */
-fun LazyListScope.iconGroups(selected: String?, onPick: (KitIcon) -> Unit) {
-    groupItems(KitIconGroups, selected, onPick)
+/**
+ * The groups themselves: for each group one item for the title and one for each row of 6.
+ * [onPage]: in the list of a page, whose sides are wider than the ones of the grid.
+ */
+fun LazyListScope.iconGroups(selected: String?, onPage: Boolean = false, onPick: (KitIcon) -> Unit) {
+    groupItems(KitIconGroups, selected, onPick, if (onPage) Modifier.kitBleed(KitSize.Side - GridSide) else Modifier)
 }
 
-private fun LazyListScope.groupItems(groups: List<KitIconGroup>, selected: String?, onPick: (KitIcon) -> Unit) {
+private fun LazyListScope.groupItems(
+    groups: List<KitIconGroup>,
+    selected: String?,
+    onPick: (KitIcon) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val saved = kitIconOf(selected)?.id
     groups.forEach { group ->
-        item(key = group.label) { GroupTitle(stringResource(group.label)) }
+        item(key = group.label) { GroupTitle(stringResource(group.label), modifier) }
         val rows = group.icons.chunked(IconsInRow)
         rows.forEachIndexed { index, row ->
             item(key = row.first().id) {
-                IconRow(row, saved, onPick, gap = if (index == rows.lastIndex) 0.dp else IconRowGap)
+                IconRow(row, saved, onPick, gap = if (index == rows.lastIndex) 0.dp else IconRowGap, modifier)
             }
         }
     }
 }
 
 @Composable
-private fun GroupTitle(text: String) {
+private fun GroupTitle(text: String, modifier: Modifier) {
     val type = Kit.type
     BasicText(
         text = text,
-        modifier = Modifier
+        modifier = modifier
             .padding(start = KitSize.Side - GridSide, top = GroupTop, bottom = GroupBottom)
             .semantics { heading() },
         style = type.label.copy(
@@ -849,8 +857,14 @@ private fun GroupTitle(text: String) {
 }
 
 @Composable
-private fun IconRow(row: List<KitIcon>, saved: String?, onPick: (KitIcon) -> Unit, gap: Dp) {
-    Row(Modifier.fillMaxWidth().padding(bottom = gap)) {
+private fun IconRow(
+    row: List<KitIcon>,
+    saved: String?,
+    onPick: (KitIcon) -> Unit,
+    gap: Dp,
+    modifier: Modifier,
+) {
+    Row(modifier.fillMaxWidth().padding(bottom = gap)) {
         row.forEach { icon -> IconChoice(icon, icon.id == saved, onPick, Modifier.weight(1f)) }
         repeat(IconsInRow - row.size) { Spacer(Modifier.weight(1f)) }
     }

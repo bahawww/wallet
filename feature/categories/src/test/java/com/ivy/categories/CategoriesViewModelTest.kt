@@ -3,156 +3,158 @@ package com.ivy.categories
 import android.content.Context
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.appContext
+import com.ivy.base.model.TransactionType
+import com.ivy.data.DataObserver
 import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.domain.money.MoneyContext
+import com.ivy.domain.money.MoneyContextUseCase
+import com.ivy.domain.usecase.category.CategoryTypesUseCase
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.domain.action.category.SortedCategoriesAct
+import com.ivy.legacy.ui.kit.toTimePeriod
+import com.ivy.ui.kit.model.KitPeriod
+import com.ivy.ui.testing.kit.KitFixtureDomain
 import com.ivy.ui.testing.runAsyncTest
-import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.category.LegacyCategoryIncomeWithAccountFiltersAct
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
 import com.ivy.wallet.domain.data.SortOrder
-import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import java.util.UUID
+import io.mockk.verify
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Before
 import org.junit.Test
 
 class CategoriesViewModelTest {
-    private val food = category("Food", orderNum = 0.0)
-    private val bills = category("Bills", orderNum = 1.0)
-    private val car = category("Car", orderNum = 2.0)
+    init {
+        // The context of the period reads the texts of the app
+        appContext = mockk<Context>(relaxed = true)
+    }
 
-    private val saved = mutableMapOf<CategoryId, Double>()
-    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+    private var stored = KitFixtureDomain.categories()
+    private val types = stored.associate {
+        it.id to if (it.name.value == "Gaji") TransactionType.INCOME else TransactionType.EXPENSE
+    }
 
     private val categoryRepository = mockk<CategoryRepository>()
+    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+    private val ivyContext = IvyWalletCtx()
+    private val memory = CategoriesMemory()
 
     private lateinit var viewModel: CategoriesViewModel
 
     @Before
     fun setup() {
-        appContext = mockk<Context>(relaxed = true)
-        coEvery { categoryRepository.findAll() } returns listOf(food, bills, car)
-        coEvery { categoryRepository.save(any<Category>()) } answers {
-            firstArg<Category>().let { saved[it.id] = it.orderNum }
-        }
+        ivyContext.updateSelectedPeriodInMemory(month(12).toTimePeriod(1))
+        coEvery { categoryRepository.findAll() } answers { stored }
+        coEvery { categoryRepository.saveMany(any()) } answers { stored = firstArg<List<Category>>() }
         every { sharedPrefs.getInt(any(), any()) } returns SortOrder.DEFAULT.orderNum
-        val accountsAct = mockk<AccountsAct>()
-        coEvery { accountsAct(Unit) } returns persistentListOf()
-        val baseCurrencyAct = mockk<BaseCurrencyAct>()
-        coEvery { baseCurrencyAct(Unit) } returns "USD"
-        val transactionsAct = mockk<TrnsWithRangeAndAccFiltersAct>()
-        coEvery { transactionsAct(any()) } returns emptyList()
-        val incomeExpenseAct = mockk<LegacyCategoryIncomeWithAccountFiltersAct>()
-        coEvery { incomeExpenseAct(any()) } returns IncomeExpenseTransferPair.zero()
+
+        val transactions = mockk<TransactionRepository>()
+        coEvery { transactions.findAll() } returns KitFixtureDomain.transactions()
+        val categoryTypes = mockk<CategoryTypesUseCase>()
+        coEvery { categoryTypes() } returns types
+        val sorted = mockk<SortedCategoriesAct>()
+        coEvery { sorted(any()) } answers {
+            stored.filter { types[it.id] == firstArg<TransactionType>() }.sortedBy { it.orderNum }
+        }
+        val moneyContext = mockk<MoneyContextUseCase>()
+        coEvery { moneyContext() } returns MoneyContext(
+            today = LocalDate.of(2026, 12, 24),
+            base = KitFixtureDomain.accounts().first().asset,
+            decimals = 0,
+            knownCategories = types.keys.map { it.value }.toSet(),
+            dayOf = { it.atZone(ZoneOffset.UTC).toLocalDate() },
+            toBase = { it.amount.value.toBigDecimal() },
+        )
 
         viewModel = CategoriesViewModel(
-            categoryCreator = mockk(),
             categoryRepository = categoryRepository,
-            ivyContext = IvyWalletCtx(),
+            transactionRepository = transactions,
+            categoryTypes = categoryTypes,
+            sortedCategories = sorted,
+            moneyContext = moneyContext,
+            monthlySpending = mockk(),
+            ivyContext = ivyContext,
             sharedPrefs = sharedPrefs,
-            baseCurrencyAct = baseCurrencyAct,
-            accountsAct = accountsAct,
-            trnsWithRangeAndAccFiltersAct = transactionsAct,
-            categoryIncomeWithAccountFiltersAct = incomeExpenseAct,
+            memory = memory,
+            dataObserver = DataObserver(),
             features = mockk(relaxed = true),
-            timeProvider = mockk(relaxed = true),
-            timeConverter = mockk(relaxed = true),
         )
     }
 
-    private fun CategoriesScreenState.names() = categories.map { it.category.name.value }
+    private fun month(month: Int) = KitPeriod.Month(YearMonth.of(2026, month))
+
+    private fun names(data: List<CategoryData>) = data.map { it.category.name.value }
 
     @Test
-    fun `reorder keeps the order the user made in a list sorted by name`() {
-        every { sharedPrefs.getInt(any(), any()) } returns SortOrder.ALPHABETICAL.orderNum
+    fun `the amounts of the period, each type on its own page`() {
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().names() shouldBe listOf("Bills", "Car", "Food") }
-
-            val (first, second, third) = state().categories
-            viewModel.onEvent(CategoriesScreenEvent.OnReorder(listOf(second, first, third)))
-
+            viewModel.onEvent(CategoriesScreenEvent.Start)
             eventually(5.seconds) {
-                state().names() shouldBe listOf("Car", "Bills", "Food")
-                saved.toList().sortedBy { it.second }.map { it.first } shouldBe
-                    listOf(car.id, bills.id, food.id)
+                state().total shouldBe 4_260_000.0
+                state().used.first().expenses shouldBe 1_280_000.0
+                names(state().used).first() shouldBe "Makan"
+            }
+
+            viewModel.onEvent(CategoriesScreenEvent.SetType(TransactionType.INCOME))
+            eventually(5.seconds) {
+                names(state().used) shouldBe listOf("Gaji")
+                state().total shouldBe 10_000_000.0
             }
         }
     }
 
     @Test
-    fun `reorder of a searched list keeps the other categories`() {
+    fun `a period without transactions leaves every category unused`() {
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().categories.size shouldBe 3 }
-            viewModel.onEvent(CategoriesScreenEvent.OnSearchQueryUpdate("o"))
-            viewModel.onEvent(CategoriesScreenEvent.OnSearchQueryUpdate("r"))
-            eventually(5.seconds) { state().names() shouldBe listOf("Car") }
-
-            viewModel.onEvent(CategoriesScreenEvent.OnReorder(state().categories))
-            eventually(5.seconds) { saved.isNotEmpty() shouldBe true }
-            viewModel.onEvent(CategoriesScreenEvent.OnSearchQueryUpdate(""))
-
-            eventually(5.seconds) { state().names() shouldBe listOf("Food", "Bills", "Car") }
+            viewModel.onEvent(CategoriesScreenEvent.SetPeriod(KitPeriod.Month(YearMonth.of(2030, 1))))
+            eventually(5.seconds) {
+                state().isLoading shouldBe false
+                state().total shouldBe 0.0
+                state().used.size shouldBe 0
+                state().unused.size shouldBe 5
+            }
         }
     }
 
     @Test
-    fun `sorting by name ignores the case`() {
-        coEvery { categoryRepository.findAll() } returns listOf(food, category("bus", 1.0), car)
-        every { sharedPrefs.getInt(any(), any()) } returns SortOrder.ALPHABETICAL.orderNum
+    fun `a drag writes the order, the dragged type first, and the other type stays`() {
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().names() shouldBe listOf("bus", "Car", "Food") }
+            viewModel.onEvent(CategoriesScreenEvent.Start)
+            eventually(5.seconds) { state().used.size shouldBe 5 }
+
+            val ids = state().own.map { it.category.id }
+            val moved = listOf(ids[1], ids[0]) + ids.drop(2)
+            viewModel.onEvent(CategoriesScreenEvent.Reorder(moved.toImmutableList()))
+
+            eventually(5.seconds) {
+                names(state().own).take(2) shouldBe listOf("Belanja", "Makan")
+                stored.map { it.name.value }.last() shouldBe "Gaji"
+                stored.map { it.orderNum } shouldBe stored.indices.map { it.toDouble() }
+            }
+            verify { sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, SortOrder.DEFAULT.orderNum) }
         }
     }
 
     @Test
-    fun `the order by frequency is not offered here and shows the custom order`() {
-        every { sharedPrefs.getInt(any(), any()) } returns SortOrder.FREQUENT.orderNum
+    fun `after a saved category the page shows its type with an empty search`() {
         viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().names() shouldBe listOf("Food", "Bills", "Car") }
-            state().sortOrderItems shouldBe SortOrder.values().toList() - SortOrder.FREQUENT
+            viewModel.onEvent(CategoriesScreenEvent.SetQuery("ma"))
+            memory.saved(TransactionType.INCOME)
+            viewModel.onEvent(CategoriesScreenEvent.Start)
+
+            eventually(5.seconds) {
+                state().type shouldBe TransactionType.INCOME
+                state().query shouldBe ""
+            }
         }
     }
-
-    @Test
-    fun `search matches only the category name`() {
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().categories.size shouldBe 3 }
-
-            viewModel.onEvent(CategoriesScreenEvent.OnSearchQueryUpdate("string"))
-
-            eventually(5.seconds) { state().names() shouldBe emptyList() }
-        }
-    }
-
-    @Test
-    fun `an old search does not filter the list when the screen opens again`() {
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().categories.size shouldBe 3 }
-            viewModel.onEvent(CategoriesScreenEvent.OnSearchQueryUpdate("zzz"))
-            eventually(5.seconds) { state().categories.size shouldBe 0 }
-        }
-
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().categories.size shouldBe 3 }
-        }
-    }
-
-    private fun category(name: String, orderNum: Double) = Category(
-        name = NotBlankTrimmedString.unsafe(name),
-        color = ColorInt(0),
-        icon = null,
-        orderNum = orderNum,
-        id = CategoryId(UUID.randomUUID()),
-    )
 }

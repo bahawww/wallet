@@ -54,22 +54,25 @@ class CategoryCreator @Inject constructor(
         }
     }
 
+    /** The saved category, or null when nothing was saved. */
     suspend fun editCategory(
         updatedCategory: Category,
-        onRefreshUI: suspend (Category) -> Unit
-    ) {
-        if (updatedCategory.name.value.isBlank()) return
+        onRefreshUI: suspend (Category) -> Unit = {}
+    ): Category? {
+        if (updatedCategory.name.value.isBlank()) return null
 
-        try {
+        return try {
             ioThread {
                 categoryRepository.save(updatedCategory)
             }
 
             onRefreshUI(updatedCategory)
+            updatedCategory
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             e.printStackTrace()
+            null
         }
     }
 }

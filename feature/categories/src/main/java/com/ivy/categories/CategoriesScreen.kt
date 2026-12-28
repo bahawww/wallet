@@ -1,699 +1,462 @@
 package com.ivy.categories
 
-import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.base.legacy.Theme
-import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.IconAsset
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.toComposeColor
-import com.ivy.design.system.income
-import com.ivy.design.system.onIconCircle
-import com.ivy.design.system.rowAmount
-import com.ivy.design.system.rowDetail
-import com.ivy.design.system.rowTitle
-import com.ivy.design.system.tabularNumbers
-import com.ivy.design.system.userColor
-import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.ui.component.CategoryIcon
-import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.shortenAmount
-import com.ivy.legacy.utils.shouldShortAmount
+import com.ivy.base.model.TransactionType
 import com.ivy.navigation.CategoriesScreen
+import com.ivy.navigation.EditCategoryScreen
+import com.ivy.navigation.Screen
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.ActionChip
-import com.ivy.ui.component.BarIconButton
-import com.ivy.ui.component.EmptyState
-import com.ivy.ui.component.GroupTitle
-import com.ivy.ui.component.GroupedListArrangement
-import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconCircleSize
-import com.ivy.ui.component.NeutralButton
-import com.ivy.ui.component.NumberHeader
-import com.ivy.ui.component.PartsStrip
-import com.ivy.ui.component.SearchField
-import com.ivy.ui.component.StripPart
-import com.ivy.ui.component.WalletScaffold
-import com.ivy.ui.component.isScrolledPast
-import com.ivy.ui.component.visibleShares
-import com.ivy.ui.rememberScrollPositionListState
+import com.ivy.ui.kit.KitSign
+import com.ivy.ui.kit.component.BigNumber
+import com.ivy.ui.kit.component.DayHeader
+import com.ivy.ui.kit.component.KitRow
+import com.ivy.ui.kit.component.KitTile
+import com.ivy.ui.kit.component.Segmented
+import com.ivy.ui.kit.frame.BarIcon
+import com.ivy.ui.kit.frame.KitBar
+import com.ivy.ui.kit.frame.KitEmpty
+import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.KitReorder
+import com.ivy.ui.kit.frame.PageAdd
+import com.ivy.ui.kit.frame.SortGroup
+import com.ivy.ui.kit.frame.SortSheet
+import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.rememberKitReorder
+import com.ivy.ui.kit.frame.rememberKitScroll
+import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.frame.spokenMoney
+import com.ivy.ui.kit.input.ListSheet
+import com.ivy.ui.kit.input.PeriodSheet
+import com.ivy.ui.kit.input.SearchField
+import com.ivy.ui.kit.input.periodName
+import com.ivy.ui.kit.frame.kitLocale
+import com.ivy.ui.kit.frame.kitNow
+import com.ivy.ui.kit.kitTween
+import com.ivy.ui.kit.component.KitOpens
+import com.ivy.ui.kit.model.OptionUi
+import com.ivy.ui.kit.model.TileUi
+import com.ivy.legacy.ui.kit.categoryTile
 import com.ivy.wallet.domain.data.SortOrder
-import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
-import com.ivy.wallet.ui.theme.modal.IvyModal
-import com.ivy.wallet.ui.theme.modal.ModalTitle
-import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
-import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
-import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+
+/** With more categories of a type than this the search field is always there. */
+private const val SearchFrom = 12
+private const val SwapMillis = 240
+
+private val TotalTop = 26.dp
+private val TotalBottom = 28.dp
+private val SearchTop = 16.dp
+private val SearchBottom = 26.dp
+private val GridTop = 8.dp
+private val UnusedTop = 14.dp
+private val ListTop = 12.dp
+private val FirstTop = 30.dp
+
+/** The order of the sheet "Urutkan". */
+private val SortChoices = listOf(
+    SortOrder.DEFAULT to R.string.k3_category_order_own,
+    SortOrder.EXPENSES to R.string.k3_category_order_biggest,
+    SortOrder.FREQUENT to R.string.k3_category_order_often,
+    SortOrder.ALPHABETICAL to R.string.k3_category_order_az,
+)
+
+/** The sheet that is open above the page. */
+internal enum class CategoriesPopup { None, Sort, Arrange, Period }
 
 @Composable
 fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
     val viewModel: CategoriesViewModel = screenScopedViewModel()
     val state = viewModel.uiState()
-
-    UI(
-        state = state,
-        onEvent = viewModel::onEvent
-    )
-}
-
-@Composable
-private fun BoxWithConstraintsScope.UI(
-    state: CategoriesScreenState = CategoriesScreenState(
-        compactCategoriesModeEnabled = false,
-        showCategorySearchBar = false
-    ),
-    onEvent: (CategoriesScreenEvent) -> Unit = {}
-) {
     val nav = navigation()
-    val ivyContext = com.ivy.legacy.ivyWalletCtx()
-    var listState = rememberLazyListState()
-    if (!state.categories.isEmpty()) {
-        listState = rememberScrollPositionListState(
-            key = "categories_lazy_column",
-            initialFirstVisibleItemIndex = ivyContext.categoriesListState?.firstVisibleItemIndex
-                ?: 0,
-            initialFirstVisibleItemScrollOffset = ivyContext.categoriesListState?.firstVisibleItemScrollOffset
-                ?: 0
-        )
+    LaunchedEffect(Unit) {
+        viewModel.onEvent(CategoriesScreenEvent.Start)
     }
-
-    var query by remember { mutableStateOf("") }
-    val groups = remember(state.categories, state.sortOrder) {
-        groupByUse(state.categories, state.sortOrder)
-    }
-    // The colors are needed only to tell the parts of the strip apart
-    val shares = remember(groups.expenses) {
-        if (groups.expenses.size > 1) spendingShares(groups.expenses, MaxShares) else emptyList()
-    }
-    val tinted = remember(shares) { shares.mapNotNull { it.category?.category?.id }.toSet() }
-    // A group title brings its own space above it
-    val titled = groups.expenses.isNotEmpty() || groups.income.isNotEmpty()
-    val openCategory: (CategoryData) -> Unit = {
-        nav.navigateTo(
-            TransactionsScreen(
-                accountId = null,
-                categoryId = it.category.id.value
-            )
-        )
-    }
-
-    WalletScaffold(
-        title = stringResource(R.string.categories),
+    CategoriesPage(
+        state = state,
+        onEvent = viewModel::onEvent,
         onBack = { nav.back() },
-        isScrolled = listState.isScrolledPast(),
-        actions = {
-            BarIconButton(
-                icon = R.drawable.ic_sort_by_alpha_24,
-                contentDescription = stringResource(R.string.sort_by),
-                onClick = {
-                    onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = true))
-                }
-            )
-            ActionChip(
-                text = stringResource(R.string.add),
-                icon = R.drawable.ic_add,
-                onClick = {
-                    onEvent(
-                        CategoriesScreenEvent.OnCategoryModalVisible(
-                            CategoryModalData(category = null)
+        onOpen = { nav.navigateTo(it) },
+    )
+}
+
+/** [opened] is for a snapshot: the sheet that is open. */
+@Composable
+internal fun CategoriesPage(
+    state: CategoriesScreenState,
+    onEvent: (CategoriesScreenEvent) -> Unit,
+    onBack: () -> Unit,
+    onOpen: (Screen) -> Unit,
+    opened: CategoriesPopup = CategoriesPopup.None,
+) {
+    var popup by rememberSaveable { mutableStateOf(opened) }
+    val scroll = rememberKitScroll()
+    val title = stringResource(R.string.k3_common_categories)
+    val sortLabel = stringResource(R.string.k3_common_sort)
+    val mini = if (state.isLoading) null else money(state.total, state.baseCurrency)
+    val fade = typeFade(state.type)
+    PageAdd { onOpen(EditCategoryScreen(null, state.type, state.query)) }
+
+    KitPage(
+        bar = {
+            KitBar(
+                title = title,
+                onBack = onBack,
+                mini = mini,
+                right = {
+                    if (state.own.size > 1) {
+                        BarIcon(
+                            icon = R.drawable.kit_sort,
+                            description = sortLabel,
+                            onClick = { popup = CategoriesPopup.Sort },
                         )
-                    )
-                }
-            )
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = GroupedListArrangement
-        ) {
-            if (query.isBlank() && groups.expenses.isNotEmpty()) {
-                item(key = "spent") {
-                    SpentThisMonth(
-                        modifier = Modifier.padding(bottom = if (state.showCategorySearchBar) 20.dp else 0.dp),
-                        expenses = groups.expenses,
-                        shares = shares,
-                        currency = state.baseCurrency
-                    )
-                }
-            }
-
-            if (state.showCategorySearchBar) {
-                item(key = "search_bar") {
-                    SearchField(
-                        modifier = Modifier.padding(bottom = if (titled) 0.dp else 16.dp),
-                        query = query,
-                        placeholder = stringResource(R.string.search_categories),
-                        onQueryChange = {
-                            query = it
-                            onEvent(CategoriesScreenEvent.OnSearchQueryUpdate(it))
-                        }
-                    )
-                }
-            }
-
-            if (state.categories.isEmpty() && !state.loading) {
-                item(key = "empty_state") {
-                    EmptyCategories(searching = query.isNotBlank())
-                }
-            }
-
-            categoryGroup(
-                titleKey = "title_expenses",
-                title = R.string.expenses,
-                categories = groups.expenses,
-                currency = state.baseCurrency,
-                compact = state.compactCategoriesModeEnabled,
-                tinted = tinted,
-                onClick = openCategory
-            )
-            categoryGroup(
-                titleKey = "title_income",
-                title = R.string.income,
-                categories = groups.income,
-                currency = state.baseCurrency,
-                compact = state.compactCategoriesModeEnabled,
-                tinted = tinted,
-                onClick = openCategory
-            )
-            categoryGroup(
-                titleKey = "title_unused",
-                // Alone, the unused categories are simply the categories
-                title = R.string.categories_without_transactions.takeIf { titled },
-                categories = groups.unused,
-                currency = state.baseCurrency,
-                compact = state.compactCategoriesModeEnabled,
-                tinted = tinted,
-                onClick = openCategory
-            )
-        }
-    }
-
-    ReorderModalSingleType(
-        visible = state.reorderModalVisible,
-        initialItems = remember(groups, state.categories, state.sortOrder) {
-            groups.toReorder(state.categories, state.sortOrder)
-        },
-        dismiss = {
-            onEvent(CategoriesScreenEvent.OnReorderModalVisible(false))
-        },
-        onReordered = {
-            onEvent(CategoriesScreenEvent.OnReorder(it))
-        }
-    ) { _, item ->
-        CategoryIcon(iconName = item.category.icon?.id)
-        Text(
-            modifier = Modifier.padding(start = 14.dp),
-            text = item.category.name.value,
-            style = MaterialTheme.typography.rowTitle,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-
-    CategoryModal(
-        modal = state.categoryModalData,
-        onCreateCategory = {
-            onEvent(CategoriesScreenEvent.OnCreateCategory(it))
-        },
-        onEditCategory = { },
-        dismiss = {
-            onEvent(CategoriesScreenEvent.OnCategoryModalVisible(null))
-        }
-    )
-
-    SortModal(
-        initialType = state.sortOrder,
-        items = state.sortOrderItems,
-        visible = state.sortModalVisible,
-        dismiss = {
-            onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = false))
-        },
-        onSortOrderChange = {
-            onEvent(CategoriesScreenEvent.OnSortOrderChange(it))
-        },
-        onReorder = {
-            onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
-        }
-    )
-}
-
-private fun LazyListScope.categoryGroup(
-    titleKey: String,
-    @StringRes title: Int?,
-    categories: ImmutableList<CategoryData>,
-    currency: String,
-    compact: Boolean,
-    tinted: Set<CategoryId>,
-    onClick: (CategoryData) -> Unit,
-) {
-    if (categories.isEmpty()) return
-
-    if (title != null) {
-        item(key = titleKey) {
-            GroupTitle(modifier = Modifier.animateItem(), text = stringResource(title))
-        }
-    }
-    itemsIndexed(
-        items = categories,
-        key = { _, it -> it.category.id.value },
-        contentType = { _, _ -> "category" }
-    ) { index, categoryData ->
-        CategoryRow(
-            modifier = Modifier
-                .animateItem(),
-            index = index,
-            count = categories.size,
-            categoryData = categoryData,
-            currency = currency,
-            compact = compact,
-            tinted = categoryData.category.id in tinted,
-            onClick = { onClick(categoryData) }
-        )
-    }
-}
-
-/** What the categories cost this month, split by the colors of their icons. */
-@Composable
-private fun SpentThisMonth(
-    expenses: ImmutableList<CategoryData>,
-    shares: List<SpendingShare>,
-    currency: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.padding(top = 8.dp)) {
-        NumberHeader(
-            label = stringResource(R.string.spent_in_categories),
-            number = expenses.sumOf { it.monthlyExpenses }.format(currency)
-        )
-        if (shares.isNotEmpty()) {
-            val others = MaterialTheme.colorScheme.outlineVariant
-            val widths = visibleShares(shares.map { it.amount })
-            PartsStrip(
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp),
-                parts = shares.mapIndexed { index, share ->
-                    StripPart(
-                        key = share.category?.category?.id?.value?.toString().orEmpty(),
-                        share = widths[index],
-                        color = share.category
-                            ?.let { userColor(it.category.color.value.toComposeColor()) }
-                            ?: others
-                    )
-                }.toImmutableList()
-            )
-        }
-    }
-}
-
-@Composable
-private fun CategoryRow(
-    index: Int,
-    count: Int,
-    categoryData: CategoryData,
-    currency: String,
-    compact: Boolean,
-    tinted: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val category = categoryData.category
-    val spent = categoryData.monthlyExpenses > 0
-    val earned = categoryData.monthlyIncome > 0
-    // The amount of the group that the category is in
-    val amountText: String
-    val amountColor: Color
-    when {
-        spent -> {
-            amountText = categoryData.monthlyExpenses.format(currency)
-            amountColor = MaterialTheme.colorScheme.onSurface
-        }
-
-        earned -> {
-            amountText = "+${categoryData.monthlyIncome.format(currency)}"
-            amountColor = MaterialTheme.colorScheme.income
-        }
-
-        else -> {
-            amountText = 0.0.format(currency)
-            amountColor = MaterialTheme.colorScheme.onSurfaceVariant
-        }
-    }
-    val showIncome = !compact && spent && earned
-    val longAmount = amountText.length * LocalDensity.current.fontScale > MaxTrailingChars
-    val amount: @Composable () -> Unit = {
-        MonthAmount(text = amountText, color = amountColor)
-    }
-    val income: @Composable () -> Unit = {
-        if (showIncome) {
-            AlsoIncome(income = categoryData.monthlyIncome, currency = currency)
-        }
-    }
-
-    GroupedListItem(
-        modifier = modifier,
-        index = index,
-        count = count,
-        onClick = onClick,
-        leading = {
-            CategoryIcon(
-                iconName = category.icon?.id,
-                size = if (compact) 40.dp else IconCircleSize,
-                tint = if (tinted) {
-                    userColor(category.color.value.toComposeColor())
-                } else {
-                    MaterialTheme.colorScheme.onIconCircle
-                }
+                    }
+                },
             )
         },
-        supporting = if (longAmount) {
-            {
-                Column {
-                    amount()
-                    income()
-                }
-            }
-        } else {
-            null
-        },
-        trailing = if (longAmount) {
-            null
-        } else {
-            {
-                Column(horizontalAlignment = Alignment.End) {
-                    amount()
-                    income()
-                }
-            }
-        }
+        scroll = scroll,
     ) {
-        Text(
-            text = category.name.value,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        head(state, fade, onEvent) { popup = CategoriesPopup.Period }
+        body(state, scroll, fade, onEvent, onOpen)
     }
+
+    CategoriesSheets(popup, state, onEvent) { popup = it }
 }
 
-/** A longer amount goes below the name, or it leaves no space for the name. */
-private const val MaxTrailingChars = 16
-
+/** A change of the type swaps number and grid in place. */
 @Composable
-private fun MonthAmount(text: String, color: Color) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.rowAmount.tabularNumbers(),
-        color = color,
-        maxLines = 1
-    )
-}
-
-/** The income of a category that is listed with the expenses. */
-@Composable
-private fun AlsoIncome(income: Double, currency: String) {
-    val amount = if (shouldShortAmount(income)) {
-        shortenAmount(income, currency)
-    } else {
-        income.format(currency)
+private fun typeFade(type: TransactionType): () -> Float {
+    val alpha = remember { Animatable(1f) }
+    val first = remember { type }
+    var isSwapped by remember { mutableStateOf(false) }
+    LaunchedEffect(type) {
+        if (type != first || isSwapped) {
+            isSwapped = true
+            alpha.snapTo(0f)
+            alpha.animateTo(1f, kitTween(SwapMillis))
+        }
     }
-    Text(
-        text = "+$amount",
-        style = MaterialTheme.typography.rowDetail.tabularNumbers(),
-        color = MaterialTheme.colorScheme.income
-    )
+    return { alpha.value }
 }
 
-@Composable
-private fun EmptyCategories(searching: Boolean) {
-    if (searching) {
-        EmptyState(
-            icon = R.drawable.ic_search,
-            title = stringResource(R.string.no_matches),
-            text = stringResource(R.string.no_matches_description)
-        )
-    } else {
-        EmptyState(
-            icon = R.drawable.ic_categories,
-            title = stringResource(R.string.no_categories),
-            text = stringResource(R.string.no_categories_description)
-        )
-    }
-}
-
-@Composable
-fun BoxWithConstraintsScope.SortModal(
-    items: ImmutableList<SortOrder>,
-    visible: Boolean,
-    initialType: SortOrder,
-    dismiss: () -> Unit,
-    onSortOrderChange: (SortOrder) -> Unit,
-    onReorder: () -> Unit,
+private fun LazyListScope.head(
+    state: CategoriesScreenState,
+    fade: () -> Float,
+    onEvent: (CategoriesScreenEvent) -> Unit,
+    onPeriod: () -> Unit,
 ) {
-    IvyModal(
-        visible = visible,
-        dismiss = dismiss,
-        PrimaryAction = {
-            NeutralButton(
-                modifier = Modifier.testTag("reorder_button"),
-                text = stringResource(R.string.reorder),
-                icon = R.drawable.ic_reorder,
-                onClick = {
-                    dismiss()
-                    onReorder()
-                }
+    item(key = "type") {
+        Segmented(
+            items = listOf(
+                stringResource(R.string.k3_common_expense),
+                stringResource(R.string.k3_common_income),
+            ),
+            selected = if (state.type == TransactionType.INCOME) 1 else 0,
+            onSelect = {
+                onEvent(
+                    CategoriesScreenEvent.SetType(
+                        if (it == 1) TransactionType.INCOME else TransactionType.EXPENSE
+                    )
+                )
+            },
+        )
+    }
+    item(key = "total") {
+        BigNumber(
+            value = state.total.takeUnless { state.isLoading },
+            label = periodName(state.period, state.startDay, kitNow().toLocalDate(), kitLocale()),
+            modifier = Modifier.graphicsLayer { alpha = fade() },
+            currency = state.baseCurrency,
+            isLabelLoading = state.isLoading,
+            opens = KitOpens.Sheet,
+            onClick = onPeriod,
+            top = TotalTop,
+            bottom = TotalBottom,
+        )
+    }
+    if (state.isSearchOn || state.own.size > SearchFrom) {
+        item(key = "search") {
+            SearchField(
+                value = state.query,
+                onChange = { onEvent(CategoriesScreenEvent.SetQuery(it)) },
+                placeholder = stringResource(R.string.k3_category_search),
+                modifier = Modifier.padding(top = SearchTop, bottom = SearchBottom),
+                hasIcon = false,
+                hasClear = false,
             )
         }
-    ) {
-        ModalTitle(text = stringResource(R.string.sort_by))
-
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = GroupedListArrangement
-        ) {
-            items.forEachIndexed { index, item ->
-                SortOrderRow(
-                    index = index,
-                    count = items.size,
-                    sortOrder = item,
-                    selected = item == initialType
-                ) {
-                    onSortOrderChange(item)
-                    dismiss()
-                }
-            }
-        }
     }
 }
 
-@Composable
-private fun SortOrderRow(
-    index: Int,
-    count: Int,
-    sortOrder: SortOrder,
-    selected: Boolean,
-    onClick: () -> Unit
+private fun LazyListScope.body(
+    state: CategoriesScreenState,
+    scroll: LazyListState,
+    fade: () -> Float,
+    onEvent: (CategoriesScreenEvent) -> Unit,
+    onOpen: (Screen) -> Unit,
 ) {
-    GroupedListItem(
-        modifier = Modifier.semantics {
-            role = Role.RadioButton
-            this.selected = selected
-        },
-        index = index,
-        count = count,
-        onSheet = true,
-        onClick = onClick,
-        trailing = if (selected) {
-            {
-                Icon(
-                    painter = painterResource(R.drawable.ic_done),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+    val query = state.query.trim()
+    fun List<CategoryData>.found(): ImmutableList<CategoryData> =
+        filter { it.category.name.value.contains(query, ignoreCase = true) }.toImmutableList()
+
+    val used = state.used.found()
+    val unused = state.unused.found()
+    val modifier = Modifier.graphicsLayer { alpha = fade() }
+    // A drag is only for the whole list
+    val canMove = query.isEmpty() && !state.isLoading
+    val reorder = { ids: List<CategoryData> ->
+        onEvent(CategoriesScreenEvent.Reorder(ids.map { it.category.id }.toImmutableList()))
+    }
+
+    if (state.own.isEmpty()) {
+        if (!state.isLoading) {
+            item(key = "first") {
+                FirstCategoryCell(
+                    onClick = { onOpen(EditCategoryScreen(null, state.type, state.query)) },
+                    modifier = modifier.padding(top = FirstTop),
                 )
             }
-        } else {
-            null
         }
-    ) {
-        Text(
-            text = stringResource(
-                when (sortOrder) {
-                    SortOrder.DEFAULT, SortOrder.FREQUENT -> R.string.custom_order
-                    SortOrder.BALANCE_AMOUNT -> R.string.balance_screen_title
-                    SortOrder.EXPENSES -> R.string.expenses
-                    SortOrder.ALPHABETICAL -> R.string.alphabetical
-                }
-            )
-        )
+        return
+    }
+    if (used.isEmpty() && unused.isEmpty()) {
+        item(key = "none") { KitEmpty(stringResource(R.string.k3_common_not_found)) }
+        return
+    }
+    if (used.isNotEmpty()) {
+        item(key = "used ${state.type}") {
+            Box(modifier.padding(top = if (state.isCompact) ListTop else GridTop)) {
+                Group(
+                    state = state,
+                    categories = used,
+                    isUnused = false,
+                    scroll = scroll.takeIf { canMove },
+                    onMove = { reorder(it + unused) },
+                    onOpen = onOpen,
+                )
+            }
+        }
+    }
+    if (unused.isNotEmpty()) {
+        if (used.isNotEmpty()) {
+            item(key = "unused") { DayHeader(stringResource(R.string.k3_category_unused), modifier) }
+        }
+        item(key = "unused ${state.type}") {
+            val top = if (state.isCompact) ListTop else if (used.isEmpty()) GridTop else UnusedTop
+            Box(modifier.padding(top = top)) {
+                Group(
+                    state = state,
+                    categories = unused,
+                    isUnused = true,
+                    scroll = scroll.takeIf { canMove },
+                    onMove = { reorder(used + it) },
+                    onOpen = onOpen,
+                )
+            }
+        }
     }
 }
 
-private const val MaxShares = 8
-
-@Preview
+/** One group: a grid, or a list with the feature of compact cards. [scroll] null = no drag. */
 @Composable
-private fun PreviewCategoriesCompactModeEnabled(theme: Theme = Theme.LIGHT) {
-    Preview(theme = theme, compactModeEnabled = true)
-}
-
-@Preview
-@Composable
-private fun PreviewCategoriesCompactModeEnabledAndSearchBarEnabled(theme: Theme = Theme.LIGHT) {
-    Preview(theme = theme, compactModeEnabled = true, displaySearchBarEnabled = true)
-}
-
-@Preview
-@Composable
-private fun Preview(
-    theme: Theme = Theme.LIGHT,
-    compactModeEnabled: Boolean = false,
-    displaySearchBarEnabled: Boolean = false
+private fun Group(
+    state: CategoriesScreenState,
+    categories: ImmutableList<CategoryData>,
+    isUnused: Boolean,
+    scroll: LazyListState?,
+    onMove: (List<CategoryData>) -> Unit,
+    onOpen: (Screen) -> Unit,
 ) {
-    IvyWalletPreview(theme) {
-        val state = CategoriesScreenState(
-            baseCurrency = "IDR",
-            compactCategoriesModeEnabled = compactModeEnabled,
-            showCategorySearchBar = displaySearchBarEnabled,
-            categories = previewCategories(),
-        )
-        UI(state = state)
+    var order by remember(categories) { mutableStateOf<List<CategoryData>>(categories) }
+    val reorder = rememberKitReorder(
+        scroll = scroll,
+        onMove = { from, to -> order = order.toMutableList().apply { add(to, removeAt(from)) } },
+        onDrop = { onMove(order) },
+    )
+    val open = { data: CategoryData ->
+        onOpen(TransactionsScreen(categoryId = data.category.id.value))
+    }
+    val items: @Composable () -> Unit = {
+        order.forEachIndexed { index, data ->
+            key(data.category.id) {
+                Category(
+                    state = state,
+                    data = data,
+                    isUnused = isUnused,
+                    reorder = reorder.takeIf { scroll != null },
+                    index = index,
+                    count = order.size,
+                    onClick = { open(data) },
+                )
+            }
+        }
+    }
+    if (state.isCompact) {
+        Column(Modifier.fillMaxWidth()) { items() }
+    } else {
+        CellGrid(categoryColumns()) { items() }
     }
 }
 
-@Preview
 @Composable
-private fun PreviewWithSearchBarEnabled(
-    theme: Theme = Theme.LIGHT,
-    compactModeEnabled: Boolean = false,
-    displaySearchBarEnabled: Boolean = true
+private fun Category(
+    state: CategoriesScreenState,
+    data: CategoryData,
+    isUnused: Boolean,
+    reorder: KitReorder?,
+    index: Int,
+    count: Int,
+    onClick: () -> Unit,
 ) {
-    IvyWalletPreview(theme) {
-        val state = CategoriesScreenState(
-            baseCurrency = "IDR",
-            compactCategoriesModeEnabled = compactModeEnabled,
-            showCategorySearchBar = displaySearchBarEnabled,
-            categories = previewCategories(),
+    val name = data.category.name.value
+    val icon = (categoryTile(data.category.icon?.id, name) as TileUi.Icon).res
+    val isIncome = state.type == TransactionType.INCOME
+    val main = if (isIncome) data.income else data.expenses
+    val other = if (isIncome) data.expenses else data.income
+    val mainText = money(main, state.baseCurrency, isIncome = isIncome)
+    // "+50.000" among the expenses, "-50.000" among the incomes
+    val otherText = other.takeIf { it != 0.0 }?.let {
+        if (isIncome) {
+            money(-it, state.baseCurrency)
+        } else {
+            money(it, state.baseCurrency, sign = KitSign.Both, isIncome = true)
+        }
+    }
+    val amounts = when {
+        isUnused -> null
+        state.isLoading -> Amounts(main = " ", other = null)
+        else -> Amounts(mainText, otherText)
+    }
+    val spoken = when {
+        state.isLoading -> name
+        isUnused -> "$name, " + stringResource(R.string.k3_category_unused).lowercase()
+        else -> listOfNotNull(
+            name,
+            spokenMoney(mainText),
+            otherText?.let {
+                val side = if (isIncome) R.string.k3_common_expense else R.string.k3_common_income
+                stringResource(side) + " " + spokenMoney(money(other, state.baseCurrency))
+            },
+        ).joinToString()
+    }
+    val move = reorder?.run { Modifier.reorderItem(index, count, spoken) } ?: Modifier
+    val fly = "kt-${data.category.id.value}"
+    if (state.isCompact) {
+        KitRow(
+            title = name,
+            modifier = move,
+            tile = { KitTile(TileUi.Icon(icon)) },
+            value = mainText.takeUnless { state.isLoading },
+            subvalue = otherText.takeUnless { state.isLoading },
+            flyKey = fly,
+            onClick = onClick,
         )
-        UI(state = state)
+    } else {
+        CategoryCell(
+            name = name,
+            icon = icon,
+            amounts = amounts,
+            spoken = spoken.takeIf { reorder == null },
+            onClick = onClick,
+            modifier = move,
+            tileModifier = Modifier.sharedFly(fly),
+        )
     }
 }
 
-private fun previewCategory(
-    name: String,
-    icon: String,
-    color: Long,
-    expenses: Double,
-    income: Double = 0.0,
-) = CategoryData(
-    category = Category(
-        id = CategoryId(UUID.nameUUIDFromBytes(name.toByteArray())),
-        name = NotBlankTrimmedString.unsafe(name),
-        color = ColorInt(color.toInt()),
-        icon = IconAsset.unsafe(icon),
-        orderNum = 0.0,
-    ),
-    monthlyBalance = income - expenses,
-    monthlyExpenses = expenses,
-    monthlyIncome = income
-)
-
-private fun previewCategories(): ImmutableList<CategoryData> = persistentListOf(
-    previewCategory("Makan", "restaurant", 0xFFD65F27, expenses = 1_280_000.0),
-    previewCategory("Belanja", "groceries", 0xFF14935F, expenses = 945_000.0),
-    previewCategory("Tagihan", "bills", 0xFF7048D8, expenses = 850_000.0),
-    previewCategory("Transport", "transport", 0xFF2F6BE0, expenses = 612_000.0, income = 50_000.0),
-    previewCategory("Gaji", "work", 0xFF2F8F4E, expenses = 0.0, income = 10_000_000.0),
-    previewCategory("Hadiah untuk keluarga besar", "gift", 0xFFD43D7C, expenses = 0.0),
-)
-
-/** For screenshot testing */
 @Composable
-fun CategoriesScreenUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
+private fun CategoriesSheets(
+    popup: CategoriesPopup,
+    state: CategoriesScreenState,
+    onEvent: (CategoriesScreenEvent) -> Unit,
+    onPopup: (CategoriesPopup) -> Unit,
+) {
+    val close = { onPopup(CategoriesPopup.None) }
+    when (popup) {
+        CategoriesPopup.None -> Unit
+        CategoriesPopup.Sort -> ListSheet(
+            title = stringResource(R.string.k3_common_sort),
+            options = SortChoices.map { OptionUi(title = stringResource(it.second)) },
+            selected = SortChoices.indexOfFirst {
+                // The balance of 2.0 counts as the biggest
+                val shown = if (state.sortOrder == SortOrder.BALANCE_AMOUNT) SortOrder.EXPENSES else state.sortOrder
+                it.first == shown
+            },
+            onPick = {
+                val picked = SortChoices[it].first
+                onEvent(CategoriesScreenEvent.SetSortOrder(picked))
+                onPopup(if (picked == SortOrder.DEFAULT) CategoriesPopup.Arrange else CategoriesPopup.None)
+            },
+            onDismiss = close,
+        )
+
+        CategoriesPopup.Arrange -> ArrangeSheet(state, onEvent, close)
+
+        CategoriesPopup.Period -> PeriodSheet(
+            period = state.period,
+            startDay = state.startDay,
+            onPick = {
+                onEvent(CategoriesScreenEvent.SetPeriod(it))
+                close()
+            },
+            onDismiss = close,
+            firstYear = state.firstYear,
+            spending = state.spending,
+            onYear = { onEvent(CategoriesScreenEvent.LoadSpending(it)) },
+        )
     }
-    Preview(theme)
 }
 
-/** For screenshot testing */
+/** "Urutan sendiri": all categories of the type, every move is saved at once. */
 @Composable
-fun CategoriesScreenWithSearchBarUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    Preview(theme = theme, displaySearchBarEnabled = true)
-}
-
-/** For screenshot testing */
-@Composable
-fun CategoriesScreenCompactUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    Preview(theme, compactModeEnabled = true)
-}
-
-/** For screenshot testing */
-@Composable
-fun CategoriesScreenWithSearchBarCompactUiTest(isDark: Boolean) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    Preview(theme, compactModeEnabled = true, displaySearchBarEnabled = true)
-}
-
-/** For screenshot testing */
-@Composable
-fun CategoriesScreenEmptyUiTest(isDark: Boolean) {
-    IvyWalletPreview(if (isDark) Theme.DARK else Theme.LIGHT) {
-        UI(
-            state = CategoriesScreenState(
-                baseCurrency = "IDR",
-                compactCategoriesModeEnabled = false,
-                showCategorySearchBar = false,
-                categories = persistentListOf(),
+private fun ArrangeSheet(
+    state: CategoriesScreenState,
+    onEvent: (CategoriesScreenEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var order by remember(state.own) { mutableStateOf<List<CategoryData>>(state.own) }
+    SortSheet(
+        title = stringResource(R.string.k3_category_order_own),
+        groups = listOf(
+            SortGroup(
+                title = null,
+                rows = order.map {
+                    val name = it.category.name.value
+                    OptionUi(
+                        title = name,
+                        tile = categoryTile(it.category.icon?.id, name),
+                        key = it.category.id.value,
+                    )
+                },
             )
-        )
-    }
+        ),
+        onMove = { _, from, to ->
+            order = order.toMutableList().apply { add(to, removeAt(from)) }
+            onEvent(CategoriesScreenEvent.Reorder(order.map { it.category.id }.toImmutableList()))
+        },
+        onDismiss = onDismiss,
+        done = stringResource(R.string.k3_common_done),
+    )
 }

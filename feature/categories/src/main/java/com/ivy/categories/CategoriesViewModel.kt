@@ -1,296 +1,235 @@
 package com.ivy.categories
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.legacy.Transaction
-import com.ivy.base.time.TimeConverter
-import com.ivy.base.time.TimeProvider
+import com.ivy.base.model.TransactionType
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
+import com.ivy.data.model.Category
+import com.ivy.data.model.CategoryId
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.domain.money.Entry
+import com.ivy.domain.money.MoneyContext
+import com.ivy.domain.money.MoneyContextUseCase
+import com.ivy.domain.money.entries
+import com.ivy.domain.usecase.category.CategoryTypesUseCase
+import com.ivy.domain.usecase.transaction.MonthlySpendingUseCase
 import com.ivy.domain.features.Features
-import com.ivy.frp.action.thenMap
-import com.ivy.frp.thenInvokeAfter
-import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.utils.ioThread
-import com.ivy.ui.ComposeViewModel
-import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.category.LegacyCategoryIncomeWithAccountFiltersAct
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
+import com.ivy.legacy.IvyWalletCtx
 import com.ivy.wallet.domain.data.SortOrder
-import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
-import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
+import com.ivy.legacy.domain.action.category.SortedCategoriesAct
+import com.ivy.legacy.ui.kit.toKit
+import com.ivy.legacy.ui.kit.toTimePeriod
+import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.kit.model.KitPeriod
+import com.ivy.ui.kit.model.days
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Stable
 @HiltViewModel
 class CategoriesViewModel @Inject constructor(
-    private val categoryCreator: CategoryCreator,
     private val categoryRepository: CategoryRepository,
-    private val ivyContext: com.ivy.legacy.IvyWalletCtx,
+    private val transactionRepository: TransactionRepository,
+    private val categoryTypes: CategoryTypesUseCase,
+    private val sortedCategories: SortedCategoriesAct,
+    private val moneyContext: MoneyContextUseCase,
+    private val monthlySpending: MonthlySpendingUseCase,
+    private val ivyContext: IvyWalletCtx,
     private val sharedPrefs: SharedPrefs,
-    private val baseCurrencyAct: BaseCurrencyAct,
-    private val accountsAct: AccountsAct,
-    private val trnsWithRangeAndAccFiltersAct: TrnsWithRangeAndAccFiltersAct,
-    private val categoryIncomeWithAccountFiltersAct: LegacyCategoryIncomeWithAccountFiltersAct,
+    private val memory: CategoriesMemory,
+    private val dataObserver: DataObserver,
     private val features: Features,
-    private val timeProvider: TimeProvider,
-    private val timeConverter: TimeConverter,
 ) : ComposeViewModel<CategoriesScreenState, CategoriesScreenEvent>() {
 
-    private val baseCurrency = mutableStateOf("")
-    private val categories =
-        mutableStateOf<ImmutableList<CategoryData>>(persistentListOf<CategoryData>())
-    private val loading = mutableStateOf(true)
-    private val searchQuery = mutableStateOf("")
-    private val reorderModalVisible = mutableStateOf(false)
-    private val categoryModalData = mutableStateOf<CategoryModalData?>(null)
-    private val sortModalVisible = mutableStateOf(false)
-    private val sortOrder = mutableStateOf(SortOrder.DEFAULT)
+    private var state by mutableStateOf(
+        CategoriesScreenState(
+            isLoading = true,
+            type = memory.type,
+            period = ivyContext.selectedPeriod.toKit(ivyContext.startDayOfMonth),
+            startDay = ivyContext.startDayOfMonth,
+            baseCurrency = "",
+            total = 0.0,
+            used = persistentListOf(),
+            unused = persistentListOf(),
+            own = persistentListOf(),
+            sortOrder = SortOrder.DEFAULT,
+            isCompact = false,
+            isSearchOn = false,
+            query = "",
+            firstYear = 0,
+            spending = persistentMapOf(),
+        )
+    )
+    private var loading: Job? = null
+
+    init {
+        viewModelScope.launch {
+            dataObserver.writeEvents.collect { event ->
+                if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.CategoryChange) {
+                    load()
+                }
+            }
+        }
+    }
 
     @Composable
-    override fun uiState(): CategoriesScreenState {
-        // Before the first frame, the search field starts empty
-        remember { searchQuery.apply { value = "" } }
-        LaunchedEffect(Unit) {
-            start()
-        }
+    override fun uiState(): CategoriesScreenState = state.copy(
+        isCompact = features.compactCategoriesMode.asEnabledState(),
+        isSearchOn = features.showCategorySearchBar.asEnabledState(),
+    )
 
-        return CategoriesScreenState(
-            baseCurrency = getBaseCurrency(),
-            categories = getCategories(),
-            reorderModalVisible = getReorderModalVisible(),
-            categoryModalData = getCategoryModalData(),
-            sortOrder = getSortOrder(),
-            sortModalVisible = getSortModalVisible(),
-            compactCategoriesModeEnabled = getCompactCategoriesMode(),
-            showCategorySearchBar = getShowCategorySearchBar(),
-            loading = loading.value
+    override fun onEvent(event: CategoriesScreenEvent) {
+        when (event) {
+            CategoriesScreenEvent.Start -> start()
+            is CategoriesScreenEvent.SetType -> {
+                memory.show(event.type)
+                load()
+            }
+
+            is CategoriesScreenEvent.SetQuery -> state = state.copy(query = event.query)
+            is CategoriesScreenEvent.SetSortOrder -> {
+                storeSortOrder(event.sortOrder)
+                load()
+            }
+
+            is CategoriesScreenEvent.Reorder -> reorder(event.ids)
+            is CategoriesScreenEvent.SetPeriod -> select(event.period)
+            is CategoriesScreenEvent.LoadSpending -> loadSpending(event.year)
+        }
+    }
+
+    private fun start() {
+        if (memory.takeSaved()) state = state.copy(query = "")
+        load()
+    }
+
+    private fun select(period: KitPeriod) {
+        ivyContext.updateSelectedPeriodInMemory(period.toTimePeriod(state.startDay))
+        load()
+    }
+
+    private fun storeSortOrder(sortOrder: SortOrder) {
+        sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, sortOrder.orderNum)
+    }
+
+    /** Only the last call counts. */
+    private fun load() {
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            val type = memory.type
+            if (state.isLoading || state.type != type) showNames(type)
+            state = withContext(Dispatchers.Default) { loaded(type) }
+        }
+    }
+
+    /** Before the amounts are there, the names of the type stand in one grid. */
+    private suspend fun showNames(type: TransactionType) {
+        val categories = withContext(Dispatchers.Default) {
+            val types = categoryTypes()
+            categoryRepository.findAll()
+                .filter { types[it.id] == type }
+                .sortedBy { it.orderNum }
+                .map { CategoryData(it, expenses = 0.0, income = 0.0) }
+                .toImmutableList()
+        }
+        state = state.copy(
+            isLoading = true,
+            type = type,
+            used = categories,
+            unused = persistentListOf(),
+            own = categories,
         )
     }
 
-    @Composable
-    private fun getCompactCategoriesMode(): Boolean {
-        return features.compactCategoriesMode.asEnabledState()
+    private suspend fun loaded(type: TransactionType): CategoriesScreenState {
+        val context = moneyContext()
+        val startDay = ivyContext.startDayOfMonth
+        val all = entries(context)
+        val period = ivyContext.selectedPeriod.toKit(startDay)
+        val range = period.days(startDay, context.today, all.minOfOrNull { it.day })
+        val entries = all.filter { it.day in range }
+        val byCategory = entries.groupBy { it.category }
+        val types = categoryTypes()
+
+        fun data(category: Category): CategoryData {
+            val (income, expenses) = byCategory[category.id.value].orEmpty().partition { it.isIncome }
+            return CategoryData(category, expenses = expenses.total(), income = income.total())
+        }
+
+        val sorted = sortedCategories(type).map(::data)
+        val (used, unused) = sorted.partition { it.expenses != 0.0 || it.income != 0.0 }
+        val isIncome = type == TransactionType.INCOME
+        return state.copy(
+            isLoading = false,
+            type = type,
+            period = period,
+            startDay = startDay,
+            baseCurrency = context.base.code,
+            // Also what has no category counts for its direction
+            total = entries.filter { entry ->
+                entry.isIncome == isIncome &&
+                    entry.category.let { it == null || types[CategoryId(it)] == type }
+            }.total(),
+            used = used.toImmutableList(),
+            unused = unused.toImmutableList(),
+            own = sorted.sortedBy { it.category.orderNum }.toImmutableList(),
+            sortOrder = SortOrder.from(
+                sharedPrefs.getInt(SharedPrefs.CATEGORY_SORT_ORDER, SortOrder.DEFAULT.orderNum)
+            ),
+            firstYear = state.firstYear.takeIf { it > 0 } ?: context.today.year,
+        )
     }
 
-    @Composable
-    private fun getShowCategorySearchBar(): Boolean {
-        return features.showCategorySearchBar.asEnabledState()
-    }
+    private suspend fun entries(context: MoneyContext): List<Entry> =
+        transactionRepository.findAll().entries(
+            today = context.today,
+            knownCategories = context.knownCategories,
+            dayOf = context.dayOf,
+            toBase = context.toBase,
+        )
 
-    @Composable
-    private fun getBaseCurrency(): String {
-        return baseCurrency.value
-    }
+    private fun List<Entry>.total(): Double = fold(BigDecimal.ZERO) { sum, entry -> sum + entry.amount }.toDouble()
 
-    @Composable
-    private fun getCategories(): ImmutableList<CategoryData> {
-        val allCats = categories.value
-        return remember(allCats, searchQuery.value) {
-            allCats.filter {
-                searchQuery.value.lowercase().trim() in it.category.name.value.lowercase()
-            }.toImmutableList()
+    /** The order numbers of all categories are written again: the dragged type first, the other one as it was. */
+    private fun reorder(ids: List<CategoryId>) {
+        loading?.cancel()
+        viewModelScope.launch {
+            withContext(Dispatchers.Default) {
+                val all = categoryRepository.findAll().sortedBy { it.orderNum }
+                val byId = all.associateBy { it.id }
+                val moved = ids.mapNotNull(byId::get)
+                val ordered = (moved + all.filter { it.id !in ids })
+                    .mapIndexed { index, category -> category.copy(orderNum = index.toDouble()) }
+                storeSortOrder(SortOrder.DEFAULT)
+                categoryRepository.saveMany(ordered)
+            }
+            load()
         }
     }
 
-    @Composable
-    private fun getReorderModalVisible(): Boolean {
-        return reorderModalVisible.value
-    }
-
-    @Composable
-    private fun getCategoryModalData(): CategoryModalData? {
-        return categoryModalData.value
-    }
-
-    @Composable
-    private fun getSortOrder(): SortOrder {
-        return sortOrder.value
-    }
-
-    @Composable
-    private fun getSortModalVisible(): Boolean {
-        return sortModalVisible.value
-    }
-
-    private var allAccounts = emptyList<Account>()
-    private var transactions = emptyList<Transaction>()
-
-    private fun start() {
-        viewModelScope.launch(Dispatchers.IO) {
-            initialise()
-            loadCategories()
-        }
-    }
-
-    private suspend fun initialise() {
-        ioThread {
-            val range = TimePeriod.currentMonth(
-                startDayOfMonth = ivyContext.startDayOfMonth
-            ).toRange(
-                ivyContext.startDayOfMonth,
-                timeConverter,
-                timeProvider
-            ) // this must be monthly
-
-            allAccounts = accountsAct(Unit)
-            baseCurrency.value = baseCurrencyAct(Unit)
-
-            transactions = trnsWithRangeAndAccFiltersAct(
-                TrnsWithRangeAndAccFiltersAct.Input(
-                    range = range,
-                    accountIdFilterSet = suspend { allAccounts } thenMap { it.id }
-                            thenInvokeAfter { it.toHashSet() }
-                )
+    private fun loadSpending(year: Int) {
+        viewModelScope.launch {
+            val spending = withContext(Dispatchers.Default) { monthlySpending(year) }
+            state = state.copy(
+                firstYear = spending.firstYear,
+                spending = (state.spending + spending.months).toImmutableMap(),
             )
-
-            val sortOrder = SortOrder.from(
-                sharedPrefs.getInt(
-                    SharedPrefs.CATEGORY_SORT_ORDER,
-                    SortOrder.DEFAULT.orderNum
-                )
-            )
-
-            this.sortOrder.value = sortOrder
         }
     }
-
-    private suspend fun loadCategories() {
-        com.ivy.legacy.utils.scopedIOThread { scope ->
-            val categories = categoryRepository.findAll().mapAsync(scope) {
-                val catIncomeExpense = categoryIncomeWithAccountFiltersAct(
-                    LegacyCategoryIncomeWithAccountFiltersAct.Input(
-                        transactions = transactions,
-                        accountFilterList = allAccounts,
-                        category = it,
-                        baseCurrency = baseCurrency.value
-                    )
-                )
-
-                CategoryData(
-                    category = it,
-                    monthlyBalance = (catIncomeExpense.income - catIncomeExpense.expense).toDouble(),
-                    monthlyIncome = catIncomeExpense.income.toDouble(),
-                    monthlyExpenses = catIncomeExpense.expense.toDouble()
-                )
-            }
-
-            val sortedList = sortList(categories, sortOrder.value).toImmutableList()
-            this.categories.value = sortedList
-            loading.value = false
-        }
-    }
-
-    private fun updateSearchQuery(queryString: String) {
-        searchQuery.value = queryString
-    }
-
-    private suspend fun reorder(newOrder: List<CategoryData>) {
-        // The list can be filtered by the search: the other categories keep their place
-        val reorderedIds = newOrder.map { it.category.id }.toSet()
-        val reordered = newOrder.iterator()
-        val newCategories = categories.value
-            .map { if (it.category.id in reorderedIds) reordered.next() else it }
-            .mapIndexed { index, data ->
-                data.copy(category = data.category.copy(orderNum = index.toDouble()))
-            }.toImmutableList()
-
-        ioThread {
-            newCategories.forEach { categoryRepository.save(it.category) }
-            sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, SortOrder.DEFAULT.orderNum)
-        }
-
-        this.categories.value = newCategories
-        this.sortOrder.value = SortOrder.DEFAULT
-    }
-
-    private suspend fun changeSortOrder(sortOrder: SortOrder) {
-        ioThread {
-            sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, sortOrder.orderNum)
-        }
-
-        this.categories.value = sortList(categories.value, sortOrder).toImmutableList()
-        this.sortOrder.value = sortOrder
-    }
-
-    private fun sortList(
-        categoryData: List<CategoryData>,
-        sortOrder: SortOrder
-    ): List<CategoryData> {
-        return when (sortOrder) {
-            // FREQUENT is not offered on this screen
-            SortOrder.DEFAULT, SortOrder.FREQUENT -> categoryData.sortedBy {
-                it.category.orderNum
-            }
-
-            SortOrder.BALANCE_AMOUNT -> categoryData.sortedByDescending {
-                it.monthlyBalance
-            }.partition { it.monthlyBalance != 0.0 } // Partition into non-zero and zero lists
-                .let { (nonZero, zero) -> nonZero + zero }
-
-            SortOrder.ALPHABETICAL -> categoryData.sortedBy {
-                it.category.name.value.lowercase()
-            }
-
-            SortOrder.EXPENSES -> categoryData.sortedByDescending {
-                it.monthlyExpenses
-            }
-        }
-    }
-
-    private suspend fun createCategory(data: CreateCategoryData) {
-        categoryCreator.createCategory(data) {
-            loadCategories()
-        }
-    }
-
-    override fun onEvent(event: CategoriesScreenEvent) {
-        viewModelScope.launch(Dispatchers.Default) {
-            when (event) {
-                is CategoriesScreenEvent.OnReorder -> reorder(event.newOrder)
-                is CategoriesScreenEvent.OnSortOrderChange -> changeSortOrder(event.sortOrder)
-                is CategoriesScreenEvent.OnCreateCategory -> createCategory(event.createCategoryData)
-                is CategoriesScreenEvent.OnReorderModalVisible -> {
-                    reorderModalVisible.value = event.visible
-                }
-
-                is CategoriesScreenEvent.OnSortOrderModalVisible -> {
-                    sortModalVisible.value = event.visible
-                }
-
-                is CategoriesScreenEvent.OnCategoryModalVisible -> {
-                    categoryModalData.value = event.categoryModalData
-                }
-
-                is CategoriesScreenEvent.OnSearchQueryUpdate -> updateSearchQuery(event.queryString)
-            }
-        }
-    }
-}
-
-suspend inline fun <T, R> Iterable<T>.mapAsync(
-    scope: CoroutineScope,
-    crossinline transform: suspend (T) -> R
-): List<R> {
-    return this.map {
-        scope.async {
-            transform(it)
-        }
-    }.awaitAll()
 }

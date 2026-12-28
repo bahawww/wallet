@@ -56,5 +56,4 @@
 - `tren-tanpa-pemasukan-l`: ikon baris "Per bulan" di gambar garis turun, `layar/tren.md` menulis `kit_trend_expense` (hampir datar). Sementara: ikut spec, GAGAL di ikon.
 - `layar/tren.md`: bulan lampau yang dipilih sebelum bulan pertama berdata. Sementara: saldo dan selisih memakai bulan berjalan.
 - `atur-kategori-cari-l`: gambar memberi jarak 16 di atas kotak cari, `layar/atur-kategori.md` hanya menulis bawah 26. Sementara: ikut gambar.
-- `kategori-baru-*`: `iconGroups(...)` di dalam `KitPage` (sisi 20) menyusun kisi ikon untuk sisi 15 lembar: judul kelompok 5 dp ke kanan, kisi 5 dp lebih sempit tiap sisi (kit `input/CategorySheet.kt`). 5 gambar GAGAL hanya di situ. Sementara: komponen tidak ditambal.
 - `layar/transaksi.md`, lembar Jumlah: "jarak 4/8" di bawah judul tidak cocok dengan `transaksi-jumlah-*` di atas KitSheet (segmen gambar lebih tinggi, jarak ke angka lebih lebar). Sementara: ikut gambar (segmen naik 4, 12 ke angka). Benar?
