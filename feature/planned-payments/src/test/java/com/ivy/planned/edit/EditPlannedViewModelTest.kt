@@ -1,157 +1,241 @@
 package com.ivy.planned.edit
 
-import com.ivy.base.legacy.Theme
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
-import com.ivy.base.time.TimeConverter
-import com.ivy.base.time.impl.TestTimeConverter
-import com.ivy.data.db.dao.read.AccountDao
-import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
-import com.ivy.data.db.dao.read.SettingsDao
-import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
-import com.ivy.data.db.entity.SettingsEntity
-import com.ivy.data.model.IntervalType
-import com.ivy.data.repository.CategoryRepository
-import com.ivy.legacy.datamodel.Account
+import com.ivy.data.DataObserver
+import com.ivy.data.model.Expense
+import com.ivy.data.model.Transaction
+import com.ivy.data.model.TransactionId
 import com.ivy.legacy.datamodel.PlannedPaymentRule
+import com.ivy.legacy.domain.undo.BillsUseCase
 import com.ivy.navigation.EditPlannedScreen
+import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.PlannedPaymentsScreen
+import com.ivy.planned.list.BillWriter
+import com.ivy.planned.list.BillsFixture
+import com.ivy.planned.list.BillsMemory
+import com.ivy.planned.list.WriteResult
+import com.ivy.ui.testing.kit.KitClock
+import com.ivy.ui.testing.kit.KitFixture
+import com.ivy.ui.testing.kit.KitFixtureDomain
 import com.ivy.ui.testing.runAsyncTest
-import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
+import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
-import java.time.Instant
-import java.util.concurrent.CopyOnWriteArrayList
+import io.mockk.slot
+import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 
 class EditPlannedViewModelTest {
-    private val cash = Account(name = "Cash", color = 0, currency = "USD")
-    private val rule = PlannedPaymentRule(
-        startDate = Instant.EPOCH,
-        intervalN = 1,
-        intervalType = IntervalType.MONTH,
-        oneTime = false,
-        type = TransactionType.EXPENSE,
-        accountId = cash.id,
-        amount = 10.0,
-    )
-    private val log = CopyOnWriteArrayList<String>()
-    private val ruleDao = mockk<PlannedPaymentRuleDao>()
-    private val ruleWriter = mockk<WritePlannedPaymentRuleDao>(relaxed = true)
-    private val accountsAct = mockk<AccountsAct>()
-    private val generator = mockk<PlannedPaymentsGenerator>()
+    private val youtube = PlannedFixture.rule("YouTube")
+    private var refs = PlannedFixture.refs()
+    private val loader = mockk<PlannedLoader>()
+    private val store = mockk<PlannedStore>(relaxed = true)
+    private val billsUseCase = mockk<BillsUseCase>(relaxed = true)
+    private val logic = mockk<PlannedPaymentsLogic>(relaxed = true)
+    private val writer = mockk<BillWriter>()
+    private val memory = BillsMemory(KitClock)
+    private val sharedPrefs = mockk<SharedPrefs>()
     private val nav = Navigation()
-    private val converter: TimeConverter = TestTimeConverter()
+    private val problems = mutableListOf<PlannedProblem>()
 
     private lateinit var viewModel: EditPlannedViewModel
 
     @Before
     fun setup() {
-        val accountDao = mockk<AccountDao>()
-        coEvery { accountDao.findById(cash.id) } returns cash.toEntity()
-        coEvery { accountsAct(Unit) } returns persistentListOf(cash)
-        val settingsDao = mockk<SettingsDao>()
-        coEvery { settingsDao.findFirst() } returns SettingsEntity(Theme.AUTO, "IDR", 0.0, "")
-        val categoryRepository = mockk<CategoryRepository>()
-        coEvery { categoryRepository.findAll() } returns emptyList()
-        coEvery { ruleDao.findById(rule.id) } returns rule.toEntity()
-        coEvery { generator.generate(any()) } coAnswers {
-            log += "start"
-            delay(200)
-            log += "end"
+        coEvery { loader.load() } answers { refs }
+        coEvery { store.isFirst() } returns false
+        every { sharedPrefs.getBoolean(any(), any()) } returns false
+        every { writer.write(any(), any()) } answers {
+            runBlocking { secondArg<suspend () -> Any?>().invoke() }
+            firstArg<(WriteResult) -> Unit>().invoke(WriteResult.Done(null))
         }
         viewModel = EditPlannedViewModel(
-            accountDao = accountDao,
-            categoryRepository = categoryRepository,
-            settingsDao = settingsDao,
+            loader = loader,
+            store = store,
+            billsUseCase = billsUseCase,
+            paymentsLogic = logic,
+            writer = writer,
+            memory = memory,
+            sharedPrefs = sharedPrefs,
+            dataObserver = DataObserver(),
+            timeProvider = KitClock,
             nav = nav,
-            plannedPaymentRuleDao = ruleDao,
-            plannedPaymentsGenerator = generator,
-            categoryCreator = mockk(),
-            accountCreator = mockk(),
-            accountsAct = accountsAct,
-            plannedPaymentRuleWriter = ruleWriter,
-            timeConverter = converter,
-            toaster = mockk(relaxed = true),
         )
-        val screen = EditPlannedScreen(rule.id, TransactionType.EXPENSE)
         nav.navigateTo(MainScreen)
-        nav.navigateTo(PlannedPaymentsScreen)
+    }
+
+    private fun entry(rule: PlannedPaymentRule = youtube): EditPlannedScreen =
+        EditPlannedScreen(rule.id, rule.type)
+
+    private fun open(screen: EditPlannedScreen, vararg below: com.ivy.navigation.Screen) {
+        below.forEach { nav.navigateTo(it) }
         nav.navigateTo(screen)
+        viewModel.start(screen)
     }
 
-    private fun start() = viewModel.start(EditPlannedScreen(rule.id, TransactionType.EXPENSE))
-
-    @Test
-    fun `an edit followed by save does not generate the payments twice at once`() {
-        viewModel.runAsyncTest { state ->
-            start()
-            eventually(5.seconds) { state().amount shouldBe 10.0 }
-
-            viewModel.onEvent(EditPlannedScreenEvent.OnTitleChanged("Rent"))
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
-
-            eventually(5.seconds) { log.size shouldBe 4 }
-            log shouldBe listOf("start", "end", "start", "end")
-        }
+    private fun change(change: PlannedChange) {
+        viewModel.onEvent(EditPlannedScreenEvent.OnChange(change) { problems += it })
     }
 
+    private fun save(amount: Double) {
+        viewModel.onEvent(EditPlannedScreenEvent.OnSave(amount, canNotify = false) { problems += it })
+    }
+
+    private fun date(month: Int, day: Int) = java.time.LocalDate.of(if (month == 1) 2027 else 2026, month, day)
+
     @Test
-    fun `delete waits for the running generation`() {
-        coEvery { generator.deleteUnpaid(any()) } answers {
-            log += "delete"
-        }
-        viewModel.runAsyncTest { state ->
-            start()
-            eventually(5.seconds) { state().amount shouldBe 10.0 }
+    fun `a new price is saved at once, the payments are not made again`() = viewModel.runAsyncTest { state ->
+        open(entry(), PlannedPaymentsScreen)
+        eventually(5.seconds) { state().isLoading shouldBe false }
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnTitleChanged("Rent"))
-            viewModel.onEvent(EditPlannedScreenEvent.OnDelete)
+        change(PlannedChange.Amount(65_000.0))
 
-            eventually(5.seconds) { log.size shouldBe 3 }
-            log shouldBe listOf("start", "end", "delete")
-        }
+        eventually(5.seconds) { coVerify { store.update(match { it.amount == 65_000.0 }) } }
+        coVerify(exactly = 0) { store.reschedule(any()) }
+        (nav.currentScreen is EditPlannedScreen) shouldBe true
     }
 
     @Test
-    fun `double tap on save closes only the edit screen`() {
-        viewModel.runAsyncTest { state ->
-            start()
-            eventually(5.seconds) { state().amount shouldBe 10.0 }
+    fun `another schedule starts at the next date`() = viewModel.runAsyncTest { state ->
+        open(entry(), PlannedPaymentsScreen)
+        eventually(5.seconds) { state().date shouldBe date(12, 26) }
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
-            eventually(5.seconds) { log.count { it == "end" } shouldBe 1 }
-            delay(200)
+        change(PlannedChange.Schedule(null))
 
-            log.count { it == "end" } shouldBe 1
-            nav.currentScreen shouldBe PlannedPaymentsScreen
-        }
-    }
-
-    @Test
-    fun `a one time payment without an interval can be saved`() {
-        coEvery { ruleDao.findById(rule.id) } returns
-            rule.copy(oneTime = true, intervalN = null, intervalType = null).toEntity()
-        viewModel.runAsyncTest { state ->
-            start()
-            eventually(5.seconds) { state().amount shouldBe 10.0 }
-
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave(20.0))
-
-            eventually(3.seconds) {
-                coVerify { ruleWriter.save(match { it.amount == 20.0 }) }
+        eventually(5.seconds) {
+            coVerify {
+                store.reschedule(
+                    match { it.oneTime && it.intervalN == null && it.startDate == BillsFixture.instant(date(12, 26)) }
+                )
             }
+        }
+    }
+
+    @Test
+    fun `an account of another currency takes the price at the rate of today`() {
+        refs = PlannedFixture.refs(accounts = KitFixtureDomain.accounts() + PlannedFixture.dollars)
+        viewModel.runAsyncTest { state ->
+            open(entry(), PlannedPaymentsScreen)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            change(PlannedChange.Account(PlannedFixture.dollars.id.value))
+
+            // 59.000 at 16.700
+            eventually(5.seconds) { coVerify { store.update(match { it.amount == 3.53 }) } }
+        }
+    }
+
+    @Test
+    fun `without a rate the account stays`() {
+        val yen = PlannedFixture.dollars.copy(asset = com.ivy.data.model.primitive.AssetCode.unsafe("JPY"))
+        refs = PlannedFixture.refs(accounts = KitFixtureDomain.accounts() + yen)
+        viewModel.runAsyncTest { state ->
+            open(entry(), PlannedPaymentsScreen)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            change(PlannedChange.Account(yen.id.value))
+
+            problems shouldBe listOf(PlannedProblem.NoRate)
+            state().account?.name shouldBe "GoPay"
+            coVerify(exactly = 0) { store.update(any()) }
+        }
+    }
+
+    @Test
+    fun `a change that cannot be saved is taken back`() {
+        coEvery { store.update(any()) } throws IllegalStateException("disk full")
+        viewModel.runAsyncTest { state ->
+            open(entry(), PlannedPaymentsScreen)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            change(PlannedChange.Title("Youtube Premium"))
+
+            eventually(5.seconds) { problems.size shouldBe 1 }
+            (problems.single() is PlannedProblem.NotSaved) shouldBe true
+            eventually(5.seconds) { state().title shouldBe "YouTube" }
+        }
+    }
+
+    @Test
+    fun `a new one starts with the first account and the film category`() = viewModel.runAsyncTest { state ->
+        open(EditPlannedScreen(null, TransactionType.EXPENSE))
+
+        eventually(5.seconds) { state().account?.name shouldBe "BCA" }
+        state().category?.name shouldBe "Hiburan"
+        state().date shouldBe date(12, 28)
+        state().isChanged shouldBe false
+    }
+
+    @Test
+    fun `a double tap on save makes one subscription and goes to Langganan`() {
+        coEvery { store.isFirst() } returns true
+        coEvery { store.create(any(), any()) } coAnswers { delay(200) }
+        viewModel.runAsyncTest { state ->
+            open(EditPlannedScreen(null, TransactionType.EXPENSE), PlannedPaymentsScreen)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            change(PlannedChange.Title("Apple Music "))
+
+            save(55_000.0)
+            save(55_000.0)
+
+            eventually(5.seconds) { nav.currentScreen shouldBe PlannedPaymentsScreen }
+            delay(300)
+            coVerify(exactly = 1) {
+                store.create(match { it.title == "Apple Music" && it.amount == 55_000.0 }, emptySet())
+            }
+            memory.day shouldBe date(12, 28)
+            memory.asksNotification shouldBe true
+            nav.back()
+            nav.currentScreen shouldBe MainScreen
+        }
+    }
+
+    @Test
+    fun `saved from Ulangi the new transaction is gone too`() = viewModel.runAsyncTest { state ->
+        val tag = PlannedFixture.tag("Bulanan")
+        val screen = EditPlannedScreen(
+            plannedPaymentRuleId = null,
+            type = TransactionType.EXPENSE,
+            title = "Kos",
+            startDate = date(1, 5),
+            tagIds = listOf(tag),
+            fromEntry = true
+        )
+        open(screen, EditTransactionScreen(null, TransactionType.EXPENSE))
+        eventually(5.seconds) { state().isLoading shouldBe false }
+        // A transaction without a category stays without one
+        state().category shouldBe null
+
+        save(1_500_000.0)
+
+        eventually(5.seconds) { nav.currentScreen shouldBe PlannedPaymentsScreen }
+        coVerify { store.create(match { it.startDate == BillsFixture.instant(date(1, 5)) }, setOf(tag)) }
+        nav.back()
+        nav.currentScreen shouldBe MainScreen
+    }
+
+    @Test
+    fun `a one time payment without an interval can be saved`() = viewModel.runAsyncTest { state ->
+        open(EditPlannedScreen(null, TransactionType.EXPENSE, title = "Kado", oneTime = true))
+        eventually(5.seconds) { state().isLoading shouldBe false }
+
+        save(20_000.0)
+
+        eventually(3.seconds) {
+            coVerify { store.create(match { it.oneTime && it.intervalN == null && it.amount == 20_000.0 }, any()) }
         }
     }
 
@@ -166,35 +250,95 @@ class EditPlannedViewModelTest {
 
     @Test
     fun `a type entered while a new payment loads is kept`() {
-        val accountsLoad = CompletableDeferred<Unit>()
-        coEvery { accountsAct(Unit) } coAnswers {
-            accountsLoad.await()
-            persistentListOf(cash)
+        val load = CompletableDeferred<Unit>()
+        coEvery { loader.load() } coAnswers {
+            load.await()
+            refs
         }
         viewModel.runAsyncTest { state ->
-            viewModel.start(EditPlannedScreen(null, TransactionType.EXPENSE, amount = 7.0))
+            open(EditPlannedScreen(null, TransactionType.EXPENSE, amount = 7.0))
             state().amount shouldBe 7.0
-            viewModel.onEvent(EditPlannedScreenEvent.OnSetTransactionType(TransactionType.INCOME))
+            change(PlannedChange.Type(TransactionType.INCOME))
 
-            accountsLoad.complete(Unit)
+            load.complete(Unit)
 
             eventually(5.seconds) { state().isLoading shouldBe false }
             state().amount shouldBe 7.0
-            state().transactionType shouldBe TransactionType.INCOME
+            state().type shouldBe TransactionType.INCOME
+            state().category?.name shouldBe "Gaji"
         }
     }
 
     @Test
-    fun `the typed amount of an existing payment is saved once and closes the screen`() {
+    fun `stop goes back to Langganan and stops the rule`() = viewModel.runAsyncTest { state ->
+        open(entry(), PlannedPaymentsScreen)
+        eventually(5.seconds) { state().isLoading shouldBe false }
+
+        viewModel.onEvent(EditPlannedScreenEvent.OnStop {})
+
+        nav.currentScreen shouldBe PlannedPaymentsScreen
+        coVerify { billsUseCase.stop(youtube.id) }
+    }
+
+    @Test
+    fun `stopped from Beranda it goes to Langganan`() = viewModel.runAsyncTest { state ->
+        open(entry())
+        eventually(5.seconds) { state().isLoading shouldBe false }
+
+        viewModel.onEvent(EditPlannedScreenEvent.OnStop {})
+
+        nav.currentScreen shouldBe PlannedPaymentsScreen
+        nav.back()
+        nav.currentScreen shouldBe MainScreen
+    }
+
+    @Test
+    fun `a payment that is not made yet is saved before it is paid`() {
+        refs = PlannedFixture.refs(transactions = PlannedFixture.history())
+        val saved = slot<Transaction>()
+        coEvery { store.save(capture(saved)) } returns Unit
         viewModel.runAsyncTest { state ->
-            start()
-            eventually(5.seconds) { state().amount shouldBe 10.0 }
+            open(entry(), PlannedPaymentsScreen)
+            eventually(5.seconds) { state().date shouldBe date(12, 26) }
+            val id: UUID = checkNotNull(state().bill).id
 
-            viewModel.onEvent(EditPlannedScreenEvent.OnSave(25.0))
+            viewModel.onEvent(EditPlannedScreenEvent.OnOpenBill)
+            viewModel.onEvent(EditPlannedScreenEvent.OnBill(PayChange.Amount(61_000.0)) {})
+            viewModel.onEvent(EditPlannedScreenEvent.OnPay {})
 
-            eventually(5.seconds) { nav.currentScreen shouldBe PlannedPaymentsScreen }
-            coVerify(exactly = 1) { ruleWriter.save(any()) }
-            coVerify { ruleWriter.save(match { it.amount == 25.0 }) }
+            saved.captured.id shouldBe TransactionId(id)
+            saved.captured.time shouldBe BillsFixture.instant(date(12, 26))
+            saved.captured.settled shouldBe false
+            coVerifyOrder {
+                store.save(any())
+                billsUseCase.pay(id, any())
+            }
+            val paid = slot<(Transaction) -> Transaction>()
+            coVerify { billsUseCase.pay(id, capture(paid)) }
+            (paid.captured(saved.captured) as Expense).value.amount.value shouldBe 61_000.0
+            // The price of the subscription stays
+            state().amount shouldBe 59_000.0
+        }
+    }
+
+    @Test
+    fun `a copy starts at the next date and keeps the tags`() {
+        val tag = PlannedFixture.tag("Kerja")
+        refs = refs.copy(tagged = mapOf(youtube.id to setOf(tag)))
+        viewModel.runAsyncTest { state ->
+            open(entry(), PlannedPaymentsScreen)
+            eventually(5.seconds) { state().date shouldBe date(12, 26) }
+
+            viewModel.onEvent(EditPlannedScreenEvent.OnCopy)
+
+            val copy = nav.currentScreen as EditPlannedScreen
+            copy.plannedPaymentRuleId shouldBe null
+            copy.startDate shouldBe date(12, 26)
+            copy.tagIds shouldBe listOf(tag)
+            copy.amount shouldBe 59_000.0
+            copy.title shouldBe "YouTube"
+            copy.accountId shouldBe KitFixtureDomain.accountId("gopay")
+            KitFixture.Today.isBefore(copy.startDate) shouldBe true
         }
     }
 }

@@ -1,292 +1,252 @@
 package com.ivy.planned.edit
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.node.Ref
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.ivy.base.model.TransactionType
-import com.ivy.design.utils.hideKeyboard
-import com.ivy.legacy.ui.component.edit.AccountRow
-import com.ivy.legacy.ui.component.edit.AccountSheet
-import com.ivy.legacy.ui.component.edit.AmountEntry
-import com.ivy.legacy.ui.component.edit.CategoryChoice
-import com.ivy.legacy.ui.component.edit.DayRow
-import com.ivy.legacy.ui.component.edit.DeleteEntryButton
-import com.ivy.legacy.ui.component.edit.DeleteSheet
-import com.ivy.legacy.ui.component.edit.EntryAmount
-import com.ivy.legacy.ui.component.edit.EntryInputFrame
-import com.ivy.legacy.ui.component.edit.EntryRow
-import com.ivy.legacy.ui.component.edit.NameRow
-import com.ivy.legacy.ui.component.edit.NameSheet
-import com.ivy.legacy.ui.component.edit.NoteRow
-import com.ivy.legacy.ui.component.edit.rememberAmountEntry
+import com.ivy.legacy.ui.kit.NotificationKind
+import com.ivy.legacy.ui.kit.notificationsAllowed
+import com.ivy.legacy.ui.kit.rememberKitEntry
+import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.EditPlannedScreen
+import com.ivy.navigation.Picked
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
+import com.ivy.planned.list.WriteResult
+import com.ivy.planned.list.writeToast
 import com.ivy.ui.R
+import com.ivy.ui.kit.component.rememberDraftGuard
+import com.ivy.ui.kit.frame.LocalBaseCurrency
+import com.ivy.ui.kit.frame.KitToast
+import com.ivy.ui.kit.frame.LocalKitOverlay
+import com.ivy.ui.kit.frame.rememberKitScroll
+import com.ivy.ui.kit.input.rememberKeypadState
+import com.ivy.ui.kit.input.rememberMissingField
 import com.ivy.ui.motion.isScreenCurrent
-import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.wallet.ui.theme.modal.DeleteModal
-import com.ivy.wallet.ui.theme.modal.RecurringRuleModal
-import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
-import com.ivy.wallet.ui.theme.modal.edit.AccountModal
-import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
-import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
-import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
-import com.ivy.wallet.ui.theme.modal.edit.DescriptionModal
+import kotlinx.coroutines.launch
 
+/** One subscription, or the form of a new one. */
 @Composable
-fun BoxWithConstraintsScope.EditPlannedScreen(screen: EditPlannedScreen) {
+fun EditPlannedScreen(screen: EditPlannedScreen) {
     val viewModel: EditPlannedViewModel = screenScopedViewModel()
-    val uiState = viewModel.uiState()
+    val latest = viewModel.uiState()
+    // While the screen moves away the view model can already load another one
+    val last = remember(screen) { Ref<EditPlannedScreenState>() }
+    if (viewModel.isShowing(screen)) last.value = latest
+    val onEvent: (EditPlannedScreenEvent) -> Unit = remember(viewModel, screen) {
+        { event -> if (viewModel.isShowing(screen)) viewModel.onEvent(event) }
+    }
 
+    val nav = navigation()
+    val problem = rememberProblemToast()
     // The screen can come back before it is gone, when another one used the same view model
     val isCurrent = isScreenCurrent()
     LaunchedEffect(screen, isCurrent) {
-        if (isCurrent) viewModel.start(screen)
+        if (isCurrent) {
+            viewModel.start(screen)
+            val picked = nav.takeResult() as? Picked
+            if (picked != null) viewModel.onEvent(EditPlannedScreenEvent.OnPicked(picked, problem))
+        }
     }
 
-    val started = uiState.takeIf { viewModel.isShowing(screen) }
-    // While the screen moves away the view model can already load another payment
-    val last = remember { Ref<EditPlannedScreenState>() }
-    if (started?.isLoading == false) last.value = started
-
-    PlannedInput(
-        screen = screen,
-        type = started?.transactionType ?: last.value?.transactionType ?: screen.type,
-        state = last.value,
-        onEvent = remember(viewModel, screen) {
-            { event -> if (viewModel.isShowing(screen)) viewModel.onEvent(event) }
-        }
-    )
+    val state = last.value ?: return
+    if (screen.plannedPaymentRuleId == null) {
+        NewPlanned(screen, state, onEvent)
+    } else {
+        Subscription(screen, state, viewModel.isListBelow(), onEvent)
+    }
 }
 
-private val PlannedTypes = listOf(TransactionType.EXPENSE, TransactionType.INCOME)
-
-private enum class PlannedSheet { Account, Delete, Discard, Name, Note }
-
-/**
- * A payment that comes later, once or again and again. One that exists is saved on every change, and
- * its amount as soon as the screen is left.
- *
- * @param type can be changed while the payment still loads.
- * @param state null while the payment loads.
- */
-@Suppress("LongMethod", "CyclomaticComplexMethod")
+/** "Belum ada kurs", or "Belum kesimpan" with "Coba lagi". */
 @Composable
-internal fun BoxWithConstraintsScope.PlannedInput(
+private fun rememberProblemToast(): (PlannedProblem) -> Unit {
+    val overlay = LocalKitOverlay.current
+    val noRate = stringResource(R.string.k3_common_no_rate)
+    val notSaved = stringResource(R.string.k3_common_not_saved)
+    val retry = stringResource(R.string.k3_common_retry)
+    return remember(overlay, noRate, notSaved, retry) {
+        fun(problem: PlannedProblem) {
+            overlay.show(
+                when (problem) {
+                    PlannedProblem.NoRate -> KitToast(noRate, isError = true)
+                    is PlannedProblem.NotSaved -> KitToast(notSaved, retry, isError = true) { problem.retry() }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun Subscription(
     screen: EditPlannedScreen,
-    type: TransactionType,
-    state: EditPlannedScreenState?,
+    state: EditPlannedScreenState,
+    isListBelow: Boolean,
     onEvent: (EditPlannedScreenEvent) -> Unit,
-    entry: AmountEntry = rememberAmountEntry(),
+    /** The sheet that lies open, for a snapshot. */
+    initialSheet: SubSheet? = null,
 ) {
+    var sheet by rememberSaveable { mutableStateOf(initialSheet) }
     val nav = navigation()
-    val view = LocalView.current
-    val isNew = screen.plannedPaymentRuleId == null
-    val amount = state?.amount ?: screen.amount ?: 0.0
-    // The keys do not change after the payment has loaded
-    val currency = state?.currency ?: remember { IvyCurrency.getDefault().code }
-    val hasRule = state != null && hasRecurringRule(
-        startDate = state.startDate,
-        intervalN = state.intervalN,
-        intervalType = state.intervalType,
-        oneTime = state.oneTime
-    )
+    val overlay = LocalKitOverlay.current
+    val name = state.displayName()
 
-    var sheet: PlannedSheet? by remember { mutableStateOf(null) }
-    var category: CategoryModalData? by remember { mutableStateOf(null) }
-    var account: AccountModalData? by remember { mutableStateOf(null) }
-    var rule: RecurringRuleModalData? by remember { mutableStateOf(null) }
-    val showRule = {
-        rule = RecurringRuleModalData(
-            initialStartDate = state?.startDate,
-            initialIntervalN = state?.intervalN,
-            initialIntervalType = state?.intervalType,
-            initialOneTime = state?.oneTime == true
-        )
-    }
-    val save = {
-        view.hideKeyboard()
-        if (hasRule) onEvent(EditPlannedScreenEvent.OnSave(entry.value(amount))) else showRule()
+    val recorded = writeToast(stringResource(R.string.k3_common_recorded))
+    val skipped = writeToast(stringResource(R.string.k3_common_skipped))
+    val stopped = writeToast(stringResource(R.string.k3_sub_stopped, name))
+    val resumedText = stringResource(R.string.k3_sub_resumed, name)
+    val notResumed = writeToast(resumedText)
+
+    BackHandler(enabled = !isListBelow && nav.currentScreen == screen) {
+        onEvent(EditPlannedScreenEvent.Back)
     }
 
-    val hasTypedAmount by remember(entry, amount) {
-        derivedStateOf {
-            entry.draft != null && entry.value(amount) > 0 && entry.value(amount) != amount
-        }
-    }
-    val isUnsaved = isNew && (
-        amount > 0 || hasTypedAmount || !state?.title.isNullOrBlank() || !state?.description.isNullOrBlank()
-        )
-    val leave: () -> Unit = {
-        when {
-            isUnsaved -> sheet = PlannedSheet.Discard
-            hasTypedAmount -> save()
-            else -> nav.back()
-        }
-    }
-    // A screen that closes must not take the back press of the one below
-    BackHandler(
-        enabled = (isUnsaved || hasTypedAmount) && nav.currentScreen == screen,
-        onBack = leave
-    )
-
-    val name = state?.title?.takeIf { it.isNotBlank() }
-        ?: state?.category?.name?.value
-        ?: stringResource(R.string.planned_payments)
-    EntryInputFrame(
-        title = when {
-            isNew -> stringResource(R.string.new_planned_payment)
-            state == null -> ""
-            else -> name
+    SubPage(
+        state = state,
+        flyKey = screen.plannedPaymentRuleId?.let { "sub-$it" },
+        onEvent = onEvent,
+        onSheet = {
+            if (it == SubSheet.Bill) onEvent(EditPlannedScreenEvent.OnOpenBill)
+            sheet = it
         },
-        type = type,
-        types = PlannedTypes,
-        amount = EntryAmount(
-            entry = entry,
-            amount = amount,
-            currency = currency,
-            canSave = state != null,
-            saveTestTag = "editPlannedScreen_set",
-            onSave = save,
-            shownCurrency = state?.currency?.takeIf { it != state.baseCurrency }
-        ),
-        rows = plannedRows(
-            state = state,
-            hasRule = hasRule,
-            onAccount = { sheet = PlannedSheet.Account },
-            onRule = { if (state != null) showRule() },
-            onName = { sheet = PlannedSheet.Name },
-            onNote = { sheet = PlannedSheet.Note }
-        ),
-        onBack = leave,
-        onTypeChange = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
-        actions = {
-            if (!isNew) DeleteEntryButton { if (state != null) sheet = PlannedSheet.Delete }
+        onResume = {
+            onEvent(
+                EditPlannedScreenEvent.OnResume { result ->
+                    // There is no "Batalin": "Stop langganan" is right below
+                    if (result is WriteResult.Done) {
+                        overlay.show(KitToast(resumedText))
+                    } else {
+                        notResumed(result)
+                    }
+                }
+            )
         }
-    ) {
-        CategoryChoice(
-            categories = state?.categories.orEmpty(),
-            selected = state?.category,
-            isKnown = state != null,
-            onSelect = { onEvent(EditPlannedScreenEvent.OnCategoryChanged(it)) },
-            onEdit = { category = CategoryModalData(it) },
-            onAdd = { category = CategoryModalData(null) }
+    )
+    SubSheets(
+        state = state,
+        sheet = sheet,
+        dateTitle = if (state.isLate && state.every != null) {
+            stringResource(R.string.k3_common_upcoming)
+        } else {
+            dateLabel(state)
+        },
+        actions = SubActions(
+            onEvent = onEvent,
+            show = { sheet = it },
+            open = {
+                sheet = null
+                onEvent(EditPlannedScreenEvent.Open(it))
+            },
+            onProblem = rememberProblemToast(),
+            onSkip = { onEvent(EditPlannedScreenEvent.OnSkip(skipped)) },
+            onStop = { onEvent(EditPlannedScreenEvent.OnStop(stopped)) },
+            onPay = { onEvent(EditPlannedScreenEvent.OnPay(recorded)) }
         )
-    }
-
-    if (state == null) return
-    // A transaction that is turned into a planned payment only misses its date
-    LaunchedEffect(Unit) {
-        if (isNew && screen.mandatoryFilled() && !hasRule) showRule()
-    }
-
-    AccountSheet(
-        visible = sheet == PlannedSheet.Account,
-        title = stringResource(R.string.account),
-        accounts = state.accounts,
-        selected = state.account,
-        onSelect = { onEvent(EditPlannedScreenEvent.OnAccountChanged(it)) },
-        onAdd = {
-            account = AccountModalData(account = null, baseCurrency = state.currency, balance = 0.0)
-        },
-        dismiss = { sheet = null }
-    )
-    NameSheet(
-        visible = sheet == PlannedSheet.Name,
-        name = state.title,
-        suggestions = emptySet(),
-        onType = {},
-        onSave = { if (it != state.title.orEmpty()) onEvent(EditPlannedScreenEvent.OnTitleChanged(it)) },
-        dismiss = { sheet = null }
-    )
-    DescriptionModal(
-        visible = sheet == PlannedSheet.Note,
-        title = stringResource(R.string.note),
-        description = state.description,
-        onDescriptionChanged = { onEvent(EditPlannedScreenEvent.OnDescriptionChanged(it)) },
-        dismiss = { sheet = null }
-    )
-    RecurringRuleModal(
-        modal = rule,
-        onRuleChanged = { startDate, oneTime, intervalN, intervalType ->
-            onEvent(EditPlannedScreenEvent.OnRuleChanged(startDate, oneTime, intervalN, intervalType))
-        },
-        dismiss = { rule = null }
-    )
-    DeleteSheet(
-        visible = sheet == PlannedSheet.Delete,
-        name = name,
-        description = stringResource(R.string.planned_payment_confirm_deletion_description),
-        onDelete = { onEvent(EditPlannedScreenEvent.OnDelete) },
-        dismiss = { sheet = null }
-    )
-    DeleteModal(
-        visible = sheet == PlannedSheet.Discard,
-        title = stringResource(R.string.discard_entry_title),
-        description = stringResource(R.string.discard_entry_description),
-        buttonText = stringResource(R.string.discard),
-        dismiss = { sheet = null }
-    ) {
-        sheet = null
-        nav.back()
-    }
-    CategoryModal(
-        modal = category,
-        onCreateCategory = { onEvent(EditPlannedScreenEvent.OnCreateCategory(it)) },
-        onEditCategory = { onEvent(EditPlannedScreenEvent.OnEditCategory(it)) },
-        dismiss = { category = null }
-    )
-    AccountModal(
-        modal = account,
-        onCreateAccount = { onEvent(EditPlannedScreenEvent.OnCreateAccount(it)) },
-        onEditAccount = { _, _ -> },
-        dismiss = { account = null }
     )
 }
 
-private fun plannedRows(
-    state: EditPlannedScreenState?,
-    hasRule: Boolean,
-    onAccount: () -> Unit,
-    onRule: () -> Unit,
-    onName: () -> Unit,
-    onNote: () -> Unit,
-): List<EntryRow> = listOf(
-    { index, count ->
-        AccountRow(index, count, state?.account, isKnown = state != null, onClick = onAccount)
-    },
-    { index, count ->
-        DayRow(
-            index = index,
-            count = count,
-            date = state?.startDate?.toLocalDate().takeIf { hasRule },
-            label = stringResource(
-                if (state?.oneTime == true) R.string.csv_col_date else R.string.starts_on
-            ),
-            onClick = onRule
+@Composable
+internal fun NewPlanned(
+    screen: EditPlannedScreen,
+    state: EditPlannedScreenState,
+    onEvent: (EditPlannedScreenEvent) -> Unit,
+    form: NewPlannedForm = rememberNewPlannedForm(),
+    /** The sheet that lies open, for a snapshot. */
+    initialSheet: SubSheet? = null,
+) {
+    var sheet by rememberSaveable { mutableStateOf(initialSheet) }
+    val nav = navigation()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val problem = rememberProblemToast()
+    val entry = rememberKitEntry(value = state.amount, currency = state.entryCurrency())
+
+    val guard = rememberDraftGuard(
+        // A screen that closes must not take the back press of the one below
+        isChanged = state.isChanged && nav.currentScreen == screen,
+        onLeave = { onEvent(EditPlannedScreenEvent.Back) },
+        title = stringResource(R.string.k3_subnew_discard_title)
+    )
+    val latest by rememberUpdatedState(state)
+
+    fun ask(field: String) {
+        form.missing.ask(field)
+        form.keypad.isUp = field == MissingAmount
+        if (field == MissingName) form.name.requestFocus()
+        scope.launch { form.show(field) }
+    }
+
+    fun save() {
+        // "Pakai" of the calculator comes first
+        if (latest.isLoading || entry.isCalculating) return
+        val amount = entry.value ?: latest.amount
+        when {
+            amount == 0.0 -> ask(MissingAmount)
+            latest.title.isBlank() -> ask(MissingName)
+            latest.account == null -> ask(MissingAccount)
+            else -> onEvent(
+                EditPlannedScreenEvent.OnSave(
+                    amount = amount,
+                    canNotify = notificationsAllowed(context, NotificationKind.Bills),
+                    onProblem = problem
+                )
+            )
+        }
+    }
+
+    val addAccount = {
+        onEvent(EditPlannedScreenEvent.Open(EditAccountScreen(accountId = null)))
+    }
+    NewPlannedPage(
+        state = state,
+        entry = entry,
+        form = form,
+        onEvent = onEvent,
+        onSheet = { sheet = it },
+        onAddAccount = addAccount,
+        onBack = guard::leave,
+        onSave = ::save
+    )
+    SubSheets(
+        state = state,
+        sheet = sheet,
+        dateTitle = dateTitle(state),
+        actions = SubActions(
+            onEvent = onEvent,
+            show = { sheet = it },
+            open = {
+                sheet = null
+                onEvent(EditPlannedScreenEvent.Open(it))
+            },
+            onProblem = problem,
+            onSkip = {},
+            onStop = {},
+            onPay = {}
         )
-    },
-    { index, count ->
-        RepeatsRow(
-            index = index,
-            count = count,
-            hasRule = hasRule,
-            intervalN = state?.intervalN,
-            intervalType = state?.intervalType,
-            oneTime = state?.oneTime == true,
-            onClick = onRule
-        )
-    },
-    { index, count -> NameRow(index, count, state?.title, onClick = onName) },
-    { index, count -> NoteRow(index, count, state?.description, onClick = onNote) }
-)
+    )
+}
+
+/** Of the keys and the symbol, the currency of the app until the account is known. */
+@Composable
+private fun EditPlannedScreenState.entryCurrency(): String = currency.ifEmpty { LocalBaseCurrency.current }
+
+@Composable
+internal fun rememberNewPlannedForm(
+    isKeypadUp: Boolean = true,
+    missing: String? = null,
+): NewPlannedForm {
+    val keypad = rememberKeypadState(isKeypadUp)
+    val field = rememberMissingField(missing)
+    val list = rememberKitScroll()
+    val name = remember { FocusRequester() }
+    return remember(keypad, field, list, name) { NewPlannedForm(keypad, field, list, name) }
+}

@@ -103,7 +103,7 @@ data class EditPlannedScreen(
     val fromEntry: Boolean = false,
 ) : Screen {
     override val isLegacy: Boolean
-        get() = true
+        get() = false
     override val rises: Boolean
         get() = plannedPaymentRuleId == null
     override val pane: PaneRole
