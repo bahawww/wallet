@@ -49,7 +49,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontWeight // kit-ok: weights of 01 and 04
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
@@ -154,7 +154,8 @@ fun PinPage(state: PinState, onEvent: (PinEvent) -> Unit, modifier: Modifier = M
 private fun Upgrade(onOpen: () -> Unit) {
     val insets = kitInsets()
     Box(Modifier.widthIn(max = MaxWidth.dp).fillMaxSize()) {
-        Wallet(Modifier.align(Alignment.Center))
+        // As in the picture: 3 below the middle
+        WalletIconBlack(Kit.colors.isDark, Modifier.align(Alignment.Center).padding(top = 6.dp))
         KitButton(
             text = stringResource(R.string.k3_lock_unlock),
             onClick = onOpen,
@@ -164,14 +165,6 @@ private fun Upgrade(onOpen: () -> Unit) {
         )
     }
 }
-
-/** The drawing in the box of the pictures: it has some air below it. */
-@Composable
-internal fun Wallet(modifier: Modifier = Modifier) {
-    Box(modifier.height(WalletBox), Alignment.TopCenter) { WalletIconBlack(Kit.colors.isDark) }
-}
-
-internal val WalletBox = 110.dp
 
 @Composable
 private fun Popups(popup: PinPopup, onEvent: (PinEvent) -> Unit) {
@@ -195,13 +188,14 @@ private fun Head(state: PinState, space: Dp, onEvent: (PinEvent) -> Unit, modifi
     val tiny = space < SmallTitleSpace.dp
     Column(modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
         if (space >= WalletSpace.dp) {
-            Wallet()
+            WalletIconBlack(Kit.colors.isDark)
             Spacer(Modifier.height(18.dp))
         }
         Title(state, tiny)
         Spacer(Modifier.height(if (tiny) 8.dp else 18.dp))
         Dots(state, if (tiny) 8.dp else 18.dp)
         // Hangs below the dots: it does not move what is centered
+        Spacer(Modifier.height(8.dp))
         Box(
             Modifier.layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(minHeight = 0))
@@ -346,7 +340,6 @@ private fun Forgot(isShown: Boolean, onEvent: (PinEvent) -> Unit) {
     val pressed by interaction.collectIsPressedAsState()
     Box(
         Modifier
-            .padding(top = 8.dp)
             .alpha(if (pressed) PressedAlpha else alpha)
             .height(ForgotHeight)
             .then(
@@ -362,7 +355,7 @@ private fun Forgot(isShown: Boolean, onEvent: (PinEvent) -> Unit) {
         val type = Kit.type
         BasicText(
             stringResource(R.string.k3_lock_forgot),
-            style = type.label.copy(color = Kit.colors.on2, fontWeight = FontWeight.SemiBold),
+            style = type.label.copy(color = Kit.colors.on2, fontWeight = FontWeight.SemiBold), // kit-ok: 15 w600
         )
     }
 }

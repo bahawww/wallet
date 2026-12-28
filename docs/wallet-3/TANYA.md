@@ -52,7 +52,6 @@
 - `langganan-*`, `semua-jadwal-*`: keterangan baris di gambar tanpa `tnum` ("1 Jan", "10 Des"), `01` sub bertanda t. Sementara: ikut 01.
 - `semua-jadwal-tahan-l/d`: latar menu tahan buram di gambar, tajam di snapshot (blur tidak tergambar di bingkai uji). `-hapus-l` sebaliknya: baris di bawah bar tajam di gambar, pudar di app. Dilihat di HP pada tahap 7.
 - BigNumber dan KitBar dua baris belum punya kalimat TalkBack sendiri ("Buka Transport", "ganti periode"). Dikerjakan pemimpin di tahap 6 bersama fokus judul.
-- `tren-bawah-l` (y=300): gambar bisa bergulir 145 dp, app 83 dp karena `02` bawah = inset nav + 110 (gambar seperti nav + 172). Sementara: ikut 02, gambar ini GAGAL.
 - `tren-tanpa-pemasukan-l`: ikon baris "Per bulan" di gambar garis turun, `layar/tren.md` menulis `kit_trend_expense` (hampir datar). Sementara: ikut spec, GAGAL di ikon.
 - `layar/tren.md`: bulan lampau yang dipilih sebelum bulan pertama berdata. Sementara: saldo dan selisih memakai bulan berjalan.
 - `atur-kategori-cari-l`: gambar memberi jarak 16 di atas kotak cari, `layar/atur-kategori.md` hanya menulis bawah 26. Sementara: ikut gambar.
@@ -61,3 +60,7 @@
 - `kurs-tambah-l`: gambar tidak memuat mata uang lama (ADP, AFA, ...) yang ada di `IvyCurrency.getAvailable` lewat `kitCurrencies`. Sementara: daftar dari kode yang ada. Mata uang lama dibuang?
 - `budget-baru-k`: huruf Segmented di gambar 360/1,3 tidak ikut membesar, di `kategori-baru-k` ikut. Sementara: ikut membesar (03).
 - `utang-baru-turun-l`: gambar tergulir 127 dp padahal isi muat sehalaman saat papan turun, jadi halaman aplikasi tidak bisa digulir. Sementara: ikut spec (digulir hanya kalau tidak muat).
+- `layar/import.md`, File CSV: `parseDecimal` 2.0 membaca "28.000" sebagai 28. Sementara: kalau HP memakai koma desimal dan semua angka kolom Jumlah berpola ribuan bertitik, titik dibaca sebagai ribuan (hanya File CSV). Benar?
+- `import-belum-l`: gambar menulis Tipe dan Tanggal "Pilih kolomnya", padahal tebakan nama kolom di spec cocok dengan "D/K" dan "Tgl". Sementara: ikut spec (kolom ditebak).
+- `tentang-l/d/k`: gambar memberi 46 dp antara versi dan baris pertama, spec (`layar/tentang`) menulis 40. Sementara: ikut spec.
+- `setting-uang-l`: daftar mata uang aplikasi memuat ADP (Peseta Andorra) di huruf A, gambar tidak. Berkas: daftar mata uang bersama (`kitCurrencies`). Saring kode usang?

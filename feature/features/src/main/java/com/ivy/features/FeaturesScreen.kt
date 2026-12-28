@@ -1,98 +1,55 @@
 package com.ivy.features
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.GroupTitle
-import com.ivy.ui.component.GroupedSwitchItem
-import com.ivy.ui.component.WalletScaffold
-import kotlinx.collections.immutable.persistentListOf
+import com.ivy.ui.kit.component.DayHeader
+import com.ivy.ui.kit.component.SwitchRow
+import com.ivy.ui.kit.frame.KitBar
+import com.ivy.ui.kit.frame.KitPage
+
+private val FirstHeaderTop = 8.dp
 
 @Composable
 fun FeaturesScreenImpl(
     viewModel: FeaturesViewModel = screenScopedViewModel()
 ) {
+    val nav = navigation()
     FeaturesUi(
-        uiState = viewModel.uiState(),
-        onEvent = viewModel::onEvent
+        state = viewModel.uiState(),
+        onEvent = viewModel::onEvent,
+        onBack = { nav.back() },
     )
 }
 
 @Composable
-private fun FeaturesUi(
-    uiState: FeaturesUiState,
+internal fun FeaturesUi(
+    state: FeaturesUiState,
     onEvent: (FeaturesUiEvent) -> Unit,
+    onBack: () -> Unit,
 ) {
-    val nav = navigation()
-
-    WalletScaffold(
-        title = stringResource(R.string.features),
-        onBack = { nav.back() }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        ) {
-            uiState.groups.forEach { group ->
-                item { GroupTitle(stringResource(group.title)) }
-                itemsIndexed(group.features) { index, feature ->
-                    GroupedSwitchItem(
-                        index = index,
-                        count = group.features.size,
-                        checked = feature.enabled,
-                        onCheckedChange = {
-                            onEvent(FeaturesUiEvent.ToggleFeature(feature.key))
-                        },
-                        supporting = feature.text.description?.let {
-                            { Text(text = stringResource(it)) }
-                        }
-                    ) {
-                        Text(text = stringResource(feature.text.name))
-                    }
+    KitPage(bar = { KitBar(title = stringResource(R.string.k3_settings_features), onBack = onBack) }) {
+        FeatureSection.entries.forEach { section ->
+            item(key = section.name) {
+                val title = stringResource(section.title)
+                if (section == FeatureSection.entries.first()) {
+                    DayHeader(title, top = FirstHeaderTop)
+                } else {
+                    DayHeader(title)
+                }
+            }
+            FeatureSwitch.entries.filter { it.section == section }.forEach { switch ->
+                item(key = switch.name) {
+                    SwitchRow(
+                        title = stringResource(switch.label),
+                        checked = state.checked[switch] ?: false,
+                        onChange = { onEvent(FeaturesUiEvent.Toggle(switch)) },
+                    )
                 }
             }
         }
-    }
-}
-
-/** For screenshot testing */
-@Composable
-fun FeaturesScreenUiTest(isDark: Boolean) {
-    fun feature(key: String, enabled: Boolean) =
-        FeatureViewState(key, featureTexts.getValue(key), enabled)
-
-    IvyPreview(isDark) {
-        FeaturesUi(
-            uiState = FeaturesUiState(
-                persistentListOf(
-                    FeatureGroupViewState(
-                        R.string.accounts,
-                        persistentListOf(
-                            feature("hide_total_balance", true),
-                        )
-                    ),
-                    FeatureGroupViewState(
-                        R.string.other,
-                        persistentListOf(
-                            feature("show_title_suggestions", true),
-                            feature("enable_standard_keypad_layout", false),
-                            feature("show_account_color", false),
-                        )
-                    ),
-                )
-            ),
-            onEvent = {}
-        )
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -247,7 +248,9 @@ internal fun Modifier.heroEdge(): Modifier {
 @Composable
 fun rememberKitScroll(): LazyListState {
     val start = with(LocalDensity.current) { LocalKitPreview.current.scroll.dp.roundToPx() }
-    return rememberLazyListState(initialFirstVisibleItemScrollOffset = start)
+    if (start == 0) return rememberLazyListState()
+    // The insets come after the first frame of a snapshot: before them the page is too short for its end
+    return key(kitInsets()) { rememberLazyListState(initialFirstVisibleItemScrollOffset = start) }
 }
 
 /** Wider than its parent by [side] on the left and on the right: rows of pills, the strip of categories. */

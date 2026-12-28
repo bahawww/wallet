@@ -1,79 +1,54 @@
 package com.ivy.attributions
 
-import javax.inject.Inject
+import com.ivy.ui.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import javax.inject.Inject
 
+private const val Apache = "Apache 2.0"
+private const val Mit = "MIT"
+private const val Cc0 = "CC0"
+
+/** The table of tentang.md. Names and licenses are not translated; the full texts are in docs/licenses. */
 class AttributionsProvider @Inject constructor() {
-    private val attributionItems = persistentListOf(
-        AttributionItem.Divider(sectionName = "Icons"),
-        AttributionItem.Attribution(name = "iconsax", link = "https://iconsax.io"),
-        AttributionItem.Attribution(
-            name = "Material Symbols Google",
-            link = "https://fonts.google.com/icons"
-        ),
-        AttributionItem.Attribution(
-            name = "coolicons",
-            link = "https://coolicons.cool"
-        ),
-        AttributionItem.Attribution(
-            name = "Phosphor Icons (MIT License)",
-            link = "https://phosphoricons.com"
-        ),
-
+    fun provideAttributions(): ImmutableList<AttributionItem> = persistentListOf(
+        group(R.string.k3_common_app),
+        item("Ivy Wallet", "GPL-3.0", "github.com/Ivy-Apps"),
+        group(R.string.k3_license_icons),
+        item("Phosphor Icons", Mit, "phosphoricons.com"),
+        item("Inter", "OFL 1.1", "rsms.me/inter"),
+        group(R.string.k3_license_logos),
+        item("Simple Icons", Cc0, "simpleicons.org"),
+        item("Bootstrap Icons", Mit, "icons.getbootstrap.com"),
+        item("Devicon", Mit, "devicon.dev"),
+        item("idn-finlogos", "CC BY-NC 4.0", "github.com/search?q=idn-finlogos"),
         // Where the rates of the exchange rates screen come from
-        AttributionItem.Divider(sectionName = "Exchange rates"),
-        AttributionItem.Attribution(name = "Frankfurter", link = "https://frankfurter.dev"),
-        AttributionItem.Attribution(
-            name = "currency-api",
-            link = "https://github.com/fawazahmed0/exchange-api"
-        ),
-
-        AttributionItem.Divider(sectionName = "Tech Stack"),
-        AttributionItem.Attribution(
-            name = "Kotlin",
-            link = "https://kotlinlang.org"
-        ),
-        AttributionItem.Attribution(
-            name = "Jetpack Compose",
-            link = "https://developer.android.com/jetpack/compose"
-        ),
-        AttributionItem.Attribution(
-            name = "Kotlin Coroutines",
-            link = "https://kotlinlang.org/docs/coroutines-overview.html"
-        ),
-        AttributionItem.Attribution(
-            name = "Kotlin Flow",
-            link = "https://kotlinlang.org/docs/flow.html"
-        ),
-        AttributionItem.Attribution(
-            name = "Hilt",
-            link = "https://dagger.dev/hilt"
-        ),
-        AttributionItem.Attribution(
-            name = "ArrowKt",
-            link = "https://arrow-kt.io"
-        ),
-        AttributionItem.Attribution(
-            name = "DataStore",
-            link = "https://developer.android.com/topic/libraries/architecture/datastore"
-        ),
-        AttributionItem.Attribution(
-            name = "Room DB",
-            link = "https://developer.android.com/training/data-storage/room"
-        ),
-        AttributionItem.Attribution(
-            name = "Ktor Client",
-            link = "https://ktor.io/docs/getting-started-ktor-client.html"
-        ),
-        AttributionItem.Attribution(
-            name = "KotlinX Serialization",
-            link = "https://kotlinlang.org/docs/serialization.html"
-        ),
-        AttributionItem.Attribution(name = "Timber")
+        group(R.string.k3_common_rates),
+        item("Frankfurter", Mit, "frankfurter.dev"),
+        item("currency-api", Cc0, "github.com/fawazahmed0/exchange-api"),
+        group(R.string.k3_license_tech, Apache),
+        item("Kotlin", null, "kotlinlang.org"),
+        item("Jetpack Compose", null, "developer.android.com/jetpack/compose"),
+        item("Kotlin Coroutines", null, "kotlinlang.org/docs/coroutines-overview.html"),
+        item("Kotlin Flow", null, "kotlinlang.org/docs/flow.html"),
+        item("Hilt", null, "dagger.dev/hilt"),
+        item("ArrowKt", null, "arrow-kt.io"),
+        item("DataStore", null, "developer.android.com/topic/libraries/architecture/datastore"),
+        item("Room", null, "developer.android.com/training/data-storage/room"),
+        item("Ktor", null, "ktor.io/docs/getting-started-ktor-client.html"),
+        item("KotlinX Serialization", null, "kotlinlang.org/docs/serialization.html"),
+        item("Timber", null, "github.com/JakeWharton/timber"),
+        item("WorkManager", null, "developer.android.com/topic/libraries/architecture/workmanager"),
+        item("Glance", null, "developer.android.com/develop/ui/compose/glance"),
+        item("Coil", null, "coil-kt.github.io"),
+        item("OpenCSV", null, "opencsv.sourceforge.net"),
+        item("Commons Lang", null, "commons.apache.org"),
+        item("Keval", Mit, "github.com/notKamui/Keval"),
     )
 
-    fun provideAttributions(): ImmutableList<AttributionItem> {
-        return attributionItems
-    }
+    private fun group(name: Int, license: String? = null): AttributionItem =
+        AttributionItem.Divider(name, license)
+
+    private fun item(name: String, license: String?, address: String): AttributionItem =
+        AttributionItem.Attribution(name, license, "https://$address")
 }

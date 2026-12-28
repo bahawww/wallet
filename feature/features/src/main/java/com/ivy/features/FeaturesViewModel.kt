@@ -4,64 +4,59 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import com.ivy.domain.features.FeatureGroup
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.domain.features.Features
 import com.ivy.ui.ComposeViewModel
-import com.ivy.ui.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @Stable
 @SuppressLint("StaticFieldLeak")
 @HiltViewModel
 class FeaturesViewModel @Inject constructor(
     private val features: Features,
+    private val sharedPrefs: SharedPrefs,
     @ApplicationContext
     private val context: Context
 ) : ComposeViewModel<FeaturesUiState, FeaturesUiEvent>() {
 
-    @Composable
-    override fun uiState(): FeaturesUiState = FeaturesUiState(groups = getGroups())
+    private var countsTransfers by mutableStateOf(readCountsTransfers())
 
-    @SuppressLint("BuildListAdds")
     @Composable
-    private fun getGroups(): ImmutableList<FeatureGroupViewState> = features.allFeatures
-        .groupBy { it.group }
-        .toSortedMap(compareBy { it?.name })
-        .map { (group, items) ->
-            FeatureGroupViewState(
-                title = when (group) {
-                    FeatureGroup.Account -> R.string.accounts
-                    FeatureGroup.Category -> R.string.categories
-                    else -> R.string.other
-                },
-                features = items.map {
-                    FeatureViewState(
-                        key = it.key,
-                        text = featureTexts.getValue(it.key),
-                        enabled = it.asEnabledState()
-                    )
-                }.toImmutableList()
-            )
-        }.toImmutableList()
+    override fun uiState(): FeaturesUiState = FeaturesUiState(
+        checked = FeatureSwitch.entries.associateWith { switch ->
+            switch.feature?.invoke(features)?.asEnabledState() ?: countsTransfers
+        }.toImmutableMap()
+    )
 
     override fun onEvent(event: FeaturesUiEvent) {
         when (event) {
-            is FeaturesUiEvent.ToggleFeature -> toggleFeature(event)
+            is FeaturesUiEvent.Toggle -> toggle(event.switch)
         }
     }
 
-    private fun toggleFeature(event: FeaturesUiEvent.ToggleFeature) {
-        viewModelScope.launch {
-            val feature = features.allFeatures.find { feature -> feature.key == event.key }
-            val enabled = feature?.enabledFlow(context)?.first() ?: false
-            feature?.set(context, !enabled)
+    private fun toggle(switch: FeatureSwitch) {
+        val feature = switch.feature?.invoke(features)
+        if (feature == null) {
+            countsTransfers = !countsTransfers
+            sharedPrefs.putBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, countsTransfers)
+        } else {
+            viewModelScope.launch {
+                feature.set(context, !(feature.enabledFlow(context).first() ?: false))
+            }
         }
     }
+
+    private fun readCountsTransfers(): Boolean = sharedPrefs.getBoolean(
+        SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+        SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
+    )
 }

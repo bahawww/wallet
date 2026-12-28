@@ -2,6 +2,7 @@ package com.ivy.ui.kit.pin
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -14,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.benda.WalletIconBlack
 import com.ivy.ui.kit.component.KitRow
 import com.ivy.ui.kit.component.SwitchRow
 import com.ivy.ui.kit.frame.KitBar
@@ -24,6 +27,7 @@ import com.ivy.ui.kit.model.OptionUi
 /** The choices of "Lock setelah", in seconds. */
 private val LockAfter = intArrayOf(0, 60, 300)
 private val RowHeight = 56.dp
+private val WalletBox = 110.dp
 
 @Immutable
 data class AppLockState(
@@ -67,7 +71,8 @@ fun AppLockPage(
     ) {
         item {
             Box(Modifier.fillMaxWidth().padding(top = 30.dp, bottom = 40.dp), Alignment.Center) {
-                Wallet()
+                // The drawing stands in a box of 110, as in the pictures
+                Box(Modifier.height(WalletBox), Alignment.TopCenter) { WalletIconBlack(Kit.colors.isDark) }
             }
         }
         item {
