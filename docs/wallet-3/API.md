@@ -91,3 +91,4 @@ KitPage(bar = { KitBar(judul, onBack = nav::back, mini = money(total)) { BarIcon
 `ReceiptDayTotal(amount, ink, t, space)`; `com.ivy.reports.ReportPdfUseCase(filter, period, chips, countsTransfers): PdfReport?` (null = kosong); `com.ivy.planned.list.BillsMemory`; `CategoriesPage(pages, actions)`, `TrendsPage(pages, actions)`; satu transaksi: `EntryDetail(screen, state?, onEvent, onLateEvent, isGone, form)`.
 `HoldAction(isSpoken = true)` = hanya aksi TalkBack; `LocalIsHeldRow` = salinan baris di atas menu tahan; `iconGroups(selected, onPage)`; `CategoryCreator.editCategory(...): Category?`.
 `BigNumber(rises = true)`: nilai baru naik dari bawah (Nabung, Ambil).
+`KitChoice.Many(selected, onLeave, onUse)`; `KeypadPanel(hasFade)`; `PaperInk.of(dark, isInSheet)`.

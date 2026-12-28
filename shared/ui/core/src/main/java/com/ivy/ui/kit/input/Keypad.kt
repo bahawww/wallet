@@ -433,7 +433,8 @@ fun rememberKeypadState(isUp: Boolean = true): KeypadState {
     }
 }
 
-/** Keys and button at the bottom of a form, with the fade of 24 above them: `KitPage(bottom = { KeypadPanel(...) })`. [button] null = Kurs, which has none. */
+/** Keys and button at the bottom of a form, with the fade of 24 above them: `KitPage(bottom = { KeypadPanel(...) })`. [button] null = Kurs, which has none.
+ * [hasFade] false: what is behind it stays sharp (the envelope of Budget baru). */
 @Composable
 fun KeypadPanel(
     entry: KitEntry,
@@ -442,6 +443,7 @@ fun KeypadPanel(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    hasFade: Boolean = true,
     isCalculatorOrder: Boolean = LocalCalculatorOrder.current,
 ) {
     val colors = Kit.colors
@@ -454,7 +456,7 @@ fun KeypadPanel(
         modifier = modifier
             .kitFlush()
             .fillMaxWidth()
-            .drawBehind { panelFade(colors.bg) }
+            .drawBehind { if (hasFade) panelFade(colors.bg) }
             .background(colors.sf, PanelShape)
             .padding(start = KitSize.Side, top = PanelTop, end = KitSize.Side, bottom = PanelTop + navigation),
     ) {

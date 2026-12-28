@@ -116,10 +116,17 @@ private const val ColumnLess = 13
 private const val SelectFade = 180
 private const val CellPressed = .94f
 
-/** [One]: a tap picks, [Many] has "Pakai"; the page then stops composing the sheet. In CategorySheet null is "Tanpa kategori". */
+/**
+ * [One]: a tap picks, [Many] has "Pakai"; the page then stops composing the sheet. In CategorySheet null is "Tanpa kategori".
+ * [Many.onLeave] = what is marked when "Kategori baru" opens its page: give it back as `selected`.
+ */
 sealed interface KitChoice {
     class One(val selected: UUID?, val hasSelection: Boolean = true, val onPick: (UUID?) -> Unit) : KitChoice
-    class Many(val selected: Set<UUID?>, val onUse: (Set<UUID?>) -> Unit) : KitChoice
+    class Many(
+        val selected: Set<UUID?>,
+        val onLeave: (Set<UUID?>) -> Unit = {},
+        val onUse: (Set<UUID?>) -> Unit,
+    ) : KitChoice
 }
 
 /** A first cell that is no category: "Semua" of a budget. */
@@ -150,6 +157,11 @@ private class Picking(
         if (marked == choice.selected) overlay.drafts.remove(title) else overlay.drafts[title] = ChoiceDraft(marked)
     }
 
+    /** Another page opens over the sheet. */
+    fun leave() {
+        (choice as? KitChoice.Many)?.onLeave?.invoke(marked)
+    }
+
     fun isSelected(id: UUID?): Boolean = when (choice) {
         is KitChoice.One -> choice.hasSelection && choice.selected == id
         is KitChoice.Many -> id in marked
@@ -166,7 +178,7 @@ private class Picking(
 @Composable
 private fun rememberPicking(choice: KitChoice, title: String): Picking {
     val overlay = LocalKitOverlay.current
-    var marked by remember {
+    var marked by remember(choice is KitChoice.Many) {
         val many = choice as? KitChoice.Many
         mutableStateOf((overlay.drafts[title] as? ChoiceDraft)?.marked ?: many?.selected.orEmpty())
     }
@@ -224,7 +236,17 @@ fun CategorySheet(
                 }
             }
             if (onNew != null) {
-                add { Cell(new, TileUi.Plain(R.drawable.kit_plus), isSelected = null, onClick = onNew) }
+                add {
+                    Cell(
+                        name = new,
+                        tile = TileUi.Plain(R.drawable.kit_plus),
+                        isSelected = null,
+                        onClick = {
+                            picking.leave()
+                            onNew()
+                        },
+                    )
+                }
             }
         }
         KitHoldTime { CellGrid(cells) }

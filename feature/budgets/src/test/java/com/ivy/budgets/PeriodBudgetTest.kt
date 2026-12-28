@@ -1,14 +1,10 @@
 package com.ivy.budgets
 
+import java.util.UUID
 import com.ivy.budgets.model.DisplayBudget
 import com.ivy.budgets.model.PeriodBudget
-import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
 import com.ivy.data.model.IntervalType
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.legacy.datamodel.Budget
-import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -49,19 +45,5 @@ class PeriodBudgetTest {
         val result = periodBudget(listOf(budget(100.0, 30.0, true), budget(500.0, 90.0, false)))
 
         assertEquals(PeriodBudget(limit = 500.0, spent = 90.0), result)
-    }
-
-    @Test
-    fun `a budget category that no longer exists is found`() {
-        val food = Category(
-            name = NotBlankTrimmedString.unsafe("Food"),
-            color = ColorInt(0),
-            icon = null,
-            id = CategoryId(UUID.randomUUID()),
-            orderNum = 0.0,
-        )
-        val deleted = UUID.randomUUID()
-
-        assertEquals(listOf(deleted), deletedCategoryIds(listOf(food.id.value, deleted), listOf(food)))
     }
 }

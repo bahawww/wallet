@@ -38,8 +38,9 @@ import kotlin.math.roundToInt
 
 /* Shared by the paper objects (SpiralPaper .. LoanTicket). Internal. All geometry is in dp units: dpSpace {} scales the canvas. */
 
+/** [isInSheet]: on a dark sheet the paper is as light as its tiles. */
 @Immutable
-class PaperInk(val dark: Boolean) {
+class PaperInk(val dark: Boolean, isInSheet: Boolean = false) {
     val bg = if (dark) Color.Black else Color.White
     val on = if (dark) Color(0xFFF4F4F5) else Color(0xFF111112)
     val on2 = if (dark) Color(0xFFA0A0A7) else Color(0xFF68686E)
@@ -49,7 +50,7 @@ class PaperInk(val dark: Boolean) {
     val ln = if (dark) Color.White.copy(.1f) else Color(0xFF151719).copy(.1f)
     val pri = if (dark) Color(0xFFF4F4F5) else Color(0xFF151516)
     val onpri = if (dark) Color(0xFF111112) else Color.White
-    val paper = if (dark) Color(0xFF1B1B1E) else Color.White
+    val paper = if (dark) Color(if (isInSheet) 0xFF2B2B2F else 0xFF1B1B1E) else Color.White
     val paper2 = if (dark) Color(0xFF121214) else Color(0xFFFBFBFC)
     val edge = if (dark) Color.White.copy(.13f) else Color(0xFF151719).copy(.12f)
     val tile = if (dark) Color(0xFF2C2C30) else Color.White
@@ -57,7 +58,12 @@ class PaperInk(val dark: Boolean) {
     companion object {
         val Light = PaperInk(false)
         val Dark = PaperInk(true)
-        fun of(dark: Boolean) = if (dark) Dark else Light
+        private val DarkSheet = PaperInk(true, isInSheet = true)
+        fun of(dark: Boolean, isInSheet: Boolean = false) = when {
+            !dark -> Light
+            isInSheet -> DarkSheet
+            else -> Dark
+        }
     }
 }
 

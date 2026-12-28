@@ -1,14 +1,11 @@
 package com.ivy.budgets
 
-import com.ivy.budgets.model.DisplayBudget
-import com.ivy.legacy.datamodel.Budget
-import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
+import java.util.UUID
 
 sealed interface BudgetScreenEvent {
-    data class OnReorder(val newOrder: List<DisplayBudget>) : BudgetScreenEvent
-    data class OnCreateBudget(val budgetData: CreateBudgetData) : BudgetScreenEvent
-    data class OnEditBudget(val budget: Budget, val rollover: Boolean) : BudgetScreenEvent
-    data class OnDeleteBudget(val budget: Budget) : BudgetScreenEvent
-    data class OnReorderModalVisible(val visible: Boolean) : BudgetScreenEvent
-    data class OnBudgetModalData(val budgetModalData: BudgetModalData?) : BudgetScreenEvent
+    /** The budgets of one group in their new order, without "Semua pengeluaran". */
+    data class OnReorder(
+        val newOrder: List<UUID>,
+        val onFailed: (retry: () -> Unit) -> Unit,
+    ) : BudgetScreenEvent
 }
