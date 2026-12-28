@@ -1,414 +1,543 @@
 package com.ivy.loans.loan
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight // kit-ok: for Kit.type.style
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ivy.base.legacy.Theme
 import com.ivy.data.model.LoanType
-import com.ivy.design.system.FitAmountText
-import com.ivy.design.system.pairNumber
-import com.ivy.design.system.rowAmount
-import com.ivy.design.system.rowDetail
-import com.ivy.design.system.rowTitle
-import com.ivy.design.system.tabularNumbers
-import com.ivy.design.system.userColor
-import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.datamodel.Loan
-import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.ui.component.transaction.Minus
-import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.getDefaultFIATCurrency
-import com.ivy.legacy.utils.horizontalSwipeListener
-import com.ivy.legacy.utils.rememberSwipeListenerState
-import com.ivy.loans.ProgressBar
-import com.ivy.loans.loan.Constants.SWIPE_HORIZONTAL_THRESHOLD
-import com.ivy.loans.loan.data.DisplayLoan
+import com.ivy.loans.SlipHead
+import com.ivy.loans.SlipSizes
+import com.ivy.loans.SlipText
+import com.ivy.loans.couponsOf
+import com.ivy.loans.dueDates
+import com.ivy.loans.isSlipStacked
+import com.ivy.loans.slipSizes
+import com.ivy.navigation.EditLoanScreen
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.LoansScreen
+import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
+import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.ActionChip
-import com.ivy.ui.component.BarIconButton
-import com.ivy.ui.component.ConnectedChoice
-import com.ivy.ui.component.EmptyState
-import com.ivy.ui.component.GroupedListArrangement
-import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconCircle
-import com.ivy.ui.component.NumberHeader
-import com.ivy.ui.component.OptionChip
-import com.ivy.ui.component.PrimaryButton
-import com.ivy.ui.component.WalletScaffold
-import com.ivy.ui.component.isScrolledPast
-import com.ivy.ui.motion.animatedLevel
-import com.ivy.ui.rememberScrollPositionListState
-import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
-import com.ivy.wallet.ui.theme.components.getCustomIconIdS
-import com.ivy.wallet.ui.theme.modal.LoanModal
-import java.time.Instant
-import java.time.LocalDateTime
-import kotlin.math.abs
-import kotlinx.collections.immutable.persistentListOf
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.benda.Coupon
+import com.ivy.ui.kit.benda.LoanTicket
+import com.ivy.ui.kit.benda.PaperInk
+import com.ivy.ui.kit.component.BigNumber
+import com.ivy.ui.kit.component.BigPlace
+import com.ivy.ui.kit.component.BigUnit
+import com.ivy.ui.kit.component.KitRow
+import com.ivy.ui.kit.component.PlainTile
+import com.ivy.ui.kit.component.Segmented
+import com.ivy.ui.kit.component.kitPressScale
+import com.ivy.ui.kit.frame.BarIcon
+import com.ivy.ui.kit.frame.HiddenDots
+import com.ivy.ui.kit.frame.KitBar
+import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.KitReorder
+import com.ivy.ui.kit.frame.KitToast
+import com.ivy.ui.kit.frame.LocalAmountsHidden
+import com.ivy.ui.kit.frame.LocalKitOverlay
+import com.ivy.ui.kit.frame.PageAdd
+import com.ivy.ui.kit.frame.Skeleton
+import com.ivy.ui.kit.frame.SkeletonRows
+import com.ivy.ui.kit.frame.SortGroup
+import com.ivy.ui.kit.frame.SortSheet
+import com.ivy.ui.kit.frame.kitLocale
+import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.rememberKitReorder
+import com.ivy.ui.kit.frame.rememberKitScroll
+import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.kitAmount
+import com.ivy.ui.kit.frame.kitNow
+import com.ivy.ui.kit.kitShort
+import com.ivy.loans.loanTile
+import com.ivy.ui.kit.model.OptionUi
+import com.ivy.ui.kit.frame.spokenMoney
+import com.ivy.ui.kit.kitFade
+import com.ivy.ui.kit.component.bottom
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import java.time.format.DateTimeFormatter
+import java.math.BigDecimal
 
+private const val Gap = 14
+private const val FadeMillis = 260
+private const val PanelMillis = 320
+private const val TurnMillis = 300
+private const val TurnedDegrees = 180f
+private const val OtherSize = 17f
+private const val OtherLine = 1.3f
+private const val OtherSpacing = -.03f
+private const val Ghosts = 3
+private val TicketGap = Gap.dp
+private val BeforePaid = 4.dp
+private val PaidTop = 6.dp
+private val ChevronSize = 18.dp
+private val ChevronGap = 8.dp
+private val PageSides = 40.dp
+private val NarrowContent = 340.dp
+private val OthersGap = 8.dp
+private val OthersSpace = 16.dp
+private val OthersBottom = 26.dp
+private val DropFrom = 8.dp
+
+private val Sides = listOf(LoanType.LEND, LoanType.BORROW)
+
+/** "Utang" (layar/utang.md). */
 @Composable
-fun BoxWithConstraintsScope.LoansScreen(screen: LoansScreen) {
-    val viewModel: LoanViewModel = viewModel()
-    val state = viewModel.uiState()
-    UI(
-        state = state,
-        onEventHandler = viewModel::onEvent
+fun LoansScreen(@Suppress("UnusedParameter") screen: LoansScreen) {
+    val viewModel: LoanViewModel = screenScopedViewModel()
+    val nav = navigation()
+    LoansPage(
+        state = viewModel.uiState(),
+        onEvent = viewModel::onEvent,
+        onOpen = { nav.navigateTo(it) },
+        onBack = { nav.back() },
     )
 }
 
 @Composable
-private fun BoxWithConstraintsScope.UI(
+internal fun LoansPage(
     state: LoanScreenState,
-    onEventHandler: (LoanScreenEvent) -> Unit = {}
+    onEvent: (LoanScreenEvent) -> Unit,
+    onOpen: (Screen) -> Unit,
+    onBack: () -> Unit,
+    /** For a snapshot. */
+    isPaidOpenAtStart: Boolean = false,
+    isSortingAtStart: Boolean = false,
 ) {
-    val nav = navigation()
-    val tabLoans = if (state.selectedTab == LoanTab.PENDING) {
-        state.pendingLoans
-    } else {
-        state.completedLoans
-    }
-    val allLoans = state.pendingLoans + state.completedLoans
-    var pickedType by rememberSaveable { mutableStateOf<LoanType?>(null) }
-    // Without a choice, open the side that has loans.
-    val type = pickedType ?: if (
-        allLoans.isNotEmpty() && allLoans.none { it.loan.type == LoanType.LEND }
-    ) {
-        LoanType.BORROW
-    } else {
-        LoanType.LEND
-    }
-    val loans = tabLoans.filter { it.loan.type == type }
-    val emptyWithAction = !state.isLoading && loans.isEmpty() && state.selectedTab == LoanTab.PENDING
-
-    val scrollState = rememberScrollPositionListState(
-        key = "loans_lazy_column",
-        initialFirstVisibleItemIndex = ivyWalletCtx()
-            .loanListState?.firstVisibleItemIndex ?: 0,
-        initialFirstVisibleItemScrollOffset = ivyWalletCtx()
-            .loanListState?.firstVisibleItemScrollOffset ?: 0
+    var isPaidOpen by rememberSaveable { mutableStateOf(isPaidOpenAtStart) }
+    var isSorting by rememberSaveable { mutableStateOf(isSortingAtStart) }
+    var order by remember(state.open) { mutableStateOf(state.open) }
+    val save = rememberSaveOrder(onEvent)
+    val scroll = rememberKitScroll()
+    val reorder = rememberKitReorder(
+        scroll = scroll,
+        onMove = { from, to -> order = order.moved(from, to) },
+        onDrop = { save(order.map { it.loan.id }) },
     )
+    val fade = rememberSideFade(state.side)
+    val shown = Shown(state = state, open = order, slips = order.map { it.slip() }.toImmutableList())
+    val paid = state.paidOff.map { it.slip() }
+    val sizes = slipSizes(Kit.window.size.width - PageSides <= NarrowContent)
+    val isStacked = isSlipStacked((shown.slips + paid).toImmutableList(), sizes, Kit.window.size.width - PageSides)
+    val look = Look(sizes, isStacked, fade)
+    val add = { onOpen(EditLoanScreen(state.side)) }
+    val open = { item: LoanItem -> onOpen(LoanDetailsScreen(item.loan.id, item.loan.type)) }
 
-    WalletScaffold(
-        title = stringResource(R.string.loans),
-        onBack = { nav.back() },
-        isScrolled = scrollState.isScrolledPast(),
-        actions = {
-            BarIconButton(
-                icon = R.drawable.ic_reorder,
-                contentDescription = stringResource(R.string.reorder),
-                onClick = { onEventHandler(LoanScreenEvent.OnReOrderModalShow(show = true)) }
+    PageAdd(add)
+    KitPage(
+        bar = { Bar(state, onBack, { isSorting = true }, fade) },
+        scroll = scroll,
+    ) {
+        item(key = "side") {
+            Segmented(
+                items = persistentListOf(
+                    stringResource(R.string.k3_loan_lent),
+                    stringResource(R.string.k3_loan_borrowed),
+                ),
+                selected = Sides.indexOf(state.side),
+                onSelect = { onEvent(LoanScreenEvent.SetSide(Sides[it])) },
+                description = stringResource(R.string.k3_loan_type_a11y),
             )
-            if (!emptyWithAction) {
-                ActionChip(
-                    text = stringResource(R.string.add),
-                    icon = R.drawable.ic_add,
-                    onClick = { onEventHandler(LoanScreenEvent.OnAddLoan(type)) }
+        }
+        item(key = "number") { Total(state, fade) }
+        tickets(shown, look, reorder, open)
+        if (!state.isLoading && state.open.isEmpty() && state.paidOff.isEmpty()) {
+            item(key = "empty") {
+                KitRow(
+                    title = stringResource(R.string.k3_loan_first),
+                    modifier = fade,
+                    tile = { PlainTile(R.drawable.kit_loan) },
+                    onClick = add,
                 )
             }
         }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .horizontalSwipeListener(
-                    sensitivity = SWIPE_HORIZONTAL_THRESHOLD,
-                    state = rememberSwipeListenerState(),
-                    onSwipeLeft = {
-                        onEventHandler(LoanScreenEvent.OnTabChanged(LoanTab.COMPLETED))
-                    },
-                    onSwipeRight = {
-                        onEventHandler(LoanScreenEvent.OnTabChanged(LoanTab.PENDING))
-                    }
-                ),
-            state = scrollState,
-            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = GroupedListArrangement
-        ) {
-            item(key = "header", contentType = "header") {
-                Header(
-                    totals = openTotals(allLoans, type, state.baseCurrency),
-                    type = type,
-                    tab = state.selectedTab,
-                    onTypeSelected = { pickedType = it },
-                    onTabSelected = { onEventHandler(LoanScreenEvent.OnTabChanged(it)) }
+        if (!state.isLoading && state.paidOff.isNotEmpty()) {
+            item(key = "paid") {
+                PaidOff(
+                    items = state.paidOff,
+                    slips = paid.toImmutableList(),
+                    look = look,
+                    isOpen = isPaidOpen,
+                    hasGap = state.open.isNotEmpty(),
+                    onToggle = { isPaidOpen = !isPaidOpen },
+                    onOpen = open,
                 )
             }
+        }
+    }
+    if (isSorting) {
+        Sort(
+            open = order,
+            onMove = { from, to ->
+                order = order.moved(from, to)
+                save(order.map { it.loan.id })
+            },
+            onDismiss = { isSorting = false },
+        )
+    }
+}
 
-            itemsIndexed(
-                loans,
-                key = { _, item -> item.loan.id },
-                contentType = { _, _ -> "loan" }
-            ) { index, item ->
-                LoanRow(
-                    modifier = Modifier
-                        .animateItem(),
-                    index = index,
-                    count = loans.size,
-                    displayLoan = item,
-                    baseCurrency = state.baseCurrency,
-                    onClick = { nav.navigateTo(LoanDetailsScreen(loanId = item.loan.id)) }
-                )
+private fun ImmutableList<LoanItem>.moved(from: Int, to: Int): ImmutableList<LoanItem> =
+    toMutableList().apply { add(to, removeAt(from)) }.toImmutableList()
+
+private class Shown(val state: LoanScreenState, val open: ImmutableList<LoanItem>, val slips: ImmutableList<SlipText>)
+
+private class Look(val sizes: SlipSizes, val isStacked: Boolean, val fade: Modifier)
+
+/** Saves the new order; a failure says so and offers to try again. */
+@Composable
+private fun rememberSaveOrder(onEvent: (LoanScreenEvent) -> Unit): (List<UUID>) -> Unit {
+    val overlay = LocalKitOverlay.current
+    val notSaved = stringResource(R.string.k3_common_not_saved)
+    val retry = stringResource(R.string.k3_common_retry)
+    return remember(overlay, notSaved, retry, onEvent) {
+        fun save(ids: List<UUID>) {
+            onEvent(
+                LoanScreenEvent.Reorder(ids) {
+                    overlay.show(KitToast(notSaved, retry, isError = true) { save(ids) })
+                }
+            )
+        }
+        ::save
+    }
+}
+
+/** Another side comes in place with a fade, nothing moves. */
+@Composable
+private fun rememberSideFade(side: LoanType): Modifier {
+    val alpha = remember { Animatable(1f) }
+    var shown by remember { mutableStateOf(side) }
+    LaunchedEffect(side) {
+        if (side != shown) {
+            shown = side
+            alpha.snapTo(0f)
+            alpha.animateTo(1f, kitFade(FadeMillis))
+        }
+    }
+    return Modifier.graphicsLayer { this.alpha = alpha.value }
+}
+
+@Composable
+private fun Bar(
+    state: LoanScreenState,
+    onBack: () -> Unit,
+    onSort: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val total = state.totals.firstOrNull()?.takeUnless { state.isLoading }
+    KitBar(
+        title = stringResource(R.string.k3_common_debts),
+        onBack = onBack,
+        mini = total?.let { money(it.second, it.first) },
+    ) {
+        if (state.isLoading || state.open.size > 1) {
+            Box(modifier) {
+                BarIcon(R.drawable.kit_sort, stringResource(R.string.k3_loan_sort_a11y), onSort)
             }
+        }
+    }
+}
 
-            if (loans.isEmpty() && !state.isLoading) {
-                item(key = "empty_state") {
-                    EmptyState(
-                        icon = R.drawable.ic_custom_loan,
-                        title = stringResource(R.string.no_loans),
-                        text = stringResource(R.string.no_loans_description)
-                    ) {
-                        if (emptyWithAction) {
-                            PrimaryButton(
-                                text = stringResource(R.string.add_loan),
-                                onClick = { onEventHandler(LoanScreenEvent.OnAddLoan(type)) }
-                            )
-                        }
-                    }
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Total(state: LoanScreenState, modifier: Modifier = Modifier) {
+    val label = stringResource(
+        if (state.side == LoanType.LEND) R.string.k3_loan_left_lent else R.string.k3_loan_left_borrowed
+    )
+    val total = state.totals.firstOrNull()?.takeUnless { state.isLoading }
+    val others = if (state.isLoading) emptyList() else state.totals.drop(1)
+    Column(modifier) {
+        BigNumber(
+            value = total?.second,
+            label = label,
+            currency = total?.first ?: state.currency,
+            unit = BigUnit.Code,
+            place = BigPlace.UnderSegment,
+            bottom = if (others.isEmpty()) BigPlace.UnderSegment.bottom() else OthersGap,
+            loadingText = "000.000",
+            isLabelLoading = state.isLoading,
+        )
+        if (others.isNotEmpty()) {
+            val style = Kit.type.style(
+                OtherSize,
+                Kit.type.k,
+                OtherLine,
+                FontWeight.SemiBold, // kit-ok: size of utang.md
+                OtherSpacing,
+                tabular = true,
+            ) // kit-ok: size of utang.md
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = OthersBottom),
+                horizontalArrangement = Arrangement.spacedBy(OthersSpace, Alignment.CenterHorizontally),
+            ) {
+                others.forEach { (code, value) ->
+                    BasicText(money(value, code), style = style.copy(color = Kit.colors.on))
                 }
             }
         }
     }
-
-    ReorderModalSingleType(
-        visible = state.reorderModalVisible,
-        initialItems = if (state.selectedTab == LoanTab.PENDING) state.pendingLoans else state.completedLoans,
-        dismiss = {
-            onEventHandler.invoke(LoanScreenEvent.OnReOrderModalShow(show = false))
-        },
-        onReordered = {
-            onEventHandler.invoke(LoanScreenEvent.OnReordered(reorderedList = it))
-        }
-    ) { _, item ->
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 24.dp)
-                .padding(vertical = 8.dp),
-            text = item.loan.name,
-            style = MaterialTheme.typography.rowTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-
-    if (state.loanModalData != null) {
-        LoanModal(
-            accounts = state.accounts,
-            onCreateAccount = {
-                onEventHandler.invoke(LoanScreenEvent.OnCreateAccount(accountData = it))
-            },
-            modal = state.loanModalData,
-            onCreateLoan = {
-                onEventHandler.invoke(LoanScreenEvent.OnLoanCreate(createLoanData = it))
-            },
-            onEditLoan = { _, _ -> },
-            dismiss = {
-                onEventHandler.invoke(LoanScreenEvent.OnLoanModalDismiss)
-            },
-            dateTime = state.dateTime,
-            onSetDate = {
-                onEventHandler.invoke(LoanScreenEvent.OnChangeDate)
-            },
-            onSetTime = {
-                onEventHandler.invoke(LoanScreenEvent.OnChangeTime)
-            }
-        )
-    }
 }
 
-@Composable
-private fun Header(
-    totals: List<Pair<String, Double>>,
-    type: LoanType,
-    tab: LoanTab,
-    onTypeSelected: (LoanType) -> Unit,
-    onTabSelected: (LoanTab) -> Unit
+private fun LazyListScope.tickets(
+    shown: Shown,
+    look: Look,
+    reorder: KitReorder,
+    onOpen: (LoanItem) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-        ConnectedChoice(
-            options = listOf(LoanType.LEND, LoanType.BORROW),
-            selected = type,
-            label = {
-                stringResource(if (it == LoanType.LEND) R.string.lent else R.string.borrowed)
-            },
-            onSelect = onTypeSelected
-        )
-
-        val (mainCurrency, mainAmount) = totals.first()
-        NumberHeader(
-            modifier = Modifier.padding(top = 20.dp),
-            label = stringResource(R.string.loans_still_open),
-            number = mainAmount.format(mainCurrency),
-            currency = mainCurrency
-        )
-        totals.drop(1).forEach { (currency, amount) ->
-            FitAmountText(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                text = "${amount.format(currency)} $currency",
-                style = MaterialTheme.typography.pairNumber
-            )
-        }
-
-        FlowRow(
-            modifier = Modifier.padding(top = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OptionChip(
-                modifier = Modifier.testTag("pending"),
-                text = stringResource(R.string.loans_pending),
-                isSelected = tab == LoanTab.PENDING,
-                onClick = { onTabSelected(LoanTab.PENDING) }
-            )
-            OptionChip(
-                modifier = Modifier.testTag("completed"),
-                text = stringResource(R.string.loans_completed),
-                isSelected = tab == LoanTab.COMPLETED,
-                onClick = { onTabSelected(LoanTab.COMPLETED) }
-            )
+    if (shown.state.isLoading) {
+        items(Ghosts) { GhostTicket() }
+        return
+    }
+    itemsIndexed(shown.open, key = { _, open -> open.loan.id }) { index, item ->
+        val move = with(reorder) { Modifier.reorderItem(index, shown.open.size, item.loan.name) }
+        Box(look.fade.padding(bottom = TicketGap)) {
+            Ticket(item, shown.slips[index], look, move) { onOpen(item) }
         }
     }
 }
 
 @Composable
-private fun LoanRow(
-    index: Int,
-    count: Int,
-    displayLoan: DisplayLoan,
-    baseCurrency: String,
-    onClick: () -> Unit,
+private fun Ticket(
+    item: LoanItem,
+    slip: SlipText,
+    look: Look,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
-    val loan = displayLoan.loan
-    val currency = displayLoan.currencyCode ?: getDefaultFIATCurrency().currencyCode
-    val leftToPay = displayLoan.loanTotalAmount - displayLoan.amountPaid
-    val left = (if (leftToPay < 0) Minus else "") + abs(leftToPay).format(currency)
+    val interaction = remember { MutableInteractionSource() }
+    val locale = kitLocale()
+    val coupons = remember(item, locale) {
+        if (item.sum.rest.signum() > 0) couponsOf(item.loan, item.sum, locale) { "" } else emptyList()
+    }
+    val said = item.spoken()
+    LoanTicket(
+        coupons = coupons,
+        paid = item.sum.paidCoupons,
+        small = true,
+        ink = PaperInk.of(Kit.colors.isDark),
+        text = Kit.type.paint,
+        modifier = modifier
+            .sharedFly("pj-${item.loan.id}")
+            .kitPressScale(interaction)
+            .clickable(interaction, indication = null, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = said },
+    ) {
+        SlipHead(slip, look.sizes, look.isStacked, Modifier.clearAndSetSemantics {})
+    }
+}
 
-    GroupedListItem(
-        modifier = modifier.testTag("loan_item"),
-        index = index,
-        count = count,
-        onClick = onClick,
-        leading = {
-            IconCircle(icon = getCustomIconIdS(loan.icon, R.drawable.ic_custom_loan))
-        },
-        supporting = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                ProgressBar(
-                    modifier = Modifier.padding(vertical = 6.dp),
-                    level = animatedLevel("loan-${loan.id}", displayLoan.percentPaid.toFloat()),
-                    color = userColor(Color(loan.color))
-                )
-                Text(
-                    text = "${displayLoan.amountPaid.format(currency)} / " +
-                        displayLoan.loanTotalAmount.format(currency),
-                    style = MaterialTheme.typography.rowDetail.tabularNumbers()
-                )
+/** Three tickets without words while the loans load. */
+@Composable
+private fun GhostTicket() {
+    Box(Modifier.padding(bottom = TicketGap)) {
+        LoanTicket(
+            coupons = listOf(Coupon("", "", "")),
+            paid = 0,
+            small = true,
+            ink = PaperInk.of(Kit.colors.isDark),
+            text = Kit.type.paint,
+        ) {
+            Skeleton(Modifier.padding(horizontal = slipSizes(isNarrow = false).side)) { SkeletonRows(1) }
+        }
+    }
+}
+
+@Composable
+private fun PaidOff(
+    items: ImmutableList<LoanItem>,
+    slips: ImmutableList<SlipText>,
+    look: Look,
+    isOpen: Boolean,
+    hasGap: Boolean,
+    onToggle: () -> Unit,
+    onOpen: (LoanItem) -> Unit,
+) {
+    val turn by animateFloatAsState(if (isOpen) TurnedDegrees else 0f, kitFade(TurnMillis), label = "lunas")
+    val drop = with(LocalDensity.current) { DropFrom.roundToPx() }
+    val state = stringResource(
+        if (isOpen) R.string.k3_common_a11y_expanded else R.string.k3_common_a11y_collapsed
+    )
+    Column(look.fade) {
+        if (hasGap) Spacer(Modifier.height(BeforePaid))
+        KitRow(
+            title = stringResource(R.string.k3_loan_paid_off),
+            modifier = Modifier.semantics { stateDescription = state },
+            end = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ChevronGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(items.size.toString(), style = Kit.type.amount.copy(color = Kit.colors.on2))
+                    Icon(
+                        painter = painterResource(R.drawable.kit_down),
+                        contentDescription = null,
+                        tint = Kit.colors.on2,
+                        modifier = Modifier
+                            .size(ChevronSize)
+                            .rotate(turn),
+                    )
+                }
+            },
+            onClick = onToggle,
+        )
+        AnimatedVisibility(
+            visible = isOpen,
+            enter = slideInVertically(kitFade(PanelMillis)) { -drop } + fadeIn(kitFade(PanelMillis)),
+            exit = slideOutVertically(kitFade(PanelMillis)) { -drop } + fadeOut(kitFade(PanelMillis)),
+        ) {
+            Column(
+                modifier = Modifier.padding(top = PaidTop),
+                verticalArrangement = Arrangement.spacedBy(TicketGap),
+            ) {
+                items.forEachIndexed { index, item ->
+                    Ticket(item, slips[index], look) { onOpen(item) }
+                }
             }
         }
-    ) {
-        // An amount that does not fit next to the name goes below it
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = loan.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                modifier = Modifier
-                    .weight(1f)
-                    .width(IntrinsicSize.Max),
-                text = if (currency == baseCurrency) left else "$left $currency",
-                style = MaterialTheme.typography.rowAmount.tabularNumbers(),
-                textAlign = TextAlign.End,
-                maxLines = 1
+    }
+}
+
+@Composable
+private fun Sort(
+    open: ImmutableList<LoanItem>,
+    onMove: (from: Int, to: Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    SortSheet(
+        title = stringResource(R.string.k3_common_sort),
+        groups = listOf(
+            SortGroup(
+                title = null,
+                rows = open.map { OptionUi(title = it.loan.name, tile = loanTile(it.loan.name), key = it.loan.id) },
             )
+        ),
+        onMove = { _, from, to -> onMove(from, to) },
+        onDismiss = onDismiss,
+        done = stringResource(R.string.k3_common_done),
+    )
+}
+
+/** What the small ticket says. */
+@Composable
+private fun LoanItem.slip(): SlipText {
+    val isHidden = LocalAmountsHidden.current
+    val locale = kitLocale()
+    fun short(value: BigDecimal): String = when {
+        isHidden -> HiddenDots
+        currency == Rupiah -> kitShort(value.toDouble(), currency, locale)
+        else -> kitAmount(value.toDouble(), currency, locale)
+    }
+
+    val progress = when {
+        sum.rest.signum() < 0 -> stringResource(R.string.k3_loan_overpaid)
+        sum.rest.signum() > 0 && sum.paid.signum() > 0 ->
+            stringResource(R.string.k3_loan_progress, short(sum.paid), short(sum.total))
+
+        else -> null
+    }
+    val value = if (sum.rest.signum() == 0) sum.total else sum.rest.abs()
+    return SlipText(
+        name = loan.name,
+        progress = progress,
+        amount = if (isHidden) HiddenDots else kitAmount(value.toDouble(), currency, locale),
+        isQuiet = sum.rest.signum() == 0,
+    )
+}
+
+/** "Raka, belum balik 600.000, dibayar 900.000 dari 1.500.000, jatuh tempo 28 Desember, 28 Januari". */
+@Composable
+@Suppress("ReturnCount")
+private fun LoanItem.spoken(): String {
+    val name = loan.name
+    if (sum.rest.signum() == 0) {
+        val total = spokenMoney(money(sum.total.toDouble(), currency))
+        return stringResource(
+            R.string.k3_common_pair,
+            name,
+            stringResource(R.string.k3_loan_a11y_paid_off, total),
+        )
+    }
+    val rest = spokenMoney(money(sum.rest.abs().toDouble(), currency))
+    if (sum.rest.signum() < 0) {
+        return stringResource(
+            R.string.k3_common_pair,
+            name,
+            stringResource(R.string.k3_loan_a11y_overpaid, rest),
+        )
+    }
+    val left = stringResource(
+        if (loan.type == LoanType.LEND) R.string.k3_loan_left_lent else R.string.k3_loan_left_borrowed
+    )
+    var said = stringResource(R.string.k3_loan_a11y_left, name, left.lowercase(kitLocale()), rest)
+    if (sum.paid.signum() > 0) {
+        val paid = stringResource(
+            R.string.k3_loan_a11y_paid,
+            spokenMoney(money(sum.paid.toDouble(), currency)),
+            spokenMoney(money(sum.total.toDouble(), currency)),
+        )
+        said = stringResource(R.string.k3_common_pair, said, paid)
+    }
+    val due = dueDates(loan, sum).drop(sum.paidCoupons)
+    if (due.isNotEmpty()) {
+        val format = DateTimeFormatter.ofPattern("d MMMM", kitLocale())
+        val dates = stringResource(R.string.k3_loan_a11y_due, due.joinToString { it.format(format) })
+        said = stringResource(R.string.k3_common_pair, said, dates)
+        val late = ChronoUnit.DAYS.between(due.first(), kitNow().toLocalDate()).toInt()
+        if (late > 0) {
+            val days = pluralStringResource(R.plurals.k3_loan_a11y_overdue, late, late)
+            said = stringResource(R.string.k3_common_pair, said, days)
         }
     }
+    return said
 }
 
-/** For Preview purpose **/
-private val testDateTime = LocalDateTime.of(2023, 4, 20, 0, 35)
-
-@Preview
-@Composable
-private fun Preview(theme: Theme = Theme.LIGHT, empty: Boolean = false) {
-    val loanColor = MaterialTheme.colorScheme.tertiary.toArgb()
-    val loans = listOf(
-        previewLoan("Sari", loanColor, 750_000.0, 750_000.0),
-        previewLoan("Andi", loanColor, 7_000_000.0, 2_500_000.0),
-        previewLoan("Budi", loanColor, 1_000_000_000_000.0, 10_000.0),
-        previewLoan("Uang muka kontrakan untuk teman serumah", loanColor, 900_000.0, 720_000.0),
-    ).filterNot { empty }
-    val state = LoanScreenState(
-        isLoading = false,
-        baseCurrency = "IDR",
-        selectedTab = LoanTab.PENDING,
-        completedLoans = loans.filter { it.percentPaid >= 1 }.toImmutableList(),
-        pendingLoans = loans.filter { it.percentPaid < 1 }.toImmutableList(),
-        accounts = persistentListOf(),
-        loanModalData = null,
-        reorderModalVisible = false,
-        selectedAccount = null,
-        paidOffLoanVisibility = true,
-        dateTime = Instant.now()
-    )
-    IvyWalletPreview(theme) {
-        UI(
-            state = state
-        ) {}
-    }
-}
-
-/** For screenshot testing */
-@Composable
-fun LoanScreenUiTest(isDark: Boolean, empty: Boolean = false) {
-    val theme = when (isDark) {
-        true -> Theme.DARK
-        false -> Theme.LIGHT
-    }
-    Preview(theme, empty)
-}
-
-private fun previewLoan(name: String, color: Int, total: Double, paid: Double) = DisplayLoan(
-    loan = Loan(
-        name = name,
-        icon = "bank",
-        color = color,
-        amount = total,
-        type = LoanType.LEND,
-        dateTime = testDateTime
-    ),
-    loanTotalAmount = total,
-    amountPaid = paid,
-    currencyCode = "IDR",
-    percentPaid = paid / total
-)
+private const val Rupiah = "IDR"

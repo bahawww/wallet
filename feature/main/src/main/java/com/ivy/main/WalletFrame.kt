@@ -14,16 +14,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.navigation.BudgetScreen
-import com.ivy.navigation.CategoriesScreen
-import com.ivy.navigation.ExchangeRatesScreen
-import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
-import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
-import com.ivy.navigation.TemplatesScreen
 import com.ivy.ui.component.LocalStatusBarGround // kit-ok: 2.0 screens paint the status bar, the menu covers it
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.benda.CoinPile
@@ -39,13 +33,7 @@ import kotlin.reflect.KClass
 
 /** The screens that are still 2.0: they float what they floated there. A screen that is done loses its line. */
 internal val StillOld: Set<KClass<out Screen>> = setOf(
-    BudgetScreen::class,
-    SavingsGoalsScreen::class,
-    LoansScreen::class,
-    CategoriesScreen::class,
     SettingsScreen::class,
-    ExchangeRatesScreen::class,
-    TemplatesScreen::class,
 )
 
 /**

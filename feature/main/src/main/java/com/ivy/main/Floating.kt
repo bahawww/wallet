@@ -15,7 +15,6 @@ import com.ivy.navigation.AboutScreen
 import com.ivy.navigation.BalanceForecastScreen
 import com.ivy.navigation.BudgetDetailsScreen
 import com.ivy.navigation.BudgetScreen
-import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.EditAccountScreen
@@ -195,7 +194,7 @@ private fun tabOf(screen: Screen): KitTab = when (screen) {
     PlannedPaymentsScreen, AllSchedulesScreen, is EditPlannedScreen, BudgetScreen, is BudgetDetailsScreen,
     NewBudgetScreen, SavingsGoalsScreen, is SavingsGoalDetailsScreen, NewSavingsGoalScreen, LoansScreen,
     is LoanDetailsScreen, is EditLoanScreen, is EditLoanRecordScreen, CategoriesScreen, is EditCategoryScreen,
-    TemplatesScreen, is EditTemplateScreen, ExchangeRatesScreen, is ImportScreen, is CSVScreen, SettingsScreen,
+    TemplatesScreen, is EditTemplateScreen, ExchangeRatesScreen, is ImportScreen, SettingsScreen,
     FeaturesScreen, NotificationsScreen, AutoBackupScreen, is AppLockScreen, AboutScreen,
     AttributionsScreen -> KitTab.More
 }

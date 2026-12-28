@@ -60,3 +60,4 @@
 - `kurs-ketik-l`: gambar tidak menggambar kursor di pil isian, `layar/kurs.md` menulis kursor tampak saat papan naik. Sementara: ikut spec.
 - `kurs-tambah-l`: gambar tidak memuat mata uang lama (ADP, AFA, ...) yang ada di `IvyCurrency.getAvailable` lewat `kitCurrencies`. Sementara: daftar dari kode yang ada. Mata uang lama dibuang?
 - `budget-baru-k`: huruf Segmented di gambar 360/1,3 tidak ikut membesar, di `kategori-baru-k` ikut. Sementara: ikut membesar (03).
+- `utang-baru-turun-l`: gambar tergulir 127 dp padahal isi muat sehalaman saat papan turun, jadi halaman aplikasi tidak bisa digulir. Sementara: ikut spec (digulir hanya kalau tidak muat).

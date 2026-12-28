@@ -18,7 +18,7 @@ internal fun openTotals(
         .mapValues { (_, list) ->
             list.sumOf { (it.loanTotalAmount - it.amountPaid).coerceAtLeast(0.0) }
         }
-    val others = totals.filter { it.key != mainCurrency && it.value > 0 }.toList()
+    val others = totals.filter { it.key != mainCurrency && it.value > 0 }.toList().sortedBy { it.first }
     val main = totals[mainCurrency]
     return when {
         main == null && others.isNotEmpty() -> others

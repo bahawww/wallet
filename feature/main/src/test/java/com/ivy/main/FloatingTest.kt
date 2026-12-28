@@ -1,5 +1,11 @@
 package com.ivy.main
 
+import io.kotest.matchers.shouldNotBe
+import com.ivy.navigation.TemplatesScreen
+import com.ivy.navigation.CategoriesScreen
+import com.ivy.navigation.LoansScreen
+import com.ivy.navigation.SavingsGoalsScreen
+import com.ivy.navigation.BudgetScreen
 import com.ivy.base.model.TransactionType
 import com.ivy.legacy.data.model.InsightPage
 import com.ivy.legacy.data.model.MainTab
@@ -36,7 +42,20 @@ class FloatingTest {
     @Test
     fun `a screen that is still 2_0 floats what it floated there`() {
         floatingOn(SettingsScreen, MainTab.MORE) shouldBe Floating.Nothing
-        floatingOn(ExchangeRatesScreen, MainTab.MORE) shouldBe Floating.Nothing
+    }
+
+    @Test
+    fun `in 3_0 the pages of Lainnya have the dock, their add button makes one of them`() {
+        listOf(BudgetScreen, SavingsGoalsScreen, LoansScreen, CategoriesScreen, TemplatesScreen).forEach {
+            val floating = floatingOn(it, MainTab.MORE)
+
+            floating.dock shouldBe KitDock.Tabs
+            floating.tab shouldBe KitTab.More
+            floating.addLabel shouldNotBe null
+        }
+        // Its add button opens a sheet of the page
+        floatingOn(ExchangeRatesScreen, MainTab.MORE).add shouldBe null
+        floatingOn(ExchangeRatesScreen, MainTab.MORE).dock shouldBe KitDock.Tabs
     }
 
     @Test

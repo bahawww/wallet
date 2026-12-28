@@ -1,18 +1,49 @@
 package com.ivy.loans.edit
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.EditLoanScreen
+import com.ivy.navigation.Picked
 import com.ivy.navigation.navigation
-import com.ivy.ui.R
-import com.ivy.ui.kit.frame.KitBar
-import com.ivy.ui.kit.frame.KitPage
+import com.ivy.navigation.screenScopedViewModel
+import java.util.UUID
 
-/** Only its title until the page of 3.0 is there. */
 @Composable
-@Suppress("UnusedParameter")
 fun EditLoanScreenImpl(screen: EditLoanScreen) {
+    val viewModel: EditLoanViewModel = screenScopedViewModel()
+    val state = viewModel.uiState()
     val nav = navigation()
-    val title = R.string.k3_common_new_debt
-    KitPage(bar = { KitBar(title = stringResource(title), onBack = { nav.back() }) }) {}
+    val picked = rememberPickedAccount()
+    val notSaved = rememberNotSaved()
+
+    fun save(save: NewLoanSave) {
+        viewModel.onEvent(
+            EditLoanEvent.Save(save, onDone = { nav.back() }, onFailed = { notSaved { save(save) } })
+        )
+    }
+
+    NewLoanPage(
+        state = state,
+        type = screen.type,
+        onSave = ::save,
+        onBack = { nav.back() },
+        onEditAccount = { nav.navigateTo(EditAccountScreen(accountId = it)) },
+        pickedAccount = picked,
+    )
+}
+
+/** The account that the form of an account made and handed back. */
+@Composable
+internal fun rememberPickedAccount(): UUID? {
+    val nav = navigation()
+    var picked by rememberSaveable { mutableStateOf<UUID?>(null) }
+    LaunchedEffect(Unit) {
+        (nav.takeResult() as? Picked.Account)?.let { picked = it.id }
+    }
+    return picked
 }
