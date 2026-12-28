@@ -2,476 +2,285 @@ package com.ivy.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
+import com.ivy.base.legacy.Theme
+import com.ivy.base.time.TimeConverter
+import com.ivy.base.time.TimeProvider
+import com.ivy.data.backup.AutoBackupResult
 import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.db.dao.read.BudgetDao
+import com.ivy.data.db.dao.read.LoanDao
+import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
+import com.ivy.data.db.dao.read.SavingsGoalDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.model.primitive.AssetCode
-import com.ivy.domain.RootScreen
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.usecase.csv.ExportCsvUseCase
-import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
-import com.ivy.frp.monad.Res
+import com.ivy.domain.usecase.exchange.ChangeBaseCurrency
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.backup.AutoBackup
-import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
-import com.ivy.legacy.utils.getISOFormattedDateTime
-import com.ivy.legacy.utils.ioThread
-import com.ivy.legacy.utils.timeNowUTC
-import com.ivy.ui.ComposeViewModel
-import com.ivy.ui.R
-import com.ivy.ui.time.TimeFormatter
+import com.ivy.legacy.backup.AutoBackupFrequency
+import com.ivy.legacy.backup.AutoBackupSettings
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
-import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
+import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
+import com.ivy.legacy.ui.kit.NotificationKind
+import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.kit.filter.ExportKind
+import com.ivy.ui.kit.filter.FileExporter
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.launch
-import timber.log.Timber
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import javax.inject.Inject
+
+private val CsvTime = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT)
 
 @Stable
 @SuppressLint("StaticFieldLeak")
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
-    private val ivyContext: IvyWalletCtx,
-    private val logoutLogic: LogoutLogic,
-    private val sharedPrefs: SharedPrefs,
-    private val backupDataUseCase: BackupDataUseCase,
-    private val startDayOfMonthAct: StartDayOfMonthAct,
-    private val updateStartDayOfMonthAct: UpdateStartDayOfMonthAct,
-    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
+    private val settingsWriter: WriteSettingsDao,
     private val settingsAct: SettingsAct,
     private val updateSettingsAct: UpdateSettingsAct,
-    private val settingsWriter: WriteSettingsDao,
-    private val exportCsvUseCase: ExportCsvUseCase,
-    private val toaster: Toaster,
-    private val transactionReminderLogic: TransactionReminderLogic,
+    private val ivyContext: IvyWalletCtx,
+    private val sharedPrefs: SharedPrefs,
+    private val startDayOfMonthAct: StartDayOfMonthAct,
+    private val updateStartDayOfMonthAct: UpdateStartDayOfMonthAct,
+    private val changeBaseCurrency: ChangeBaseCurrency,
+    private val logoutLogic: LogoutLogic,
     private val autoBackup: AutoBackup,
-    private val timeFormatter: TimeFormatter,
-    @ApplicationContext private val context: Context
+    private val backupDataUseCase: BackupDataUseCase,
+    private val exportCsvUseCase: ExportCsvUseCase,
+    private val transactionRepository: TransactionRepository,
+    private val accountRepository: AccountRepository,
+    private val ruleDao: PlannedPaymentRuleDao,
+    private val budgetDao: BudgetDao,
+    private val goalDao: SavingsGoalDao,
+    private val loanDao: LoanDao,
+    private val timeProvider: TimeProvider,
+    private val timeConverter: TimeConverter,
+    @ApplicationContext private val context: Context,
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
-    private val currencyCode = mutableStateOf("")
-    private val name = mutableStateOf("")
-    private val currentTheme = mutableStateOf<Theme>(Theme.AUTO)
-    private val lockApp = mutableStateOf(false)
-    private val showNotifications = mutableStateOf(true)
-    private val hideCurrentBalance = mutableStateOf(false)
-    private val hideIncome = mutableStateOf(false)
-    private val treatTransfersAsIncomeExpense = mutableStateOf(false)
-    private val startDateOfMonth = mutableIntStateOf(1)
-    private val progressState = mutableStateOf(false)
+    private var theme by mutableStateOf<Theme?>(null)
+    private var name by mutableStateOf<String?>(null)
+    private var currencyCode by mutableStateOf<String?>(null)
+    private var startDay by mutableStateOf<Int?>(null)
+    private var notifyingKinds by mutableStateOf<ImmutableSet<NotificationKind>?>(null)
+    private var lockApp by mutableStateOf<Boolean?>(null)
+    private var hideBalance by mutableStateOf(false)
+    private var hideIncome by mutableStateOf(false)
+    private var lastBackupAt by mutableStateOf<Long?>(null)
+    private var deletion by mutableStateOf<DeletePrompt?>(null)
+    private var isDeleting by mutableStateOf(false)
+
+    private val exporter by lazy { FileExporter(viewModelScope, context.contentResolver) }
 
     @Composable
     override fun uiState(): SettingsState {
         LaunchedEffect(Unit) {
-            onStart()
+            refresh()
         }
+        val automatic = autoBackup.settings.collectAsState().value
+        val export = exporter.job.collectAsState().value
 
         return SettingsState(
-            currencyCode = getCurrencyCode(),
-            name = getName(),
-            currentTheme = getCurrentTheme(),
-            amoledDark = ivyContext.amoledDark,
-            lockApp = getLockApp(),
-            showNotifications = getShowNotifications(),
-            hideCurrentBalance = getHideCurrentBalance(),
-            treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
-            startDateOfMonth = getStartDateOfMonth(),
-            progressState = getProgressState(),
-            hideIncome = getHideIncome(),
-            languageOptionVisible = isLanguageOptionVisible(),
-            autoBackup = getAutoBackup(),
+            theme = theme,
+            name = name,
+            currencyCode = currencyCode,
+            startDay = startDay,
+            notifyingKinds = notifyingKinds,
+            lockApp = lockApp,
+            hideBalance = hideBalance,
+            hideIncome = hideIncome,
+            backup = backupValue(lastBackupAt, automatic?.lastSuccess),
+            autoBackup = autoBackupValue(automatic),
+            deletion = deletion,
+            isDeleting = isDeleting,
+            export = export,
         )
-    }
-
-    private suspend fun onStart() {
-        initializeCurrency()
-        initializeName()
-        initializeCurrentTheme()
-        initializeLockApp()
-        initializeShowNotifications()
-        initializeHideCurrentBalance()
-        initializeHideIncome()
-        initializeTransfersAsIncomeExpense()
-        initializeStartDateOfMonth()
-    }
-
-    private suspend fun initializeCurrency() {
-        val settings = ioThread {
-            settingsDao.findFirst()
-        }
-
-        currencyCode.value = settings.currency
-    }
-
-    private suspend fun initializeName() {
-        val settings = ioThread {
-            settingsDao.findFirst()
-        }
-
-        name.value = settings.name
-    }
-
-    private suspend fun initializeCurrentTheme() {
-        currentTheme.value = settingsAct(Unit).theme
-    }
-
-    private fun initializeLockApp() {
-        lockApp.value = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
-    }
-
-    private fun initializeShowNotifications() {
-        showNotifications.value = sharedPrefs.getBoolean(
-            SharedPrefs.SHOW_NOTIFICATIONS, true
-        )
-    }
-
-    private fun initializeHideCurrentBalance() {
-        hideCurrentBalance.value =
-            sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
-    }
-
-    private fun initializeHideIncome() {
-        hideIncome.value =
-            sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
-    }
-
-    private fun initializeTransfersAsIncomeExpense() {
-        treatTransfersAsIncomeExpense.value =
-            sharedPrefs.getBoolean(
-                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE_DEFAULT
-            )
-    }
-
-    private suspend fun initializeStartDateOfMonth() {
-        startDateOfMonth.intValue = startDayOfMonthAct(Unit)
-    }
-
-    @Composable
-    private fun getCurrencyCode(): String {
-        return currencyCode.value
-    }
-
-    @Composable
-    private fun getName(): String {
-        return name.value
-    }
-
-    @Composable
-    private fun getCurrentTheme(): Theme {
-        return currentTheme.value
-    }
-
-    @Composable
-    private fun getLockApp(): Boolean {
-        return lockApp.value
-    }
-
-    @Composable
-    private fun getShowNotifications(): Boolean {
-        return showNotifications.value
-    }
-
-    @Composable
-    private fun getHideCurrentBalance(): Boolean {
-        return hideCurrentBalance.value
-    }
-
-    @Composable
-    private fun getHideIncome(): Boolean {
-        return hideIncome.value
-    }
-
-    @Composable
-    private fun getTreatTransfersAsIncomeExpense(): Boolean {
-        return treatTransfersAsIncomeExpense.value
-    }
-
-    @Composable
-    private fun getStartDateOfMonth(): String {
-        return startDateOfMonth.intValue.toString()
-    }
-
-    @Composable
-    private fun getProgressState(): Boolean {
-        return progressState.value
-    }
-
-    @Composable
-    private fun getAutoBackup(): AutoBackupState? {
-        val settings by autoBackup.settings.collectAsState()
-        val progress by autoBackup.progress.collectAsState(initial = null)
-        return settings?.let {
-            AutoBackupState(
-                folderName = it.folderName,
-                frequency = it.frequency,
-                lastBackup = with(timeFormatter) {
-                    it.lastSuccess?.formatLocal(
-                        TimeFormatter.Style.DateAndTime(includeWeekDay = true)
-                    )
-                },
-                lastResult = it.lastResult,
-                progress = progress,
-            )
-        }
-    }
-
-    private fun isLanguageOptionVisible(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     }
 
     override fun onEvent(event: SettingsEvent) {
         when (event) {
+            SettingsEvent.Refresh -> viewModelScope.launch { refresh() }
             is SettingsEvent.SetCurrency -> setCurrency(event.newCurrency)
-            is SettingsEvent.SetName -> setName(event.newName)
-            is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
-            is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
-            is SettingsEvent.AutoBackupEvent -> onAutoBackupEvent(event)
-            is SettingsEvent.SetTheme -> setTheme(event.theme)
-            is SettingsEvent.SetAmoledDark -> setAmoledDark(event.enabled)
-            is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
-            is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
-            is SettingsEvent.SetHideCurrentBalance -> setHideCurrentBalance(
-                event.hideCurrentBalance
-            )
+            is SettingsEvent.SetName -> saveName(event.newName)
+            is SettingsEvent.SetTheme -> saveTheme(event.theme)
+            is SettingsEvent.SetHideCurrentBalance -> {
+                hideBalance = event.hideCurrentBalance
+                putPrivacy(SharedPrefs.HIDE_CURRENT_BALANCE, event.hideCurrentBalance)
+            }
 
-            is SettingsEvent.SetHideIncome -> setHideIncome(
-                event.hideIncome
-            )
-
-            is SettingsEvent.SetTransfersAsIncomeExpense -> setTransfersAsIncomeExpense(
-                event.treatTransfersAsIncomeExpense
-            )
+            is SettingsEvent.SetHideIncome -> {
+                hideIncome = event.hideIncome
+                putPrivacy(SharedPrefs.HIDE_INCOME, event.hideIncome)
+            }
 
             is SettingsEvent.SetStartDateOfMonth -> setStartDateOfMonth(event.startDate)
-
-            SettingsEvent.DeleteAllUserData -> deleteAllUserData()
-            SettingsEvent.SwitchLanguage -> switchLanguage()
+            is SettingsEvent.ExportToCsv -> exportToCsv(event)
+            is SettingsEvent.BackupData -> backupData(event)
+            is SettingsEvent.RetryExport -> exporter.retry(event.root)
+            is SettingsEvent.ShareExport -> exporter.share(event.root)
+            SettingsEvent.CloseExport -> exporter.close()
+            SettingsEvent.AskDelete -> viewModelScope.launch { deletion = deletePrompt() }
+            SettingsEvent.CancelDelete -> deletion = null
+            is SettingsEvent.DeleteAllUserData -> deleteAllUserData(event.onDone)
         }
     }
 
-    private fun onAutoBackupEvent(event: SettingsEvent.AutoBackupEvent) {
-        when (event) {
-            is SettingsEvent.AutoBackupFolderPicked -> setAutoBackupFolder(event.folder)
-            SettingsEvent.AutoBackupFolderPickerMissing -> viewModelScope.launch {
-                toaster.show(R.string.auto_backup_no_picker)
-            }
+    private suspend fun refresh() {
+        val settings = settingsDao.findFirst()
+        name = settings.name
+        currencyCode = settings.currency
+        theme = settingsAct(Unit).theme
+        startDay = startDayOfMonthAct(Unit)
+        notifyingKinds = notifyingKinds()
+        lockApp = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
+        hideBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
+        hideIncome = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
+        lastBackupAt = sharedPrefs.getLong(SharedPrefs.LAST_BACKUP_AT, 0L)
+    }
 
-            SettingsEvent.TurnOffAutoBackup -> viewModelScope.launch { autoBackup.turnOff() }
-            is SettingsEvent.SetAutoBackupFrequency -> viewModelScope.launch {
-                autoBackup.setFrequency(event.frequency)
-            }
+    private fun notifyingKinds(): ImmutableSet<NotificationKind> = NotificationKind.entries
+        .filter { sharedPrefs.getBoolean(it.prefsKey, false) }
+        .toImmutableSet()
 
-            SettingsEvent.BackUpNow -> viewModelScope.launch { autoBackup.backUpNow() }
+    private fun backupValue(manual: Long?, automatic: Instant?): BackupValue? {
+        if (manual == null) return null
+        val latest = listOfNotNull(
+            manual.takeIf { it > 0 }?.let(Instant::ofEpochMilli),
+            automatic,
+        ).maxOrNull()
+        return when {
+            latest != null -> BackupValue.At(with(timeConverter) { latest.toLocalDate() })
+            sharedPrefs.getBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, false) -> BackupValue.NoTime
+            else -> BackupValue.Never
         }
     }
 
+    private fun autoBackupValue(settings: AutoBackupSettings?): AutoBackupValue = when {
+        settings == null -> AutoBackupValue.Off
+        settings.lastResult == AutoBackupResult.FAILED -> AutoBackupValue.Failed
+        settings.lastResult == AutoBackupResult.FOLDER_LOST -> AutoBackupValue.FolderLost
+        settings.frequency == AutoBackupFrequency.WEEKLY -> AutoBackupValue.Weekly
+        else -> AutoBackupValue.Daily
+    }
+
+    /** No amount is converted. The widget and the other pages follow. */
     private fun setCurrency(newCurrency: String) {
-        currencyCode.value = newCurrency
-
         viewModelScope.launch {
-            ioThread {
-                settingsWriter.save(
-                    settingsDao.findFirst().copy(
-                        currency = newCurrency
-                    )
-                )
-                AssetCode.from(newCurrency).onRight {
-                    syncExchangeRatesUseCase.sync(it)
-                }
+            AssetCode.from(newCurrency).onRight {
+                changeBaseCurrency(it)
+                currencyCode = newCurrency
+                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
+        }
+    }
+
+    private fun saveName(newName: String) {
+        name = newName
+        viewModelScope.launch {
+            settingsWriter.save(settingsDao.findFirst().copy(name = newName))
+        }
+    }
+
+    private fun saveTheme(newTheme: Theme) {
+        viewModelScope.launch {
+            updateSettingsAct(settingsAct.getSettings().copy(theme = newTheme))
+            ivyContext.switchTheme(newTheme)
+            theme = newTheme
+        }
+    }
+
+    private fun putPrivacy(key: String, isHidden: Boolean) {
+        viewModelScope.launch {
+            sharedPrefs.putBoolean(key, isHidden)
             refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
     }
 
-    private fun setName(newName: String) {
-        name.value = newName
-
+    private fun setStartDateOfMonth(day: Int) {
         viewModelScope.launch {
-            ioThread {
-                settingsWriter.save(
-                    settingsDao.findFirst().copy(
-                        name = newName
-                    )
-                )
-            }
-        }
-    }
-
-    private fun exportToCSV(rootScreen: RootScreen) {
-        ivyContext.createNewFile(
-            "WalletExport_${
-                timeNowUTC().getISOFormattedDateTime()
-            }.csv"
-        ) { fileUri ->
-            viewModelScope.launch {
-                runCatchingCancellable {
-                    exportCsvUseCase.exportToFile(outputFile = fileUri).isRight()
-                }.onSuccess { written ->
-                    if (written) {
-                        rootScreen.shareCSVFile(fileUri = fileUri)
-                    } else {
-                        toaster.show(R.string.export_failed)
-                    }
-                }.onFailure {
-                    Timber.e(it, "CSV export failed")
-                    toaster.show(R.string.export_failed)
-                }
-            }
-        }
-    }
-
-    private fun exportToZip(rootScreen: RootScreen) {
-        ivyContext.createNewFile(
-            "WalletBackup_${
-                timeNowUTC().getISOFormattedDateTime()
-            }.zip"
-        ) { fileUri ->
-            viewModelScope.launch {
-                progressState.value = true
-                val result = runCatchingCancellable {
-                    ioThread { backupDataUseCase.exportToFile(zipFileUri = fileUri) }
-                }
-                progressState.value = false
-
-                result.onSuccess {
-                    sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
-                    ivyContext.dataBackupCompleted = true
-                    rootScreen.shareZipFile(fileUri = fileUri)
-                }.onFailure {
-                    Timber.e(it, "Backup failed")
-                    toaster.show(R.string.backup_failed)
-                }
-            }
-        }
-    }
-
-    private fun setAutoBackupFolder(folder: Uri?) {
-        if (folder == null) return
-
-        viewModelScope.launch {
-            if (!autoBackup.chooseFolder(folder)) {
-                toaster.show(R.string.auto_backup_folder_refused)
-            }
-        }
-    }
-
-    private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
-        runCatching(block).onFailure { if (it is CancellationException) throw it }
-
-    private fun setTheme(theme: Theme) {
-        viewModelScope.launch {
-            updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
-            ivyContext.switchTheme(theme)
-            currentTheme.value = theme
-        }
-    }
-
-    private fun setAmoledDark(enabled: Boolean) {
-        sharedPrefs.putBoolean(SharedPrefs.AMOLED_DARK_MODE, enabled)
-        ivyContext.switchAmoledDark(enabled)
-    }
-
-    private fun setLockApp(lock: Boolean) {
-        lockApp.value = lock
-
-        viewModelScope.launch {
-            sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, lock)
+            updateStartDayOfMonthAct(day)
+            startDay = startDayOfMonthAct(Unit)
             refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
     }
 
-    private fun setShowNotifications(notificationsShow: Boolean) {
-        showNotifications.value = notificationsShow
-
+    private fun exportToCsv(event: SettingsEvent.ExportToCsv) {
         viewModelScope.launch {
-            sharedPrefs.putBoolean(SharedPrefs.SHOW_NOTIFICATIONS, notificationsShow)
-            transactionReminderLogic.scheduleReminder()
-        }
-    }
-
-    private fun setHideCurrentBalance(hideBalance: Boolean) {
-        hideCurrentBalance.value = hideBalance
-
-        viewModelScope.launch {
-            sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hideBalance)
-            refreshWidget(WalletBalanceWidgetReceiver::class.java)
-        }
-    }
-
-    private fun setHideIncome(isHideIncome: Boolean) {
-        hideIncome.value = isHideIncome
-
-        viewModelScope.launch {
-            sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, isHideIncome)
-            refreshWidget(WalletBalanceWidgetReceiver::class.java)
-        }
-    }
-
-    private fun setTransfersAsIncomeExpense(setTransfersAsIncomeExpense: Boolean) {
-        treatTransfersAsIncomeExpense.value = setTransfersAsIncomeExpense
-
-        viewModelScope.launch {
-            sharedPrefs.putBoolean(
-                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-                treatTransfersAsIncomeExpense.value
-            )
-        }
-    }
-
-    private fun setStartDateOfMonth(startDate: Int) {
-        viewModelScope.launch {
-            when (val res = updateStartDayOfMonthAct(startDate)) {
-                is Res.Err -> {}
-                is Res.Ok -> {
-                    startDateOfMonth.intValue = res.data
-                    refreshWidget(WalletBalanceWidgetReceiver::class.java)
+            if (transactionRepository.findAll().isEmpty()) {
+                event.onEmpty()
+            } else {
+                val fileName = "WalletExport_${CsvTime.format(timeProvider.localNow())}.csv"
+                exporter.start(event.root, fileName, ExportKind.Csv.mime) { uri ->
+                    exportCsvUseCase.exportToFile(outputFile = uri).onLeft { throw it.e }
                 }
             }
         }
     }
 
-    private fun deleteAllUserData() {
-        viewModelScope.launch {
-            logout()
+    private fun backupData(event: SettingsEvent.BackupData) {
+        val fileName = ExportKind.Backup.fileName(timeProvider.localNow())
+        exporter.start(event.root, fileName, ExportKind.Backup.mime, isBackup = true) { uri ->
+            backupDataUseCase.exportToFile(zipFileUri = uri)
+            sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
+            ivyContext.dataBackupCompleted = true
+            lastBackupAt = sharedPrefs.getLong(SharedPrefs.LAST_BACKUP_AT, 0L)
         }
     }
 
-    private fun logout() {
+    private suspend fun deletePrompt(): DeletePrompt {
+        val hasBackup = sharedPrefs.getLong(SharedPrefs.LAST_BACKUP_AT, 0L) > 0 ||
+            autoBackup.settings.value?.lastSuccess != null ||
+            sharedPrefs.getBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, false)
+        DeletedThing.entries.forEach { thing ->
+            val count = count(thing)
+            if (count > 0) return DeletePrompt(thing, count, hasBackup)
+        }
+        return DeletePrompt(thing = null, count = 0, hasBackup = hasBackup)
+    }
+
+    private suspend fun count(thing: DeletedThing): Int = when (thing) {
+        DeletedThing.Transactions ->
+            transactionRepository.countHappenedTransactions().value.toInt()
+
+        DeletedThing.Subscriptions -> ruleDao.findAll().size
+        DeletedThing.Budgets -> budgetDao.findAll().size
+        DeletedThing.Goals -> goalDao.findAll().size
+        DeletedThing.Debts -> loanDao.findAll().size
+        DeletedThing.Accounts -> accountRepository.findAll().size
+    }
+
+    private fun deleteAllUserData(onDone: () -> Unit) {
+        deletion = null
+        isDeleting = true
         viewModelScope.launch {
             logoutLogic.logout()
+            onDone()
             refreshWidget(WalletBalanceWidgetReceiver::class.java)
-        }
-    }
-
-    private fun switchLanguage() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS)
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            intent.data = Uri.fromParts("package", context.packageName, null)
-            context.applicationContext.startActivity(intent)
+            isDeleting = false
         }
     }
 }

@@ -64,3 +64,4 @@
 - `import-belum-l`: gambar menulis Tipe dan Tanggal "Pilih kolomnya", padahal tebakan nama kolom di spec cocok dengan "D/K" dan "Tgl". Sementara: ikut spec (kolom ditebak).
 - `tentang-l/d/k`: gambar memberi 46 dp antara versi dan baris pertama, spec (`layar/tentang`) menulis 40. Sementara: ikut spec.
 - `setting-uang-l`: daftar mata uang aplikasi memuat ADP (Peseta Andorra) di huruf A, gambar tidak. Berkas: daftar mata uang bersama (`kitCurrencies`). Saring kode usang?
+- Toast galat: di `galat-l` ikon 20 dp dan teks mulai 50 dp, di `backup-tolak-l`, `import-salah-file-l` ikon 24 dp dan teks mulai 60 dp. Sementara: semua ikut `galat-l` dan 02.

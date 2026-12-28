@@ -1,42 +1,17 @@
 package com.ivy.legacy.domain.deprecated.logic.csv
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.toArgb
-import arrow.core.raise.either
 import com.ivy.base.legacy.Transaction
-import com.ivy.base.parseDecimal
 import com.ivy.base.model.TransactionType
+import com.ivy.base.parseDecimal
 import com.ivy.base.time.TimeConverter
-import com.ivy.data.backup.CSVRow
 import com.ivy.data.backup.ImportResult
-import com.ivy.data.db.dao.read.AccountDao
-import com.ivy.data.db.dao.read.SettingsDao
-import com.ivy.data.db.dao.read.TransactionDao
-import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.IconAsset
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.data.repository.AccountRepository
-import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.repository.CurrencyRepository
-import com.ivy.data.repository.TransactionRepository
-import com.ivy.data.repository.mapper.TransactionMapper
-import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
-import com.ivy.design.l0_system.Green
-import com.ivy.design.l0_system.IvyDark
-import com.ivy.legacy.datamodel.Account as LegacyAccount
-import com.ivy.legacy.datamodel.temp.toLegacyDomain
-import com.ivy.legacy.datamodel.toEntity
-import com.ivy.legacy.utils.toLowerCaseLocal
-import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.csv.model.RowMapping
-import com.ivy.wallet.domain.pure.util.nextOrderNum
 import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
 import com.opencsv.ICSVParser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
+import timber.log.Timber
 import java.io.StringReader
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -44,26 +19,12 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.math.absoluteValue
-import kotlinx.collections.immutable.toImmutableList
-import timber.log.Timber
 
 class CSVImporter @Inject constructor(
-    private val settingsDao: SettingsDao,
-    private val transactionDao: TransactionDao,
-    private val accountDao: AccountDao,
-    private val categoryRepository: CategoryRepository,
-    private val transactionRepository: TransactionRepository,
-    private val transactionMapper: TransactionMapper,
-    private val accountRepository: AccountRepository,
-    private val currencyRepository: CurrencyRepository,
+    private val store: ImportStore,
     private val timeConverter: TimeConverter,
 ) {
 
-    lateinit var accounts: List<LegacyAccount>
-    lateinit var categories: List<Category>
-
-    private var newCategoryColorIndex = 0
-    private var newAccountColorIndex = 0
     private var dateTimePatterns = supportedDateTimePatterns
     private var dateOnlyPatterns = supportedDateOnlyPatterns
 
@@ -73,7 +34,6 @@ class CSVImporter @Inject constructor(
         onProgress: suspend (progressPercent: Double) -> Unit,
     ): ImportResult {
         val csvReader = CSVReaderBuilder(StringReader(csv))
-            .withSkipLines(1)
             // RFC 4180: a backslash is an ordinary character
             .withCSVParser(CSVParserBuilder().withEscapeChar(ICSVParser.NULL_CHARACTER).build())
             .withLineValidator(object : LineValidator {
@@ -96,136 +56,57 @@ class CSVImporter @Inject constructor(
             })
             .build()
 
-        val rows = csvReader.readAll()
-            .map { it.toList() }
-        val rowsCount = rows.size
+        return import(csvReader.readAll().map { it.toList() }, rowMapping, onProgress)
+    }
+
+    /** [rows] as the caller has read them, the header first. */
+    suspend fun import(
+        rows: List<List<String>>,
+        rowMapping: RowMapping,
+        onProgress: suspend (progressPercent: Double) -> Unit,
+    ): ImportResult {
+        val data = rows.drop(1)
 
         // 01/05 is ambiguous alone, but 01/13 in the same file tells the order of day and month
-        val dates = rows.mapNotNull { it.dateString(rowMapping)?.takeIf(String::isNotBlank) }
+        val dates = data.mapNotNull { it.dateString(rowMapping)?.takeIf(String::isNotBlank) }
         dateTimePatterns = supportedDateTimePatterns.fittingFirst(dates) { parseDateTime(it) }
         dateOnlyPatterns = supportedDateOnlyPatterns.fittingFirst(dates) { parseDateOnly(it) }
 
-        newCategoryColorIndex = 0
-        newAccountColorIndex = 0
-
-        accounts = accountDao.findAll().map { it.toLegacyDomain() }
-        val initialAccountsCount = accounts.size
-
-        categories = categoryRepository.findAll()
-        val initialCategoriesCount = categories.size
-
-        val baseCurrency = settingsDao.findFirst().currency
-
-        val failedRows = mutableListOf<CSVRow>()
-        var duplicateRows = 0
-        val idsInFile = mutableSetOf<UUID>()
+        val draft = store.draft()
+        val reads = data.mapIndexed { index, row ->
+            onProgress(index / data.size.toDouble() / 2)
+            // Checked before mapping, so a skipped row creates no account or category
+            val rowId = parseId(row.extract(rowMapping.id))
+            if (rowId != null && store.isKnown(draft, rowId)) {
+                RowRead.Known
+            } else {
+                read(draft, row, rowMapping)
+            }
+        }
 
         // Some importers require postprocessing transactions
         // Example: Financisto separates in and out transfers
-        val joinResult = rowMapping.joinTransactions(
-            rows.mapIndexedNotNull { index, row ->
-                val progressPercent = if (rowsCount > 0) {
-                    index / rowsCount.toDouble()
-                } else {
-                    0.0
-                }
-                onProgress(progressPercent / 2)
-
-                // Checked before mapping, so a skipped row creates no account or category
-                val rowId = parseId(row.extract(rowMapping.id))
-                if (rowId != null &&
-                    (!idsInFile.add(rowId) || transactionDao.findById(rowId) != null)
-                ) {
-                    duplicateRows++
-                    return@mapIndexedNotNull null
-                }
-
-                val transaction = mapToTransaction(
-                    baseCurrency = baseCurrency,
-                    row = row,
-                    rowMapping = rowMapping
-                )
-
-                if (transaction == null) {
-                    failedRows.add(
-                        CSVRow(
-                            index = index + 2, // + 1 because we skip Header and +1 because they don't start from zero
-                            content = row
-                        )
-                    )
-                }
-                transaction
-            }
-        )
-
-        val transactions = joinResult.transactions
-        var savedCount = 0
-
-        for ((index, transaction) in transactions.withIndex()) {
-            val progressPercent = if (rowsCount > 0) {
-                index / transactions.size.toDouble()
-            } else {
-                0.0
-            }
-            onProgress(0.5 + progressPercent / 2)
-            with(transactionMapper) {
-                transaction.toEntity().toDomain().getOrNull()?.let {
-                    transactionRepository.save(it)
-                    savedCount++
-                }
-            }
-        }
-
-        return ImportResult(
-            rowsFound = rowsCount - joinResult.mergedCount,
-            transactionsImported = savedCount,
-            accountsImported = accounts.size - initialAccountsCount,
-            categoriesImported = categories.size - initialCategoriesCount,
-            failedRows = failedRows.toImmutableList(),
-            duplicateRows = duplicateRows
-        )
+        return store.save(draft, data, reads, rowMapping.joinTransactions, onProgress)
     }
 
-    private suspend fun mapToTransaction(
-        baseCurrency: String,
+    @Suppress("ReturnCount", "CyclomaticComplexMethod")
+    private fun read(
+        draft: ImportDraft,
         row: List<String>,
         rowMapping: RowMapping
-    ): Transaction? {
+    ): RowRead {
         val type = mapType(
             row = row,
             rowMapping = rowMapping
-        ) ?: return null
+        )
+        val isTransfer = type == TransactionType.TRANSFER
 
-        val toAccount = if (type == TransactionType.TRANSFER) {
-            mapAccount(
-                baseCurrency = baseCurrency,
-                accountNameString = row.extract(rowMapping.toAccount)?.trim(),
-                currencyRawString = row.extract(rowMapping.toAccountCurrency),
-                color = row.extract(rowMapping.toAccountColor)?.toIntOrNull(),
-                icon = row.extract(rowMapping.toAccountIcon),
-                orderNum = row.extract(rowMapping.toAccountOrderNum)?.toDoubleOrNull()
-            )
-        } else {
-            null
-        }
-
-        val csvAmount = if (type != TransactionType.TRANSFER) {
-            mapAmount(row.extract(rowMapping.amount))
-        } else {
-            mapAmount(row.extract(rowMapping.transferAmount))
-        } ?: return null
-        val amount = csvAmount.absoluteValue
-
-        if (amount <= 0) {
-            // Cannot save transactions with zero amount
-            return null
-        }
-
-        val toAmount = if (type == TransactionType.TRANSFER) {
-            mapAmount(row.extract(rowMapping.toAmount))
-        } else {
-            null
-        }
+        val csvAmount = mapAmount(
+            row.extract(if (isTransfer) rowMapping.transferAmount else rowMapping.amount)
+        )
+        // Cannot save transactions with zero amount
+        val amount = csvAmount?.absoluteValue?.takeIf { it > 0 }
+            ?: return RowRead.Failed(FailReason.Amount)
 
         val dateTime = mapDate(
             rowMapping = rowMapping,
@@ -239,31 +120,41 @@ class CSVImporter @Inject constructor(
             dueDate == null && !row.extract(rowMapping.dueDate).isNullOrBlank()
         if (unreadableDate || dateTime == null && dueDate == null) {
             // Cannot save transactions without a readable date
-            return null
+            return RowRead.Failed(FailReason.Date)
         }
+        if (type == null) return RowRead.Failed(FailReason.Type)
 
-        val account = mapAccount(
-            baseCurrency = baseCurrency,
-            accountNameString = row.extract(rowMapping.account)?.trim(),
-            currencyRawString = row.extract(rowMapping.accountCurrency),
+        val toAccount = if (isTransfer) {
+            draft.account(
+                name = row.extract(rowMapping.toAccount),
+                currency = row.extract(rowMapping.toAccountCurrency),
+                color = row.extract(rowMapping.toAccountColor)?.toIntOrNull(),
+                icon = row.extract(rowMapping.toAccountIcon),
+                orderNum = row.extract(rowMapping.toAccountOrderNum)?.toDoubleOrNull()
+            )
+        } else {
+            null
+        }
+        val account = draft.account(
+            name = row.extract(rowMapping.account),
+            currency = row.extract(rowMapping.accountCurrency),
             color = row.extract(rowMapping.accountColor)?.toIntOrNull(),
             icon = row.extract(rowMapping.accountIcon),
             orderNum = row.extract(rowMapping.accountOrderNum)?.toDoubleOrNull()
-        ) ?: return null
+        ) ?: return RowRead.Failed(FailReason.Account)
 
-        val category = mapCategory(
-            categoryNameString = row.extract(rowMapping.category)?.trim(),
+        val category = draft.category(
+            name = row.extract(rowMapping.category),
             color = row.extract(rowMapping.categoryColor)?.toIntOrNull(),
             icon = row.extract(rowMapping.categoryIcon),
             orderNum = row.extract(rowMapping.categoryOrderNum)?.toDoubleOrNull()
         )
-        val title = row.extract(rowMapping.title)
-        val description = row.extract(rowMapping.description)
-        val id = parseId(row.extract(rowMapping.id)) ?: UUID.randomUUID()
+        val toAmount = if (isTransfer) mapAmount(row.extract(rowMapping.toAmount)) else null
+        val id = parseId(row.extract(rowMapping.id))
 
-        return rowMapping.transformTransaction(
+        val transaction = rowMapping.transformTransaction(
             Transaction(
-                id = id,
+                id = id ?: UUID.randomUUID(),
                 type = type,
                 amount = amount.toBigDecimal(),
                 accountId = account.id,
@@ -272,12 +163,13 @@ class CSVImporter @Inject constructor(
                 dateTime = with(timeConverter) { dateTime?.toUTC() },
                 dueDate = with(timeConverter) { dueDate?.toUTC() },
                 categoryId = category?.id?.value,
-                title = title,
-                description = description
+                title = row.extract(rowMapping.title),
+                description = row.extract(rowMapping.description)
             ),
             category,
             csvAmount
         )
+        return RowRead.Read(transaction, hasId = id != null)
     }
 
     private fun mapType(
@@ -403,112 +295,6 @@ class CSVImporter @Inject constructor(
             this,
             DateTimeFormatter.ofPattern(dateTimeFormat)
         )
-    }
-
-    @Suppress("ReturnCount")
-    private suspend fun mapAccount(
-        baseCurrency: String,
-        accountNameString: String?,
-        color: Int?,
-        icon: String?,
-        orderNum: Double?,
-        currencyRawString: String?,
-    ): LegacyAccount? {
-        if (accountNameString == null || accountNameString.isBlank()) return null
-
-        val existingAccount = accounts.firstOrNull {
-            accountNameString.toLowerCaseLocal() == it.name.toLowerCaseLocal()
-        }
-        if (existingAccount != null) {
-            return existingAccount
-        }
-
-        // create new account
-        val colorArgb = color ?: when {
-            accountNameString.toLowerCaseLocal().contains("cash") -> {
-                Green
-            }
-
-            accountNameString.toLowerCaseLocal().contains("revolut") -> {
-                IvyDark
-            }
-
-            else -> IVY_COLOR_PICKER_COLORS_FREE.getOrElse(newAccountColorIndex++) {
-                newAccountColorIndex = 0
-                IVY_COLOR_PICKER_COLORS_FREE.first()
-            }
-        }.toArgb()
-
-        val newAccount = LegacyAccount(
-            name = accountNameString,
-            currency = mapCurrency(
-                baseCurrency = baseCurrency,
-                currencyCode = currencyRawString
-            ),
-            color = colorArgb,
-            icon = icon,
-            orderNum = orderNum ?: accountDao.findMaxOrderNum().nextOrderNum()
-        )
-        val domainAccount = newAccount.toDomainAccount(currencyRepository).getOrNull()
-            ?: return null
-        accountRepository.save(domainAccount)
-        accounts = accountDao.findAll().map { it.toLegacyDomain() }
-
-        return newAccount
-    }
-
-    private fun mapCurrency(
-        baseCurrency: String,
-        currencyCode: String?
-    ): String {
-        return try {
-            if (currencyCode != null && currencyCode.isNotBlank()) {
-                IvyCurrency.fromCode(currencyCode.trim().uppercase())?.code ?: baseCurrency
-            } else {
-                baseCurrency
-            }
-        } catch (e: Exception) {
-            baseCurrency
-        }
-    }
-
-    private suspend fun mapCategory(
-        categoryNameString: String?,
-        color: Int?,
-        icon: String?,
-        orderNum: Double?
-    ): Category? {
-        if (categoryNameString == null || categoryNameString.isBlank()) return null
-
-        val existingCategory = categories.firstOrNull {
-            categoryNameString.toLowerCaseLocal() == it.name.value.toLowerCaseLocal()
-        }
-        if (existingCategory != null) {
-            return existingCategory
-        }
-
-        // create new category
-        val colorArgb = color ?: IVY_COLOR_PICKER_COLORS_FREE.getOrElse(newCategoryColorIndex++) {
-            newCategoryColorIndex = 0
-            IVY_COLOR_PICKER_COLORS_FREE.first()
-        }.toArgb()
-
-        val newCategory: Category? = either {
-            Category(
-                name = NotBlankTrimmedString.from(categoryNameString).bind(),
-                color = ColorInt(colorArgb),
-                icon = icon?.let(IconAsset::from)?.getOrNull(),
-                orderNum = orderNum ?: categoryRepository.findMaxOrderNum().nextOrderNum(),
-                id = CategoryId(UUID.randomUUID()),
-            )
-        }.getOrNull()
-
-        if (newCategory != null) {
-            categoryRepository.save(newCategory)
-            categories = categoryRepository.findAll()
-        }
-
-        return newCategory
     }
 
     private fun parseId(idString: String?): UUID? = try {

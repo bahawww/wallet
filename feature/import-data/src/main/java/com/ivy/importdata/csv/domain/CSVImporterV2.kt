@@ -1,149 +1,99 @@
 package com.ivy.importdata.csv.domain
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.toArgb
-import arrow.core.raise.either
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
-import com.ivy.data.backup.CSVRow
 import com.ivy.data.backup.ImportResult
-import com.ivy.data.db.dao.read.AccountDao
-import com.ivy.data.db.dao.read.SettingsDao
-import com.ivy.data.db.dao.read.TransactionDao
-import com.ivy.data.model.Category
-import com.ivy.data.model.CategoryId
-import com.ivy.data.model.primitive.ColorInt
-import com.ivy.data.model.primitive.IconAsset
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.data.repository.AccountRepository
-import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.repository.CurrencyRepository
-import com.ivy.data.repository.TransactionRepository
-import com.ivy.data.repository.mapper.TransactionMapper
-import com.ivy.design.IVY_COLOR_PICKER_COLORS_FREE
-import com.ivy.design.l0_system.Green
-import com.ivy.design.l0_system.IvyDark
-import com.ivy.importdata.csv.CSVRow as CSVRowNew
-import com.ivy.importdata.csv.ImportantFields
-import com.ivy.importdata.csv.OptionalFields
-import com.ivy.importdata.csv.TransferFields
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.datamodel.temp.toLegacyDomain
-import com.ivy.legacy.datamodel.toEntity
-import com.ivy.legacy.utils.toLowerCaseLocal
-import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.wallet.domain.pure.util.nextOrderNum
+import com.ivy.importdata.csv.ImportField
+import com.ivy.importdata.csv.ImportMapping
+import com.ivy.legacy.domain.deprecated.logic.csv.FailReason
+import com.ivy.legacy.domain.deprecated.logic.csv.ImportDraft
+import com.ivy.legacy.domain.deprecated.logic.csv.ImportStore
+import com.ivy.legacy.domain.deprecated.logic.csv.RowRead
+import com.ivy.wallet.domain.deprecated.logic.csv.CSVMapper
+import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
+import com.ivy.wallet.domain.deprecated.logic.csv.model.JoinResult
 import java.util.UUID
 import javax.inject.Inject
-import kotlin.math.absoluteValue
-import kotlinx.collections.immutable.toImmutableList
 
+/** Imports a file with the columns which the user sees and can change. */
 class CSVImporterV2 @Inject constructor(
-    private val settingsDao: SettingsDao,
-    private val transactionDao: TransactionDao,
-    private val transactionRepository: TransactionRepository,
-    private val transactionMapper: TransactionMapper,
-    private val accountDao: AccountDao,
-    private val categoryRepository: CategoryRepository,
-    private val currencyRepository: CurrencyRepository,
-    private val accountRepository: AccountRepository,
+    private val store: ImportStore,
     private val timeConverter: TimeConverter,
+    private val csvMapper: CSVMapper,
 ) {
 
-    lateinit var accounts: List<Account>
-    lateinit var categories: List<Category>
-
-    private var newCategoryColorIndex = 0
-    private var newAccountColorIndex = 0
-
+    /**
+     * [rows] with the header first. [app] null = any CSV file.
+     * [hasDottedThousands] = "28.000" is twenty-eight thousand.
+     */
     suspend fun import(
-        csv: List<CSVRowNew>,
-        importantFields: ImportantFields,
-        transferFields: TransferFields,
-        optionalFields: OptionalFields,
+        rows: List<List<String>>,
+        mapping: ImportMapping,
+        app: ImportType?,
+        hasDottedThousands: Boolean,
         onProgress: suspend (progressPercent: Double) -> Unit,
     ): ImportResult {
-        val rows = csv.drop(1) // drop the header
-        val rowsCount = rows.size
-
-        newCategoryColorIndex = 0
-        newAccountColorIndex = 0
-
-        accounts = accountDao.findAll().map { it.toLegacyDomain() }
-        val initialAccountsCount = accounts.size
-
-        categories = categoryRepository.findAll()
-        val initialCategoriesCount = categories.size
-
-        val baseCurrency = settingsDao.findFirst().currency
-
-        val failedRows = mutableListOf<CSVRow>()
-
+        val data = rows.drop(1)
         // A Wallet export names its rows, so a second import of it can skip them
-        val idColumn = csv.firstOrNull()?.values.orEmpty().indexOfFirst { it.equals("ID", true) }
-        var duplicateRows = 0
-        val idsInFile = mutableSetOf<UUID>()
-
-        val transactions = rows.mapIndexedNotNull { index, row ->
-            val progressPercent = if (rowsCount > 0) {
-                index / rowsCount.toDouble()
+        val idColumn = rows.firstOrNull().orEmpty().indexOfFirst { it.equals("ID", true) }
+        val reader = RowReader(mapping, app, hasDottedThousands)
+        val draft = store.draft()
+        val reads = data.mapIndexed { index, row ->
+            onProgress(index / data.size.toDouble() / 2)
+            val id = row.getOrNull(idColumn)?.let(::parseId)
+            if (id != null && store.isKnown(draft, id)) {
+                RowRead.Known
             } else {
-                0.0
+                read(draft, reader.read(row), mapping.accountId, id)
             }
-            onProgress(progressPercent / 2)
+        }
+        return store.save(draft, data, reads, joinOf(app), onProgress)
+    }
 
-            val rowId = row.values.getOrNull(idColumn)?.let(::parseId)
-            if (rowId != null &&
-                (!idsInFile.add(rowId) || transactionDao.findById(rowId) != null)
-            ) {
-                duplicateRows++
-                return@mapIndexedNotNull null
-            }
-
-            val transaction = mapToTransaction(
-                baseCurrency = baseCurrency,
-                importantFields = importantFields,
-                transferFields = transferFields,
-                optionalFields = optionalFields,
-                row = row,
-            )?.let { if (rowId != null) it.copy(id = rowId) else it }
-
-            if (transaction == null) {
-                failedRows.add(
-                    CSVRow(
-                        index = index + 2, // + 1 because we skip Header and +1 because they don't start from zero
-                        content = row.values
-                    )
-                )
-            }
-            transaction
+    @OptIn(ExperimentalStdlibApi::class)
+    private fun joinOf(app: ImportType?): (List<Transaction>) -> JoinResult =
+        if (app == ImportType.FINANCISTO) {
+            csvMapper.mapping(app, null).joinTransactions
+        } else {
+            { JoinResult(transactions = it, mergedCount = 0) }
         }
 
-        var savedCount = 0
-        for ((index, transaction) in transactions.withIndex()) {
-            val progressPercent = if (rowsCount > 0) {
-                index / transactions.size.toDouble()
-            } else {
-                0.0
-            }
-            onProgress(0.5 + progressPercent / 2)
-            with(transactionMapper) {
-                transaction.toEntity().toDomain().getOrNull()?.let {
-                    transactionRepository.save(it)
-                    savedCount++
+    private fun read(draft: ImportDraft, cells: RowCells, fixedAccountId: UUID?, id: UUID?): RowRead {
+        val amount = cells.amount
+        val date = cells.date
+        val type = cells.type
+        return when {
+            amount == null -> RowRead.Failed(FailReason.Amount)
+            date == null -> RowRead.Failed(FailReason.Date)
+            type == null -> RowRead.Failed(FailReason.Type)
+            else -> {
+                val account = if (fixedAccountId != null) {
+                    draft.account(fixedAccountId)
+                } else {
+                    draft.account(cells.account, cells.currency)
+                } ?: return RowRead.Failed(FailReason.Account)
+                val toAccount = if (type == TransactionType.TRANSFER) {
+                    draft.account(cells.toAccount, cells.toCurrency ?: cells.currency)
+                } else {
+                    null
                 }
+                val transaction = Transaction(
+                    id = id ?: UUID.randomUUID(),
+                    type = type,
+                    amount = amount.toBigDecimal(),
+                    accountId = account.id,
+                    toAccountId = toAccount?.id,
+                    toAmount = (cells.received ?: amount).toBigDecimal(),
+                    dateTime = with(timeConverter) { date.toUTC() },
+                    dueDate = null,
+                    categoryId = draft.category(cells.category)?.id?.value,
+                    title = cells.title,
+                    description = cells.note,
+                )
+                RowRead.Read(transaction, hasId = id != null)
             }
         }
-
-        return ImportResult(
-            rowsFound = rowsCount,
-            transactionsImported = savedCount,
-            accountsImported = accounts.size - initialAccountsCount,
-            categoriesImported = categories.size - initialCategoriesCount,
-            failedRows = failedRows.toImmutableList(),
-            duplicateRows = duplicateRows
-        )
     }
 
     private fun parseId(value: String): UUID? = try {
@@ -151,213 +101,35 @@ class CSVImporterV2 @Inject constructor(
     } catch (e: IllegalArgumentException) {
         null
     }
+}
 
-    private suspend fun mapToTransaction(
-        baseCurrency: String,
-        row: CSVRowNew,
-        importantFields: ImportantFields,
-        transferFields: TransferFields,
-        optionalFields: OptionalFields,
-    ): Transaction? {
-        val type = parseTransactionType(
-            value = row.extractValue(importantFields.type),
-            metadata = importantFields.type.metadata,
-        ) ?: return null
+/** The fields which the file must give before the import starts. */
+fun missingFields(
+    rows: List<List<String>>,
+    mapping: ImportMapping,
+    app: ImportType?,
+    isUntouched: Boolean,
+    hasDottedThousands: Boolean,
+): List<ImportField> {
+    val data = rows.drop(1)
+    val reader = RowReader(mapping, app, hasDottedThousands)
+    val cells by lazy { data.map(reader::read) }
+    // The importer of version 2.0 reads more shapes than the check can show
+    val needsColumnOnly = app != null && isUntouched
+    val needsTypeColumn = app == ImportType.FORTUNE_CITY || app == ImportType.FINANCISTO
+    return ImportField.entries.filter { it.isRequired }.filterNot { field ->
+        val hasColumn = field in mapping.columns
+        when (field) {
+            ImportField.Account -> hasColumn || mapping.accountId != null
+            ImportField.Type ->
+                mapping.isMinusType && ImportField.Amount in mapping.columns ||
+                    hasColumn && (needsColumnOnly || needsTypeColumn || cells.any { it.type.isIncomeOrExpense() })
 
-        val toAccount = if (type == TransactionType.TRANSFER) {
-            mapAccount(
-                baseCurrency = baseCurrency,
-                accountNameString = parseToAccount(
-                    value = row.extractValue(transferFields.toAccount),
-                    metadata = transferFields.toAccount.metadata
-                ),
-                currencyRawString = parseToAccountCurrency(
-                    value = row.extractValue(transferFields.toAccountCurrency),
-                    metadata = transferFields.toAccountCurrency.metadata
-                ) ?: parseAccountCurrency(
-                    value = row.extractValue(importantFields.accountCurrency),
-                    metadata = importantFields.accountCurrency.metadata,
-                ),
-                color = null,
-                icon = null,
-                orderNum = null,
-            )
-        } else {
-            null
+            ImportField.Amount -> hasColumn && (needsColumnOnly || cells.any { it.amount != null })
+            else -> hasColumn && (needsColumnOnly || cells.count { it.date != null } * 2 > data.size)
         }
-
-        val toAmount = if (type == TransactionType.TRANSFER) {
-            parseAmount(
-                value = row.extractValue(transferFields.toAmount),
-                metadata = transferFields.toAmount.metadata
-            )?.takeIf { it > 0 }
-        } else {
-            null
-        }
-
-        // A transfer may carry only the received amount
-        val amount = parseAmount(
-            value = row.extractValue(importantFields.amount),
-            metadata = importantFields.amount.metadata
-        )?.absoluteValue?.takeIf { it > 0 }
-            ?: toAmount
-            ?: return null // Cannot save transactions with zero amount
-
-        val dateTime = parseDate(
-            row.extractValue(importantFields.date),
-            importantFields.date.metadata
-        ) ?: return null
-
-        val account = mapAccount(
-            baseCurrency = baseCurrency,
-            accountNameString = parseAccount(
-                value = row.extractValue(importantFields.account),
-                metadata = importantFields.account.metadata
-            ),
-            currencyRawString = parseAccountCurrency(
-                value = row.extractValue(importantFields.accountCurrency),
-                metadata = importantFields.accountCurrency.metadata
-            ),
-            color = null,
-            icon = null,
-            orderNum = null,
-        ) ?: return null
-
-        val category = mapCategory(
-            categoryNameString = parseCategory(
-                value = row.extractValue(optionalFields.category),
-                metadata = optionalFields.category.metadata
-            ),
-            color = null,
-            icon = null,
-            orderNum = null,
-        )
-        val title = parseTitle(
-            row.extractValue(optionalFields.title),
-            optionalFields.title.metadata
-        )
-        val description = parseTitle(
-            row.extractValue(optionalFields.description),
-            optionalFields.description.metadata
-        )
-
-        return Transaction(
-            id = UUID.randomUUID(),
-            type = type,
-            amount = amount.toBigDecimal(),
-            accountId = account.id,
-            toAccountId = toAccount?.id,
-            toAmount = toAmount?.toBigDecimal() ?: amount.toBigDecimal(),
-            dateTime = with(timeConverter) { dateTime.toUTC() },
-            dueDate = null,
-            categoryId = category?.id?.value,
-            title = title,
-            description = description
-        )
-    }
-
-    private suspend fun mapAccount(
-        baseCurrency: String,
-        accountNameString: String?,
-        color: Int?,
-        icon: String?,
-        orderNum: Double?,
-        currencyRawString: String?,
-    ): Account? {
-        if (accountNameString == null || accountNameString.isBlank()) return null
-
-        val existingAccount = accounts.firstOrNull {
-            accountNameString.toLowerCaseLocal() == it.name.toLowerCaseLocal()
-        }
-        if (existingAccount != null) {
-            return existingAccount
-        }
-
-        // create new account
-        val colorArgb = color ?: when {
-            accountNameString.toLowerCaseLocal().contains("cash") -> {
-                Green
-            }
-
-            accountNameString.toLowerCaseLocal().contains("revolut") -> {
-                IvyDark
-            }
-
-            else -> IVY_COLOR_PICKER_COLORS_FREE.getOrElse(newAccountColorIndex++) {
-                newAccountColorIndex = 0
-                IVY_COLOR_PICKER_COLORS_FREE.first()
-            }
-        }.toArgb()
-
-        val newAccount = Account(
-            name = accountNameString,
-            currency = mapCurrency(
-                baseCurrency = baseCurrency,
-                currencyCode = currencyRawString
-            ),
-            color = colorArgb,
-            icon = icon,
-            orderNum = orderNum ?: accountDao.findMaxOrderNum().nextOrderNum()
-        )
-        val domainAccount = newAccount.toDomainAccount(currencyRepository).getOrNull()
-            ?: return null
-        accountRepository.save(domainAccount)
-        accounts = accountDao.findAll().map { it.toLegacyDomain() }
-
-        return newAccount
-    }
-
-    private fun mapCurrency(
-        baseCurrency: String,
-        currencyCode: String?
-    ): String {
-        return try {
-            if (currencyCode != null && currencyCode.isNotBlank()) {
-                IvyCurrency.fromCode(currencyCode.trim().uppercase())?.code ?: baseCurrency
-            } else {
-                baseCurrency
-            }
-        } catch (e: Exception) {
-            baseCurrency
-        }
-    }
-
-    private suspend fun mapCategory(
-        categoryNameString: String?,
-        color: Int?,
-        icon: String?,
-        orderNum: Double?
-    ): Category? {
-        if (categoryNameString == null || categoryNameString.isBlank()) return null
-
-        val existingCategory = categories.firstOrNull {
-            categoryNameString.toLowerCaseLocal() == it.name.value.toLowerCaseLocal()
-        }
-        if (existingCategory != null) {
-            return existingCategory
-        }
-
-        // create new category
-        val colorArgb = color ?: IVY_COLOR_PICKER_COLORS_FREE.getOrElse(newCategoryColorIndex++) {
-            newCategoryColorIndex = 0
-            IVY_COLOR_PICKER_COLORS_FREE.first()
-        }.toArgb()
-
-        val newCategory: Category? = either {
-            Category(
-                id = CategoryId(UUID.randomUUID()),
-                name = NotBlankTrimmedString.from(categoryNameString).bind(),
-                color = ColorInt(colorArgb),
-                icon = icon?.let(IconAsset::from)?.getOrNull(),
-                orderNum = orderNum ?: categoryRepository.findMaxOrderNum().nextOrderNum(),
-            )
-        }.getOrNull()
-
-        if (newCategory != null) {
-            categoryRepository.save(newCategory)
-            categories = categoryRepository.findAll()
-        }
-
-        return newCategory
     }
 }
+
+private fun TransactionType?.isIncomeOrExpense(): Boolean =
+    this == TransactionType.INCOME || this == TransactionType.EXPENSE

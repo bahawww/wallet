@@ -1,535 +1,352 @@
 package com.ivy.settings
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.ivy.base.legacy.Theme
-import com.ivy.data.backup.AutoBackupResult
-import com.ivy.design.system.divider
-import com.ivy.design.system.rowDetail
-import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.backup.AutoBackupFrequency
+import com.ivy.domain.RootScreen
+import com.ivy.home.HomeEvent
+import com.ivy.home.HomeState
+import com.ivy.home.HomeUi
+import com.ivy.home.HomeViewModel
+import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.rootScreen
-import com.ivy.legacy.ui.component.ThemePicker
-import com.ivy.navigation.AttributionsScreen
+import com.ivy.legacy.ui.kit.notificationsAllowed
+import com.ivy.legacy.ui.kit.toKit
+import com.ivy.navigation.AboutScreen
+import com.ivy.navigation.AppLockScreen
+import com.ivy.navigation.AutoBackupScreen
 import com.ivy.navigation.FeaturesScreen
 import com.ivy.navigation.ImportScreen
+import com.ivy.navigation.IntroStart
+import com.ivy.navigation.NotificationsScreen
+import com.ivy.navigation.OnboardingScreen
+import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.ui.component.GroupTitle
-import com.ivy.ui.component.GroupedListArrangement
-import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.GroupedSwitchItem
-import com.ivy.ui.component.WalletScaffold
-import com.ivy.ui.component.cardBackground
-import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.wallet.ui.theme.modal.ChooseStartDateOfMonthModal
-import com.ivy.wallet.ui.theme.modal.CurrencyModal
-import com.ivy.wallet.ui.theme.modal.DeleteModal
-import com.ivy.wallet.ui.theme.modal.NameModal
-import com.ivy.wallet.ui.theme.modal.ProgressModal
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.benda.MiniScreen
+import com.ivy.ui.kit.benda.ThemeMinis
+import com.ivy.ui.kit.component.DayHeader
+import com.ivy.ui.kit.component.KitRow
+import com.ivy.ui.kit.component.SwitchRow
+import com.ivy.ui.kit.frame.KitBar
+import com.ivy.ui.kit.frame.KitDock
+import com.ivy.ui.kit.frame.KitFloating
+import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.KitTab
+import com.ivy.ui.kit.frame.KitToast
+import com.ivy.ui.kit.frame.KitWindow
+import com.ivy.ui.kit.frame.LocalKitOverlay
+import com.ivy.ui.kit.frame.kitLocale
+import com.ivy.ui.kit.frame.kitNow
+import com.ivy.ui.kit.frame.kitTime
+import com.ivy.ui.kit.kitDay
 
-/** Settings rows are a bit taller than rows of data. */
-internal val SettingsRowHeight = 70.dp
+private val RowMinHeight = 56.dp
+private val AfterThemes = 6.dp
 
-private val ValueMaxWidth = 160.dp
+/** What the rows need from outside of the page. */
+internal class SettingsActions(
+    val onOpen: (Screen) -> Unit,
+    val onBack: () -> Unit,
+    val root: () -> RootScreen,
+)
 
-/** The rows of the data group without the automatic backup. */
-private const val OtherDataRows = 3
-
-@ExperimentalFoundationApi
 @Composable
-fun BoxWithConstraintsScope.SettingsScreen() {
+fun SettingsScreen() {
     val viewModel: SettingsViewModel = screenScopedViewModel()
-    val rootScreen = rootScreen()
-
-    UI(
-        state = viewModel.uiState(),
-        version = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
-        onBackupData = { viewModel.onEvent(SettingsEvent.BackupData(rootScreen)) },
-        onExportToCsv = { viewModel.onEvent(SettingsEvent.ExportToCsv(rootScreen)) },
-        onPickAutoBackupFolder = rememberAutoBackupFolderPicker(viewModel::onEvent),
-        onEvent = viewModel::onEvent,
-    )
-}
-
-@Suppress("LongMethod")
-@ExperimentalFoundationApi
-@Composable
-private fun BoxWithConstraintsScope.UI(
-    state: SettingsState,
-    version: String,
-    onBackupData: () -> Unit,
-    onExportToCsv: () -> Unit,
-    onPickAutoBackupFolder: () -> Unit,
-    onEvent: (SettingsEvent) -> Unit,
-    listState: LazyListState = rememberLazyListState(),
-) {
-    var currencyModalVisible by rememberSaveable { mutableStateOf(false) }
-    var nameModalVisible by rememberSaveable { mutableStateOf(false) }
-    var startDateModalVisible by rememberSaveable { mutableStateOf(false) }
-    var deleteModalVisible by rememberSaveable { mutableStateOf(false) }
-    var deleteFinalModalVisible by rememberSaveable { mutableStateOf(false) }
+    // One for both miniatures
+    val home: HomeViewModel = screenScopedViewModel()
     val nav = navigation()
+    val rootScreen = rootScreen()
+    val ivyContext = ivyWalletCtx()
+    val context = LocalContext.current
+    val state = viewModel.uiState()
 
-    WalletScaffold(
-        title = stringResource(R.string.settings),
-        onBack = { nav.onBackPressed() }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("settings_lazy_column"),
-            state = listState,
-            contentPadding = innerPadding + PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+    // Read again when the page comes back, also from the settings of the phone
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        resumes++
+        viewModel.onEvent(SettingsEvent.Refresh)
+    }
+    val isNotifying = remember(state.notifyingKinds, resumes) {
+        state.notifyingKinds?.any { notificationsAllowed(context, it) }
+    }
+    LaunchedEffect(state.currencyCode, state.startDay) {
+        val startDay = state.startDay
+        if (state.currencyCode != null && startDay != null) {
+            home.onEvent(HomeEvent.SetPeriod(ivyContext.selectedPeriod.toKit(startDay)))
+        }
+    }
+    val openedAt = kitNow()
+    val clock = kitTime(remember { openedAt.toLocalTime() })
+
+    SettingsUi(
+        state = state,
+        home = home.uiState(),
+        clock = clock,
+        isNotifying = isNotifying,
+        onEvent = { event ->
+            if (event is SettingsEvent.SetHideCurrentBalance) {
+                home.onEvent(HomeEvent.SetHideBalance(event.hideCurrentBalance))
+            }
+            viewModel.onEvent(event)
+        },
+        actions = SettingsActions(
+            onOpen = nav::navigateTo,
+            onBack = { nav.back() },
+            root = { rootScreen },
+        ),
+    )
+}
+
+@Composable
+internal fun SettingsUi(
+    state: SettingsState,
+    home: HomeState,
+    clock: String,
+    isNotifying: Boolean?,
+    onEvent: (SettingsEvent) -> Unit,
+    actions: SettingsActions,
+    start: SettingsSheet = SettingsSheet.None,
+) {
+    var sheet by rememberSaveable { mutableStateOf(start) }
+
+    Box(Modifier.fillMaxSize()) {
+        KitPage(
+            bar = { KitBar(title = stringResource(R.string.k3_common_settings), onBack = actions.onBack) }
         ) {
-            item(key = "appearance") {
-                val count = if (state.languageOptionVisible) 2 else 1
-                Column {
-                    GroupTitle(
-                        text = stringResource(R.string.appearance),
-                        modifier = Modifier.firstGroupTitle(),
-                    )
-                    ThemeCard(state = state, count = count, onEvent = onEvent)
-                    if (state.languageOptionVisible) {
-                        SettingsRow(
-                            index = 1,
-                            count = count,
-                            icon = R.drawable.ic_globe,
-                            title = stringResource(R.string.language),
-                            value = languageName(),
-                            onClick = { onEvent(SettingsEvent.SwitchLanguage) },
-                        )
+            item(key = "themes") {
+                Themes(state, home, clock, onEvent)
+                Spacer(Modifier.height(AfterThemes))
+            }
+            item(key = "general") {
+                GeneralRows(state, isNotifying, onEvent, actions.onOpen) { sheet = it }
+            }
+            item(key = "privacy") { PrivacyRows(state, onEvent, actions.onOpen) }
+            item(key = "data") { DataRows(state, onEvent, actions) }
+            item(key = "app") { AppRows(actions.onOpen) }
+        }
+        if (state.isDeleting) TouchShield()
+    }
+    SettingsSheets(state, onEvent, actions.root, sheet) { sheet = SettingsSheet.None }
+}
+
+/** Nothing can be tapped while the data is deleted. */
+@Composable
+private fun TouchShield() {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                     }
                 }
             }
-
-            item(key = "profile") {
-                Group(title = stringResource(R.string.account)) {
-                    SettingsRow(
-                        index = 0,
-                        count = 2,
-                        icon = R.drawable.ic_user,
-                        title = stringResource(R.string.your_name),
-                        value = state.name.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.anonymous),
-                        valueTag = "local_account_name",
-                        modifier = Modifier.testTag("settings_profile_card"),
-                        onClick = { nameModalVisible = true },
-                    )
-                    SettingsRow(
-                        index = 1,
-                        count = 2,
-                        icon = R.drawable.ic_currency,
-                        title = stringResource(R.string.currency),
-                        value = state.currencyCode,
-                        onClick = { currencyModalVisible = true },
-                    )
-                }
-            }
-
-            item(key = "security") {
-                Group(title = stringResource(R.string.security_privacy)) {
-                    SettingsSwitchRow(
-                        index = 0,
-                        count = 3,
-                        icon = R.drawable.ic_shield,
-                        title = stringResource(R.string.lock_app),
-                        checked = state.lockApp,
-                        onCheckedChange = { onEvent(SettingsEvent.SetLockApp(it)) },
-                    )
-                    SettingsSwitchRow(
-                        index = 1,
-                        count = 3,
-                        icon = R.drawable.ic_eye_off,
-                        title = stringResource(R.string.hide_balance),
-                        checked = state.hideCurrentBalance,
-                        onCheckedChange = { onEvent(SettingsEvent.SetHideCurrentBalance(it)) },
-                    )
-                    SettingsSwitchRow(
-                        index = 2,
-                        count = 3,
-                        icon = R.drawable.ic_income,
-                        title = stringResource(R.string.hide_income),
-                        checked = state.hideIncome,
-                        onCheckedChange = { onEvent(SettingsEvent.SetHideIncome(it)) },
-                    )
-                }
-            }
-
-            item(key = "data") {
-                val autoBackupRows = autoBackupRowCount(state.autoBackup)
-                val count = OtherDataRows + autoBackupRows
-                Group(title = stringResource(R.string.import_export)) {
-                    SettingsRow(
-                        index = 0,
-                        count = count,
-                        icon = R.drawable.ic_import,
-                        title = stringResource(R.string.backup_data),
-                        onClick = onBackupData,
-                    )
-                    AutoBackupRows(
-                        state = state.autoBackup,
-                        firstIndex = 1,
-                        count = count,
-                        onPickFolder = onPickAutoBackupFolder,
-                        onEvent = onEvent,
-                    )
-                    SettingsRow(
-                        index = 1 + autoBackupRows,
-                        count = count,
-                        icon = R.drawable.ic_upload,
-                        title = stringResource(R.string.restore_wallet_backup),
-                        onClick = {
-                            nav.navigateTo(
-                                ImportScreen(launchedFromOnboarding = false, restoreBackup = true)
-                            )
-                        },
-                    )
-                    SettingsRow(
-                        index = 2 + autoBackupRows,
-                        count = count,
-                        icon = R.drawable.ic_export_csv,
-                        title = stringResource(R.string.export_to_csv),
-                        onClick = onExportToCsv,
-                    )
-                }
-            }
-
-            item(key = "app") {
-                Group(title = stringResource(R.string.app_settings)) {
-                    SettingsSwitchRow(
-                        index = 0,
-                        count = 3,
-                        icon = R.drawable.ic_line_notification,
-                        title = stringResource(R.string.show_notifications),
-                        checked = state.showNotifications,
-                        onCheckedChange = { onEvent(SettingsEvent.SetShowNotifications(it)) },
-                    )
-                    SettingsRow(
-                        index = 1,
-                        count = 3,
-                        icon = R.drawable.ic_custom_calendar,
-                        title = stringResource(R.string.start_date_of_month),
-                        value = state.startDateOfMonth,
-                        onClick = { startDateModalVisible = true },
-                    )
-                    SettingsSwitchRow(
-                        index = 2,
-                        count = 3,
-                        icon = R.drawable.ic_transfer,
-                        title = stringResource(R.string.transfers_as_income_expense),
-                        checked = state.treatTransfersAsIncomeExpense,
-                        onCheckedChange = {
-                            onEvent(SettingsEvent.SetTransfersAsIncomeExpense(it))
-                        },
-                    )
-                }
-            }
-
-            item(key = "other") {
-                Group(title = stringResource(R.string.other)) {
-                    SettingsRow(
-                        index = 0,
-                        count = 2,
-                        icon = R.drawable.ic_custom_programming,
-                        title = stringResource(R.string.advanced_features),
-                        onClick = { nav.navigateTo(FeaturesScreen) },
-                    )
-                    SettingsRow(
-                        index = 1,
-                        count = 2,
-                        icon = R.drawable.ic_line_globe,
-                        title = stringResource(R.string.attributions),
-                        onClick = { nav.navigateTo(AttributionsScreen) },
-                    )
-                }
-            }
-
-            item(key = "danger") {
-                Group(
-                    title = stringResource(R.string.danger_zone),
-                    titleColor = MaterialTheme.colorScheme.error,
-                ) {
-                    GroupedListItem(
-                        index = 0,
-                        count = 1,
-                        onClick = { deleteModalVisible = true },
-                        modifier = Modifier.heightIn(min = SettingsRowHeight),
-                        leading = {
-                            MenuIcon(
-                                icon = R.drawable.ic_delete,
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(R.string.delete_all_user_data),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
-            }
-
-            item(key = "version") {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp),
-                    text = version,
-                    style = MaterialTheme.typography.rowDetail,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
-
-    CurrencyModal(
-        title = stringResource(R.string.set_currency),
-        initialCurrency = IvyCurrency.fromCode(state.currencyCode),
-        visible = currencyModalVisible,
-        dismiss = { currencyModalVisible = false }
-    ) {
-        onEvent(SettingsEvent.SetCurrency(it))
-    }
-
-    NameModal(
-        visible = nameModalVisible,
-        name = state.name,
-        dismiss = { nameModalVisible = false }
-    ) {
-        onEvent(SettingsEvent.SetName(it))
-    }
-
-    ChooseStartDateOfMonthModal(
-        visible = startDateModalVisible,
-        selectedStartDateOfMonth = state.startDateOfMonth.toInt(),
-        dismiss = { startDateModalVisible = false }
-    ) {
-        onEvent(SettingsEvent.SetStartDateOfMonth(it))
-    }
-
-    DeleteModal(
-        title = stringResource(R.string.delete_all_user_data_question),
-        description = stringResource(
-            R.string.delete_all_user_data_warning,
-            stringResource(R.string.your_account)
-        ),
-        visible = deleteModalVisible,
-        dismiss = { deleteModalVisible = false },
-        onDelete = {
-            deleteModalVisible = false
-            deleteFinalModalVisible = true
-        }
-    )
-
-    DeleteModal(
-        title = stringResource(
-            R.string.confirm_all_userd_data_deletion,
-            stringResource(R.string.all_of_your_data)
-        ),
-        description = stringResource(R.string.final_deletion_warning),
-        visible = deleteFinalModalVisible,
-        dismiss = { deleteFinalModalVisible = false },
-        onDelete = { onEvent(SettingsEvent.DeleteAllUserData) }
-    )
-
-    ProgressModal(
-        title = stringResource(R.string.exporting_data),
-        description = stringResource(R.string.exporting_data_description),
-        visible = state.progressState
     )
 }
 
-/** The two themes and whether dark means pure black. The first part of a card of [count] parts. */
 @Composable
-private fun ThemeCard(state: SettingsState, count: Int, onEvent: (SettingsEvent) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .cardBackground(index = 0, count = count)
-    ) {
-        ThemePicker(
-            modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 10.dp),
-            theme = state.currentTheme,
-            amoledDark = state.amoledDark,
-            onSelect = { onEvent(SettingsEvent.SetTheme(it)) },
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            color = MaterialTheme.colorScheme.divider,
-        )
-        // Inside the card already, so a row without a background of its own, placed like the others
-        GroupedSwitchItem(
-            index = 0,
-            count = 1,
-            checked = state.amoledDark,
-            onCheckedChange = { onEvent(SettingsEvent.SetAmoledDark(it)) },
-            modifier = Modifier
-                .padding(start = 6.dp, end = 8.dp)
-                .heightIn(min = SettingsRowHeight),
-            leading = { MenuIcon(R.drawable.ic_amoled) },
-            onSheet = true,
-        ) {
-            Text(text = stringResource(R.string.use_amoled_dark_mode))
-        }
-    }
-}
-
-@Composable
-private fun languageName(): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
-}
-
-@Composable
-private fun Group(
-    title: String,
-    titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    content: @Composable () -> Unit,
+private fun Themes(
+    state: SettingsState,
+    home: HomeState,
+    clock: String,
+    onEvent: (SettingsEvent) -> Unit,
 ) {
-    Column(verticalArrangement = GroupedListArrangement) {
-        GroupTitle(text = title, color = titleColor)
-        content()
+    ThemeMinis(
+        dark = Kit.colors.isDark,
+        lightLabel = stringResource(R.string.k3_settings_theme_light),
+        darkLabel = stringResource(R.string.k3_settings_theme_dark),
+        font = Kit.type.font,
+        k = Kit.type.k,
+        onPick = { isDark -> onEvent(SettingsEvent.SetTheme(if (isDark) Theme.DARK else Theme.LIGHT)) },
+    ) { isDark ->
+        MiniScreen(isDark, clock) {
+            KitWindow(
+                floating = KitFloating(KitDock.Tabs, KitTab.Home, hasTemplates = true),
+                hideAmounts = home.hideBalance,
+                hideIncome = state.hideIncome,
+                baseCurrency = state.currencyCode ?: "IDR",
+            ) {
+                HomeUi(home, onEvent = {})
+            }
+        }
     }
 }
 
 @Composable
-private fun SettingsRow(
-    index: Int,
-    count: Int,
-    @DrawableRes icon: Int,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    value: String? = null,
-    valueTag: String = "",
+private fun GeneralRows(
+    state: SettingsState,
+    isNotifying: Boolean?,
+    onEvent: (SettingsEvent) -> Unit,
+    onOpen: (Screen) -> Unit,
+    onSheet: (SettingsSheet) -> Unit,
 ) {
-    GroupedListItem(
-        index = index,
-        count = count,
-        onClick = onClick,
-        modifier = modifier.heightIn(min = SettingsRowHeight),
-        leading = { MenuIcon(icon) },
-        trailing = value?.let {
-            {
-                Text(
-                    modifier = Modifier
-                        .widthIn(max = ValueMaxWidth)
-                        .testTag(valueTag),
-                    text = it,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    val isDark = Kit.colors.isDark
+    SwitchRow(
+        title = stringResource(R.string.k3_settings_theme_system),
+        checked = state.theme == Theme.AUTO,
+        onChange = { follows ->
+            val shown = if (isDark) Theme.DARK else Theme.LIGHT
+            onEvent(SettingsEvent.SetTheme(if (follows) Theme.AUTO else shown))
+        },
+        minHeight = RowMinHeight,
+    )
+    val emptyName = stringResource(R.string.k3_settings_name_empty)
+    ValueRow(
+        title = R.string.k3_common_name,
+        value = state.name?.ifBlank { emptyName },
+    ) { onSheet(SettingsSheet.Name) }
+    val locale = kitLocale()
+    val language = AppLanguage.of(locale)
+    ValueRow(
+        title = R.string.k3_settings_language,
+        value = language?.let { stringResource(it.label) }
+            ?: locale.getDisplayLanguage(locale).replaceFirstChar { it.uppercase(locale) },
+    ) { onSheet(SettingsSheet.Language) }
+    ValueRow(
+        title = R.string.k3_common_currency,
+        value = state.currencyCode,
+    ) { onSheet(SettingsSheet.Currency) }
+    ValueRow(
+        title = R.string.k3_settings_month_start,
+        value = state.startDay?.let {
+            if (it == 1) {
+                stringResource(R.string.k3_settings_month_first)
+            } else {
+                stringResource(R.string.k3_settings_month_payday_value, it)
             }
         },
-    ) {
-        Text(text = title)
-    }
+    ) { onSheet(SettingsSheet.StartDay) }
+    ValueRow(
+        title = R.string.k3_common_notifications,
+        value = isNotifying?.let { onOff(it) },
+    ) { onOpen(NotificationsScreen) }
 }
 
 @Composable
-private fun SettingsSwitchRow(
-    index: Int,
-    count: Int,
-    @DrawableRes icon: Int,
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+private fun PrivacyRows(
+    state: SettingsState,
+    onEvent: (SettingsEvent) -> Unit,
+    onOpen: (Screen) -> Unit,
 ) {
-    GroupedSwitchItem(
-        index = index,
-        count = count,
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = Modifier.heightIn(min = SettingsRowHeight),
-        leading = { MenuIcon(icon) },
-    ) {
-        Text(text = title)
-    }
+    DayHeader(stringResource(R.string.k3_settings_privacy))
+    ValueRow(
+        title = R.string.k3_common_app_lock,
+        value = state.lockApp?.let { onOff(it) },
+    ) { onOpen(AppLockScreen()) }
+    SwitchRow(
+        title = stringResource(R.string.k3_common_hide_balance),
+        checked = state.hideBalance,
+        onChange = { onEvent(SettingsEvent.SetHideCurrentBalance(it)) },
+        minHeight = RowMinHeight,
+    )
+    SwitchRow(
+        title = stringResource(R.string.k3_settings_hide_income),
+        checked = state.hideIncome,
+        onChange = { onEvent(SettingsEvent.SetHideIncome(it)) },
+        minHeight = RowMinHeight,
+    )
 }
 
-@ExperimentalFoundationApi
-@Preview
 @Composable
-private fun Preview(
-    theme: Theme = Theme.LIGHT,
-    amoledDark: Boolean = false,
-    firstVisibleItem: Int = 0,
-    name: String = "Bahar",
-    lockApp: Boolean = true,
+private fun DataRows(
+    state: SettingsState,
+    onEvent: (SettingsEvent) -> Unit,
+    actions: SettingsActions,
 ) {
-    IvyWalletPreview(theme, amoledDark) {
-        UI(
-            state = SettingsState(
-                currencyCode = "IDR",
-                name = name,
-                currentTheme = theme,
-                amoledDark = amoledDark,
-                lockApp = lockApp,
-                showNotifications = true,
-                hideCurrentBalance = false,
-                hideIncome = false,
-                treatTransfersAsIncomeExpense = true,
-                startDateOfMonth = "1",
-                progressState = false,
-                languageOptionVisible = true,
-                autoBackup = AutoBackupState(
-                    folderName = "Backups",
-                    frequency = AutoBackupFrequency.DAILY,
-                    lastBackup = "Today, Dec 24 09:24",
-                    lastResult = AutoBackupResult.SAVED,
-                    progress = null,
-                ),
-            ),
-            version = "2026.12.23 (207)",
-            onBackupData = {},
-            onExportToCsv = {},
-            onPickAutoBackupFolder = {},
-            onEvent = {},
-            listState = rememberLazyListState(firstVisibleItem),
+    DayHeader(stringResource(R.string.k3_settings_data))
+    ValueRow(
+        title = R.string.k3_settings_backup,
+        value = backupText(state.backup),
+    ) { onEvent(SettingsEvent.BackupData(actions.root())) }
+    ValueRow(
+        title = R.string.k3_common_auto_backup,
+        value = stringResource(autoBackupText(state.autoBackup)),
+        isStrong = state.autoBackup == AutoBackupValue.Failed ||
+            state.autoBackup == AutoBackupValue.FolderLost,
+    ) { actions.onOpen(AutoBackupScreen) }
+    ValueRow(title = R.string.k3_common_restore_backup) {
+        actions.onOpen(ImportScreen(launchedFromOnboarding = false, restoreBackup = true))
+    }
+    val overlay = LocalKitOverlay.current
+    val noTransactions = stringResource(R.string.k3_common_no_transactions)
+    ValueRow(title = R.string.k3_settings_export_csv) {
+        onEvent(
+            SettingsEvent.ExportToCsv(actions.root()) { overlay.show(KitToast(noTransactions)) }
         )
     }
+    ValueRow(title = R.string.k3_settings_delete_all) { onEvent(SettingsEvent.AskDelete) }
 }
 
-/** For screenshot testing */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsUiTest(
-    isDark: Boolean,
-    amoledDark: Boolean = false,
-    firstVisibleItem: Int = 0,
-    name: String = "Bahar",
+private fun AppRows(onOpen: (Screen) -> Unit) {
+    DayHeader(stringResource(R.string.k3_common_app))
+    ValueRow(title = R.string.k3_settings_features) { onOpen(FeaturesScreen) }
+    ValueRow(title = R.string.k3_common_about) { onOpen(AboutScreen) }
+    ValueRow(title = R.string.k3_settings_intro) { onOpen(OnboardingScreen(IntroStart.ViewOnly)) }
+}
+
+@Composable
+private fun ValueRow(
+    title: Int,
+    value: String? = null,
+    isStrong: Boolean = false,
+    onClick: () -> Unit,
 ) {
-    Preview(if (isDark) Theme.DARK else Theme.LIGHT, amoledDark, firstVisibleItem, name)
+    KitRow(
+        title = stringResource(title),
+        value = value,
+        minHeight = RowMinHeight,
+        isValueQuiet = true,
+        isValueStrong = isStrong,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun onOff(isOn: Boolean): String =
+    stringResource(if (isOn) R.string.k3_settings_on else R.string.k3_settings_off)
+
+/** Null = no value: not read yet, or a backup of 2.0 without its time. */
+@Composable
+private fun backupText(backup: BackupValue?): String? = when (backup) {
+    null, BackupValue.NoTime -> null
+    BackupValue.Never -> stringResource(R.string.k3_settings_never)
+    is BackupValue.At -> kitDay(
+        date = backup.date,
+        now = kitNow().toLocalDate(),
+        locale = kitLocale(),
+        today = stringResource(R.string.k3_common_today),
+        yesterday = stringResource(R.string.k3_common_yesterday),
+    )
+}
+
+private fun autoBackupText(value: AutoBackupValue): Int = when (value) {
+    AutoBackupValue.Off -> R.string.k3_settings_off
+    AutoBackupValue.Daily -> R.string.k3_autobackup_daily
+    AutoBackupValue.Weekly -> R.string.k3_common_weekly
+    AutoBackupValue.Failed -> R.string.k3_autobackup_failed
+    AutoBackupValue.FolderLost -> R.string.k3_autobackup_folder_lost
 }

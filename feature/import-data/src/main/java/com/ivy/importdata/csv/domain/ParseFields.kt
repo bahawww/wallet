@@ -2,8 +2,6 @@ package com.ivy.importdata.csv.domain
 
 import com.ivy.base.model.TransactionType
 import com.ivy.base.parseDecimal
-import com.ivy.importdata.csv.CSVRow
-import com.ivy.importdata.csv.ColumnMapping
 import com.ivy.importdata.csv.DateMetadata
 import com.ivy.importdata.csv.TrnTypeMetadata
 import java.time.LocalDate
@@ -105,7 +103,12 @@ private fun possibleDateFormats(metadata: DateMetadata): List<String> {
             "yyyy MMM d",
         )
     }
-    return dates.flatMap { listOf("$it H:mm:ss", "$it H:mm", it) }
+    // Two digits of the year come last, so that "1/2/2020" is never read as the year 2
+    val shortYears = when (metadata) {
+        DateMetadata.DateFirst -> listOf("d/M/yy", "d-M-yy")
+        DateMetadata.MonthFirst -> listOf("M/d/yy", "M-d-yy")
+    }
+    return (dates + shortYears).flatMap { listOf("$it H:mm:ss", "$it H:mm", it) }
 }
 // endregion
 
@@ -143,16 +146,6 @@ fun parseDescription(
     value: String,
     metadata: Unit
 ): String? = notBlankTrimmedString(value)
-
-fun <M> CSVRow.extractValue(
-    mapping: ColumnMapping<M>
-): String {
-    return try {
-        values[mapping.index]
-    } catch (e: Exception) {
-        ""
-    }
-}
 
 // region Util
 private fun notBlankTrimmedString(value: String): String? =

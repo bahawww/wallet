@@ -28,13 +28,6 @@ data class OnboardingScreen(
         get() = PaneRole.Full
 }
 
-data class CSVScreen(
-    val launchedFromOnboarding: Boolean
-) : Screen {
-    override val isLegacy: Boolean
-        get() = true
-}
-
 data class EditTransactionScreen(
     val initialTransactionId: UUID?,
     val type: TransactionType,

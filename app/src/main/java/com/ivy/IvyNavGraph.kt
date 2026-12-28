@@ -16,7 +16,6 @@ import com.ivy.categories.EditCategoryScreenImpl
 import com.ivy.disclaimer.DisclaimerScreenImpl
 import com.ivy.exchangerates.ExchangeRatesScreen
 import com.ivy.features.FeaturesScreenImpl
-import com.ivy.importdata.csv.CSVScreen
 import com.ivy.importdata.csvimport.ImportCSVScreen
 import com.ivy.loans.edit.EditLoanRecordScreenImpl
 import com.ivy.loans.edit.EditLoanScreenImpl
@@ -32,7 +31,6 @@ import com.ivy.navigation.AutoBackupScreen
 import com.ivy.navigation.BalanceForecastScreen
 import com.ivy.navigation.BudgetDetailsScreen
 import com.ivy.navigation.BudgetScreen
-import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.EditAccountScreen
@@ -109,7 +107,6 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         is LoansScreen -> LoansScreen(screen = screen)
         is LoanDetailsScreen -> LoanDetailsScreen(screen = screen)
         is SearchScreen -> SearchScreen(screen = screen)
-        is CSVScreen -> CSVScreen(screen = screen)
         TemplatesScreen -> TemplatesScreenImpl()
         FeaturesScreen -> FeaturesScreenImpl()
         AttributionsScreen -> AttributionsScreenImpl()
