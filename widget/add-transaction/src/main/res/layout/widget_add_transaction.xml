@@ -1,104 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Shown in the widget picker, with examples that are written here -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/rlWidgetRoot"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_surface_bg"
-    android:baselineAligned="false"
-    android:gravity="center"
-    android:orientation="horizontal"
-    android:padding="8dp"
-    tools:ignore="UseAppTint">
+    android:clipToOutline="true"
+    tools:ignore="UseAppTint,HardcodedText">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/kit_widget_input" />
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp">
 
         <ImageView
-            android:id="@+id/ivIncome"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="4dp"
-            android:background="@drawable/widget_income_bg"
-            android:contentDescription="@string/income"
-            android:scaleType="center"
-            android:src="@drawable/ic_income"
-            android:tint="@color/widget_on_income_container" />
-
-        <TextView
-            android:id="@+id/tvIncome"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/income"
-            android:textColor="@color/widget_on_surface"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
+            android:layout_weight="1"
+            android:background="@drawable/widget_button"
+            android:importantForAccessibility="no"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/kit_in"
+            android:tint="#FFFFFF" />
         <ImageView
-            android:id="@+id/ivExpense"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="4dp"
-            android:background="@drawable/widget_expense_bg"
-            android:contentDescription="@string/expense"
-            android:scaleType="center"
-            android:src="@drawable/ic_expense"
-            android:tint="@color/widget_on_expense_container" />
-
-        <TextView
-            android:id="@+id/tvExpense"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/expense"
-            android:textColor="@color/widget_on_surface"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical">
-
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button_main"
+            android:importantForAccessibility="no"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/kit_out"
+            android:tint="#111112" />
         <ImageView
-            android:id="@+id/ivTransfer"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:layout_marginHorizontal="4dp"
-            android:background="@drawable/widget_transfer_bg"
-            android:contentDescription="@string/transfer"
-            android:scaleType="center"
-            android:src="@drawable/ic_transfer"
-            android:tint="@color/widget_on_transfer_container" />
-
-        <TextView
-            android:id="@+id/tvTransfer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/transfer"
-            android:textColor="@color/widget_on_surface"
-            android:textSize="12sp" />
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button"
+            android:importantForAccessibility="no"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/kit_transfer"
+            android:tint="#FFFFFF" />
     </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

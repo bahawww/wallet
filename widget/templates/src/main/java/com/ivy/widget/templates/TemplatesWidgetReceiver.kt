@@ -3,6 +3,7 @@ package com.ivy.widget.templates
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.os.Bundle
 import com.ivy.widgets.WidgetBase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -23,12 +24,22 @@ class TemplatesWidgetReceiver : AppWidgetProvider() {
     @Inject
     lateinit var updater: TemplatesWidgetUpdater
 
-    @Suppress("TooGenericExceptionCaught")
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
-    ) {
+    ): Unit = showAgain()
+
+    /** Another width is another row. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ): Unit = showAgain()
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun showAgain() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {

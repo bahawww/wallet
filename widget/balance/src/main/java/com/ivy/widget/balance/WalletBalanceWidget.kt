@@ -3,119 +3,78 @@ package com.ivy.widget.balance
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.icu.text.DecimalFormat
 import androidx.annotation.Keep
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
-import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import arrow.core.toOption
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.model.Account
+import com.ivy.data.model.AccountId
+import com.ivy.data.repository.AccountRepository
 import com.ivy.domain.AppStarter
+import com.ivy.domain.usecase.account.AccountOrder
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
-import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.shortenAmount
+import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.action.account.AccountsAct
+import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
+import com.ivy.wallet.domain.action.exchange.ExchangeAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
+import com.ivy.wallet.domain.action.viewmodel.home.HasTrnsAct
 import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
-import com.ivy.wallet.domain.data.IvyCurrency
+import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.widgets.WidgetBase
+import com.ivy.widgets.skinBitmap
+import com.ivy.widgets.widgetSizes
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
-import kotlin.coroutines.cancellation.CancellationException
+import java.math.BigDecimal
+import java.util.UUID
 import javax.inject.Inject
-import kotlin.math.abs
-
-const val THOUSAND = 1000
-private const val HiddenAmount = "****"
-
-object PrefsKey {
-    const val APP_LOCKED = "appLocked"
-    const val BALANCE = "balance_v2"
-    const val CURRENCY = "currency"
-    const val INCOME = "income_v2"
-    const val EXPENSE = "expense_v2"
-    const val HIDE_BALANCE = "hideBalance"
-    const val HIDE_INCOME = "hideIncome"
-}
+import kotlin.coroutines.cancellation.CancellationException
 
 class WalletBalanceWidget(
     private val getAppStarter: () -> AppStarter,
 ) : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(CompactWidget, TallWidget))
-
-    @Composable
-    fun formatBalance(balance: Double, currency: String): String {
-        val formattedBalance = remember(balance, currency) {
-            if (abs(balance) < THOUSAND && !isCrypto(currency)) {
-                DecimalFormat("###,###.##").format(balance)
-            } else {
-                formatAmount(balance, currency)
-            }
-        }
-        return formattedBalance
-    }
-
-    /** Two decimals would show 0 for a small crypto amount. */
-    private fun formatAmount(amount: Double, currency: String): String =
-        if (abs(amount) < THOUSAND && isCrypto(currency)) {
-            amount.format(currency)
-        } else {
-            shortenAmount(amount, currency)
-        }
-
-    private fun isCrypto(currency: String): Boolean =
-        IvyCurrency.fromCode(currency)?.isCrypto == true
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val sizes = widgetSizes(context, GlanceAppWidgetManager(context).getAppWidgetId(id))
+        val prefs: Preferences =
+            getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+        val fontScale = context.resources.configuration.fontScale
+        withContext(Dispatchers.Default) {
+            val state = balanceState(prefs)
+            sizes.forEach {
+                skinBitmap(context, balanceSkin(state, it, fontScale), it, sizes.size)
+            }
+        }
         provideContent {
-            val prefs = currentState<Preferences>()
-            val appLocked = prefs[booleanPreferencesKey(PrefsKey.APP_LOCKED)] ?: false
-            val balance = prefs[doublePreferencesKey(PrefsKey.BALANCE)] ?: 0.00
-            val currency = prefs[stringPreferencesKey(PrefsKey.CURRENCY)] ?: "USD"
-            val income = prefs[doublePreferencesKey(PrefsKey.INCOME)] ?: 0.00
-            val expense = prefs[doublePreferencesKey(PrefsKey.EXPENSE)] ?: 0.00
-            val hideBalance = prefs[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] ?: false
-            val hideIncome = prefs[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] ?: false
-
-            WalletBalanceWidgetContent(
-                appLocked = appLocked,
-                balance = if (hideBalance) HiddenAmount else formatBalance(balance, currency),
-                currency = currency,
-                income = if (hideIncome) HiddenAmount else formatAmount(income, currency),
-                expense = formatAmount(expense, currency),
-                // Start the activity directly instead of from a callback, which
-                // Android 15+ may block as a background activity launch.
-                onIncomeClick = actionStartActivity(
-                    getAppStarter().addTransactionStartIntent(TransactionType.INCOME)
-                ),
-                onExpenseClick = actionStartActivity(
-                    getAppStarter().addTransactionStartIntent(TransactionType.EXPENSE)
-                ),
-                onTransferClick = actionStartActivity(
-                    getAppStarter().addTransactionStartIntent(TransactionType.TRANSFER)
-                ),
-                onWidgetClick = actionStartActivity(getAppStarter().defaultStartIntent()),
+            WalletBalanceContent(
+                state = balanceState(currentState()),
+                appStarter = getAppStarter(),
+                count = sizes.size,
             )
         }
     }
@@ -152,6 +111,21 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
 
     @Inject
     lateinit var calcIncomeExpenseAct: CalcIncomeExpenseAct
+
+    @Inject
+    lateinit var accountRepository: AccountRepository
+
+    @Inject
+    lateinit var calcAccBalanceAct: CalcAccBalanceAct
+
+    @Inject
+    lateinit var exchangeAct: ExchangeAct
+
+    @Inject
+    lateinit var accountOrder: AccountOrder
+
+    @Inject
+    lateinit var hasTrnsAct: HasTrnsAct
 
     @Inject
     lateinit var ivyContext: com.ivy.legacy.IvyWalletCtx
@@ -191,67 +165,82 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
         val manager = GlanceAppWidgetManager(context)
         val glanceIds = appWidgetIds.map { manager.getGlanceIdBy(it) }
         // No settings row: before onboarding, or after all data was deleted
-        if (settingsDao.findFirstOrNull() == null) {
-            clearData(context, glanceIds)
-            return
+        val data = if (settingsDao.findFirstOrNull() == null) notSetUp() else calculate()
+        glanceIds.forEach {
+            updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { _ -> data }
+            glanceAppWidget.update(context, it)
         }
+    }
+
+    private fun notSetUp(): Preferences = mutablePreferencesOf().apply {
+        this[booleanPreferencesKey(PrefsKey.SETUP)] = false
+    }
+
+    private suspend fun calculate(): Preferences {
         val settings = settingsAct(Unit)
-        val appLocked = com.ivy.legacy.utils.ioThread {
-            sharedPrefs.getBoolean(
-                SharedPrefs.APP_LOCK_ENABLED,
-                false
-            )
-        }
-        val hideBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
-        val hideIncome = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
         val currency = settings.baseCurrency
         val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
-        val accounts = accountsAct(Unit)
         // This process may have started for the widget alone, so read the start day here
         val startDayOfMonth = ivyContext.initStartDayOfMonthInMemory(sharedPrefs)
-        val period = TimePeriod.currentMonth(startDayOfMonth)
         val incomeExpense = calcIncomeExpenseAct(
             CalcIncomeExpenseAct.Input(
-                baseCurrency = settings.baseCurrency,
-                accounts = accounts,
-                range = period.toRange(
+                baseCurrency = currency,
+                accounts = accountsAct(Unit),
+                range = TimePeriod.currentMonth(startDayOfMonth).toRange(
                     startDateOfMonth = startDayOfMonth,
                     timeConverter = timeConverter,
                     timeProvider = timeProvider,
-
-                    ).toCloseTimeRange()
+                ).toCloseTimeRange()
             )
         )
-
-        glanceIds.forEach {
-            updateAppWidgetState(
-                context,
-                PreferencesGlanceStateDefinition,
-                it
-            ) { pref ->
-                pref.toMutablePreferences().apply {
-                    this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
-                    this[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] = hideBalance
-                    this[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] = hideIncome
-                    this[doublePreferencesKey(PrefsKey.BALANCE)] =
-                        balance.toDouble()
-                    this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
-                    this[doublePreferencesKey(PrefsKey.INCOME)] =
-                        incomeExpense.income.toDouble()
-                    this[doublePreferencesKey(PrefsKey.EXPENSE)] =
-                        incomeExpense.expense.toDouble()
-                }
-            }
-            glanceAppWidget.update(context, it)
+        val accounts = accountRepository.findAll()
+        val unfilled = unfilledAccounts()
+        val balances = balancesInBase(accounts, currency)
+        val sorted = accountOrder.sorted(
+            accounts = accounts,
+            balances = balances,
+            newApp = unfilled.isNotEmpty() || !hasTrnsAct(Unit),
+        )
+        val appLocked = ioThread { sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false) }
+        return mutablePreferencesOf().apply {
+            this[booleanPreferencesKey(PrefsKey.SETUP)] = true
+            this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
+            this[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] =
+                sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
+            this[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] =
+                sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
+            this[doublePreferencesKey(PrefsKey.BALANCE)] = balance.toDouble()
+            this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
+            this[doublePreferencesKey(PrefsKey.INCOME)] = incomeExpense.income.toDouble()
+            this[doublePreferencesKey(PrefsKey.EXPENSE)] = incomeExpense.expense.toDouble()
+            this[stringPreferencesKey(PrefsKey.CARDS)] =
+                cardsText(cardColors(sorted, balances.keys))
+            this[booleanPreferencesKey(PrefsKey.NO_BALANCE)] =
+                accounts.isNotEmpty() && accounts.all { it.id.value in unfilled }
         }
     }
 
-    private suspend fun clearData(context: Context, glanceIds: List<GlanceId>) {
-        glanceIds.forEach {
-            updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) {
-                emptyPreferences()
-            }
-            glanceAppWidget.update(context, it)
-        }
-    }
+    private fun unfilledAccounts(): Set<UUID> =
+        sharedPrefs.getString(SharedPrefs.ACCOUNTS_WITHOUT_BALANCE, "").orEmpty()
+            .split(",")
+            .mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }
+            .toSet()
+
+    /** An account in a currency without a rate is left out. */
+    private suspend fun balancesInBase(
+        accounts: List<Account>,
+        base: String,
+    ): Map<AccountId, BigDecimal> = accounts.mapNotNull { account ->
+        val balance = calcAccBalanceAct(CalcAccBalanceAct.Input(account)).balance
+        exchangeAct(
+            ExchangeAct.Input(
+                data = ExchangeData(
+                    baseCurrency = base,
+                    fromCurrency = account.asset.code.toOption(),
+                    toCurrency = base,
+                ),
+                amount = balance,
+            )
+        ).getOrNull()?.let { account.id to it }
+    }.toMap()
 }

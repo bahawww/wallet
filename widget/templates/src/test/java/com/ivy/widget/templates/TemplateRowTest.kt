@@ -14,16 +14,13 @@ import java.util.UUID
 import org.junit.Test
 
 class TemplateRowTest {
-    init {
-        Locale.setDefault(Locale.US)
-    }
-
     private val bank = account("Bank", "IDR")
     private val template = Template(
         entity = TransactionTemplateEntity(
             type = TransactionType.TRANSFER,
             amount = 100_000.0,
             accountId = bank.id.value,
+            toAccountId = UUID.randomUUID(),
             toAmount = 6.0,
             id = UUID.randomUUID(),
         ),
@@ -32,27 +29,65 @@ class TemplateRowTest {
         category = null,
     )
 
+    private val words = RowWords(
+        locale = Locale.forLanguageTag("id-ID"),
+        baseCurrency = "IDR",
+        deletedAccount = "Akun dihapus",
+        route = "%1\$s ke %2\$s",
+    )
+
     @Test
-    fun `a row shows both amounts of a transfer between currencies`() {
-        detail(hideAmount = false) shouldBe "100,000 IDR → 6.00 USD · Bank → Wise"
+    fun `a transfer between currencies shows only the money that leaves, without a sign`() {
+        val row = row(template)
+
+        row.amount shouldBe "100.000"
+        row.accounts shouldBe "Bank ke Wise"
     }
 
     @Test
     fun `a hidden amount is not stored in the widget`() {
-        detail(hideAmount = true) shouldBe "Bank → Wise"
+        val row = templateRow(template, "Top up", hideAmount = true, words = words)
+
+        row.amount shouldBe ""
+        row.accounts shouldBe "Bank ke Wise"
     }
 
     @Test
-    fun `income has a plus, because a category hides its icon`() {
-        val salary = template.copy(
-            entity = template.entity.copy(type = TransactionType.INCOME, toAmount = null),
-            toAccount = null
-        )
-        templateRow(salary, "Salary", hideAmount = false).detail shouldBe
-                "+100,000 IDR · Bank"
+    fun `an expense has a minus, an income a plus`() {
+        row(entry(TransactionType.EXPENSE, 28_000.0)).amount shouldBe "\u221228.000"
+        row(entry(TransactionType.INCOME, 28_000.0)).amount shouldBe "+28.000"
+        row(entry(TransactionType.EXPENSE, 28_000.0)).accounts shouldBe "Bank"
     }
 
-    private fun detail(hideAmount: Boolean) = templateRow(template, "Top up", hideAmount).detail
+    @Test
+    fun `another currency has its code after the sign`() {
+        val usd = entry(TransactionType.EXPENSE, 5.0).copy(account = account("Wise", "USD"))
+
+        row(usd).amount shouldBe "\u2212USD 5,00"
+    }
+
+    @Test
+    fun `no amount is blank`() {
+        row(entry(TransactionType.EXPENSE, 0.0)).amount shouldBe ""
+    }
+
+    @Test
+    fun `a deleted account is named so`() {
+        row(template.copy(account = null)).accounts shouldBe "Akun dihapus ke Wise"
+    }
+
+    private fun row(template: Template) =
+        templateRow(template, "Top up", hideAmount = false, words = words)
+
+    private fun entry(type: TransactionType, amount: Double) = template.copy(
+        entity = template.entity.copy(
+            type = type,
+            amount = amount,
+            toAccountId = null,
+            toAmount = null,
+        ),
+        toAccount = null,
+    )
 
     private fun account(name: String, currency: String) = Account(
         id = AccountId(UUID.randomUUID()),

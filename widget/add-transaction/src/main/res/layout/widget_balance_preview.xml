@@ -1,61 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Shown in the widget picker, with examples that are written here -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_hero_bg"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="12dp"
-    tools:ignore="UseAppTint">
+    android:clipToOutline="true"
+    tools:ignore="UseAppTint,HardcodedText">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="4dp"
-        android:text="12,480.50 USD"
-        android:textColor="@color/widget_on_hero"
-        android:textSize="30sp"
-        android:textStyle="bold" />
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/kit_widget_balance" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:gravity="bottom"
+        android:orientation="vertical"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="Rp"
+                android:textColor="#A9A9B0"
+                android:textSize="19sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="12.450.000"
+                android:textColor="#FFFFFF"
+                android:textSize="36sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="12dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="24dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/k3_common_income"
+                android:textColor="#A9A9B0"
+                android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="10.000.000"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/k3_common_expense"
+                android:textColor="#A9A9B0"
+                android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="4.260.000"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
 
         <ImageView
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginHorizontal="4dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_hero_tile_bg"
+            android:background="@drawable/widget_button"
             android:importantForAccessibility="no"
-            android:padding="10dp"
-            android:src="@drawable/ic_income"
-            android:tint="@color/widget_on_hero" />
-
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/kit_in"
+            android:tint="#FFFFFF" />
         <ImageView
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginHorizontal="4dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_on_hero_bg"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button_main"
             android:importantForAccessibility="no"
-            android:padding="10dp"
-            android:src="@drawable/ic_expense"
-            android:tint="@color/widget_hero" />
-
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/kit_out"
+            android:tint="#111112" />
         <ImageView
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginHorizontal="4dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_hero_tile_bg"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button"
             android:importantForAccessibility="no"
-            android:padding="10dp"
-            android:src="@drawable/ic_transfer"
-            android:tint="@color/widget_on_hero" />
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/kit_transfer"
+            android:tint="#FFFFFF" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</FrameLayout>

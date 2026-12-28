@@ -1,7 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_add_transaction"
+    android:description="@string/k3_widget_input_desc"
+    android:initialLayout="@layout/widget_skin_loading"
     android:minWidth="180dp"
+    android:minHeight="40dp"
     android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeHeight="120dp"
     android:previewLayout="@layout/widget_add_transaction"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0" />
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

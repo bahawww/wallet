@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.shared.domain)
     implementation(projects.shared.ui.core)
 
-    implementation(projects.temp.legacyCode)
     implementation(projects.widget.balance)
     implementation(projects.widget.sharedBase)
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_template_paper">#FF1B1B1E</color>
+    <color name="widget_template_paper2">#FF121214</color>
+    <color name="widget_template_edge">#21FFFFFF</color>
+    <color name="widget_template_on">#FFF4F4F5</color>
+    <color name="widget_template_on2">#FFA0A0A7</color>
+    <color name="widget_template_tile">#FF2B2B2F</color>
+    <color name="widget_template_pri">#FFF4F4F5</color>
+    <color name="widget_template_on_pri">#FF111112</color>
+    <color name="widget_template_skeleton">#FF2B2B2F</color>
+    <color name="widget_template_press">#12F4F4F5</color>
+</resources>
