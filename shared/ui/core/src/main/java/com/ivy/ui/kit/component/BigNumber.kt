@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -103,6 +104,7 @@ private const val DigitFrom = .22f
  * [end] stands at the right edge in the middle of the number: the pencil of one transaction.
  * The number carries [heroEdge], except in a sheet: KitBar(mini) waits for it.
  * Under Hide saldo the number is dots; a typed one is not.
+ * [rises] = another value comes from below, from the first digit that is not the same (Nabung).
  */
 @Suppress("CyclomaticComplexMethod")
 @Composable
@@ -125,6 +127,7 @@ fun BigNumber(
     isFailed: Boolean = false,
     loadingText: String? = null,
     isLabelLoading: Boolean = false,
+    rises: Boolean = false,
     flyKey: String? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
@@ -177,6 +180,7 @@ fun BigNumber(
                     boxHeight = boxHeight,
                     isEmpty = typed?.isEmpty() == true,
                     isTyped = typed != null,
+                    rises = rises && !isHidden,
                     isRaised = isHidden,
                     hasCursor = hasCursor,
                     isInSheet = place == BigPlace.Sheet,
@@ -219,6 +223,7 @@ private fun Number(
     boxHeight: Dp,
     isEmpty: Boolean,
     isTyped: Boolean,
+    rises: Boolean,
     isRaised: Boolean,
     hasCursor: Boolean,
     isInSheet: Boolean,
@@ -273,6 +278,7 @@ private fun Number(
                 text = text,
                 style = number,
                 isTyped = isTyped,
+                rises = rises,
                 hasCursor = hasCursor,
                 modifier = numberModifier.offset(y = if (isRaised) -em * DotsUp else 0.dp),
             )
@@ -295,14 +301,24 @@ private const val Signs = "÷×−+"
 
 /** A new digit comes from below. The cursor blinks at the right and takes no room. */
 @Composable
-private fun Digits(text: String, style: TextStyle, isTyped: Boolean, hasCursor: Boolean, modifier: Modifier) {
+private fun Digits(
+    text: String,
+    style: TextStyle,
+    isTyped: Boolean,
+    rises: Boolean,
+    hasCursor: Boolean,
+    modifier: Modifier,
+) {
     val colors = Kit.colors
     val isCalm = Kit.calm
     val entry = remember { Animatable(1f) }
     val previous = remember { arrayOf(text) }
+    var from by remember { mutableIntStateOf(0) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     LaunchedEffect(text) {
-        val isNew = isTyped && !isCalm && text.length > previous[0].length
+        val old = previous[0]
+        val isNew = !isCalm && text != old && (rises || isTyped && text.length > old.length)
+        from = if (rises) text.commonPrefixWith(old).length.coerceAtMost(text.lastIndex) else text.lastIndex
         previous[0] = text
         if (isNew) {
             entry.snapTo(0f)
@@ -338,7 +354,7 @@ private fun Digits(text: String, style: TextStyle, isTyped: Boolean, hasCursor: 
             .drawWithContent {
                 val last = layout
                     ?.takeIf { entry.value < 1f && it.layoutInput.text.text == text }
-                    ?.getBoundingBox(text.lastIndex)
+                    ?.getBoundingBox(from.coerceIn(text.indices))
                 if (last == null) {
                     drawContent()
                     return@drawWithContent

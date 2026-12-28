@@ -1,6 +1,7 @@
 package com.ivy.ui.kit.benda
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -188,7 +189,7 @@ fun Jar(slot: Int, part: Double, ink: PaperInk, modifier: Modifier = Modifier, h
                 if (up == 0f) with(lid) { put(unit) } else withTransform({ translate(0f, -22 * unit * up); rotate(-5 * up, Offset(42 * unit, 30 * unit)) }) { with(lid) { put(unit) } }
             }
         })
-        Box(Modifier.offset(0.dp, (99 * u).dp).size(maxWidth, (66 * u).dp), Alignment.Center) { sticker(u) }
+        Box(Modifier.offset(0.dp, (99 * u).dp).size(maxWidth, (66 * u).dp).wrapContentSize(unbounded = true), Alignment.Center) { sticker(u) }
     }
 }
 private fun DrawScope.coin(b: Array<ImageBitmap>, c: JarCoin, unit: Float, dx: Float, dy: Float, alpha: Float) =
@@ -211,7 +212,7 @@ fun JarSticker(z: Float, percent: String?, full: Boolean, text: TextStyle, modif
             ring(0f, 0f, w, h, r, if (full) Color.White.copy(.22f) else Color(0xFF141418).copy(.16f), .5f)
             drawRoundRect(if (full) hGrad(0f, w, 0f to Color(0xFF1A1A1C), .3f to Color(0xFF2D2D31), .66f to Color(0xFF27272A), 1f to Color(0xFF151517)) else hGrad(0f, w, 0f to Color(0xFFEDEDEF), .3f to Color.White, .66f to Color.White, 1f to Color(0xFFE9E9EC)), size = Size(w, h), cornerRadius = CornerRadius(r))
         }
-    }, Arrangement.spacedBy((2.5f * z).dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    }, Arrangement.spacedBy((1.25f * z).dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         icon(if (percent == null) 18 * z else 12.5f * z, fg)
         if (percent != null) { val f = (if (full) 8.7f else 9.2f) * z / fontScale
             BasicText(percent, style = text.copy(fontSize = LocalDensity.current.linearSp(f), lineHeight = 1.em, letterSpacing = (-.03f).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = fg), maxLines = 1, softWrap = false) }

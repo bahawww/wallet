@@ -57,3 +57,7 @@
 - `layar/tren.md`: bulan lampau yang dipilih sebelum bulan pertama berdata. Sementara: saldo dan selisih memakai bulan berjalan.
 - `atur-kategori-cari-l`: gambar memberi jarak 16 di atas kotak cari, `layar/atur-kategori.md` hanya menulis bawah 26. Sementara: ikut gambar.
 - `layar/transaksi.md`, lembar Jumlah: "jarak 4/8" di bawah judul tidak cocok dengan `transaksi-jumlah-*` di atas KitSheet (segmen gambar lebih tinggi, jarak ke angka lebih lebar). Sementara: ikut gambar (segmen naik 4, 12 ke angka). Benar?
+- `kurs-ketik-l`: gambar tidak menggambar kursor di pil isian, `layar/kurs.md` menulis kursor tampak saat papan naik. Sementara: ikut spec.
+- `kurs-tambah-l`: gambar tidak memuat mata uang lama (ADP, AFA, ...) yang ada di `IvyCurrency.getAvailable` lewat `kitCurrencies`. Sementara: daftar dari kode yang ada. Mata uang lama dibuang?
+- `layar/budget-baru.md`, `layar/satu-budget.md`, lembar Kategori mode "Beberapa": tanda yang belum dipakai harus bertahan saat ke "Kategori baru", tapi `CategorySheet` kit menyimpannya di dalam dan hilang. Sementara: yang tersimpan + kategori baru saja yang ditandai. Kit perlu parameter draf?
+- `budget-hitungan-d`: kertas di lembar gelap 2B2B2F di gambar, `PaperInk.paper` 1B1B1E di kit. Sementara: ikut kit.

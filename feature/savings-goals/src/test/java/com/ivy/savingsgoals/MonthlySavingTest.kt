@@ -14,8 +14,9 @@ class MonthlySavingTest {
     )?.toLong()
 
     @Test
-    fun `the rest is spread over the months that are left`() {
-        perMonth(12_000_000, 0, "2026-01-01", "2026-12-31") shouldBe 1_000_000
+    fun `the rest is spread over the months of the calendar that are left`() {
+        perMonth(12_000_000, 0, "2026-01-01", "2027-01-31") shouldBe 1_000_000
+        perMonth(6_000_000, 1_200_000, "2026-12-24", "2027-08-31") shouldBe 600_000
     }
 
     @Test
@@ -24,7 +25,7 @@ class MonthlySavingTest {
     }
 
     @Test
-    fun `on the last day the whole rest is needed`() {
+    fun `in the month of the deadline the whole rest is needed`() {
         perMonth(1_000_000, 400_000, "2026-12-31", "2026-12-31") shouldBe 600_000
     }
 
@@ -32,7 +33,7 @@ class MonthlySavingTest {
     fun `a reached goal and a passed deadline need nothing per month`() {
         perMonth(1_000_000, 1_000_000, "2026-01-01", "2026-12-31") shouldBe null
         perMonth(1_000_000, 1_500_000, "2026-01-01", "2026-12-31") shouldBe null
-        perMonth(1_000_000, 0, "2026-01-02", "2026-01-01") shouldBe null
+        perMonth(1_000_000, 0, "2026-02-01", "2026-01-31") shouldBe null
     }
 
     @Test

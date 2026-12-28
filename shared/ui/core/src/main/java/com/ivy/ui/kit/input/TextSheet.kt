@@ -78,6 +78,7 @@ private val FieldSide = 18.dp
 private val FocusLine = 1.5.dp
 private val NameHeight = 64.dp
 private val NameGap = 14.dp
+private val BeforeGap = 10.dp
 private val NameField = 44.dp
 private val SearchHeight = 46.dp
 private val SearchShape = RoundedCornerShape(23.dp)
@@ -168,7 +169,7 @@ fun TextSheet(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (before != null) {
                 before(text)
-                Spacer(Modifier.width(NameGap))
+                Spacer(Modifier.width(BeforeGap))
             }
             SheetField(
                 value = text,

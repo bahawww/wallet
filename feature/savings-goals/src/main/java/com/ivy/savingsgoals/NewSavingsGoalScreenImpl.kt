@@ -1,16 +1,48 @@
 package com.ivy.savingsgoals
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.ivy.navigation.EditAccountScreen
+import com.ivy.navigation.Picked
 import com.ivy.navigation.navigation
-import com.ivy.ui.R
-import com.ivy.ui.kit.frame.KitBar
-import com.ivy.ui.kit.frame.KitPage
+import com.ivy.navigation.screenScopedViewModel
 
-/** Only its title until the page of 3.0 is there. */
 @Composable
 fun NewSavingsGoalScreenImpl() {
+    val viewModel: NewSavingsGoalViewModel = screenScopedViewModel()
+    val goals by viewModel.goals.collectAsState()
     val nav = navigation()
-    val title = R.string.k3_common_new_goal
-    KitPage(bar = { KitBar(title = stringResource(title), onBack = { nav.back() }) }) {}
+    val onFailed = failedToast()
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
+    // The account that was made for this goal
+    LaunchedEffect(Unit) {
+        (nav.takeResult() as? Picked.Account)?.let { picked = it.id.toString() }
+    }
+    NewGoalPage(
+        data = goals,
+        picked = picked,
+        onPick = { picked = it },
+        onNewAccount = { nav.navigateTo(EditAccountScreen(accountId = null)) },
+        onBack = { nav.back() },
+        onSave = { goal ->
+            if (!isSaving) {
+                isSaving = true
+                viewModel.save(
+                    goal = goal,
+                    onFailed = { retry ->
+                        isSaving = false
+                        onFailed(retry)
+                    },
+                    onDone = { nav.back() },
+                )
+            }
+        },
+    )
 }

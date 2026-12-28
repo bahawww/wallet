@@ -3,6 +3,7 @@ package com.ivy.savingsgoals
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 /** What to put aside each month. Null when the goal is reached or its deadline has passed. */
@@ -14,10 +15,9 @@ internal fun monthlySaving(
     decimals: Int = 0,
 ): BigDecimal? {
     val rest = target - saved
-    if (rest.signum() <= 0 || deadline < today) return null
+    // Months of the calendar, the day does not count
+    val months = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(deadline))
+    if (rest.signum() <= 0 || months < 0) return null
 
-    val whole = ChronoUnit.MONTHS.between(today, deadline)
-    // A month that is not full counts, and on the last day there is still one
-    val months = if (today.plusMonths(whole) < deadline) whole + 1 else whole.coerceAtLeast(1)
-    return rest.divide(months.toBigDecimal(), decimals, RoundingMode.CEILING)
+    return rest.divide(months.coerceAtLeast(1).toBigDecimal(), decimals, RoundingMode.CEILING)
 }
