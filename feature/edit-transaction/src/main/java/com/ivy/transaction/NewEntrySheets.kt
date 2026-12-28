@@ -75,13 +75,19 @@ internal fun NewEntrySheets(
         NewEntrySheet.Account -> AccountCardSheet(state, type, AccountSide.Source, actions)
         NewEntrySheet.Destination -> AccountCardSheet(state, type, AccountSide.Destination, actions)
         NewEntrySheet.Templates -> TemplateSheet(state, actions)
-        NewEntrySheet.Name -> NameSheet(state, actions)
+        NewEntrySheet.Name -> NameSheet(state, actions.onEvent, actions.form::close)
         NewEntrySheet.Date -> DateSheet(state, actions)
-        NewEntrySheet.Note -> NoteSheet(state, actions)
-        NewEntrySheet.Tags -> TagsSheet(state, actions)
+        NewEntrySheet.Note -> NoteSheet(state, actions.onEvent, actions.form::close)
+        NewEntrySheet.Tags -> TagsSheet(state, actions.onEvent, actions.form::close)
         NewEntrySheet.Category -> TransferCategorySheet(state, actions)
-        NewEntrySheet.Fee -> FeeSheet(state, fee, actions)
-        NewEntrySheet.Rate -> RateSheet(state, rate, actions)
+        NewEntrySheet.Fee -> FeeSheet(state, fee, actions.onEvent, actions.form::close)
+        NewEntrySheet.Rate -> quote?.let {
+            val from = actions.numbers.from?.currency ?: state.baseCurrency
+            RateSheet(state, it, from, rate, actions.form::close) { typed ->
+                actions.onEvent(EditTransactionViewEvent.UpdateExchangeRate(typed))
+                actions.form.close()
+            }
+        }
         null -> Unit
     }
 }
@@ -268,8 +274,13 @@ private fun templateLine(template: Template): AnnotatedString {
     }
 }
 
+/** The name with the suggestions, also of a transaction that exists. */
 @Composable
-private fun NameSheet(state: EditTransactionViewState, actions: NewEntryActions) {
+internal fun NameSheet(
+    state: EditTransactionViewState,
+    onEvent: (EditTransactionViewEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val names = state.entry.names
     val suggest: ((String) -> List<String>)? = if (names.isEmpty()) {
         null
@@ -280,10 +291,10 @@ private fun NameSheet(state: EditTransactionViewState, actions: NewEntryActions)
         title = stringResource(R.string.k3_common_name),
         value = state.title.orEmpty(),
         onSave = {
-            actions.onEvent(EditTransactionViewEvent.OnTitleChanged(it.trim().ifEmpty { null }))
-            actions.form.close()
+            onEvent(EditTransactionViewEvent.OnTitleChanged(it.trim().ifEmpty { null }))
+            onDismiss()
         },
-        onDismiss = actions.form::close,
+        onDismiss = onDismiss,
         placeholder = stringResource(R.string.k3_input_name_hint),
         isOptional = true,
         suggest = suggest
@@ -304,15 +315,19 @@ private fun DateSheet(state: EditTransactionViewState, actions: NewEntryActions)
 }
 
 @Composable
-private fun NoteSheet(state: EditTransactionViewState, actions: NewEntryActions) {
+internal fun NoteSheet(
+    state: EditTransactionViewState,
+    onEvent: (EditTransactionViewEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
     TextSheet(
         title = stringResource(R.string.k3_common_note),
         value = state.description.orEmpty(),
         onSave = {
-            actions.onEvent(EditTransactionViewEvent.OnDescriptionChanged(it.trim().ifEmpty { null }))
-            actions.form.close()
+            onEvent(EditTransactionViewEvent.OnDescriptionChanged(it.trim().ifEmpty { null }))
+            onDismiss()
         },
-        onDismiss = actions.form::close,
+        onDismiss = onDismiss,
         placeholder = stringResource(R.string.k3_input_note_hint),
         isOptional = true,
         isNote = true
@@ -320,25 +335,28 @@ private fun NoteSheet(state: EditTransactionViewState, actions: NewEntryActions)
 }
 
 @Composable
-private fun TagsSheet(state: EditTransactionViewState, actions: NewEntryActions) {
-    val send = actions.onEvent
+internal fun TagsSheet(
+    state: EditTransactionViewState,
+    onEvent: (EditTransactionViewEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
     TagSheet(
         tags = state.tags.map { it.toUi(state.entry.tagUses[it.id.value] ?: 0) },
         selected = (state.transactionAssociatedTags + state.entry.madeTags).map { it.value }.toSet(),
         onSave = { selected, newName ->
-            send(
+            onEvent(
                 EditTransactionViewEvent.TagEvent.SetTags(selected.map(::TagId).toSet(), newName)
             )
-            actions.form.close()
+            onDismiss()
         },
-        onCreate = { send(EditTransactionViewEvent.TagEvent.CreateTag(it)) },
-        onRename = { id, name -> send(EditTransactionViewEvent.TagEvent.RenameTag(TagId(id), name)) },
+        onCreate = { onEvent(EditTransactionViewEvent.TagEvent.CreateTag(it)) },
+        onRename = { id, name -> onEvent(EditTransactionViewEvent.TagEvent.RenameTag(TagId(id), name)) },
         onDelete = { id ->
             state.tags.find { it.id.value == id }?.let {
-                send(EditTransactionViewEvent.TagEvent.OnTagDelete(it))
+                onEvent(EditTransactionViewEvent.TagEvent.OnTagDelete(it))
             }
         },
-        onDismiss = actions.form::close
+        onDismiss = onDismiss
     )
 }
 
@@ -362,15 +380,15 @@ private fun TransferCategorySheet(state: EditTransactionViewState, actions: NewE
 }
 
 @Composable
-private fun FeeSheet(
+internal fun FeeSheet(
     state: EditTransactionViewState,
     entry: KitEntry,
-    actions: NewEntryActions,
+    onEvent: (EditTransactionViewEvent) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    val form = actions.form
     fun choose(fee: Double) {
-        actions.onEvent(EditTransactionViewEvent.OnFeeChanged(fee))
-        form.close()
+        onEvent(EditTransactionViewEvent.OnFeeChanged(fee))
+        onDismiss()
     }
     val quick = if (state.currency == Rupiah) {
         QuickFees.map { fee -> AmountShortcut(money(fee, Rupiah)) { choose(fee) } }
@@ -386,35 +404,32 @@ private fun FeeSheet(
         title = stringResource(R.string.k3_common_fee),
         entry = entry,
         onSave = ::choose,
-        onDismiss = form::close,
+        onDismiss = onDismiss,
         allowsZero = true,
         shortcuts = quick + remove
     )
 }
 
+/** [onRate] gets destination per source, null = the one of today. */
 @Composable
-private fun RateSheet(
+internal fun RateSheet(
     state: EditTransactionViewState,
+    quote: RateQuote,
+    from: String,
     entry: KitEntry,
-    actions: NewEntryActions,
+    onDismiss: () -> Unit,
+    onRate: (Double?) -> Unit,
 ) {
-    val form = actions.form
-    val quote = actions.numbers.quote ?: return
-    val from = actions.numbers.from?.currency ?: state.baseCurrency
-    fun choose(rate: Double?) {
-        actions.onEvent(EditTransactionViewEvent.UpdateExchangeRate(rate))
-        form.close()
-    }
     val today = if (state.entry.isRateTyped) {
-        listOf(AmountShortcut(stringResource(R.string.k3_entry_rate_today)) { choose(null) })
+        listOf(AmountShortcut(stringResource(R.string.k3_entry_rate_today)) { onRate(null) })
     } else {
         emptyList()
     }
     AmountSheet(
         title = stringResource(R.string.k3_entry_rate_title, quote.of),
         entry = entry,
-        onSave = { choose(rateOfQuote(it, from, state.baseCurrency)) },
-        onDismiss = form::close,
+        onSave = { onRate(rateOfQuote(it, from, state.baseCurrency)) },
+        onDismiss = onDismiss,
         shortcuts = today
     )
 }

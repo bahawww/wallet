@@ -54,7 +54,14 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
             onEvent = onEvent
         )
     } else {
-        EntryDetail(screen = screen, state = last.value, onEvent = onEvent)
+        EntryDetail(
+            screen = screen,
+            state = last.value,
+            onEvent = onEvent,
+            // Batalin and Coba lagi are tapped after the page is left
+            onLateEvent = viewModel::onEvent,
+            isGone = started?.detail?.isGone == true
+        )
     }
 }
 
@@ -74,7 +81,3 @@ internal fun Navigation.leaveEntry() {
         back()
     }
 }
-
-/** Null in the currency of the totals. Only another one has to be named. */
-internal val EditTransactionViewState.foreignCurrency: String?
-    get() = currency.takeIf { it != baseCurrency }

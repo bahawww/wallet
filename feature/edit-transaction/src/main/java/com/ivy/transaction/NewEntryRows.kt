@@ -114,7 +114,7 @@ private fun fieldValue(
 
 /** "1 USD = 16.700", "1 USD = EUR 0,92". Null without a rate. */
 @Composable
-private fun rateLine(quote: RateQuote, base: String): String? {
+internal fun rateLine(quote: RateQuote, base: String): String? {
     val value = quote.value ?: return null
     val number = kitNumber(
         value = value,
@@ -131,7 +131,7 @@ private fun rateLine(quote: RateQuote, base: String): String? {
 
 /** "Hari ini, 17.20". [dateTime] null = now, taken again at "Simpan". */
 @Composable
-private fun dateLine(dateTime: Instant?): String {
+internal fun dateLine(dateTime: Instant?): String {
     val now = kitNow()
     val at = dateTime?.atZone(ZoneId.systemDefault())?.toLocalDateTime() ?: now
     val day = kitDay(

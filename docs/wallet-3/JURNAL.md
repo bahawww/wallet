@@ -37,3 +37,25 @@
 - Huruf besar di Android 14: `sp` di atas 15 tumbuh lebih lambat, dompet dan kertas jadi lebih kecil dari spec. Sebab: ukuran mentah `X.sp`. Pakai `KitType` atau `density.linearSp(x)`. Mengganti `LocalDensity` tidak menolong: Compose memakai lagi skala Android di tiap node.
 - `opsz` di teks benda (`kitText`) harus dari ukuran akhirnya, bukan 16.
 - Bar status hilang di gambar kalau uji ViewModel jalan lebih dulu: pekerjaan Compose yang tertinggal di dispatcher. `KitShot` menjalankannya dulu.
+
+## Tahap 3b
+Selesai: Langganan, Semua jadwal, Satu langganan, Langganan baru, Laporan, Kategori (Insight), Tren, bulan, satu akun, satu kategori, satu transaksi.
+
+|Layar|cek halus|Sisanya|
+|---|---|---|
+|Langganan, Semua jadwal|6/24|spec lawan gambar (TANYA)|
+|Satu langganan, baru|21/21| |
+|Laporan|16/20|pembulatan tinggi baris, "Lihat lagi"|
+|Kategori|13/30|tnum|
+|Satu akun, kategori|9/22|pudar bawah, tnum|
+|Tren, bulan|31/35|TANYA|
+|Satu transaksi|21/21|2 gambar memuat tidak ada di paket|
+
+Uji 2.0 yang dihapus atau ditulis ulang karena layarnya diganti: PlannedPaymentsPaparazziTest, EditPlannedPaparazziTest, tiga uji EditPlannedViewModelTest, report/ReportPaparazziTest, CategoriesPaparazziTest, 5 uji CategoryChartTest, satu uji PieChartActTest, DayTotalsTest, TransactionsPaparazziTest, TransactionsViewModelTest, ChartLinesTest, TrendsPaparazziTest, TrendsDataTest, TrendsViewModelTest, EditTransactionPaparazziTest, sebagian EditTransactionViewModelTest, FloatingTest (contoh layar 2.0).
+
+Masalah yang diperbaiki:
+- Struk makin ke bawah makin geser. Sebab: jumlah hari dibulatkan ke atas tiap hari, dan `opsz` tetap. Solusi: tinggi dibulatkan sekali, huruf lewat `familyFor`. Cegah: jangan menjumlah tinggi teks yang sudah dibulatkan.
+- Popup "Skip semua" miring dua kali. Solusi: `ConfirmPopup(itemTilts = false)`, tiap ubin miring sendiri.
+- Garis tahan DailyBars terlalu pendek. Sebab: ikut puncak lembar. Solusi: `HoldTop` tetap. Cegah: gambar tahan ada di tiga lembar.
+
+Belum dilihat di HP: gerak, blur, ekspor dan bagikan PDF, TalkBack.

@@ -86,3 +86,6 @@ KitPage(bar = { KitBar(judul, onBack = nav::back, mini = money(total)) { BarIcon
 - Export: `ExportSheet(onPick, onDismiss)`, `ExportKind.fileName(now)`, `.mime`, `FileExporter(scope, resolver, io)` dengan `job`, `start(root, name, mime, isBackup, write)`, `retry(root)`, `share(root)`, `close()`; `FilePopup(job, onCancel, onShare, onRetry)`; `writePdf(context, report, uri)` memblokir, panggil di dalam `write`.
 - `TrendsPage(pages, actions: InsightActions = InsightActions())`.
 - `ConfirmPopup(itemTilts = false)` = benda memiringkan dan membayangi dirinya sendiri, untuk beberapa ubin berjajar.
+
+### Tambahan saat tahap 3b
+`ReceiptDayTotal(amount, ink, t, space)`; `com.ivy.reports.ReportPdfUseCase(filter, period, chips, countsTransfers): PdfReport?` (null = kosong); `com.ivy.planned.list.BillsMemory`; `CategoriesPage(pages, actions)`, `TrendsPage(pages, actions)`; satu transaksi: `EntryDetail(screen, state?, onEvent, onLateEvent, isGone, form)`.

@@ -7,7 +7,6 @@ import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionTemplateEntity
 import com.ivy.domain.usecase.template.Template
-import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.kit.rememberKitEntry
 import com.ivy.navigation.EditTransactionScreen
@@ -306,12 +305,11 @@ class NewEntryShot : KitShot() {
             hasUnsavedInput = amount != 0.0,
             others = persistentListOf(),
             templates = persistentListOf(),
-            displayLoanHelper = EditTransactionDisplayLoan(),
-            backgroundProcessingStarted = false,
             customExchangeRateState = CustomExchangeRateState(),
             tags = KitFixtureDomain.tags().toImmutableList(),
             transactionAssociatedTags = persistentListOf(),
             entry = data(all),
+            detail = DetailData.Empty,
         )
     }
 

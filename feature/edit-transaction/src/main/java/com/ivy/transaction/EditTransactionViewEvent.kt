@@ -6,8 +6,8 @@ import com.ivy.data.model.Category
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
 import com.ivy.domain.usecase.template.Template
-import com.ivy.legacy.data.EditTransactionDisplayLoan
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.domain.undo.UndoToken
 import com.ivy.wallet.domain.data.CustomExchangeRateState
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
@@ -42,12 +42,53 @@ data class EditTransactionViewState(
     /** Other transactions with the same name, newest first */
     val others: ImmutableList<OtherEntry>,
     val templates: ImmutableList<Template>,
-    val displayLoanHelper: EditTransactionDisplayLoan,
-    val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
     val tags: ImmutableList<Tag>,
     val transactionAssociatedTags: ImmutableList<TagId>,
     val entry: NewEntryData,
+    val detail: DetailData,
+)
+
+/** What only the page of a transaction that exists shows. */
+@Immutable
+data class DetailData(
+    /** It is deleted: the page closes. */
+    val isGone: Boolean,
+    /** The person of the debt that this transaction belongs to. */
+    val loan: DetailLink?,
+    val subscription: DetailLink?,
+    /** Of an admin fee: what it was paid for. */
+    val feeParent: DetailLink?,
+    /** A destination that waits for its rate, because there is none for today. */
+    val rateAsk: Account?,
+    val notice: DetailNotice?,
+) {
+    companion object {
+        val Empty = DetailData(
+            isGone = false,
+            loan = null,
+            subscription = null,
+            feeParent = null,
+            rateAsk = null,
+            notice = null,
+        )
+    }
+}
+
+/** A row that opens another page. [name] null = the name of the [type]. */
+@Suppress("DataClassTypedIDs") // the id of a page, of three kinds
+@Immutable
+data class DetailLink(
+    val id: UUID,
+    val name: String?,
+    val type: TransactionType,
+)
+
+/** Said once. The [serial] tells two of a kind apart. */
+@Immutable
+data class DetailNotice(
+    val isSaveFailed: Boolean,
+    val serial: Int,
 )
 
 @Immutable
@@ -72,15 +113,29 @@ sealed interface EditTransactionViewEvent {
     data class OnCategoryChanged(val newCategory: Category?) : EditTransactionViewEvent
     data class OnAccountChanged(val newAccount: Account) : EditTransactionViewEvent
     data class OnToAccountChanged(val newAccount: Account) : EditTransactionViewEvent
-    data object OnChangeDate : EditTransactionViewEvent
     data class OnSetTransactionType(val newTransactionType: TransactionType) :
         EditTransactionViewEvent
 
-    data object OnPayPlannedPayment : EditTransactionViewEvent
-    data object Delete : EditTransactionViewEvent
+    /** "Catat bayar": the planned payment is paid today and the page closes. */
+    data class PayPlanned(val onPaid: (UndoToken) -> Unit) : EditTransactionViewEvent
+    data class SkipPlanned(val onSkipped: (UndoToken) -> Unit) : EditTransactionViewEvent
+    data class Delete(val onDeleted: (UndoToken) -> Unit) : EditTransactionViewEvent
+
+    /** "Batalin" of a delete, a payment or a skip. */
+    data class Undo(val token: UndoToken, val onFailed: () -> Unit) : EditTransactionViewEvent
 
     /** Opens a new entry with the same values and saves nothing. */
     data object Duplicate : EditTransactionViewEvent
+
+    /** What exists becomes a transfer to the [destination]. */
+    data class ToTransfer(val destination: Account) : EditTransactionViewEvent
+
+    /** The rate for [DetailData.rateAsk], null when its sheet was closed. */
+    data class OnDestinationRate(val rate: Double?) : EditTransactionViewEvent
+
+    /** "Coba lagi" of a change that could not be saved. */
+    data object RetrySave : EditTransactionViewEvent
+    data object NoticeShown : EditTransactionViewEvent
 
     data class FillFromTemplate(val template: Template) : EditTransactionViewEvent
 
