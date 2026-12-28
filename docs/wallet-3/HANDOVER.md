@@ -1,0 +1,69 @@
+# Serah terima Wallet 3.0
+Keadaan 28 Desember 2026, cabang `wallet-3`.
+
+## Keputusan Bahar yang mengalahkan berkas lain
+1. **Gambar menang untuk yang terlihat** (28 Desember 2026): ukuran, jarak, warna, ikon, teks, susunan tiap layar harus sesuai gambar. Spec tetap dipakai untuk perilaku, data, gerak, TalkBack, dan keadaan yang tidak punya gambar. Ini mengalahkan urutan "spec, gambar" di `CLAUDE.md` dan `PEDOMAN.md`.
+2. Template transfer tanpa jumlah masuk ditolak, seperti 2.0.
+3. Jalan terus sampai tahap 7 tanpa minta izin per tahap. Merge ke `main`, tag, dan rilis tetap menunggu izinnya.
+4. Hemat token, tetapi fitur dan animasi tidak dipangkas.
+
+## Mulai di mesin baru
+1. `git clone`, lalu `git checkout wallet-3`. Pasang nama dan email commit dari `AGENTS.md`.
+2. Minta `wallet-3-paket-desain.zip` ke Bahar, buka di akar repo. Isinya `docs/wallet-3/{gambar,kode,aset,catatan}` (1.364 berkas). Tidak di-commit: repo publik, paketnya privat. Jangan jalankan `alat/pasang.sh` atau `alat/ambil.py` lagi; hasilnya sudah ada di kode.
+3. JDK 21, Android SDK (`platforms;android-37.1`, `build-tools;36.0.0`), `ANDROID_HOME`. Python 3 dengan `pillow` dan `numpy`. Jaringan ke Maven Google, Maven Central, dan jitpack.io.
+4. `. docs/wallet-3/alat/env.sh`, lalu `g assembleDebug` harus mencetak LULUS.
+
+## Desain dan aturan ada di mana
+|Yang dicari|Berkas|
+|---|---|
+|Mockup, 1,5 px per dp|`gambar/<layar>-<keadaan>-<l terang, d gelap, k 360 dp huruf 1,3>.webp`|
+|Keadaan apa di tiap gambar|`grep <nama gambar> docs/wallet-3/catatan/*-gambar.tsv`|
+|Warna, huruf, jarak, sudut, gerak|`01-dasar.md`; kodenya `Kit.*` di `shared/ui/core/src/main/java/com/ivy/ui/kit`|
+|Dock, bar, lembar, popup, toast, navigasi|`02-kerangka.md`, `02-peta.md`|
+|Komponen dan tanda tangannya|`03-komponen.md`, `04-isian.md`, `API.md`|
+|Dompet, koin, struk, amplop, toples|`05a-*.md`, `05b-*.md`|
+|Tiap layar|`layar/<nama>.md`|
+|Tablet dan lipat|`07-tablet.md`|
+|Data dan hitungan|`08-data.md`|
+|Boleh dan tidak boleh|`PEDOMAN.md`, contoh `gambar/benar-salah.webp`|
+|Riwayat, masalah, uji yang dihapus|`JURNAL.md`|
+|Pertanyaan terbuka|`TANYA.md`|
+
+## Memeriksa satu layar
+```
+. docs/wallet-3/alat/env.sh
+g :feature:budgets:recordPaparazziDebug :feature:budgets:testDebugUnitTest
+python3 docs/wallet-3/alat/cek.py budget feature/budgets/src/test/snapshots/images
+python3 docs/wallet-3/alat/lihat.py $WALLET_HASIL/cek-budget/budget-l.png potong.png 0,90,412,300
+bash docs/wallet-3/alat/cek-kit.sh feature/budgets/src/main
+```
+`cek.py`: LOLOS = `banding.py` ketat; HALUS = 0 kotak beda di cek halus; GAGAL = daftar kotak `(beda, x, y)` dalam dp. `lihat.py`: kiri gambar, tengah aplikasi, kanan beda.
+Gerbang resmi tetap LOLOS. HALUS adalah kelonggaran sementara yang belum disetujui Bahar.
+
+## Posisi
+|Tahap|Keadaan|
+|---|---|
+|0 sampai 3|Selesai|
+|4 Lainnya, App lock, Intro|Layar selesai. Uji penuh semua modul BELUM tuntas (terputus karena memori; 1.767 uji lewat tanpa gagal)|
+|5 Widget|Selesai|
+|5 Notifikasi, splash, shortcut|WIP `bd15487`: build lulus, uji belum dijalankan, 14 temuan detekt di `NotificationPicture`, `NotificationService`, `NotificationText`|
+|6 langkah 1: rel, dialog, HP mendatar|WIP `57c10d5`: build lulus, uji dan gambar `tablet-*` belum diperiksa|
+|6 langkah 2: dua panel|Belum. `DayScreen` sudah di `Screens.kt`, cabangnya di `IvyNavGraph.kt` masih kosong|
+|6 langkah 3: engsel|Boleh ditunda|
+|7 bersih-bersih, versi, uji naik|Belum|
+
+## Urutan berikutnya
+1. Tuntaskan Notifikasi: `layar/notifikasi-sistem.md`, uji legacy dan app, detekt. Id channel dan id notifikasi tidak berubah kecuali disebut spec.
+2. Tuntaskan tahap 6 langkah 1, lalu langkah 2. Layar HP (< 600 dp) tidak boleh berubah: `verifyPaparazziDebug` harus lulus tanpa merekam ulang.
+3. Samakan dengan gambar (keputusan 1). Mulai dari kit karena mengenai banyak layar: angka keterangan baris tanpa `tnum`, pudar bawah halaman tanpa dock 102 dp, toast galat. Lalu baris `TANYA.md` bertanda "ikut spec" yang soal rupa. Soal perilaku (kolom CSV ditebak, halaman tidak digulir kalau muat) tetap ikut spec.
+4. Sisa GAGAL per layar: tabel di `JURNAL.md`.
+5. Uji penuh: `./gradlew testDebugUnitTest --continue --max-workers=2`, `verifyPaparazziDebug`, `detekt`. Tanpa batas itu mesin 15 GB kehabisan memori.
+6. Tahap 7 di `RENCANA.md`, termasuk uji naik dari APK 2.0 (dibuat dari tag `v2.0`).
+
+## Belum pernah dicoba di HP
+Gerak, blur, dock, tahan dan usap, sidik jari dan kunci HP, jeda salah PIN, widget 2.0 tetap hidup setelah naik versi, notifikasi, ekspor dan bagikan PDF, kurs berinternet, TalkBack, naik versi dari 2.0.
+
+## Catatan teknis
+- `isLegacy = true` di `Screens.kt` untuk layar 2.0 memang disengaja (`02-peta.md`).
+- `SharedPrefs.kt`, `Screens.kt`, `IvyNavGraph.kt`, dan `kit/` dipakai banyak modul: ubah satu orang saja pada satu waktu.
+- Collector di `init` ViewModel membuat uji menggantung bersama Paparazzi; pakai `LaunchedEffect`.
