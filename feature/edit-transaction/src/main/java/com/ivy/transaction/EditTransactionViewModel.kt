@@ -1,5 +1,13 @@
 package com.ivy.transaction
 
+import com.ivy.legacy.domain.deprecated.logic.loantrasactions.SaveLoanUseCase
+import com.ivy.legacy.datamodel.temp.toLegacyDomain
+import com.ivy.domain.money.loanSum
+import com.ivy.domain.money.currencyDecimals
+import com.ivy.domain.money.LoanStep
+import com.ivy.data.db.entity.LoanRecordEntity
+import com.ivy.data.db.dao.read.LoanRecordDao
+import com.ivy.base.model.LoanRecordType
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -174,6 +182,8 @@ class EditTransactionViewModel @Inject constructor(
     private val deleteTransaction: DeleteTransactionUseCase,
     private val bills: BillsUseCase,
     private val undo: UndoUseCase,
+    private val saveLoan: SaveLoanUseCase,
+    private val loanRecordDao: LoanRecordDao,
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
@@ -242,6 +252,9 @@ class EditTransactionViewModel @Inject constructor(
     // Used for optimising in updating all loan/loanRecords
     private var accountsChanged = false
 
+    private var loanMove by mutableStateOf<LoanMoveAsk?>(null)
+    private var isLoanMoving by mutableStateOf(false)
+
     private var baseUserCurrency by mutableStateOf("")
     private var tagSearchJob: Job? = null
     private var historyJob: Job? = null
@@ -285,6 +298,7 @@ class EditTransactionViewModel @Inject constructor(
         isTypeChosen = false
         isGone = false
         rateAsk = null
+        loanMove = null
         notice = null
         if (!editMode) {
             transactionType = screen.type
@@ -716,6 +730,8 @@ class EditTransactionViewModel @Inject constructor(
         feeParent = feeParent,
         rateAsk = rateAsk,
         notice = notice,
+        loanMove = loanMove,
+        isLoanMoving = isLoanMoving,
     )
 
     @Suppress("CyclomaticComplexMethod", "LongMethod")
@@ -732,6 +748,8 @@ class EditTransactionViewModel @Inject constructor(
             is EditTransactionViewEvent.ToTransfer -> toTransfer(event.destination)
             is EditTransactionViewEvent.OnDestinationRate -> onDestinationRate(event.rate)
             EditTransactionViewEvent.RetrySave -> retrySave()
+            EditTransactionViewEvent.OnMoveLoan -> moveLoan()
+            EditTransactionViewEvent.OnKeepLoanAccount -> loanMove = null
             EditTransactionViewEvent.NoticeShown -> notice = null
             is EditTransactionViewEvent.FillFromTemplate -> fillFrom(event.template)
             is EditTransactionViewEvent.SaveAsTemplate -> saveAsTemplate(event.amount, event.onResult)
@@ -941,12 +959,88 @@ class EditTransactionViewModel @Inject constructor(
                 // The rate of a new destination can be typed, the source stays as it was without one
                 isPairUnknown && from.id == account?.id -> rateAsk = to
                 isPairUnknown -> say(isSaveFailed = false)
+                // A debt moves into the new currency together with its transaction, after "Pindah"
+                old != null && old != new && loadedTransaction?.loanId != null -> askLoanMove(from, rate, old)
                 else -> {
                     if (old != null && old != new) convertAmount(rate, new)
                     changeAccounts(from = from, to = to)
                 }
             }
         }
+    }
+
+    private suspend fun askLoanMove(to: Account, rate: Double, currency: String) {
+        val transaction = loadedTransaction()
+        val loanId = transaction.loanId ?: return
+        val isRecord = transaction.loanRecordId != null
+        val (name, shown) = ioThread {
+            val stored = loanDao.findById(loanId) ?: return@ioThread null
+            // Of a record its own money, of the loan all that is left
+            val left = if (isRecord) {
+                amount
+            } else {
+                val steps = loanRecordDao.findAllByLoanId(loanId)
+                    .sortedBy { it.dateTime }
+                    .map { it.toStep() }
+                loanSum(
+                    amount = stored.amount.toBigDecimal(),
+                    installments = stored.installments,
+                    steps = steps,
+                    decimals = currencyDecimals(currency),
+                ).rest.abs().toDouble()
+            }
+            stored.name to left
+        } ?: return
+        loanMove = LoanMoveAsk(
+            account = to,
+            name = name,
+            isRecord = isRecord,
+            amount = shown,
+            currency = currency,
+            newAmount = convertedTo(shown, rate, currencyOf(to)),
+        )
+    }
+
+    private fun LoanRecordEntity.toStep(): LoanStep = LoanStep(
+        amount = (convertedAmount ?: amount).toBigDecimal(),
+        isIncrease = loanRecordType == LoanRecordType.INCREASE,
+        isInterest = interest,
+    )
+
+    /** The debt and its transaction are saved together, then the page reads them again. */
+    private fun moveLoan() {
+        val ask = loanMove ?: return
+        val transaction = loadedTransaction()
+        val shown = screen ?: return
+        loanMove = null
+        isLoanMoving = !ask.isRecord
+        viewModelScope.launch {
+            val isSaved = saveMutex.withLock { ioThread { saveMovedLoan(transaction, ask) } }
+            isLoanMoving = false
+            if (isSaved) {
+                sharedPrefs.putString(SharedPrefs.LAST_SELECTED_ACCOUNT_ID, ask.account.id.toString())
+                if (screen === shown) reload(shown)
+            } else {
+                loanMove = ask
+                say(isSaveFailed = true)
+            }
+        }
+    }
+
+    private suspend fun saveMovedLoan(transaction: Transaction, ask: LoanMoveAsk): Boolean {
+        val recordId = transaction.loanRecordId
+            ?: return transaction.loanId?.let { loanDao.findById(it) }?.toLegacyDomain()
+                ?.let { saveLoan.loan(it.copy(accountId = ask.account.id), hasTransaction = true) } == true
+        val record = loanRecordDao.findById(recordId)?.toLegacyDomain()
+        // The money of the account changes, what it is worth in the debt stays
+        return record != null && saveLoan.record(
+            record.copy(
+                accountId = ask.account.id,
+                amount = ask.newAmount,
+                convertedAmount = record.convertedAmount ?: record.amount,
+            ),
+            hasTransaction = true,
+        )
     }
 
     private fun convertAmount(rate: Double, currency: String) {
@@ -1558,6 +1652,7 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun retrySave() {
+        if (loanMove != null) return moveLoan()
         val write = failedWrite ?: return
         failedWrite = null
         viewModelScope.launch {

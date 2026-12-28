@@ -1,5 +1,13 @@
 package com.ivy.transaction
 
+import com.ivy.legacy.datamodel.LoanRecord
+import com.ivy.legacy.datamodel.Loan
+import com.ivy.base.model.LoanRecordType
+import com.ivy.data.model.LoanType
+import com.ivy.data.db.entity.LoanRecordEntity
+import com.ivy.data.db.entity.LoanEntity
+import com.ivy.legacy.domain.deprecated.logic.loantrasactions.SaveLoanUseCase
+import com.ivy.data.db.dao.read.LoanRecordDao
 import android.content.Context
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.legacy.SharedPrefs
@@ -120,6 +128,8 @@ class EditTransactionViewModelTest {
     private val deleteTransaction = mockk<DeleteTransactionUseCase>()
     private val bills = mockk<BillsUseCase>()
     private val loanDao = mockk<LoanDao>()
+    private val loanRecordDao = mockk<LoanRecordDao>()
+    private val saveLoan = mockk<SaveLoanUseCase>()
     private val timeConverter = StandardTimeConverter(DeviceTimeProvider())
     private val accountRepository = mockk<AccountRepository>()
     private val dao = FakeTransactionDao()
@@ -219,6 +229,8 @@ class EditTransactionViewModelTest {
             deleteTransaction = deleteTransaction,
             bills = bills,
             undo = mockk(relaxed = true),
+            saveLoan = saveLoan,
+            loanRecordDao = loanRecordDao,
         )
     }
 
@@ -634,6 +646,66 @@ class EditTransactionViewModelTest {
 
             viewModel.onEvent(EditTransactionViewEvent.OnFeeChanged(6_500.0))
             eventually(5.seconds) { storedFees.map(StoredFee::amount) shouldBe listOf(6_500.0) }
+        }
+    }
+
+    @Test
+    fun `another currency asks before it moves the loan of the transaction`() {
+        coEvery { exchangeRatesLogic.convertAmountOrNull(any(), any(), any(), any()) } returns 2.0
+        val loan = LoanEntity(name = "Raka", amount = 30.0, type = LoanType.LEND)
+        coEvery { loanDao.findById(loan.id) } returns loan
+        coEvery { loanRecordDao.findAllByLoanId(loan.id) } returns emptyList()
+        coEvery { saveLoan.loan(any<Loan>(), true) } returns true
+        val transaction = expense("30.0").copy(loanId = loan.id)
+        viewModel.runAsyncTest { state ->
+            open(transaction)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(rupiah))
+            eventually(5.seconds) { state().detail.loanMove?.newAmount shouldBe 60.0 }
+            state().account?.id shouldBe transaction.accountId
+            coVerify(exactly = 0) { saveLoan.loan(any<Loan>(), any()) }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnMoveLoan)
+
+            eventually(5.seconds) {
+                coVerify { saveLoan.loan(match<Loan> { it.accountId == rupiah.id }, true) }
+            }
+        }
+    }
+
+    @Test
+    fun `a record moves with its money, its worth in the loan stays`() {
+        coEvery { exchangeRatesLogic.convertAmountOrNull(any(), any(), any(), any()) } returns 2.0
+        val loan = LoanEntity(name = "Raka", amount = 30.0, type = LoanType.LEND)
+        val record = LoanRecordEntity(
+            loanId = loan.id,
+            amount = 10.0,
+            dateTime = Instant.EPOCH,
+            loanRecordType = LoanRecordType.DECREASE,
+        )
+        coEvery { loanDao.findById(loan.id) } returns loan
+        coEvery { loanRecordDao.findById(record.id) } returns record
+        coEvery { saveLoan.record(any<LoanRecord>(), true) } returns true
+        val transaction = expense("10.0").copy(loanId = loan.id, loanRecordId = record.id)
+        viewModel.runAsyncTest { state ->
+            open(transaction)
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(EditTransactionViewEvent.OnAccountChanged(rupiah))
+            eventually(5.seconds) { state().detail.loanMove?.isRecord shouldBe true }
+            viewModel.onEvent(EditTransactionViewEvent.OnMoveLoan)
+
+            eventually(5.seconds) {
+                coVerify {
+                    saveLoan.record(
+                        match<LoanRecord> {
+                            it.accountId == rupiah.id && it.amount == 20.0 && it.convertedAmount == 10.0
+                        },
+                        true
+                    )
+                }
+            }
         }
     }
 

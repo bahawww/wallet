@@ -62,6 +62,10 @@ data class DetailData(
     /** A destination that waits for its rate, because there is none for today. */
     val rateAsk: Account?,
     val notice: DetailNotice?,
+    /** A debt that waits for "Pindah" to an account of another currency. */
+    val loanMove: LoanMoveAsk?,
+    /** The whole debt is being counted again. */
+    val isLoanMoving: Boolean,
 ) {
     companion object {
         val Empty = DetailData(
@@ -71,6 +75,8 @@ data class DetailData(
             feeParent = null,
             rateAsk = null,
             notice = null,
+            loanMove = null,
+            isLoanMoving = false,
         )
     }
 }
@@ -82,6 +88,20 @@ data class DetailLink(
     val id: UUID,
     val name: String?,
     val type: TransactionType,
+)
+
+/**
+ * "Pindah ke GoPay?" for the debt of this transaction. [isRecord] = the transaction is that of a record,
+ * else of the loan itself. [amount] of [currency] becomes [newAmount] of the currency of [account].
+ */
+@Immutable
+data class LoanMoveAsk(
+    val account: Account,
+    val name: String,
+    val isRecord: Boolean,
+    val amount: Double,
+    val currency: String,
+    val newAmount: Double,
 )
 
 /** Said once. The [serial] tells two of a kind apart. */
@@ -135,6 +155,8 @@ sealed interface EditTransactionViewEvent {
 
     /** "Coba lagi" of a change that could not be saved. */
     data object RetrySave : EditTransactionViewEvent
+    data object OnMoveLoan : EditTransactionViewEvent
+    data object OnKeepLoanAccount : EditTransactionViewEvent
     data object NoticeShown : EditTransactionViewEvent
 
     data class FillFromTemplate(val template: Template) : EditTransactionViewEvent

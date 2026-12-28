@@ -4,188 +4,103 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.model.LoanRecordType
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.StandardTimeConverter
+import com.ivy.data.DataObserver
+import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
-import com.ivy.data.db.dao.write.WriteLoanRecordDao
+import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.SettingsEntity
-import com.ivy.data.model.AccountId
-import com.ivy.data.model.Income
 import com.ivy.data.model.LoanType
-import com.ivy.data.model.PositiveValue
-import com.ivy.data.model.TransactionId
-import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.primitive.AssetCode
-import com.ivy.data.model.primitive.PositiveDouble
-import com.ivy.data.repository.TransactionRepository
-import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.domain.money.MoneyContext
+import com.ivy.domain.money.MoneyContextUseCase
+import com.ivy.domain.usecase.loan.LoanSideStore
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
-import com.ivy.loans.loandetails.events.LoanModalEvent
-import com.ivy.loans.loandetails.events.LoanRecordModalEvent
-import com.ivy.navigation.LoanDetailsScreen
+import com.ivy.legacy.domain.deprecated.logic.loantrasactions.SaveLoanUseCase
+import com.ivy.legacy.domain.undo.DeleteLoanUseCase
+import com.ivy.legacy.domain.undo.UndoToken
 import com.ivy.ui.testing.runAsyncTest
 import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.loan.LoanByIdAct
-import com.ivy.wallet.domain.deprecated.logic.LoanCreator
-import com.ivy.wallet.domain.deprecated.logic.LoanRecordCreator
-import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanMapper
-import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanRecordMapper
-import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
-import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanRecordData
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import java.time.Instant
-import java.time.LocalDateTime
-import java.util.UUID
-import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.time.Duration.Companion.seconds
+import io.mockk.slot
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.delay
 import org.junit.Before
 import org.junit.Test
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 
 class LoanDetailsViewModelTest {
-    private val account = Account(name = "Cash", color = 0, currency = "USD")
-    private val loan =
-        Loan(name = "Car", amount = 100.0, type = LoanType.BORROW, accountId = account.id)
-            .copy(dateTime = LocalDateTime.of(2026, 1, 1, 12, 0))
-    private val records = CopyOnWriteArrayList<LoanRecordEntity>()
-    private val transactionRepository = mockk<TransactionRepository>()
-    private val loanByIdAct = mockk<LoanByIdAct>()
-    private val loanMapper = mockk<LTLoanMapper>(relaxed = true)
-    private val loanRecordMapper = mockk<LTLoanRecordMapper>(relaxed = true)
-
+    private val cash = Account(name = "Cash", color = 0, currency = "IDR")
+    private val bank = Account(name = "Bank", color = 0, currency = "IDR")
+    private val dollar = Account(name = "Dollar", color = 0, currency = "USD")
+    private val loan = Loan(
+        name = "Car",
+        amount = 30.3,
+        type = LoanType.LEND,
+        accountId = cash.id,
+        color = 0,
+    )
+    private var stored: LoanEntity? = loan.toEntity()
+    private var records = emptyList<LoanRecordEntity>()
+    private var hasRate = true
+    private val saveLoan = mockk<SaveLoanUseCase>()
+    private val deleteLoan = mockk<DeleteLoanUseCase>()
+    private val sideStore = LoanSideStore()
     private lateinit var viewModel: LoanDetailsViewModel
 
     @Before
     fun setup() {
-        val settingsDao = mockk<SettingsDao>()
-        coEvery { settingsDao.findFirst() } returns SettingsEntity(Theme.AUTO, "USD", 0.0, "")
-        val accountsAct = mockk<AccountsAct>()
-        coEvery { accountsAct(Unit) } returns persistentListOf(account)
-        coEvery { loanByIdAct(loan.id) } returns loan
+        val loanDao = mockk<LoanDao>()
+        coEvery { loanDao.findById(loan.id) } answers { stored }
         val loanRecordDao = mockk<LoanRecordDao>()
-        coEvery { loanRecordDao.findAllByLoanId(loan.id) } answers { records.toList() }
-        val recordWriter = mockk<WriteLoanRecordDao>()
-        coEvery { recordWriter.save(any()) } answers { records += firstArg<LoanRecordEntity>() }
-        coEvery { transactionRepository.findLoanTransaction(any()) } returns null
-        coEvery { transactionRepository.findLoanRecordTransaction(any()) } returns null
-        coEvery { loanRecordMapper.calculateConvertedAmount(any(), any()) } returns null
-        viewModel = LoanDetailsViewModel(
-            loanRecordDao = loanRecordDao,
-            loanCreator = LoanCreator(mockk(), mockk(relaxed = true)),
-            loanRecordCreator = LoanRecordCreator(recordWriter),
-            settingsDao = settingsDao,
-            transactionRepository = transactionRepository,
-            transactionMapper = TransactionMapper(mockk()),
-            accountCreator = mockk(),
-            loanTransactionsLogic = LoanTransactionsLogic(
-                Loan = loanMapper,
-                LoanRecord = loanRecordMapper,
-            ),
-            nav = mockk(),
-            accountsAct = accountsAct,
-            loanByIdAct = loanByIdAct,
-            timeConverter = StandardTimeConverter(DeviceTimeProvider()),
-            timeProvider = DeviceTimeProvider(),
-            dateTimePicker = mockk(),
-        )
-        viewModel.screen = LoanDetailsScreen(loan.id)
-    }
-
-    @Test
-    fun `the wait dialog closes when the loan is saved`() {
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().loan shouldBe loan }
-
-            // The end of the first load closes the dialog too
-            eventually(3.seconds) {
-                viewModel.onEvent(LoanModalEvent.PerformCalculation)
-                state().waitModalVisible shouldBe true
-            }
-            viewModel.onEvent(LoanModalEvent.OnEditLoanModal(loan, false))
-
-            eventually(3.seconds) { state().waitModalVisible shouldBe false }
-        }
-    }
-
-    @Test
-    fun `a new record shows its transaction`() {
-        coEvery {
-            loanRecordMapper.createAssociatedLoanRecordTransaction(any(), any(), any())
-        } coAnswers {
-            delay(300)
-            coEvery { transactionRepository.findLoanRecordTransaction(any()) } returns mockk()
-        }
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().loan shouldBe loan }
-
-            viewModel.onEvent(
-                LoanRecordModalEvent.OnCreateLoanRecord(
-                    CreateLoanRecordData(
-                        note = null,
-                        amount = 5.0,
-                        dateTime = Instant.EPOCH,
-                        account = account,
-                        createLoanRecordTransaction = true,
-                        loanRecordType = LoanRecordType.DECREASE,
-                    )
-                )
+        coEvery { loanRecordDao.findAllByLoanId(loan.id) } answers { records }
+        val transactionDao = mockk<TransactionDao>()
+        coEvery { transactionDao.findAllByLoanId(any()) } returns emptyList()
+        coEvery { transactionDao.findLoanRecordTransaction(any()) } returns null
+        val settingsDao = mockk<SettingsDao>()
+        coEvery { settingsDao.findFirst() } returns SettingsEntity(Theme.AUTO, "IDR", 0.0, "")
+        val accountsAct = mockk<AccountsAct>()
+        coEvery { accountsAct(Unit) } returns persistentListOf(cash, bank, dollar)
+        val moneyContext = mockk<MoneyContextUseCase>()
+        coEvery { moneyContext() } answers {
+            MoneyContext(
+                today = LocalDate.of(2026, 12, 24),
+                base = AssetCode.unsafe("IDR"),
+                decimals = 0,
+                knownCategories = emptySet(),
+                dayOf = { LocalDate.of(2026, 12, 24) },
+                toBase = { value ->
+                    when {
+                        value.asset.code == "IDR" -> BigDecimal.ONE
+                        hasRate -> BigDecimal("10")
+                        else -> null
+                    }
+                },
             )
-
-            eventually(3.seconds) {
-                state().displayLoanRecords.map { it.loanRecordTransaction } shouldBe listOf(true)
-            }
         }
-    }
-
-    @Test
-    fun `paid parts that add up to the loan leave nothing open`() {
-        // 30.299999999999997 as a sum of Doubles
-        records += listOf(record(10.1), record(20.2))
-        coEvery { loanByIdAct(loan.id) } returns loan.copy(amount = 30.3)
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().loan?.amount shouldBe 30.3 }
-
-            state().amountPaid shouldBe state().loanTotalAmount
-        }
-    }
-
-    @Test
-    fun `another loan date moves its transaction`() {
-        coEvery { transactionRepository.findLoanTransaction(any()) } returns Income(
-            id = TransactionId(UUID.randomUUID()),
-            title = null,
-            description = null,
-            category = null,
-            time = Instant.EPOCH,
-            settled = true,
-            metadata = TransactionMetadata(null, null, loan.id, null),
-            tags = emptyList(),
-            value = PositiveValue(PositiveDouble.unsafe(100.0), AssetCode.unsafe("USD")),
-            account = AccountId(account.id),
+        viewModel = LoanDetailsViewModel(
+            loanDao = loanDao,
+            loanRecordDao = loanRecordDao,
+            transactionDao = transactionDao,
+            settingsDao = settingsDao,
+            accountsAct = accountsAct,
+            moneyContext = moneyContext,
+            saveLoan = saveLoan,
+            deleteLoan = deleteLoan,
+            undoUseCase = mockk(relaxed = true),
+            sideStore = sideStore,
+            timeConverter = StandardTimeConverter(DeviceTimeProvider()),
+            dataObserver = DataObserver(),
         )
-        val newDate = LocalDateTime.of(2026, 2, 3, 12, 0)
-        val expected = with(StandardTimeConverter(DeviceTimeProvider())) { newDate.toUTC() }
-        viewModel.runAsyncTest { state ->
-            eventually(5.seconds) { state().createLoanTransaction shouldBe true }
-
-            viewModel.onEvent(LoanModalEvent.OnEditLoanModal(loan.copy(dateTime = newDate), true))
-
-            eventually(3.seconds) {
-                coVerify(exactly = 1) {
-                    loanMapper.editAssociatedLoanTransaction(
-                        any(),
-                        true,
-                        match { it.dateTime == expected }
-                    )
-                }
-            }
-        }
     }
 
     private fun record(amount: Double) = LoanRecordEntity(
@@ -194,4 +109,113 @@ class LoanDetailsViewModelTest {
         dateTime = Instant.EPOCH,
         loanRecordType = LoanRecordType.DECREASE,
     )
+
+    private fun test(block: suspend (() -> LoanPageState) -> Unit) {
+        viewModel.runAsyncTest { state ->
+            viewModel.onEvent(LoanPageEvent.Load(loan.id))
+            eventually(5.seconds) { state().page?.loan?.id shouldBe loan.id }
+            block(state)
+        }
+    }
+
+    @Test
+    fun `paid parts that add up to the loan leave nothing open`() {
+        // 30.299999999999997 as a sum of Doubles
+        records = listOf(record(10.1), record(20.2))
+        test { state ->
+            state().page?.sum?.rest?.signum() shouldBe 0
+        }
+    }
+
+    @Test
+    fun `the date is that of the next coupon`() {
+        stored = loan.copy(amount = 30.0, installments = 3).toEntity()
+        records = listOf(record(10.0))
+        val saved = slot<Loan>()
+        coEvery { saveLoan.loan(capture(saved), false) } returns true
+        test {
+            viewModel.onEvent(LoanPageEvent.SetDue(LocalDate.of(2027, 1, 28)) {})
+
+            // January 2027 is the second coupon, the first was due a month before
+            eventually(5.seconds) {
+                saved.captured.dueMonth shouldBe 2027 * 12 - 1
+                saved.captured.dueDay shouldBe 28
+            }
+        }
+    }
+
+    @Test
+    fun `an account of the same currency is saved at once`() {
+        coEvery { saveLoan.loan(any<Loan>(), false) } returns true
+        test { state ->
+            viewModel.onEvent(LoanPageEvent.PickAccount(bank.id, onNoRate = {}, onFailed = {}))
+
+            eventually(5.seconds) {
+                coVerify { saveLoan.loan(match<Loan> { it.accountId == bank.id }, false) }
+                state().ask shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `an account of another currency asks before it moves the loan`() {
+        coEvery { saveLoan.loan(any<Loan>(), false) } returns true
+        test { state ->
+            viewModel.onEvent(LoanPageEvent.PickAccount(dollar.id, onNoRate = {}, onFailed = {}))
+            eventually(5.seconds) {
+                state().ask?.newRest shouldBe 3.0
+                state().ask?.newCurrency shouldBe "USD"
+            }
+            coVerify(exactly = 0) { saveLoan.loan(any<Loan>(), any()) }
+
+            viewModel.onEvent(LoanPageEvent.Move(dollar.id) {})
+
+            eventually(5.seconds) {
+                coVerify { saveLoan.loan(match<Loan> { it.accountId == dollar.id }, false) }
+                state().isMoving shouldBe false
+            }
+        }
+    }
+
+    @Test
+    fun `without a rate the account stays`() {
+        hasRate = false
+        var missing: String? = null
+        test { state ->
+            viewModel.onEvent(
+                LoanPageEvent.PickAccount(dollar.id, onNoRate = { missing = it }, onFailed = {})
+            )
+
+            eventually(5.seconds) { missing shouldBe "USD" }
+            state().ask shouldBe null
+        }
+    }
+
+    @Test
+    fun `a change that is not saved says so`() {
+        var failures = 0
+        coEvery { saveLoan.loan(any<Loan>(), false) } returns false
+        test { state ->
+            viewModel.onEvent(LoanPageEvent.Rename("Bus") { failures++ })
+
+            eventually(5.seconds) { failures shouldBe 1 }
+            state().page?.loan?.name shouldBe "Car"
+        }
+    }
+
+    @Test
+    fun `a deleted loan is gone and its side stays`() {
+        var undoable = false
+        coEvery { deleteLoan.loan(loan.id) } answers {
+            stored = null
+            UndoToken()
+        }
+        test { state ->
+            viewModel.onEvent(LoanPageEvent.Delete(onDeleted = { undoable = true }, onFailed = {}))
+
+            eventually(5.seconds) { state().isGone shouldBe true }
+            undoable shouldBe true
+            sideStore.side.value shouldBe LoanType.LEND
+        }
+    }
 }

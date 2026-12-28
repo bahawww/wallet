@@ -1,6 +1,5 @@
 package com.ivy.loans
 
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,7 +50,7 @@ private fun amountStyle(): TextStyle =
 
 /** The progress gets this much smaller before the amounts go below, as in the picture at 360 dp. */
 private const val SmallestProgress = .88f
-private val ProgressStep = .1.sp
+private const val ProgressStep = .01f
 
 /** True when the amount of one of [slips] does not fit beside its name: then all amounts go below. */
 @Composable
@@ -102,7 +101,7 @@ internal fun SlipHead(slip: SlipText, sizes: SlipSizes, isStacked: Boolean, modi
                     text = it,
                     style = sub.copy(color = colors.on2),
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(sub.fontSize * SmallestProgress, sub.fontSize, ProgressStep),
+                    autoSize = TextAutoSize.StepBased(sub.fontSize * SmallestProgress, sub.fontSize, sub.fontSize * ProgressStep),
                 )
             }
             if (isStacked) amount()

@@ -1,5 +1,6 @@
 package com.ivy.transaction
 
+import com.ivy.ui.kit.frame.WaitSheet
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -156,6 +157,7 @@ internal fun DetailSheets(
     val onEvent = actions.onEvent
     val fee = rememberKitEntry(state.fee, value = state.fee ?: 0.0, currency = state.currency, replaces = true)
     RateSheets(state, actions)
+    LoanMoveDialogs(state, onEvent)
     // The rate that a destination waits for comes before everything else
     if (state.detail.rateAsk != null) return
     when (form.sheet) {
@@ -173,6 +175,27 @@ internal fun DetailSheets(
         EntrySheet.Skip -> SkipPopup(state, actions)
         EntrySheet.Rate, null -> Unit
     }
+}
+
+/** "Pindah ke GoPay?" of the debt that the transaction belongs to (layar/satu-utang.md). */
+@Composable
+private fun LoanMoveDialogs(state: EditTransactionViewState, onEvent: (EditTransactionViewEvent) -> Unit) {
+    state.detail.loanMove?.let { ask ->
+        val to = ask.account.currency ?: state.baseCurrency
+        ConfirmPopup(
+            title = stringResource(R.string.k3_loan_move_title, ask.account.name),
+            confirm = stringResource(R.string.k3_loan_move),
+            onConfirm = { onEvent(EditTransactionViewEvent.OnMoveLoan) },
+            onDismiss = { onEvent(EditTransactionViewEvent.OnKeepLoanAccount) },
+            text = stringResource(
+                if (ask.isRecord) R.string.k3_loan_move_record_text else R.string.k3_loan_move_text,
+                money(ask.amount, ask.currency),
+                money(ask.newAmount, to),
+            ),
+            item = { KitTile(TileUi.Letter(ask.name.trim().take(1).uppercase()), size = PopupTile) },
+        )
+    }
+    if (state.detail.isLoanMoving) WaitSheet(stringResource(R.string.k3_loan_wait))
 }
 
 /** The rate of a transfer that exists, or of the destination that it is about to get. */
@@ -312,7 +335,7 @@ private fun CategoryEntrySheet(state: EditTransactionViewState, actions: DetailA
     )
 }
 
-/** Rows, without balances. Until the debt page a debt keeps to the currency of its account. */
+/** Rows, without balances. */
 @Composable
 private fun AccountEntrySheet(
     state: EditTransactionViewState,
@@ -323,9 +346,7 @@ private fun AccountEntrySheet(
     val isSource = side == AccountSide.Source
     val isTransfer = state.transactionType == TransactionType.TRANSFER
     val selected = if (isSource) state.account else state.toAccount
-    val accounts = state.accounts.filter {
-        state.detail.loan == null || (it.currency ?: state.baseCurrency) == state.currency
-    }
+    val accounts = state.accounts
     val title = when {
         !isSource -> R.string.k3_common_to
         isTransfer -> R.string.k3_common_from
