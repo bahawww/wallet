@@ -40,8 +40,12 @@ class FloatingTest {
     }
 
     @Test
-    fun `a screen that is still 2_0 floats what it floated there`() {
-        floatingOn(SettingsScreen, MainTab.MORE) shouldBe Floating.Nothing
+    fun `Setting has the dock and adds an expense`() {
+        val floating = floatingOn(SettingsScreen, MainTab.MORE)
+
+        floating.dock shouldBe KitDock.Tabs
+        floating.tab shouldBe KitTab.More
+        floating.add shouldBe EditTransactionScreen(null, TransactionType.EXPENSE)
     }
 
     @Test
@@ -79,7 +83,7 @@ class FloatingTest {
 
     @Test
     fun `what the page of an account adds is in that account`() {
-        val floating = floatingOfNew(TransactionsScreen(accountId = id), MainTab.HOME)
+        val floating = floatingOn(TransactionsScreen(accountId = id), MainTab.HOME)
 
         floating.dock shouldBe KitDock.AddOnly
         floating.add shouldBe EditTransactionScreen(null, TransactionType.EXPENSE, accountId = id)
@@ -88,19 +92,19 @@ class FloatingTest {
 
     @Test
     fun `the pages of categories add in their type and category`() {
-        floatingOfNew(TransactionsScreen(categoryId = id, transactionType = TransactionType.INCOME), MainTab.HOME)
+        floatingOn(TransactionsScreen(categoryId = id, transactionType = TransactionType.INCOME), MainTab.HOME)
             .add shouldBe EditTransactionScreen(null, TransactionType.INCOME, categoryId = id)
-        floatingOfNew(TransactionsScreen(transactionType = TransactionType.TRANSFER), MainTab.HOME)
+        floatingOn(TransactionsScreen(transactionType = TransactionType.TRANSFER), MainTab.HOME)
             .add shouldBe EditTransactionScreen(null, TransactionType.TRANSFER)
-        floatingOfNew(TransactionsScreen(categoryId = id, unspecifiedCategory = true), MainTab.HOME)
+        floatingOn(TransactionsScreen(categoryId = id, unspecifiedCategory = true), MainTab.HOME)
             .add shouldBe EditTransactionScreen(null, TransactionType.EXPENSE)
-        floatingOfNew(PieChartStatisticScreen(TransactionType.INCOME, accountList = persistentListOf(id)), MainTab.HOME)
+        floatingOn(PieChartStatisticScreen(TransactionType.INCOME, accountList = persistentListOf(id)), MainTab.HOME)
             .add shouldBe EditTransactionScreen(null, TransactionType.INCOME, accountId = id)
     }
 
     @Test
     fun `the add button of Kurs is left to the page`() {
-        val floating = floatingOfNew(ExchangeRatesScreen, MainTab.HOME)
+        val floating = floatingOn(ExchangeRatesScreen, MainTab.HOME)
 
         floating.dock shouldBe KitDock.Tabs
         floating.add shouldBe null

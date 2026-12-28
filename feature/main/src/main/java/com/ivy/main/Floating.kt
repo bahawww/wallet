@@ -44,7 +44,6 @@ import com.ivy.navigation.SearchScreen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.TemplatesScreen
 import com.ivy.navigation.TransactionsScreen
-import com.ivy.navigation.canAdd
 import com.ivy.ui.R
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.KitRoot
@@ -72,20 +71,8 @@ data class Floating(
     }
 }
 
-internal fun floatingOn(screen: Screen?, tab: MainTab): Floating = when {
-    screen == null -> Floating.Nothing
-    screen::class in StillOld -> floatingOfOld(screen)
-    else -> floatingOfNew(screen, tab)
-}
-
-private fun floatingOfOld(screen: Screen): Floating = when {
-    screen is TransactionsScreen && screen.canAdd ->
-        expenseButton(KitDock.AddOnly, KitTab.Home, screen.accountId, screen.categoryId)
-
-    else -> Floating.Nothing
-}
-
-internal fun floatingOfNew(screen: Screen, tab: MainTab): Floating = when (screen) {
+internal fun floatingOn(screen: Screen?, tab: MainTab): Floating = when (screen) {
+    null -> Floating.Nothing
     MainScreen -> expenseButton(KitDock.Tabs, KitTab.entries[tab.ordinal])
     AccountsScreen -> dock(KitTab.Home, EditAccountScreen(null), R.string.k3_common_new_account)
     is TransactionsScreen -> onTransactions(screen)

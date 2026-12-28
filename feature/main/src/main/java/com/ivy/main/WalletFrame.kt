@@ -17,7 +17,6 @@ import com.ivy.legacy.ivyWalletCtx
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.Screen
-import com.ivy.navigation.SettingsScreen
 import com.ivy.ui.component.LocalStatusBarGround // kit-ok: 2.0 screens paint the status bar, the menu covers it
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.benda.CoinPile
@@ -29,12 +28,6 @@ import com.ivy.ui.kit.frame.KitWindow
 import com.ivy.ui.kit.frame.rememberKitWindowState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.reflect.KClass
-
-/** The screens that are still 2.0: they float what they floated there. A screen that is done loses its line. */
-internal val StillOld: Set<KClass<out Screen>> = setOf(
-    SettingsScreen::class,
-)
 
 /**
  * All screens of the app in the window of 3.0: the dock and the add button are here and not on the
