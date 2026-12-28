@@ -33,7 +33,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import com.ivy.ui.kit.linearSp
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -93,7 +94,7 @@ fun Envelope(
                 else noteBitmap(if (i >= max(5, s.firstRed)) Note.Red else Note.Blue, ink.dark, unit, 0, m, text, fontScale)
             val notes = now?.let { s -> List(s.count) { img(s, it) } }
             val gone = if (now != null && old != null && old.count > now.count) List(old.count - now.count) { img(old, now.count + it) } else null
-            val over = if (left < 0 && !hidden) m.measure(overLabel, text.copy(fontSize = (19 * unit / density / fontScale).sp, letterSpacing = (-.57f * unit / density / fontScale).sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111112)), maxLines = 1, softWrap = false) else null
+            val over = if (left < 0 && !hidden) m.measure(overLabel, text.copy(fontSize = linearSp(19 * unit / density / fontScale), letterSpacing = (-.03f).em, fontWeight = FontWeight.SemiBold, color = Color(0xFF111112)), maxLines = 1, softWrap = false) else null
             onDrawBehind {
                 with(back) { put(unit) }
                 val rise = -5 * lift(); val ms = motion?.ms?.invoke() ?: Float.MAX_VALUE

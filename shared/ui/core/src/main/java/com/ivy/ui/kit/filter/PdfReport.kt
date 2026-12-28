@@ -1,7 +1,5 @@
 package com.ivy.ui.kit.filter
 
-import android.content.Context
-import android.net.Uri
 import androidx.compose.runtime.Immutable
 
 /** Everything is text already, Hide saldo does not cover it. [filter] = the chips, "Makan, BCA", "" = none. [end] = the rows of ReceiptTotals, the last one is the big one. */
@@ -26,7 +24,3 @@ class PdfRow(
     val amount: String,
     val baseAmount: String? = null,
 )
-
-/** On IO. Throws what the phone throws. */
-@Suppress("UnusedParameter")
-fun writePdf(context: Context, report: PdfReport, uri: Uri): Unit = TODO("filter-export 3.")

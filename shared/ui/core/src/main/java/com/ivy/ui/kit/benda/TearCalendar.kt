@@ -25,9 +25,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,8 +43,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.ivy.ui.kit.linearSp
 
 /** A day with payments. [tiles] = glyphs (logo .58, icon .55 of the mark: 35 dp, 33 when there are several), the front one last; at most 3 are drawn. */
 @Immutable
@@ -129,11 +129,11 @@ private fun MonthPage(mo: CalendarMonth, sel: Int, left: Boolean, right: Boolean
     val kb = 1 + (k - 1) * .3f; val z = kb / k; val y0 = top(compact) // title and days grow slower than the font
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().drawWithCache {
         val w = size.width / density; val cw = (w - 24) / 7
-        val num = text.copy(fontSize = 16.sp * z, letterSpacing = (-.02).em, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on)
+        val num = text.copy(fontSize = linearSp(16 * z), letterSpacing = (-.02).em, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on)
         fun t(s: AnnotatedString, st: TextStyle) = m.measure(s, st, maxLines = 1, softWrap = false)
         fun t(s: String, st: TextStyle) = t(AnnotatedString(s), st)
-        val head = t(buildAnnotatedString { append(mo.name); append(" "); withStyle(SpanStyle(ink.on2, fontWeight = FontWeight.Medium)) { append(mo.year) } }, text.copy(fontSize = 19.sp * z, letterSpacing = (-.03).em, fontWeight = FontWeight.SemiBold, color = ink.on))
-        val week = dow.map { t(it, text.copy(fontSize = minOf(12f, (w + 40) * .041f / k).sp, letterSpacing = (-.01).em, fontWeight = FontWeight.Medium, color = ink.on2)) }
+        val head = t(buildAnnotatedString { append(mo.name); append(" "); withStyle(SpanStyle(ink.on2, fontWeight = FontWeight.Medium)) { append(mo.year) } }, text.copy(fontSize = linearSp(19 * z), letterSpacing = (-.03).em, fontWeight = FontWeight.SemiBold, color = ink.on))
+        val week = dow.map { t(it, text.copy(fontSize = linearSp(minOf(12f, (w + 40) * .041f / k)), letterSpacing = (-.01).em, fontWeight = FontWeight.Medium, color = ink.on2)) }
         val marked = mo.marks.map { it.day }.toSet()
         val cells = List(mo.rows * 7) { i -> val d = i - mo.lead + 1
             if (d in marked) null else if (d < 1) t("${mo.prevDays + d}", num.copy(color = ink.on3)) else if (d > mo.days) t("${d - mo.days}", num.copy(color = ink.on3))
@@ -166,7 +166,7 @@ private fun DayMark(q: CalendarMark, anySel: Boolean, sel: Boolean, ink: PaperIn
     Box(modifier.drawWithContent {
         drawContent()
         val dark = sel || (q.late && !anySel)
-        val t = m.measure("${q.day}", text.copy(fontSize = 11.sp * (kb / k), letterSpacing = (-.02).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = if (dark) ink.onpri else ink.on), maxLines = 1, softWrap = false)
+        val t = m.measure("${q.day}", text.copy(fontSize = linearSp(11 * (kb / k)), letterSpacing = (-.02).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = if (dark) ink.onpri else ink.on), maxLines = 1, softWrap = false)
         val tw = t.size.width / density; val bh = 6 + 10 * kb; val bw = tw + 8 + if (q.done) 10 else 0
         val r = size.width / density / 2 + 24; val l = r - bw; val b = size.height / density - 1; val top = b - bh
         if (!dark) { with(softShadow(bw, bh, 6f, listOf(PaperShade(1f, 3f, 0f, Color(0xFF141418).copy(.14f))), "badge")) { draw(bw, bh, l, top) }; dpSpace { ring(l, top, r, b, 6f, ink.edge, .5f) } }

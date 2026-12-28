@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import com.ivy.ui.kit.linearSp
 
 /** 42 dp tear-off day on Beranda: "24", or a short month name (3 letters). Font does not follow the system scale. */
 @Composable
@@ -35,7 +35,7 @@ fun DateTile(label: String, ink: PaperInk, text: TextStyle, modifier: Modifier =
             } }
         }
         val number = label.all { it.isDigit() }; val px = if (number) 19f else 15f
-        val t = measurer.measure(label, text.copy(fontSize = (px / fontScale).sp, letterSpacing = (if (number) -.04f else -.05f).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = ink.on), maxLines = 1, softWrap = false)
+        val t = measurer.measure(label, text.copy(fontSize = linearSp(px / fontScale), letterSpacing = (if (number) -.04f else -.05f).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = ink.on), maxLines = 1, softWrap = false)
         onDrawBehind { drawImage(base, Offset(-20 * density, -20 * density)); textMid(t, 21f, 23.5f) }
     })
 }

@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.offset
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
@@ -70,6 +71,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 private val RowPadding = 9.dp
+
+/** In a form (one line) the value of a DetailRow is tighter, as drawn. */
+private val FormSpacing = (-.023f).em
 private val ArrowGap = 8.dp
 private val DetailHeight = 54.dp
 private val SwitchHeight = 56.dp
@@ -206,8 +210,10 @@ fun DetailRow(
     val colors = Kit.colors
     val text = value ?: empty
     val labelStyle = Kit.type.body.copy(color = colors.on2)
-    val valueStyle = Kit.type.body.copy(
+    val body = Kit.type.body
+    val valueStyle = body.copy(
         fontFeatureSettings = "calt,tnum", // digits as in the pictures
+        letterSpacing = if (isOneLine) FormSpacing else body.letterSpacing,
         color = if (isValueQuiet && !isStrong) colors.on2 else colors.on,
         textAlign = TextAlign.End,
     ).let { if (isStrong) it.copy(fontWeight = FontWeight.SemiBold) else it } // kit-ok: MissingField is w600
@@ -512,7 +518,13 @@ private fun Subvalue(text: AnnotatedString, dot: Color?, modifier: Modifier = Mo
             )
             Spacer(Modifier.width(6.dp))
         }
-        BasicText(text, Modifier.spoken(text.text).advanceWidth(text.text, style), style, maxLines = 1, softWrap = false)
+        BasicText(
+            text = text,
+            modifier = Modifier.spoken(text.text).advanceWidth(text.text, style),
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

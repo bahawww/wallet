@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
@@ -130,7 +131,7 @@ class BendaKertasShot(@param:TestParameter("L", "D") private val frame: KitFrame
     fun struk() = shot("uji-benda-struk", frame, floating = null, height = 640) {
         BendaPage {
             val ink = PaperInk.of(Kit.colors.isDark)
-            val t = ReceiptText(Kit.type.paint, ink)
+            val t = ReceiptText(Kit.type.paint, ink, LocalDensity.current)
             val side = receiptPadding(412f).dp
             PrinterReceipt(ink, 412f) {
                 Column(Modifier.fillMaxWidth().receiptPaper(ink).padding(side, 20.dp, side, 26.dp)) {

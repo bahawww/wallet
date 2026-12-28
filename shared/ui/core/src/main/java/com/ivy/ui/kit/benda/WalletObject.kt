@@ -132,7 +132,9 @@ private fun RowScope.PocketSide(t: PocketText?, tap: Boolean, at: Alignment, m: 
         if (t != null) Column(Modifier.graphicsLayer { alpha = a }, horizontalAlignment = if (at == Alignment.BottomEnd) Alignment.End else Alignment.Start) {
             val lh = if (m.short) 1.2f else 1.3f
             BasicText(t.label, style = kitText(font, min(m.dp(13.5f), m.screen * .05f), 500, Color(0xFFA9A9B0), -.0178f, lh), maxLines = 1, softWrap = false)
-            amount(t.amount, kitText(font, 19.dp * m.kb, 600, Color.White, -.03f, lh, tnum = true))
+            // The space after the last letter is negative and counts for the width, as in the design
+            val last = if (at == Alignment.BottomEnd) 19.dp * m.kb * .03f else 0.dp
+            Box(Modifier.offset(x = last)) { amount(t.amount, kitText(font, 19.dp * m.kb, 600, Color.White, -.03f, lh, tnum = true)) }
         }
     }
 }

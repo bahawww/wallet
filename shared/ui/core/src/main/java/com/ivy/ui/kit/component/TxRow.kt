@@ -204,7 +204,7 @@ fun DayHeader(
         ) {
             BasicText(
                 text = title,
-                modifier = Modifier.alignByBaseline().semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 style = Kit.type.section.copy(color = Kit.colors.on),
             )
             val spoken = value?.let { spokenMoney(it) }
@@ -212,7 +212,6 @@ fun DayHeader(
                 text = value.orEmpty(),
                 modifier = Modifier
                     .weight(1f)
-                    .alignByBaseline()
                     .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier),
                 style = Kit.type.meta.copy(color = Kit.colors.on2, textAlign = TextAlign.End),
                 maxLines = 1,

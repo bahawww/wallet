@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.ivy.ui.R
@@ -39,7 +40,7 @@ private fun inter(opticalSize: Float): FontFamily = FontFamily(
 
 private val Families = ConcurrentHashMap<Float, FontFamily>()
 
-private fun familyFor(size: Float): FontFamily =
+internal fun familyFor(size: Float): FontFamily =
     // In steps of a half, so that the sizes of a moving text don't each make a font
     ((size.coerceIn(SmallestOptical, LargestOptical) * 2).roundToInt() / 2f).let { optical ->
         Families.getOrPut(optical) { inter(optical) }
@@ -120,24 +121,31 @@ class KitType internal constructor(private val density: Density, private val wid
             fontWeight = weight,
             fontFamily = familyFor(dp),
             fontFeatureSettings = if (tabular) "calt,tnum" else "calt",
-            lineHeightStyle = if (lineHeight < InterHeight) Squeezed else roomy(dp, lineHeight),
+            lineHeightStyle = interLine(dp, lineHeight, density.density),
             textMotion = Exact,
         )
     }
+}
 
-    /**
-     * Puts the letters as high in their line as the design does: there the font is rounded to whole dp, and here to
-     * pixels. In the middle of the line they would be up to 1 dp too high.
-     */
-    private fun roomy(size: Float, lineHeight: Float): LineHeightStyle {
-        val inDesign = (InterAscent * size).roundToInt() + (InterDescent * size).roundToInt()
-        val baseline = (InterAscent * size).roundToInt() + floor((lineHeight * size - inDesign) / 2)
-        val font = size * density.density
-        val ascent = (InterAscent * font).roundToInt()
-        val free = ceil(lineHeight * font) - ascent - (InterDescent * font).roundToInt()
-        val above = if (free > 0f) ((baseline * density.density - ascent) / free).coerceIn(0f, 1f) else .5f
-        return LineHeightStyle(LineHeightStyle.Alignment(above), LineHeightStyle.Trim.None)
-    }
+/**
+ * [value] sp of the design, which grows in a straight line with the font size. Android 14 makes `sp` over about 15 grow
+ * less by itself.
+ */
+internal fun Density.linearSp(value: Float): TextUnit = (value * fontScale).dp.toSp()
+
+/**
+ * Puts the letters as high in their line as the design does: there the font is rounded to whole dp, and here to
+ * pixels. In the middle of the line they would be up to 1 dp too high. [size] in dp, [density] = pixels of a dp.
+ */
+internal fun interLine(size: Float, lineHeight: Float, density: Float): LineHeightStyle {
+    if (lineHeight < InterHeight) return Squeezed
+    val inDesign = (InterAscent * size).roundToInt() + (InterDescent * size).roundToInt()
+    val baseline = (InterAscent * size).roundToInt() + floor((lineHeight * size - inDesign) / 2)
+    val font = size * density
+    val ascent = (InterAscent * font).roundToInt()
+    val free = ceil(lineHeight * font) - ascent - (InterDescent * font).roundToInt()
+    val above = if (free > 0f) ((baseline * density - ascent) / free).coerceIn(0f, 1f) else .5f
+    return LineHeightStyle(LineHeightStyle.Alignment(above), LineHeightStyle.Trim.None)
 }
 
 /** The height of a line of Inter by itself. */

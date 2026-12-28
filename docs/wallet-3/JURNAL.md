@@ -31,3 +31,9 @@
 - detekt: aturan bentuk API Compose (List tidak stabil, parameter modifier, nama lambda, `composed`, CompositionLocal) dikecualikan untuk `ui/kit` karena tanda tangannya ditetapkan paket; di folder lain tetap berlaku. Sisanya diperbaiki atau diberi `@Suppress` di fungsinya.
 - Isian: 50 dari 56 gambar 0 kotak beda di `banding-halus.py`; `lembar-kalkulator-l/d` beda hanya "+" (TANYA), sisanya dibetulkan di BigNumber dan KitRow. Belum diuji di perangkat: ketik, roda, popup izin notifikasi, menu tahan transaksi.
 - Tahap 2 ditutup di sisi gambar dan uji; mencobanya di emulator digabung dengan akhir 3a, saat halamannya sudah ada isinya. Angka panjang di lembar: "Rp" tetap di atas kotak saat angkanya mengecil, seperti gambar. Sisa GAGAL: `tahan-l/d` (ikon Copy) dan `lembar-kalkulator-l/d` ("+"), keduanya di TANYA.
+
+## Tahap 3
+- 3a selesai: Beranda, Akun, Edit akun, Saldo, Cari, Transaksi baru, Filter dan export. Uji unit semua modul lulus. Gambar cocok (asli atau halus): kit 94 dari 97, Beranda 23 dari 30, Akun dan Saldo 40 dari 43, Cari 8 dari 15, Transaksi baru 26 dari 29. Yang GAGAL semuanya beda spec dan gambar, atau batas satu bingkai uji; tercatat di TANYA.
+- Huruf besar di Android 14: `sp` di atas 15 tumbuh lebih lambat, dompet dan kertas jadi lebih kecil dari spec. Sebab: ukuran mentah `X.sp`. Pakai `KitType` atau `density.linearSp(x)`. Mengganti `LocalDensity` tidak menolong: Compose memakai lagi skala Android di tiap node.
+- `opsz` di teks benda (`kitText`) harus dari ukuran akhirnya, bukan 16.
+- Bar status hilang di gambar kalau uji ViewModel jalan lebih dulu: pekerjaan Compose yang tertinggal di dispatcher. `KitShot` menjalankannya dulu.

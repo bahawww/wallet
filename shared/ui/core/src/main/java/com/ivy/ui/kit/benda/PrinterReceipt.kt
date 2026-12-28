@@ -32,9 +32,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import com.ivy.ui.kit.linearSp
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -125,12 +126,12 @@ fun Modifier.receiptDash(ink: PaperInk): Modifier = drawBehind {
     dpSpace { for (i in 0 until n) drawRect(ink.on3, Offset(i * t, 0f), Size(t - 4f * t / 9f, 1f)) }
 }
 
-/** Text looks of the receipt. [base] carries the font family. */
-class ReceiptText(base: TextStyle, ink: PaperInk) {
-    val row = base.copy(fontSize = 15.sp, lineHeight = 1.35.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), letterSpacing = (-.24).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on)
-    val small = row.copy(fontSize = 13.sp, color = ink.on2)
+/** Text looks of the receipt. [base] carries the font family, [density] = LocalDensity.current. */
+class ReceiptText(base: TextStyle, ink: PaperInk, density: Density) {
+    val row = base.copy(fontSize = density.linearSp(15f), lineHeight = 1.35.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), letterSpacing = (-.016f).em, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on)
+    val small = row.copy(fontSize = density.linearSp(13f), letterSpacing = (-.0185f).em, color = ink.on2)
     val sub = row.copy(color = ink.on2)
-    val total = row.copy(fontSize = 17.sp, letterSpacing = (-.02).em, fontWeight = FontWeight.SemiBold)
+    val total = row.copy(fontSize = density.linearSp(17f), letterSpacing = (-.02).em, fontWeight = FontWeight.SemiBold)
 }
 
 /** One transaction. [day] only on the first row of a day. [note] / [other]: second line (note and tags, amount in the other currency). Min 44 dp; caller adds the click and the pressed look (sel, radius 10, 10 dp wider on both sides). */

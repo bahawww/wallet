@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -87,7 +88,7 @@ private val BackReach = 14.dp
 private const val SettleMillis = 320
 
 /**
- * [onBack] = an inner part (Jumlah in Filter, Tanggal in the periods): the back icon stands before the title. [action] = right
+ * [onBack] = an inner part (Jumlah in Filter, Tanggal in the periods): the back icon stands before the title, [afterBack] = extra room between them. [action] = right
  * of the title: SheetLink or BarIcon. [button] stays below the scrolling [content]. A sheet that needs its own list
  * (LazyColumn, grid) sets [scrolls] to false. Everything that closes it calls [onDismiss] once.
  */
@@ -98,13 +99,14 @@ fun KitSheet(
     height: KitSheetHeight = KitSheetHeight.Content,
     scrolls: Boolean = true,
     onBack: (() -> Unit)? = null,
+    afterBack: Dp = 0.dp,
     action: @Composable RowScope.() -> Unit = {},
     button: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     KitLayer(KitLayerKind.Sheet, onDismiss) {
         KitSheetColors {
-            Sheet(title, onDismiss, height, scrolls, onBack, action, button, content)
+            Sheet(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
         }
     }
 }
@@ -176,6 +178,7 @@ internal fun Sheet(
     height: KitSheetHeight,
     scrolls: Boolean,
     onBack: (() -> Unit)?,
+    afterBack: Dp,
     action: @Composable RowScope.() -> Unit,
     button: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
@@ -229,7 +232,7 @@ internal fun Sheet(
                 ) {
                     Box(Modifier.size(36.dp, 4.dp).background(colors.on3, RoundedCornerShape(2.dp)))
                 }
-                SheetTitle(title, onBack, action)
+                SheetTitle(title, onBack, afterBack, action)
             }
             Column(
                 Modifier
@@ -248,7 +251,12 @@ internal fun Sheet(
 }
 
 @Composable
-private fun SheetTitle(title: String, onBack: (() -> Unit)?, action: @Composable RowScope.() -> Unit) {
+private fun SheetTitle(
+    title: String,
+    onBack: (() -> Unit)?,
+    afterBack: Dp,
+    action: @Composable RowScope.() -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -258,6 +266,7 @@ private fun SheetTitle(title: String, onBack: (() -> Unit)?, action: @Composable
     ) {
         if (onBack != null) {
             BarIcon(R.drawable.kit_left, stringResource(R.string.k3_common_back), onBack)
+            Spacer(Modifier.width(afterBack))
         }
         BasicText(
             text = title,

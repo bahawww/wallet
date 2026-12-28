@@ -24,10 +24,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.familyFor
+import com.ivy.ui.kit.interLine
 import kotlin.math.*
 
 /**
@@ -49,7 +51,7 @@ enum class CardKind { Wallet, Stack, Front, Page, Popup }
 @Immutable
 class CardStat(val label: String, val amount: String, val spoken: String, val onClick: () -> Unit)
 
-/** All card sizes. [k] = 16.sp in dp / 16, [screen] = window width, [short] = window height under 850 dp. */
+/** All card sizes. [k] = font size of the phone, [screen] = window width, [short] = window height under 850 dp. */
 @Immutable
 data class CardMetrics(val screen: Dp, val k: Float, val short: Boolean, val compact: Boolean = false) {
     val kb = 1 + (k - 1) * .3f
@@ -74,7 +76,7 @@ data class CardMetrics(val screen: Dp, val k: Float, val short: Boolean, val com
 @Composable
 fun rememberCardMetrics(screenWidth: Dp, screenHeight: Dp, compact: Boolean = false): CardMetrics {
     val d = LocalDensity.current
-    return remember(d, screenWidth, screenHeight, compact) { CardMetrics(screenWidth, with(d) { 16.sp.toDp().value / 16 }, screenHeight < 850.dp, compact) }
+    return remember(d, screenWidth, screenHeight, compact) { CardMetrics(screenWidth, d.fontScale, screenHeight < 850.dp, compact) }
 }
 
 /** Only for colors the user picks: white when it reaches 4.5:1 on the card, else near black. Brand cards are always white. */
@@ -203,15 +205,15 @@ private fun Modifier.cardSurface(color: Color, kind: CardKind, dark: Boolean) = 
 
 // ---------------------------------------------------------------- small shared pieces
 
-internal const val TNUM = "calt, ss03, tnum"
+internal const val TNUM = "calt, tnum"
 
 @Composable
 internal fun kitText(font: FontFamily, size: Dp, weight: Int, color: Color, spacing: Float, line: Float = 1.3f, tnum: Boolean = false): TextStyle =
     with(LocalDensity.current) {
         TextStyle(
-            color = color, fontSize = size.toSp(), fontWeight = FontWeight(weight), fontFamily = font, letterSpacing = spacing.em,
-            lineHeight = (size * line).toSp(), fontFeatureSettings = if (tnum) TNUM else "calt, ss03",
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            color = color, fontSize = size.toSp(), fontWeight = FontWeight(weight), fontFamily = if (font == Kit.type.font) familyFor(size.value) else font, letterSpacing = spacing.em,
+            lineHeight = line.em, fontFeatureSettings = if (tnum) TNUM else "calt",
+            lineHeightStyle = interLine(size.value, line, density),
             textMotion = TextMotion.Animated, // unrounded glyph advances, like the pictures
         )
     }

@@ -49,9 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -77,7 +77,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
@@ -92,6 +91,7 @@ import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitHaptic
 import com.ivy.ui.kit.kitTween
+import com.ivy.ui.kit.linearSp
 import com.ivy.ui.kit.model.OptionUi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -521,7 +521,7 @@ private fun MenuRow(text: String, isUp: Boolean, enabled: Boolean, onClick: () -
             text = text,
             modifier = Modifier.weight(1f),
             // One size smaller than the menu of a held row, as in the design
-            style = Kit.type.menu.copy(color = ink, fontSize = 16.sp),
+            style = Kit.type.menu.copy(color = ink, fontSize = LocalDensity.current.linearSp(16f)),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -602,6 +602,7 @@ private fun SortContent(
         height = KitSheetHeight.Content,
         scrolls = false,
         onBack = null,
+        afterBack = 0.dp,
         action = { action() },
         button = done?.let { { KitButton(it, onDismiss) } },
     ) {

@@ -46,14 +46,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight // kit-ok: for sizes made with Kit.type.style
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
@@ -277,6 +280,19 @@ private fun Number(
     }
 }
 
+/** A sign between two numbers stands as high as they do, one before a bracket stays low: so does the font of the design. */
+private fun raisedSigns(text: String): AnnotatedString = buildAnnotatedString {
+    append(text)
+    if (' ' !in text) return@buildAnnotatedString
+    text.forEachIndexed { index, char ->
+        val next = text.drop(index + 1).trimStart().firstOrNull()
+        val isRaised = char in Signs && (next == null || next.isDigit())
+        if (isRaised) addStyle(SpanStyle(fontFeatureSettings = "calt,tnum,case"), index, index + 1)
+    }
+}
+
+private const val Signs = "÷×−+"
+
 /** A new digit comes from below. The cursor blinks at the right and takes no room. */
 @Composable
 private fun Digits(text: String, style: TextStyle, isTyped: Boolean, hasCursor: Boolean, modifier: Modifier) {
@@ -307,7 +323,7 @@ private fun Digits(text: String, style: TextStyle, isTyped: Boolean, hasCursor: 
         }
     }
     BasicText(
-        text = text,
+        text = remember(text) { raisedSigns(text) },
         modifier = modifier
             .drawBehind {
                 if (!hasBlink || !isCursorOn) return@drawBehind

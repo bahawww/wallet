@@ -18,6 +18,7 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalInspectionMode
 import app.cash.paparazzi.DeviceConfig
@@ -42,9 +43,11 @@ import com.ivy.ui.kit.frame.LocalKitNow
 import com.ivy.ui.kit.frame.LocalKitPreview
 import com.ivy.ui.kit.frame.rememberKitWindowState
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.roundToInt
 
 /** What a picture of the spec is made on. The name of the picture ends with [suffix]. Sizes in dp. */
@@ -94,6 +97,17 @@ open class KitShot {
         maxPercentDifference = 0.005,
         useDeviceResolution = true,
     )
+
+    /**
+     * A test between two classes of pictures leaves work on the dispatcher of Compose that nothing ever runs. Then the
+     * insets of the bars never reach the page.
+     */
+    @Before
+    fun runLeftWork() {
+        val left = AndroidUiDispatcher::class.java.getDeclaredField("dispatchCallback")
+        left.isAccessible = true
+        (left.get(AndroidUiDispatcher.Main[ContinuationInterceptor]) as Runnable).run()
+    }
 
     @After
     fun restore() {

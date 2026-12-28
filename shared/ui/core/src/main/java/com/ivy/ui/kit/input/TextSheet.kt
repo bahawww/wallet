@@ -73,6 +73,7 @@ import kotlinx.coroutines.delay
 private val QuickHeight = 52.dp
 private val QuickGap = 8.dp
 private val QuickBelow = 10.dp
+private val QuickAbove = 4.dp
 private val FieldSide = 18.dp
 private val FocusLine = 1.5.dp
 private val NameHeight = 64.dp
@@ -160,6 +161,7 @@ fun TextSheet(
             }
         }
         if (suggest != null) {
+            Spacer(Modifier.height(QuickAbove))
             QuickNames(suggest(text), ::save)
             Spacer(Modifier.height(QuickBelow))
         }
@@ -407,13 +409,14 @@ fun SearchField(
     max: Int = 40,
     hasIcon: Boolean = true,
     hasClear: Boolean = true,
+    spacing: Float = 0f,
     onSearch: () -> Unit = {},
 ) {
     val colors = Kit.colors
     val type = Kit.type
     val interaction = remember { MutableInteractionSource() }
-    // Not tightened, as drawn
-    val style = type.style(16, type.k, 1.3f, FontWeight.Medium, 0f, min = 16) // kit-ok: 16 w500 min 16 of 04
+    // Not tightened in sheets, as drawn; Cari has -.02
+    val style = type.style(16, type.k, 1.3f, FontWeight.Medium, spacing, min = 16) // kit-ok: 16 w500 min 16 of 04
     Input(
         value = value,
         onChange = onChange,

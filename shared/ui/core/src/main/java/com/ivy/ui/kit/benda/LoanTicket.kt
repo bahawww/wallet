@@ -29,7 +29,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import com.ivy.ui.kit.linearSp
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -90,7 +90,7 @@ internal class CouponGrid(val x: FloatArray, val holes: IntArray, val q: Float, 
 internal fun couponGrid(m: TextMeasurer, d: Density, text: TextStyle, l: List<Coupon>, paid: Int, t0: Int, small: Boolean, w: Float): CouponGrid {
     if (l.isEmpty()) { val holes = max(1, (w / 8.4f).roundToInt()); return CouponGrid(FloatArray(1), IntArray(0), w / holes, holes, false, 0f) }
     val n = l.size; val k = d.fontScale; val per = max(1, (w / n / 8.4f).roundToInt()); val q = w / n / per; val total = per * n; val left = n - t0
-    fun wd(s: String, big: Boolean) = m.measure(s, couponText(text, big), density = d, maxLines = 1, softWrap = false).size.width / d.density
+    fun wd(s: String, big: Boolean) = m.measure(s, d.couponText(text, big), density = d, maxLines = 1, softWrap = false).size.width / d.density
     val u = IntArray(n); val pad = if (small) 6f else 8f; var stacked = false; var font = 12.5f * k
     if (left > 0) {
         val s = l.drop(t0)
@@ -112,7 +112,7 @@ internal fun couponGrid(m: TextMeasurer, d: Density, text: TextStyle, l: List<Co
     for (i in 0 until n) x[i + 1] = if (i < t0) z * (i + 1) / t0 else x[i] + u[i] * q
     return CouponGrid(x, u, q, total, stacked, font)
 }
-private fun couponText(t: TextStyle, big: Boolean) = t.copy(fontSize = if (big) 15.sp else 12.5.sp, letterSpacing = if (big) (-.025).em else (-.01).em, fontWeight = if (big) FontWeight.SemiBold else FontWeight.Medium)
+private fun Density.couponText(t: TextStyle, big: Boolean): TextStyle = t.copy(fontSize = linearSp(if (big) 15f else 12.5f), letterSpacing = if (big) (-.025).em else (-.01).em, fontWeight = if (big) FontWeight.SemiBold else FontWeight.Medium)
 
 private const val HOLE = 2.1f
 private fun Path.bite(cx: Float, cy: Float, from: Float, sweep: Float) = arcTo(Rect(cx - HOLE, cy - HOLE, cx + HOLE, cy + HOLE), from, sweep, false)
@@ -135,7 +135,7 @@ private fun Modifier.drawTicket(d: TicketData, ink: PaperInk, text: TextStyle, m
         close()
     } }
     val tray = if (d.paid in 1 until n) Path().apply { val e = x[d.paid] + 4; moveTo(0f, a - 4); lineTo(e, a - 4); lineTo(e, h); lineTo(r, h); arcTo(Rect(0f, h - 2 * r, 2 * r, h), 90f, 90f, false); close() } else null
-    fun t(s: String, big: Boolean, small: Boolean = false) = m.measure(s, couponText(text, big).copy(color = if (big) ink.on else ink.on2).let { if (small) it.copy(fontSize = (g.font / k).sp) else it }, maxLines = 1, softWrap = false)
+    fun t(s: String, big: Boolean, small: Boolean = false) = m.measure(s, couponText(text, big).copy(color = if (big) ink.on else ink.on2).let { if (small) it.copy(fontSize = linearSp(g.font / k)) else it }, maxLines = 1, softWrap = false)
     class Line(val t: TextLayoutResult, val y: Float)
     val lines = List(n) { i -> if (i < from || hh <= 0) emptyList() else d.list[i].let { c ->
         val f = 12.5f * k

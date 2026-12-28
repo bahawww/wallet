@@ -9,7 +9,6 @@
 - `08-data.md` butir 4 "Tanpa kurs: hanya kode" lawan `layar/akun-edit.md` "`balance` = angka di form": tanpa kurs angkanya tidak dikonversi, tetapi `setBalance(balance)` tetap jalan supaya saldo yang diketik tidak hilang. Benar?
 - `layar/satu-utang.md`, pindah mata uang utang: kurs lama ke baru hari ini belum ada (mis. belum pernah tersambung). Sementara: `SaveLoanUseCase.loan` balik `false`, tidak ada yang berubah. Benar, atau pindah tanpa konversi seperti akun ("hanya kode")?
 - `layar/utang-baru.md`, arah balik: pada data 2.0 judul transaksi AWAL adalah nama utang (bukan note), jadi dibaca harfiah note utang hilang begitu transaksinya diedit. Sementara: description kosong dan judul == note lama ATAU nama utang, note tetap.
-- `05a-benda-dompet-koin.md` "Beres kalau" 3, huruf 2x: dengan rumus k = 16.sp dalam dp / 16, Android 14 memberi k = 1,75 (huruf tidak diskalakan lurus), jadi dompet 474 tinggi, bukan 514. Sementara: rumusnya diikuti. Angka 514 boleh dianggap untuk skala lurus?
 - `05b-benda-kertas.md`: `benda-toples.webp` tidak ada di paket `05b`. Dibandingkan di tahap 4a bersama gambar Goals. (`benda-struk.webp` ada di paket Laporan, sudah cocok.)
 - `03-komponen.md` KitTile "logo gelap di mode gelap: latar #f4f4f5": `06-aset.md` dan KitLogos tidak menandai logo mana yang gelap (hanya `darkRes` dan putih di mode gelap). Sementara: ikut 06, tanpa pelat. Logo mana yang perlu pelat?
 
@@ -18,11 +17,23 @@
 - `tahan-l/d` (02, menu tahan baris): di gambar ikon Copy bertanda tambah, sedangkan `06-aset.md` ("Di isi, menu, popup: `kit_copy`") dan asetnya tanpa tambah. Sementara: ikut 06, jadi kedua gambar GAGAL di ikon itu saja (juga di `banding-halus.py`). Ganti isi `kit_copy`, atau gambarnya yang lama?
 - `02-kerangka.md` KitToast "dengan aksi: tetap sampai aksi lain diketuk atau gulir > 40": sementara dibaca sebagai ketukan apa pun di luar toast atau gulir > 40, sesudah 4 s. Atau hanya ketukan pada tombol/baris yang berbuat sesuatu?
 - `02-kerangka.md` Skeleton "denyut alfa 1 ke .5 selama 1,8 s bolak-balik": sementara 1,8 s sekali jalan (3,6 s bolak-balik). Atau 1,8 s satu putaran penuh?
-- `lembar-kalkulator-*` (04): "+" di antara angka tergambar 3 px lebih tinggi daripada di aplikasi (bentuk "+" Inter yang dipilih beda). Dibiarkan; kalkulator tetap GAGAL di kotak "+" itu.
 - `04-isian.md` CurrencySheet: `IvyCurrency.getAvailable` juga memberi kode lama (ADP, AFA "Afghani Afganistan (1927–2002)"), di `lembar-mata-uang-l` tidak ada. Sementara: daftar apa adanya; uji gambar membuang dua kode itu dari datanya. Sembunyikan kode lama di aplikasi?
 - `04b` / `notifikasi`: popup izin notifikasi tidak punya gambar; teksnya dari `layar/notifikasi.md`, bentuknya ikut KitPopup. Cukup?
 - `04-isian.md` Kalkulator di form: galat "Pakai" (hitungan tidak sah) tidak punya tempat di spec. Sementara: KitToast galat.
 - `04b` PeriodSheet "Terakhir" dan "Ulangi": nilai awal roda tidak ditulis di spec. Sementara ikut gambar: 3 bulan untuk Terakhir, 2 minggu untuk Ulangi.
 - `layar/cari.md` "Langganan <bulan>": bulan jatuh temponya atau bulan dibayarnya? Sementara: jatuh tempo (`paidForDateTime`), kalau kosong tanggal transaksinya.
 - `layar/cari.md` pill "Hapus": di gambar padding samping 14, `03` 16/16. Sementara: ikut 03, jadi `cari-l/d/k` dan `-tidak-ada` GAGAL di tepi pill itu.
-- `04-isian.md` SearchField: placeholder di gambar `cari-*` lebih rapat daripada jarak huruf 0 milik kit, dan `cari.md` "tanpa koreksi otomatis" tidak bisa diatur (SearchField tidak punya pilihan keyboard). Kit diubah?
+- `layar/cari.md` "tanpa koreksi otomatis": SearchField di `04` tidak punya pilihan keyboard, jadi belum bisa diatur. Tambahkan di kit?
+- `layar/beranda.md`, gambar `beranda-kosong-k`: baris ajakan di layar pendek tergambar lebih rendah daripada 62 (`03` KitRow, tinggi min 62). Sementara: ikut 03, jadi `beranda-kosong-k` juga GAGAL di baris itu. Di layar pendek 56?
+- `beranda-telat3-l`: ikon Arisan di gambar = ikon kategorinya (struk), `KitMappers.billIcon` menebak dari nama (salaman). Sementara ikut tebakan nama; mana yang berlaku?
+- `layar/akun.md` "Belum ada akun": `kit_card` 20, di `akun-kosong-l` ikonnya 24. Sementara: ikut spec, gambar itu GAGAL di ikon dan teksnya. Mana yang dipakai?
+- `layar/akun.md` lembar Saldo cadangan: di `akun-cadangan-l/d` angka besarnya berjarak 14/28 (halaman), `03` BigNumber lembar 6/18. Sementara: ikut gambar. Benar?
+- `layar/akun-edit.md` popup hapus "Transfer terjadwal ... ikut dihitung": aturan jadwal tidak bisa berupa transfer. Sementara: transfer belum dibayar dari/ke akun itu dihitung sebagai "langganan". Benar?
+- `transaksi-baru-rate-l`: pil "Pakai kurs hari ini" di gambar 14sp padding 18, `04` "Pilihan cepat" = Pill 44 (15sp padding 16). Sementara: ikut 04.
+- `transaksi-baru-minus-k`: angka panjang yang mengecil bergeser 1 dp dari gambar. Dibiarkan.
+- `transaksi-baru-besar-l` (2x): nama kategori di deret di gambar sekitar 18, `layar/transaksi-baru.md` 13 maks 4% W. Sementara: ikut spec.
+- `beranda-k`, `-panjang-k`, `-minus-k` (360 dp, huruf 1,3): baris Telat di gambar sekitar 2 dp lebih pendek daripada hasil `03` KitRow (padding 9, isi dua baris), dan semua di bawahnya ikut bergeser 2 sampai 4 dp. Sementara: ikut 03, jadi ketiganya GAGAL.
+- `beranda-huruf160-l`: panah Telat di gambar sejajar nama, `03` "Mode besar" dan `layar/beranda.md` menulis tengah baris. Sementara: ikut spec.
+- `saldo-januari-l`, `saldo-huruf160-l`: angka tanggal di gambar tidak berlebar sama (tanpa `tnum`), gaya kit di `01` bertanda t. Sementara: ikut 01.
+- `lembar-periode-*` judul lembar dengan panah kembali mulai di 54, `filter-*` di 56. Sementara: masing-masing ikut gambarnya (`KitSheet(afterBack)`).
+- `cari-lagi-l`: blur bar atas belum tergambar pada satu bingkai uji sesudah digulir. Dilihat di emulator atau HP pada tahap 7.

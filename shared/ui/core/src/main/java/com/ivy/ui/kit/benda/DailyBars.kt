@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -27,7 +28,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import com.ivy.ui.kit.linearSp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -66,7 +68,7 @@ fun DailyBars(
     measurer: TextMeasurer = rememberTextMeasurer(48),
 ) {
     val clock = if (LocalInspectionMode.current) AtRest else draw
-    val small = text.copy(fontSize = 12.5.sp, letterSpacing = (-.24).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on2)
+    val small = text.copy(fontSize = LocalDensity.current.linearSp(12.5f), letterSpacing = (-.0192f).em, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on2)
     Spacer(modifier.fillMaxSize().semantics { contentDescription = sheet.describe }.drawWithCache {
         val w = size.width / density
         val k = fontScale; val big = k > 1.4f

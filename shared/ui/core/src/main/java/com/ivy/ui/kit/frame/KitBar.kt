@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+private val TitleSide = 8.dp
 private val BarSide = 8.dp
 private val TitleHeight = 44.dp
 private val TipGap = 2.dp
@@ -134,7 +135,8 @@ fun KitBar(
         // Both sides as wide as the wider one, so the title is in the middle of the window
         val widest = maxOf(start.maxOfOrNull { it.width } ?: 0, end.maxOfOrNull { it.width } ?: 0)
         val side = maxOf(widest, KitSize.Touch.roundToPx())
-        val room = (width - 2 * edge - 2 * side).coerceAtLeast(0)
+        // The room around the title may lie under the icons: with a large font the title needs it
+        val room = (width - 2 * edge - 2 * side + 2 * TitleSide.roundToPx()).coerceIn(0, width)
         val middle = middles.map { it.measure(Constraints(maxWidth = room)) }
         val height = maxOf(KitSize.Bar.roundToPx(), middle.maxOfOrNull { it.height } ?: 0)
         layout(width, height) {
@@ -287,7 +289,7 @@ fun BarTitle(
                     Modifier
                 }
             )
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = TitleSide),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(

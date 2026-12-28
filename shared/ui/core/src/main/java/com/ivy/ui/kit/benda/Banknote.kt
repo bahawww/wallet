@@ -13,7 +13,8 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import com.ivy.ui.kit.linearSp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -47,7 +48,7 @@ internal fun noteBitmap(kind: Note, dark: Boolean, unit: Float, thousands: Int, 
                 val g = if (dark) Color(0xFF23364A) else Color(0xFF3F5670)
                 val c = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
                 val d = Density(1f, fontScale)
-                fun st(v: Float, ls: Float) = text.copy(fontSize = (v * unit / d.fontScale).sp, letterSpacing = (v * unit * ls / d.fontScale).sp, fontWeight = FontWeight.SemiBold, color = g)
+                fun st(v: Float, ls: Float) = text.copy(fontSize = d.linearSp(v * unit / d.fontScale), letterSpacing = ls.em, fontWeight = FontWeight.SemiBold, color = g)
                 c.draw(d, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(b), Size(b.width.toFloat(), b.height.toFloat())) {
                     fun put(s: String, x: Float, y: Float, ax: Float, v: Float, ls: Float) { val t = measurer.measure(s, st(v, ls), density = d, maxLines = 1, softWrap = false); textBase(t, (x + NOTE_PAD) * unit, (y + NOTE_PAD) * unit, ax) }
                     put("$thousands", 77f, 41.7f, .5f, 13f, -.04f); put("$thousands.000", 7.5f, 21f, 0f, 11.5f, -.03f); put("$thousands.000", NOTE_W - 7.5f, 21f, 1f, 11.5f, -.03f)

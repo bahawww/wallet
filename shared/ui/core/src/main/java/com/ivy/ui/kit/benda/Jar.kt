@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +41,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
+import com.ivy.ui.kit.linearSp
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.ceil
@@ -213,7 +214,7 @@ fun JarSticker(z: Float, percent: String?, full: Boolean, text: TextStyle, modif
     }, Arrangement.spacedBy((2.5f * z).dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         icon(if (percent == null) 18 * z else 12.5f * z, fg)
         if (percent != null) { val f = (if (full) 8.7f else 9.2f) * z / fontScale
-            BasicText(percent, style = text.copy(fontSize = f.sp, lineHeight = f.sp, letterSpacing = (-.03f).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = fg), maxLines = 1, softWrap = false) }
+            BasicText(percent, style = text.copy(fontSize = LocalDensity.current.linearSp(f), lineHeight = 1.em, letterSpacing = (-.03f).em, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM, color = fg), maxLines = 1, softWrap = false) }
     }
 }
 
