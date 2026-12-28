@@ -3,30 +3,26 @@ package com.ivy.exchangerates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import arrow.core.raise.either
-import com.ivy.base.Toaster
-import com.ivy.base.threading.DispatchersProvider
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.ExchangeRate
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
+import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.ExchangeRatesRepository
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
-import com.ivy.exchangerates.data.RateUi
 import com.ivy.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.onEach
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Stable
 @HiltViewModel
@@ -34,120 +30,145 @@ class ExchangeRatesViewModel @Inject constructor(
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val currencyRepo: CurrencyRepository,
     private val exchangeRatesRepo: ExchangeRatesRepository,
-    private val dispatchers: DispatchersProvider,
-    private val toaster: Toaster,
+    private val accountRepo: AccountRepository,
+    private val sharedPrefs: SharedPrefs,
 ) : ComposeViewModel<RatesState, RatesEvent>() {
-    private var searchQuery by mutableStateOf("")
-    private var baseCurrency by mutableStateOf<AssetCode?>(null)
-    private var lastRates = emptyList<ExchangeRate>()
-    private var ratesLoaded by mutableStateOf(false)
-
-    private fun toUi(exchangeRate: ExchangeRate): RateUi = RateUi(
-        from = exchangeRate.baseCurrency.code,
-        to = exchangeRate.currency.code,
-        rate = exchangeRate.rate.value
-    )
+    private var base by mutableStateOf<AssetCode?>(null)
+    private var rates by mutableStateOf<List<ExchangeRate>?>(null)
+    private var accountCodes by mutableStateOf(emptyList<String>())
+    private var listed by mutableStateOf(emptyList<String>())
+    private var selected by mutableStateOf<String?>(null)
+    private var date by mutableStateOf<LocalDate?>(null)
+    private var hasFailed by mutableStateOf(false)
+    private var isSyncing by mutableStateOf(true)
+    private var syncJob: Job? = null
 
     @Composable
     override fun uiState(): RatesState {
-        // Before the first frame, the search field starts empty
-        remember { "".also { searchQuery = it } }
-        LaunchedEffect(Unit) {
-            baseCurrency = currencyRepo.getBaseCurrency().also {
-                viewModelScope.launch {
-                    syncExchangeRatesUseCase.sync(it)
-                }
-            }
+        LaunchedEffect(Unit) { load() }
+        LaunchedEffect(Unit) { exchangeRatesRepo.findAll().collect { rates = it } }
+        return state()
+    }
+
+    private suspend fun load() {
+        val currency = currencyRepo.getBaseCurrency()
+        accountCodes = accountRepo.findAll().map { it.asset.code }
+        listed = storedList()
+        selected = sharedPrefs.getString(SharedPrefs.RATES_SELECTED, null)
+        date = storedDate()
+        base = currency
+        sync()
+    }
+
+    private fun storedList(): List<String> {
+        val stored = sharedPrefs.getString(SharedPrefs.RATES_LIST, "").orEmpty().split(",").filter { it.isNotBlank() }
+        if (stored.isNotEmpty()) return stored
+        sharedPrefs.putString(SharedPrefs.RATES_LIST, FirstList.joinToString(","))
+        return FirstList
+    }
+
+    private fun storedDate(): LocalDate? = sharedPrefs.getString(SharedPrefs.RATES_DATE, null)
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    private fun sync() {
+        val currency = base ?: return
+        syncJob?.cancel()
+        isSyncing = true
+        syncJob = viewModelScope.launch {
+            hasFailed = syncExchangeRatesUseCase.sync(currency).isLeft()
+            date = storedDate()
+            isSyncing = false
         }
+    }
 
-        val rates = getRates()
-
+    private fun state(): RatesState {
+        val currency = base
+        val own = rates?.filter { it.baseCurrency == currency }.orEmpty()
+        val byCode = own.associateBy { it.currency.code }
+        val shown = shownCodes(own)
         return RatesState(
-            baseCurrency = baseCurrency?.code ?: "",
-            manual = rates.filter { it.manualOverride }.map(::toUi).toImmutableList(),
-            automatic = rates.filter { !it.manualOverride }.map(::toUi).toImmutableList(),
-            isLoading = baseCurrency == null || !ratesLoaded
+            base = currency?.code.orEmpty(),
+            status = when {
+                currency == null || rates == null || own.isEmpty() && isSyncing -> RatesStatus.Loading
+                own.isEmpty() && hasFailed -> RatesStatus.Offline
+                else -> RatesStatus.Ready
+            },
+            rows = shown.map { code ->
+                val rate = byCode[code]
+                RateUi(
+                    code = code,
+                    price = rate?.let { 1 / it.rate.value },
+                    isOwn = rate?.manualOverride == true,
+                    canDelete = code !in accountCodes && shown.size > 1,
+                )
+            }.toImmutableList(),
+            selected = selected.takeIf { it in shown }
+                ?: shown.firstOrNull { it != Rupiah }
+                ?: shown.firstOrNull(),
+            date = date,
+            known = byCode.keys.toImmutableSet(),
         )
     }
 
-    @Composable
-    private fun getRates(): List<ExchangeRate> {
-        val rates by remember { loadedRates() }
-            .collectAsState(initial = lastRates)
+    /** The list, then the currencies of accounts and of own rates that aren't in it. */
+    private fun shownCodes(own: List<ExchangeRate>): List<String> =
+        (listed + accountCodes + own.filter { it.manualOverride }.map { it.currency.code })
+            .distinct()
+            .filter { it != base?.code }
 
-        return rates.filter {
-            if (searchQuery.isNotBlank()) {
-                it.currency.code.contains(searchQuery, ignoreCase = true)
-            } else {
-                true
-            }
-        }.filter { baseCurrency == it.baseCurrency }
-    }
-
-    private fun loadedRates(): Flow<List<ExchangeRate>> = exchangeRatesRepo.findAll().onEach {
-        lastRates = it
-        ratesLoaded = true
-    }
-
-    // region Event Handling
     override fun onEvent(event: RatesEvent) {
-        viewModelScope.launch {
-            when (event) {
-                is RatesEvent.RemoveOverride -> handleRemoveOverride(event)
-                is RatesEvent.Search -> handleSearch(event)
-                is RatesEvent.UpdateRate -> handleUpdateRate(event)
-                is RatesEvent.AddRate -> handleAddRate(event)
+        when (event) {
+            is RatesEvent.Select -> select(event.code)
+            is RatesEvent.Add -> add(event.code)
+            is RatesEvent.SetRate -> setRate(event.code, event.price)
+            is RatesEvent.UseAutomatic -> viewModelScope.launch { removeOwnRate(event.code) }
+            is RatesEvent.Delete -> delete(event.code)
+            RatesEvent.Retry -> sync()
+        }
+    }
+
+    private fun select(code: String) {
+        selected = code
+        sharedPrefs.putString(SharedPrefs.RATES_SELECTED, code)
+    }
+
+    private fun add(code: String) {
+        val shown = shownCodes(rates?.filter { it.baseCurrency == base }.orEmpty())
+        // At the bottom: what only stands there because of an account is listed before it
+        if (code !in shown) saveList((listed + shown).distinct().filter { it != code } + code)
+        select(code)
+    }
+
+    private fun delete(code: String) {
+        val shown = shownCodes(rates?.filter { it.baseCurrency == base }.orEmpty())
+        // An empty list would be filled with the first one again
+        saveList((listed - code).ifEmpty { shown - code })
+        viewModelScope.launch { removeOwnRate(code) }
+    }
+
+    private fun saveList(codes: List<String>) {
+        listed = codes
+        sharedPrefs.putString(SharedPrefs.RATES_LIST, codes.joinToString(","))
+    }
+
+    private fun setRate(code: String, price: Double) {
+        val currency = base
+        val asset = AssetCode.from(code).getOrNull()
+        val rate = PositiveDouble.from(1 / price).getOrNull()
+        if (currency != null && asset != null && rate != null) {
+            viewModelScope.launch {
+                exchangeRatesRepo.save(ExchangeRate(currency, asset, rate, manualOverride = true))
             }
         }
     }
 
-    private suspend fun handleRemoveOverride(event: RatesEvent.RemoveOverride) {
-        withContext(dispatchers.io) {
-            either {
-                ExchangeRate(
-                    baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind(),
-                    rate = PositiveDouble.from(event.rate.rate).bind(),
-                    manualOverride = false
-                )
-            }.onRight {
-                syncExchangeRatesUseCase.removeManualRate(it)
-            }.onLeft { toaster.show(it) }
-        }
+    private suspend fun removeOwnRate(code: String) {
+        val rate = rates?.firstOrNull { it.baseCurrency == base && it.currency.code == code && it.manualOverride }
+        if (rate != null) syncExchangeRatesUseCase.removeManualRate(rate)
     }
 
-    private fun handleSearch(event: RatesEvent.Search) {
-        searchQuery = event.query.trim()
+    private companion object {
+        const val Rupiah = "IDR"
+        val FirstList = listOf(Rupiah, "USD", "EUR", "SGD", "JPY", "MYR")
     }
-
-    private suspend fun handleUpdateRate(event: RatesEvent.UpdateRate) {
-        withContext(dispatchers.io) {
-            either {
-                ExchangeRate(
-                    baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind(),
-                    rate = PositiveDouble.from(event.newRate).bind(),
-                    manualOverride = true
-                )
-            }.onRight {
-                exchangeRatesRepo.save(it)
-            }.onLeft { toaster.show(it) }
-        }
-    }
-
-    private suspend fun handleAddRate(event: RatesEvent.AddRate) {
-        withContext(dispatchers.io) {
-            either {
-                ExchangeRate(
-                    baseCurrency = AssetCode.from(event.rate.from).bind(),
-                    currency = AssetCode.from(event.rate.to).bind(),
-                    rate = PositiveDouble.from(event.rate.rate).bind(),
-                    manualOverride = true
-                )
-            }.onRight {
-                exchangeRatesRepo.save(it)
-            }.onLeft { toaster.show(it) }
-        }
-    }
-    // endregion
 }
