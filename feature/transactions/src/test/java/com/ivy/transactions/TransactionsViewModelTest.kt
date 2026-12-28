@@ -1,553 +1,166 @@
 package com.ivy.transactions
 
 import android.content.Context
+import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.impl.DeviceTimeProvider
-import com.ivy.base.time.impl.TestTimeConverter
-import com.ivy.data.db.dao.fake.FakeSavingsGoalDao
-import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
-import com.ivy.data.db.dao.read.AccountDao
-import com.ivy.data.db.entity.AccountEntity
-import com.ivy.data.db.entity.SavingsGoalEntity
-import com.ivy.data.db.entity.TransactionTemplateEntity
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
+import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
-import com.ivy.data.model.TagId
+import com.ivy.data.model.ExchangeRate
+import com.ivy.data.model.Expense
+import com.ivy.data.model.PositiveValue
+import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
+import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.model.primitive.PositiveDouble
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
-import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.domain.money.MoneyContext
+import com.ivy.domain.money.MoneyContextUseCase
+import com.ivy.domain.money.openingTransaction
+import com.ivy.domain.usecase.account.AccountOrder
+import com.ivy.domain.usecase.account.OpeningBalanceUseCase
+import com.ivy.domain.usecase.category.CategoryTypesUseCase
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
-import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.datamodel.temp.toDomain
+import com.ivy.legacy.domain.undo.BillsUseCase
+import com.ivy.legacy.domain.undo.UndoToken
+import com.ivy.legacy.domain.undo.UndoUseCase
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.ui.kit.model.KitPeriod
 import com.ivy.ui.testing.runAsyncTest
-import com.ivy.wallet.domain.action.account.AccTrnsAct
-import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
-import com.ivy.wallet.domain.action.account.CalcAccIncomeExpenseAct
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.transaction.LegacyCalcTrnsIncomeExpenseAct
-import com.ivy.wallet.domain.action.transaction.LegacyTrnsWithDateDivsAct
+import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.deprecated.logic.WalletAccountLogic
-import com.ivy.wallet.domain.deprecated.logic.WalletCategoryLogic
-import com.ivy.wallet.domain.pure.data.IncomeExpensePair
-import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
-import java.math.BigDecimal
-import java.time.Instant
-import java.time.temporal.ChronoUnit
-import java.util.UUID
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.collections.immutable.persistentListOf
+import io.mockk.slot
+import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Test
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 class TransactionsViewModelTest {
-    private val accountId = UUID.randomUUID()
-    private val categoryRepository = mockk<CategoryRepository>()
-    private val categoryLogic = mockk<WalletCategoryLogic>()
     private val accountRepository = mockk<AccountRepository>()
-    private val accountDao = mockk<AccountDao>()
+    private val categoryRepository = mockk<CategoryRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val tagRepository = mockk<TagRepository>()
-    private val savingsGoalDao = FakeSavingsGoalDao()
-    private val templateDao = FakeTransactionTemplateDao()
-    private val transactionMapper = TransactionMapper(accountRepository)
-    private val accountLogic = mockk<WalletAccountLogic>()
-    private val accTrnsAct = mockk<AccTrnsAct>()
-    private val calcAccBalanceAct = mockk<CalcAccBalanceAct>()
-    private val calcAccIncomeExpenseAct = mockk<CalcAccIncomeExpenseAct>()
-
+    private val rates = MutableStateFlow<List<ExchangeRate>>(emptyList())
+    private val sharedPrefs = mockk<SharedPrefs>(relaxed = true)
+    private val billsUseCase = mockk<BillsUseCase>()
+    private val undoUseCase = mockk<UndoUseCase>(relaxed = true)
+    private val openingBalance = mockk<OpeningBalanceUseCase>(relaxed = true)
+    private val accountLogic = mockk<WalletAccountLogic>(relaxed = true)
+    private val dataObserver = DataObserver()
     private val navigation = Navigation()
-
     private lateinit var ivyContext: IvyWalletCtx
     private lateinit var viewModel: TransactionsViewModel
 
+    private val today = LocalDate.now()
+    private val cash = account("Cash")
+    private val bank = account("Bank")
+    private val yen = account("Yen", currency = "JPY")
+    private val food = category("Food")
+
     @Before
     fun setup() {
-        appContext = mockk<Context>()
-        every { appContext.getString(any(), *anyVararg()) } returns "Account transfers"
-        every { appContext.getString(any()) } returns "Account transfers"
-        coEvery { categoryRepository.findAll() } returns emptyList()
-        coEvery { tagRepository.findByIds(any<List<TagId>>()) } returns emptyList()
-        coEvery { accountRepository.findById(any()) } returns domainAccount(AccountId(accountId))
-        val accountsAct = mockk<AccountsAct>()
-        coEvery { accountsAct(Unit) } returns persistentListOf()
-        val baseCurrencyAct = mockk<BaseCurrencyAct>()
-        coEvery { baseCurrencyAct(Unit) } returns "USD"
-        val withDividersAct = mockk<LegacyTrnsWithDateDivsAct>()
-        coEvery { withDividersAct(any()) } answers {
-            firstArg<LegacyTrnsWithDateDivsAct.Input>().transactions
-        }
-        val incomeExpenseAct = mockk<LegacyCalcTrnsIncomeExpenseAct>()
-        coEvery { incomeExpenseAct(any()) } answers {
-            val transactions = firstArg<LegacyCalcTrnsIncomeExpenseAct.Input>().transactions
-            fun sum(type: TransactionType) = transactions.filter { it.type == type }
-                .fold(BigDecimal.ZERO) { sum, it -> sum + it.amount }
-            IncomeExpenseTransferPair(
-                income = sum(TransactionType.INCOME),
-                expense = sum(TransactionType.EXPENSE),
-                transferIncome = BigDecimal.ZERO,
-                transferExpense = sum(TransactionType.TRANSFER),
-            )
-        }
+        appContext = mockk<Context>(relaxed = true)
         ivyContext = IvyWalletCtx()
+        val startDayAct = mockk<StartDayOfMonthAct>()
+        coEvery { startDayAct(Unit) } returns 1
+        val moneyContext = mockk<MoneyContextUseCase>()
+        coEvery { moneyContext() } returns money()
+        val categoryTypes = mockk<CategoryTypesUseCase>()
+        coEvery { categoryTypes() } returns mapOf(food.id to TransactionType.EXPENSE)
+        val ruleDao = mockk<PlannedPaymentRuleDao>()
+        coEvery { ruleDao.findAll() } returns emptyList()
+        coEvery { categoryRepository.findAll() } returns listOf(food)
+        accounts(cash, bank, yen)
+        saved(opening(cash, 100), opening(bank, 200))
+
         viewModel = TransactionsViewModel(
-            context = mockk(),
-            accountRepository = accountRepository,
-            accountDao = accountDao,
-            categoryRepository = categoryRepository,
             ivyContext = ivyContext,
-            nav = navigation,
-            accountLogic = accountLogic,
-            categoryLogic = categoryLogic,
-            categoryCreator = mockk(),
-            accountCreator = mockk(),
-            plannedPaymentsLogic = mockk(relaxed = true),
-            sharedPrefs = mockk<SharedPrefs>(relaxed = true),
-            accountsAct = accountsAct,
-            accTrnsAct = accTrnsAct,
-            trnsWithDateDivsAct = withDividersAct,
-            baseCurrencyAct = baseCurrencyAct,
-            calcAccBalanceAct = calcAccBalanceAct,
-            calcAccIncomeExpenseAct = calcAccIncomeExpenseAct,
-            calcTrnsIncomeExpenseAct = incomeExpenseAct,
-            exchangeAct = mockk(),
+            accountRepository = accountRepository,
+            categoryRepository = categoryRepository,
             transactionRepository = transactionRepository,
-            plannedPaymentRuleWriter = mockk(relaxed = true),
-            savingsGoalWriter = savingsGoalDao,
-            transactionTemplateWriter = templateDao,
-            transactionMapper = transactionMapper,
-            tagRepository = tagRepository,
+            plannedPaymentRuleDao = ruleDao,
+            exchangeRatesRepository = mockk { every { findAll() } returns rates },
+            moneyContext = moneyContext,
+            categoryTypes = categoryTypes,
+            accountOrder = AccountOrder(sharedPrefs),
+            monthlySpending = mockk(),
+            billsUseCase = billsUseCase,
+            undoUseCase = undoUseCase,
+            openingBalanceUseCase = openingBalance,
+            accountLogic = accountLogic,
+            startDayOfMonthAct = startDayAct,
+            dataObserver = dataObserver,
             timeProvider = DeviceTimeProvider(),
-            timeConverter = TestTimeConverter(),
             features = mockk(relaxed = true),
+            sharedPrefs = sharedPrefs,
+            dispatchers = TestDispatchersProvider,
+            navigation = navigation,
+            appScope = CoroutineScope(Dispatchers.Unconfined),
         )
-    }
-
-    private fun transaction(
-        type: TransactionType,
-        categoryId: UUID? = null,
-        account: UUID = accountId,
-    ) = Transaction(
-        accountId = account,
-        type = type,
-        amount = BigDecimal.TEN,
-        toAccountId = UUID.randomUUID().takeIf { type == TransactionType.TRANSFER },
-        categoryId = categoryId,
-        dateTime = Instant.now(),
-    )
-
-    private suspend fun saved(vararg transactions: Transaction) {
-        val domain = transactions.map { checkNotNull(it.toDomain(transactionMapper)) }
-        coEvery { transactionRepository.findByIds(any()) } answers {
-            val ids = firstArg<List<TransactionId>>()
-            domain.filter { it.id in ids }
-        }
-        coEvery { transactionRepository.findAllBetween(any(), any()) } returns domain
-    }
-
-    private fun TransactionsState.shownIds() =
-        history.filterIsInstance<Transaction>().map { it.id }
-
-    @Test
-    fun `unspecified category of a report shows its own expenses`() {
-        val expense = transaction(TransactionType.EXPENSE)
-        viewModel.runAsyncTest { state ->
-            saved(expense)
-            viewModel.start(
-                TransactionsScreen(
-                    unspecifiedCategory = true,
-                    accountIdFilterList = listOf(accountId),
-                    transactions = listOf(expense),
-                )
-            )
-
-            eventually(5.seconds) { state().shownIds() shouldBe listOf(expense.id) }
-            state().category shouldBe null
-            state().expenses shouldBe 10.0
-            state().balance shouldBe -10.0
-        }
-    }
-
-    @Test
-    fun `account transfers with nothing in them open`() {
-        viewModel.runAsyncTest { state ->
-            viewModel.start(
-                TransactionsScreen(
-                    categoryId = UUID.randomUUID(),
-                    unspecifiedCategory = true,
-                    accountIdFilterList = listOf(accountId),
-                )
-            )
-
-            eventually(5.seconds) {
-                state().category?.name?.value shouldBe "Account transfers"
-                state().expenses shouldBe 0.0
-            }
-        }
-    }
-
-    @Test
-    fun `account transfers count a transfer that has a category`() {
-        val transfer = transaction(TransactionType.TRANSFER, categoryId = UUID.randomUUID())
-        viewModel.runAsyncTest { state ->
-            saved(transfer)
-            viewModel.start(
-                TransactionsScreen(
-                    categoryId = UUID.randomUUID(),
-                    unspecifiedCategory = true,
-                    accountIdFilterList = listOf(accountId),
-                    transactions = listOf(transfer),
-                )
-            )
-
-            eventually(5.seconds) { state().expenses shouldBe 10.0 }
-        }
-    }
-
-    @Test
-    fun `a category of a report follows the edits of its transactions`() {
-        val category = category("Food")
-        coEvery { categoryRepository.findById(category.id) } returns category
-        emptyCategoryLogic()
-        val edited = transaction(TransactionType.EXPENSE, category.id.value)
-        val deleted = transaction(TransactionType.EXPENSE, category.id.value)
-        val screen = TransactionsScreen(
-            categoryId = category.id.value,
-            transactions = listOf(edited, deleted),
-        )
-
-        viewModel.runAsyncTest { state ->
-            saved(edited, deleted)
-            viewModel.start(screen)
-            eventually(5.seconds) { state().expenses shouldBe 20.0 }
-
-            saved(edited.copy(amount = 7.toBigDecimal()))
-            viewModel.start(screen)
-
-            eventually(5.seconds) { state().expenses shouldBe 7.0 }
-            state().shownIds() shouldBe listOf(edited.id)
-
-            saved()
-            viewModel.start(screen)
-
-            eventually(5.seconds) { state().expenses shouldBe 0.0 }
-            state().shownIds() shouldBe emptyList()
-        }
-    }
-
-    @Test
-    fun `unspecified of one account has its transactions, also of a deleted category`() {
-        val category = category("Food")
-        coEvery { categoryRepository.findAll() } returns listOf(category)
-        val noCategory = transaction(TransactionType.EXPENSE)
-        val deletedCategory = transaction(TransactionType.EXPENSE, categoryId = UUID.randomUUID())
-        val otherCategory = transaction(TransactionType.EXPENSE, category.id.value)
-        val otherAccount = transaction(TransactionType.EXPENSE, account = UUID.randomUUID())
-        coEvery { transactionRepository.findAllDueToBetween(any(), any()) } returns emptyList()
-
-        viewModel.runAsyncTest { state ->
-            saved(noCategory, deletedCategory, otherCategory, otherAccount)
-            viewModel.start(
-                TransactionsScreen(
-                    unspecifiedCategory = true,
-                    accountIdFilterList = listOf(accountId),
-                )
-            )
-
-            eventually(5.seconds) {
-                state().shownIds() shouldBe listOf(noCategory.id, deletedCategory.id)
-            }
-            state().expenses shouldBe 20.0
-            state().balance shouldBe -20.0
-        }
-    }
-
-    @Test
-    fun `a category of one account has only the due payments of that account`() {
-        val category = category("Rent")
-        coEvery { categoryRepository.findById(category.id) } returns category
-        emptyCategoryLogic()
-        fun overdue(account: UUID) =
-            transaction(TransactionType.EXPENSE, category.id.value, account)
-                .copy(dateTime = null, dueDate = Instant.now().minus(3, ChronoUnit.DAYS))
-        val own = overdue(accountId)
-        coEvery { categoryLogic.overdueByCategoryLegacy(any(), any()) } returns
-            listOf(own, overdue(UUID.randomUUID()))
-
-        viewModel.runAsyncTest { state ->
-            viewModel.start(
-                TransactionsScreen(
-                    categoryId = category.id.value,
-                    accountIdFilterList = listOf(accountId),
-                )
-            )
-
-            eventually(5.seconds) { state().overdue shouldBe listOf(own) }
-            state().overdueExpenses shouldBe 10.0
-        }
-    }
-
-    @Test
-    fun `a slice of a chart opens with only its type and accounts`() {
-        val category = category("Food")
-        coEvery { categoryRepository.findById(category.id) } returns category
-        emptyCategoryLogic()
-        val expense = transaction(TransactionType.EXPENSE, category.id.value)
-        coEvery { categoryLogic.historyByCategory(any(), any(), any(), any()) } returns listOf(
-            expense,
-            transaction(TransactionType.INCOME, category.id.value),
-            transaction(TransactionType.EXPENSE, category.id.value, account = UUID.randomUUID()),
-        )
-
-        viewModel.runAsyncTest { state ->
-            viewModel.start(
-                TransactionsScreen(
-                    categoryId = category.id.value,
-                    transactionType = TransactionType.EXPENSE,
-                    accountIdFilterList = listOf(accountId),
-                )
-            )
-
-            eventually(5.seconds) { state().shownIds() shouldBe listOf(expense.id) }
-            state().expenses shouldBe 10.0
-            state().income shouldBe 0.0
-        }
-    }
-
-    @Test
-    fun `transfers in an income chart are not expenses too`() {
-        val transfer = transaction(TransactionType.TRANSFER)
-        viewModel.runAsyncTest { state ->
-            saved(transfer)
-            viewModel.start(
-                TransactionsScreen(
-                    categoryId = UUID.randomUUID(),
-                    unspecifiedCategory = true,
-                    transactionType = TransactionType.INCOME,
-                    accountIdFilterList = listOf(accountId),
-                    transactions = listOf(transfer),
-                )
-            )
-
-            eventually(5.seconds) { state().shownIds() shouldBe listOf(transfer.id) }
-            state().expenses shouldBe 0.0
-        }
-    }
-
-    @Test
-    fun `an account is new until its first transaction, also in another period`() {
-        val id = account("Cash", balance = 0)
-        val screen = TransactionsScreen(accountId = id.value)
-
-        viewModel.runAsyncTest { state ->
-            viewModel.start(screen)
-            eventually(5.seconds) { state().isLoading shouldBe false }
-            state().isNewAccount shouldBe true
-
-            // The period begins after 1970, and the time of all transactions does not
-            val old = checkNotNull(
-                transaction(TransactionType.EXPENSE, account = id.value).toDomain(transactionMapper)
-            )
-            coEvery { accTrnsAct(match { it.range.from < Instant.EPOCH }) } returns listOf(old)
-            viewModel.start(screen)
-
-            eventually(5.seconds) { state().isNewAccount shouldBe false }
-            state().history shouldBe emptyList()
-        }
-    }
-
-    @Test
-    fun `the screen of an account or a category deleted meanwhile closes`() {
-        coEvery { categoryRepository.findById(any()) } returns null
-        coEvery { accountDao.findById(any()) } returns null
-        navigation.navigateTo(MainScreen)
-        navigation.navigateTo(CategoriesScreen)
-
-        viewModel.runAsyncTest {
-            listOf(
-                TransactionsScreen(categoryId = UUID.randomUUID()),
-                TransactionsScreen(accountId = accountId),
-            ).forEach { screen ->
-                navigation.navigateTo(screen)
-                viewModel.start(screen)
-                eventually(5.seconds) { navigation.currentScreen shouldBe CategoriesScreen }
-            }
-        }
-    }
-
-    @Test
-    fun `a delete goes back only from its own screen`() {
-        coEvery { categoryRepository.deleteById(any()) } coAnswers { delay(300) }
-        val screen = TransactionsScreen(categoryId = UUID.randomUUID())
-        navigation.navigateTo(MainScreen)
-        navigation.navigateTo(CategoriesScreen)
-        navigation.navigateTo(screen)
-
-        viewModel.runAsyncTest {
-            viewModel.onEvent(TransactionsEvent.Delete(screen))
-            eventually(5.seconds) { navigation.currentScreen shouldBe CategoriesScreen }
-
-            navigation.navigateTo(screen)
-            viewModel.onEvent(TransactionsEvent.Delete(screen))
-            delay(100)
-            navigation.back()
-            delay(600)
-
-            navigation.currentScreen shouldBe CategoriesScreen
-        }
-    }
-
-    @Test
-    fun `deleting an account deletes its savings goal and its templates`() {
-        coEvery { transactionRepository.deleteAllByAccountId(any()) } just runs
-        coEvery { accountRepository.deleteById(any()) } just runs
-        val goal = SavingsGoalEntity(name = "Laptop", amount = 12_000_000.0, accountId = accountId)
-        val otherGoal = goal.copy(name = "Holiday", accountId = UUID.randomUUID())
-        val otherTemplate = TransactionTemplateEntity(
-            type = TransactionType.EXPENSE,
-            amount = 18_000.0,
-            accountId = UUID.randomUUID(),
-            id = UUID.randomUUID(),
-        )
-        val templates = listOf(
-            otherTemplate,
-            otherTemplate.copy(accountId = accountId, id = UUID.randomUUID()),
-            otherTemplate.copy(toAccountId = accountId, id = UUID.randomUUID()),
-        )
-        val screen = TransactionsScreen(accountId = accountId)
-        navigation.navigateTo(MainScreen)
-        navigation.navigateTo(screen)
-
-        viewModel.runAsyncTest {
-            savingsGoalDao.saveMany(listOf(goal, otherGoal))
-            templateDao.saveMany(templates)
-            viewModel.onEvent(TransactionsEvent.Delete(screen))
-
-            eventually(5.seconds) { navigation.currentScreen shouldBe MainScreen }
-            savingsGoalDao.findAll() shouldBe listOf(otherGoal)
-            templateDao.findAll() shouldBe listOf(otherTemplate)
-        }
-    }
-
-    @Test
-    fun `a slow screen does not overwrite the one opened after it`() {
-        val slow = category("Slow")
-        val current = category("Current")
-        coEvery { categoryRepository.findById(slow.id) } coAnswers {
-            delay(400)
-            slow
-        }
-        coEvery { categoryRepository.findById(current.id) } returns current
-        emptyCategoryLogic()
-
-        viewModel.runAsyncTest { state ->
-            viewModel.start(TransactionsScreen(categoryId = slow.id.value))
-            delay(100)
-            viewModel.start(TransactionsScreen(categoryId = current.id.value))
-            eventually(5.seconds) { state().category shouldBe current }
-            delay(800)
-
-            state().category shouldBe current
-        }
-    }
-
-    @Test
-    fun `an account opened after another one never shows its data`() {
-        val first = account("First", balance = 100)
-        val second = account("Second", balance = 200)
-
-        viewModel.runAsyncTest { state ->
-            viewModel.start(TransactionsScreen(accountId = first.value))
-            eventually(5.seconds) { state().numbers() shouldBe listOf(100.0, 101.0, 102.0, 103.0) }
-
-            viewModel.start(TransactionsScreen(accountId = second.value))
-            val seen = state.seenUntil { it.account?.name == "Second" && !it.isLoading }
-
-            seen.none { it.account?.name == "First" } shouldBe true
-            seen.filter { it.isLoading }.forEach {
-                it.balance shouldBe null
-                it.income shouldBe 0.0
-                it.expenses shouldBe 0.0
-                it.upcomingIncome shouldBe 0.0
-            }
-            seen.last().numbers() shouldBe listOf(200.0, 201.0, 202.0, 203.0)
-        }
-    }
-
-    @Test
-    fun `a reload replaces all the content at once`() {
-        val id = account("Cash", balance = 100)
-        val screen = TransactionsScreen(accountId = id.value)
-
-        viewModel.runAsyncTest { state ->
-            viewModel.start(screen)
-            eventually(5.seconds) { state().numbers() shouldBe listOf(100.0, 101.0, 102.0, 103.0) }
-
-            account("Cash", balance = 200, id = id)
-            val nextYear = TimePeriod(month = ivyContext.selectedPeriod.month, year = 2099)
-            viewModel.onEvent(TransactionsEvent.SetPeriod(screen, nextYear))
-            val seen = state.seenUntil { it.numbers() == listOf(200.0, 201.0, 202.0, 203.0) }
-
-            seen.none { it.isLoading } shouldBe true
-            seen.map { it.period.year to it.numbers() }.distinct() shouldBe listOf(
-                ivyContext.selectedPeriod.year to listOf(100.0, 101.0, 102.0, 103.0),
-                2099 to listOf(200.0, 201.0, 202.0, 203.0),
-            )
-        }
     }
 
     @Test
     fun `an account opens with the balance of its row`() {
-        val row = Account(
-            id = AccountId(UUID.randomUUID()),
-            name = NotBlankTrimmedString.unsafe("Cash"),
-            asset = AssetCode.unsafe("EUR"),
-            color = ColorInt(0),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-        ivyContext.accountsData = listOf(
-            AccountData(row, balance = 7.0, balanceBaseCurrency = 8.0, 0.0, 0.0)
-        )
+        val euro = account("Euro", currency = "EUR")
+        ivyContext.accountsData = listOf(AccountData(euro, balance = 7.0, balanceBaseCurrency = 8.0, 0.0, 0.0))
 
-        val state = viewModel.openingState(TransactionsScreen(accountId = row.id.value))
+        val state = viewModel.openingState(screen(euro))
 
         state.isLoading shouldBe true
-        state.account?.name shouldBe "Cash"
-        state.currency shouldBe "EUR"
-        state.balance shouldBe 7.0
-        state.balanceBaseCurrency shouldBe 8.0
+        state.account?.account?.name shouldBe "Euro"
+        state.account?.account?.currency shouldBe "EUR"
+        state.account?.number shouldBe 7.0
+        state.account?.converted shouldBe 8.0
+        state.account?.label shouldBe BalanceLabel.Foreign
+    }
+
+    @Test
+    fun `an account that opens from Home has its balance, also before the list of accounts was open`() {
+        ivyContext.accountsData = emptyList()
+
+        ivyContext.updateBalances(listOf(AccountData(cash, 9.0, null, 0.0, 0.0)))
+
+        viewModel.openingState(screen(cash)).account?.number shouldBe 9.0
     }
 
     @Test
     fun `new balances reach the rows of the accounts, and the others stay`() {
-        val (cash, bank) = List(2) { domainAccount(AccountId(UUID.randomUUID())) }
         ivyContext.accountsData = listOf(
             AccountData(cash, balance = 7.0, balanceBaseCurrency = null, 1.0, 2.0),
             AccountData(bank, balance = 5.0, balanceBaseCurrency = null, 0.0, 0.0),
@@ -562,18 +175,329 @@ class TransactionsViewModelTest {
     }
 
     @Test
-    fun `an account that opens from Home has its balance, also before the list of accounts was open`() {
-        val cash = domainAccount(AccountId(UUID.randomUUID()))
-        ivyContext.accountsData = emptyList()
+    fun `an account is new until its first transaction, also in another period`() {
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().account?.hasNoTransactions shouldBe true
 
-        ivyContext.updateBalances(listOf(AccountData(cash, 9.0, null, 0.0, 0.0)))
+            saved(opening(cash, 100), expense(cash, 10, date = today.minusYears(2)))
+            viewModel.start(screen(cash))
 
-        viewModel.openingState(TransactionsScreen(accountId = cash.id.value)).balance shouldBe 9.0
+            eventually(5.seconds) { state().account?.hasNoTransactions shouldBe false }
+            state().history shouldBe emptyList()
+        }
     }
 
-    private fun TransactionsState.numbers() = listOf(balance, income, expenses, upcomingIncome)
+    @Test
+    fun `a category follows the edits of its transactions`() {
+        val edited = expense(cash, 10, category = food)
+        saved(edited, expense(cash, 10, category = food))
+        viewModel.runAsyncTest { state ->
+            viewModel.start(TransactionsScreen(categoryId = food.id.value))
+            eventually(5.seconds) { state().category?.total shouldBe 20.0 }
 
-    /** Every step of a load takes [StepMillis], so a state between two steps can't be missed. */
+            saved(expense(cash, 7, category = food, id = edited.id))
+            dataObserver.post(DataWriteEvent.TransactionsChange)
+
+            eventually(5.seconds) { state().category?.total shouldBe 7.0 }
+            state().isLoading shouldBe false
+        }
+    }
+
+    @Test
+    fun `the screen of an account or a category deleted meanwhile closes`() {
+        navigation.navigateTo(MainScreen)
+        navigation.navigateTo(CategoriesScreen)
+
+        viewModel.runAsyncTest {
+            listOf(
+                TransactionsScreen(categoryId = UUID.randomUUID()),
+                TransactionsScreen(accountId = UUID.randomUUID()),
+            ).forEach { screen ->
+                navigation.navigateTo(screen)
+                viewModel.start(screen)
+                eventually(5.seconds) { navigation.currentScreen shouldBe CategoriesScreen }
+            }
+        }
+    }
+
+    @Test
+    fun `a slow screen does not overwrite the one opened after it`() {
+        var calls = 0
+        coEvery { categoryRepository.findAll() } coAnswers {
+            if (calls++ == 0) delay(400)
+            listOf(food)
+        }
+
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            delay(100)
+            viewModel.start(screen(bank))
+            eventually(5.seconds) { state().account?.number shouldBe 200.0 }
+            delay(800)
+
+            state().account?.account?.name shouldBe "Bank"
+        }
+    }
+
+    @Test
+    fun `an account opened after another one never shows its data`() {
+        saved(opening(cash, 100), expense(cash, 1), opening(bank, 200), expense(bank, 2))
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().account?.number shouldBe 99.0 }
+
+            coEvery { categoryRepository.findAll() } coAnswers {
+                delay(StepMillis)
+                listOf(food)
+            }
+            viewModel.start(screen(bank))
+            val seen = state.seenUntil { !it.isLoading && it.account?.account?.name == "Bank" }
+
+            seen.none { it.account?.account?.name == "Cash" } shouldBe true
+            seen.filter { it.isLoading }.forEach {
+                it.account?.number shouldBe null
+                it.account?.expense shouldBe 0.0
+                it.history shouldBe emptyList()
+            }
+            seen.last().account?.number shouldBe 198.0
+        }
+    }
+
+    @Test
+    fun `a reload replaces all the content at once`() {
+        saved(opening(cash, 100), expense(cash, 1))
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().account?.number shouldBe 99.0 }
+
+            coEvery { categoryRepository.findAll() } coAnswers {
+                delay(StepMillis)
+                listOf(food)
+            }
+            saved(opening(cash, 100), expense(cash, 2))
+            dataObserver.post(DataWriteEvent.TransactionsChange)
+            val seen = state.seenUntil { it.account?.number == 98.0 }
+
+            seen.none { it.isLoading } shouldBe true
+            seen.map { it.account?.number to it.account?.expense }.distinct() shouldBe
+                listOf(99.0 to 1.0, 98.0 to 2.0)
+        }
+    }
+
+    @Test
+    fun `the period is the one of the whole app`() {
+        saved(expense(cash, 4, date = today.minusMonths(2)))
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            val month = YearMonth.from(today)
+
+            // The second swipe counts from the first one, also before its numbers are there
+            viewModel.onEvent(TransactionsEvent.MoveMonth(-1))
+            viewModel.onEvent(TransactionsEvent.MoveMonth(-1))
+
+            eventually(5.seconds) { state().account?.expense shouldBe 4.0 }
+            state().period shouldBe KitPeriod.Month(month.minusMonths(2))
+            ivyContext.selectedPeriod.month?.monthValue shouldBe month.minusMonths(2).monthValue
+        }
+    }
+
+    @Test
+    fun `edit balance records only the difference, and nothing without one`() {
+        saved(opening(cash, 8_465_500))
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(TransactionsEvent.EditBalance(8_465_500.0, "Adjustment") {})
+            var result: WriteResult? = null
+            viewModel.onEvent(TransactionsEvent.EditBalance(8_000_000.0, "Adjustment") { result = it })
+
+            eventually(5.seconds) { result shouldBe WriteResult.Done(undo = null) }
+            coVerify(exactly = 1) {
+                accountLogic.adjustBalance(
+                    account = match { it.id == cash.id.value },
+                    actualBalance = 465_500.0,
+                    newBalance = 0.0,
+                    adjustTransactionTitle = "Adjustment",
+                    isFiat = any(),
+                    trnIsSyncedFlag = any(),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `fill balance sets the opening balance`() {
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            var result: WriteResult? = null
+
+            viewModel.onEvent(TransactionsEvent.FillBalance(500.0, "Opening") { result = it })
+
+            eventually(5.seconds) { result shouldBe WriteResult.Done(undo = null) }
+            coVerify {
+                openingBalance.setBalance(
+                    account = cash,
+                    target = 500.0.toBigDecimal(),
+                    title = NotBlankTrimmedString.unsafe("Opening"),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a bill that is paid can be brought back`() {
+        val id = UUID.randomUUID()
+        val token = UndoToken()
+        coEvery { billsUseCase.pay(id, any()) } returns token
+        var result: WriteResult? = null
+        viewModel.runAsyncTest {
+            viewModel.onEvent(TransactionsEvent.PayBill(id) { result = it })
+            eventually(5.seconds) { result.shouldNotBeNull() }
+
+            result.shouldBeInstanceOf<WriteResult.Done>().undo?.invoke {}
+
+            verify { undoUseCase.launch(token, any()) }
+        }
+    }
+
+    @Test
+    fun `a change that fails can be tried again`() {
+        val ids = listOf(UUID.randomUUID(), UUID.randomUUID())
+        coEvery { billsUseCase.skip(ids) } throws IllegalStateException("No space") andThen UndoToken()
+        val results = mutableListOf<WriteResult>()
+        viewModel.runAsyncTest {
+            viewModel.onEvent(TransactionsEvent.SkipAll(ids) { results += it })
+            eventually(5.seconds) { results.size shouldBe 1 }
+
+            results.single().shouldBeInstanceOf<WriteResult.Failed>().retry()
+
+            eventually(5.seconds) { results.size shouldBe 2 }
+            results.last().shouldBeInstanceOf<WriteResult.Done>()
+        }
+    }
+
+    @Test
+    fun `the sheet of a bill pays it with its changes, only this time`() {
+        val bill = expense(cash, 10, category = food, date = today.plusDays(1), settled = false)
+        // Bills are shown once something is recorded
+        saved(opening(cash, 100), expense(cash, 1), bill)
+        val change = slot<(Transaction) -> Transaction>()
+        coEvery { billsUseCase.pay(bill.id.value, capture(change)) } returns UndoToken()
+
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            // Tomorrow can be in the next month
+            if (today.plusDays(1).month != today.month) {
+                viewModel.onEvent(TransactionsEvent.MoveMonth(1))
+            }
+            eventually(5.seconds) { state().next.map { it.id } shouldBe listOf(bill.id.value) }
+
+            viewModel.onEvent(TransactionsEvent.OpenBill(bill.id.value))
+            viewModel.onEvent(TransactionsEvent.SetBillAmount(12.0))
+            var hasNoRate = false
+            viewModel.onEvent(TransactionsEvent.SetBillAccount(yen.id.value) { hasNoRate = true })
+            eventually(5.seconds) { hasNoRate shouldBe true }
+            viewModel.onEvent(TransactionsEvent.SetBillAccount(bank.id.value) {})
+            viewModel.onEvent(TransactionsEvent.PayOpenBill {})
+
+            eventually(5.seconds) { state().openBill shouldBe null }
+            val paid = change.captured(bill) as Expense
+            paid.value.amount.value shouldBe 12.0
+            paid.account shouldBe bank.id
+        }
+    }
+
+    @Test
+    fun `an opened list of bills stays open on the next account`() {
+        viewModel.runAsyncTest { state ->
+            viewModel.start(screen(cash))
+            eventually(5.seconds) { state().isLoading shouldBe false }
+
+            viewModel.onEvent(TransactionsEvent.ToggleNext)
+            viewModel.start(screen(bank))
+
+            eventually(5.seconds) { state().account?.account?.name shouldBe "Bank" }
+            state().isNextOpen shouldBe true
+        }
+    }
+
+    private fun screen(account: Account) = TransactionsScreen(accountId = account.id.value)
+
+    private fun accounts(vararg accounts: Account) {
+        coEvery { accountRepository.findAll() } returns accounts.toList()
+    }
+
+    private fun saved(vararg transactions: Transaction) {
+        coEvery { transactionRepository.findAllWithOpening() } returns transactions.toList()
+    }
+
+    private fun money() = MoneyContext(
+        today = today,
+        base = AssetCode.unsafe("USD"),
+        decimals = 2,
+        knownCategories = setOf(food.id.value),
+        dayOf = { it.atZone(ZoneId.systemDefault()).toLocalDate() },
+        // "JPY" has no rate
+        toBase = { value ->
+            val amount = value.amount.value.toBigDecimal()
+            amount.takeIf { value.asset.code == "USD" || value.asset.code == "EUR" }
+        },
+    )
+
+    private fun account(name: String, currency: String = "USD") = Account(
+        id = AccountId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe(name),
+        asset = AssetCode.unsafe(currency),
+        color = ColorInt(1),
+        icon = null,
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
+
+    private fun category(name: String) = Category(
+        id = CategoryId(UUID.randomUUID()),
+        name = NotBlankTrimmedString.unsafe(name),
+        color = ColorInt(1),
+        icon = null,
+        orderNum = 0.0,
+    )
+
+    private fun opening(account: Account, amount: Int): Transaction = checkNotNull(
+        openingTransaction(
+            account,
+            BigDecimal.valueOf(amount.toLong()),
+            NotBlankTrimmedString.unsafe("Opening"),
+            Instant.EPOCH.plus(1, ChronoUnit.DAYS),
+        )
+    )
+
+    private fun expense(
+        account: Account,
+        amount: Int,
+        category: Category? = null,
+        date: LocalDate = today,
+        settled: Boolean = true,
+        id: TransactionId = TransactionId(UUID.randomUUID()),
+    ) = Expense(
+        id = id,
+        title = null,
+        description = null,
+        category = category?.id,
+        time = date.atTime(LocalTime.NOON).atZone(ZoneId.systemDefault()).toInstant(),
+        settled = settled,
+        metadata = TransactionMetadata(recurringRuleId = null, paidForDateTime = null, loanRecordId = null),
+        tags = emptyList(),
+        value = PositiveValue(PositiveDouble.unsafe(amount.toDouble()), account.asset),
+        account = account.id,
+    )
+
+    /** Every load takes [StepMillis], so a state between two steps can't be missed. */
     private suspend fun (() -> TransactionsState).seenUntil(
         done: (TransactionsState) -> Boolean
     ): List<TransactionsState> = withTimeout(10.seconds) {
@@ -584,76 +508,6 @@ class TransactionsViewModelTest {
         }
         seen
     }
-
-    private fun domainAccount(id: AccountId, name: String = "Cash") = Account(
-        id = id,
-        name = NotBlankTrimmedString.unsafe(name),
-        asset = AssetCode.unsafe("USD"),
-        color = ColorInt(0),
-        icon = null,
-        includeInBalance = true,
-        orderNum = 0.0,
-    )
-
-    /** An account with [balance] and the next numbers as its income, expenses and upcoming income. */
-    private fun account(
-        name: String,
-        balance: Int,
-        id: AccountId = AccountId(UUID.randomUUID())
-    ): AccountId {
-        val account = domainAccount(id, name)
-        coEvery { accountDao.findById(id.value) } returns
-            AccountEntity(name = name, currency = "USD", color = 0, id = id.value)
-        coEvery { accountRepository.findById(id) } returns account
-        coEvery { calcAccBalanceAct(match { it.account.id == id }) } coAnswers {
-            delay(StepMillis)
-            CalcAccBalanceAct.Output(account, balance.toBigDecimal())
-        }
-        coEvery { calcAccIncomeExpenseAct(match { it.account.id == id }) } coAnswers {
-            delay(StepMillis)
-            CalcAccIncomeExpenseAct.Output(
-                account,
-                IncomeExpensePair(
-                    income = (balance + 1).toBigDecimal(),
-                    expense = (balance + 2).toBigDecimal()
-                )
-            )
-        }
-        coEvery { accTrnsAct(any()) } returns emptyList()
-        coEvery { accountLogic.calculateUpcomingIncome(match { it.id == id.value }, any()) } coAnswers {
-            delay(StepMillis)
-            balance + 3.0
-        }
-        coEvery { accountLogic.calculateUpcomingExpenses(any(), any()) } returns 0.0
-        coEvery { accountLogic.upcoming(any(), any()) } returns emptyList()
-        coEvery { accountLogic.calculateOverdueIncome(any(), any()) } returns 0.0
-        coEvery { accountLogic.calculateOverdueExpenses(any(), any()) } returns 0.0
-        coEvery { accountLogic.overdue(any(), any()) } returns emptyList()
-        return id
-    }
-
-    private fun emptyCategoryLogic() {
-        coEvery { categoryLogic.calculateCategoryBalance(any(), any(), any(), any()) } returns 0.0
-        coEvery {
-            categoryLogic.calculateCategoryIncome(any(), any(), any<Set<UUID>>())
-        } returns 0.0
-        coEvery {
-            categoryLogic.calculateCategoryExpenses(any(), any(), any<Set<UUID>>())
-        } returns 0.0
-        coEvery {
-            categoryLogic.historyByCategoryAccountWithDateDividers(any(), any(), any(), any())
-        } returns emptyList()
-        coEvery { categoryLogic.upcomingByCategoryLegacy(any(), any()) } returns emptyList()
-        coEvery { categoryLogic.overdueByCategoryLegacy(any(), any()) } returns emptyList()
-    }
-
-    private fun category(name: String) = Category(
-        name = NotBlankTrimmedString.unsafe(name),
-        color = ColorInt(0),
-        icon = null,
-        orderNum = 0.0,
-        id = CategoryId(UUID.randomUUID()),
-    )
 
     private companion object {
         const val StepMillis = 60L

@@ -37,8 +37,15 @@ class FloatingTest {
     fun `a screen that is still 2_0 floats what it floated there`() {
         floatingOn(SettingsScreen, MainTab.MORE) shouldBe Floating.Nothing
         floatingOn(ExchangeRatesScreen, MainTab.MORE) shouldBe Floating.Nothing
-        floatingOn(TransactionsScreen(categoryId = id), MainTab.HOME).categoryId shouldBe id
-        floatingOn(TransactionsScreen(unspecifiedCategory = true), MainTab.HOME) shouldBe Floating.Nothing
+    }
+
+    @Test
+    fun `in 3_0 the page of a category has only the add button`() {
+        val floating = floatingOn(TransactionsScreen(categoryId = id), MainTab.HOME)
+
+        floating.dock shouldBe KitDock.AddOnly
+        floating.categoryId shouldBe id
+        floatingOn(TransactionsScreen(unspecifiedCategory = true), MainTab.HOME).dock shouldBe KitDock.AddOnly
     }
 
     @Test
