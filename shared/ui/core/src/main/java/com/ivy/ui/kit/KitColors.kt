@@ -46,9 +46,14 @@ data class KitColors(
 
     /** The colors inside a sheet: in the dark its fields and tiles are one step brighter. */
     fun inSheet(): KitColors = if (isDark) copy(sf = SheetFill, tb = SheetFill) else this
+
+    /** The dialog of a wide window: dark it is lighter than the page. */
+    fun inDialog(): KitColors = if (isDark) copy(bg = DialogGround, sf = DialogFill, tb = DialogFill) else this
 }
 
 private val SheetFill = Color(0xFF2B2B2F)
+private val DialogGround = Color(0xFF151517)
+private val DialogFill = Color(0xFF232326)
 
 val KitLight = KitColors(
     isDark = false,

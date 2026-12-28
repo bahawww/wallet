@@ -18,6 +18,9 @@ import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.Screen
 import com.ivy.ui.component.LocalStatusBarGround // kit-ok: 2.0 screens paint the status bar, the menu covers it
+import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.frame.KitLayout
+import com.ivy.ui.kit.frame.kitLayout
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.benda.CoinPile
 import com.ivy.ui.kit.benda.preloadGrain
@@ -42,7 +45,8 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
     val ivyContext = ivyWalletCtx()
     val screen = navigation.currentScreen
     val tab = ivyContext.mainTab
-    val floating = floatingOn(screen, tab)
+    val isWide = kitLayout(Kit.window.size) != KitLayout.Phone
+    val floating = if (isWide) floatingOnRail(navigation.stack, tab) else floatingOn(screen, tab)
     val actions = rememberAddActions(
         navigation = navigation,
         accountId = floating.accountId,

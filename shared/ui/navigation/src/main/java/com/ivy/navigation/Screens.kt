@@ -217,6 +217,12 @@ data class MonthSummaryScreen(
     val month: YearMonth? = null,
 ) : Screen
 
+/** One day, or the days of one point of Tren. Only the right pane of a tablet shows it. */
+data class DayScreen(
+    val from: LocalDate,
+    val to: LocalDate = from,
+) : Screen
+
 data object AllSchedulesScreen : Screen {
     override val pane: PaneRole
         get() = PaneRole.List

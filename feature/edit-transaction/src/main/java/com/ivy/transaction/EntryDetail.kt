@@ -1,5 +1,6 @@
 package com.ivy.transaction
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -226,4 +227,10 @@ private fun DetailEffects(
             actions.onEvent(EditTransactionViewEvent.Refresh(nav.takeResult() as? Picked, form.side))
         }
     }
+}
+
+/** The page of one transaction without its viewModel: for the pictures of a wide window. */
+@Composable
+fun EntryDetailUi(screen: EditTransactionScreen, state: EditTransactionViewState, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier) { EntryDetail(screen = screen, state = state, onEvent = {}) }
 }

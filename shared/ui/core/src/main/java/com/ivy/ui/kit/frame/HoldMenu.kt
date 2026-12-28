@@ -82,6 +82,7 @@ val LocalIsHeldRow = compositionLocalOf { false }
 
 private val CardSide = 8.dp
 private val CardMin = 74.dp
+private val RowReach = 12.dp
 private val CardPadding = 12.dp
 private val CardTop = 50.dp
 private val CardBottom = 34.dp
@@ -226,6 +227,8 @@ private fun HeldRow(held: Held, actions: List<HoldAction>, onDone: () -> Unit, r
     val isAbove = remember { mutableStateOf(false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val menuWidth = (150 + 64 * density.fontScale).dp
+    // On a wide window the card stays in the pane of its row
+    val isWide = LocalKitPane.current != null
     KitSheetColors {
         Layout(
             modifier = Modifier
@@ -272,8 +275,10 @@ private fun HeldRow(held: Held, actions: List<HoldAction>, onDone: () -> Unit, r
         ) { (cards, menus), constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight
-            val side = CardSide.roundToPx()
-            val card = cards.first().measure(Constraints.fixedWidth((width - 2 * side).coerceAtLeast(0)))
+            val reach = RowReach.roundToPx()
+            val left = if (isWide) (held.row.left - origin.x).toInt() - reach else CardSide.roundToPx()
+            val wide = if (isWide) held.row.width.toInt() + 2 * reach else width - 2 * CardSide.roundToPx()
+            val card = cards.first().measure(Constraints.fixedWidth(wide.coerceAtLeast(0)))
             val menu = menus.first().measure(
                 Constraints(
                     minWidth = menuWidth.roundToPx().coerceAtMost(width),
@@ -286,12 +291,12 @@ private fun HeldRow(held: Held, actions: List<HoldAction>, onDone: () -> Unit, r
                 val top = CardTop.roundToPx()
                 val low = (height - CardBottom.roundToPx() - card.height).coerceAtLeast(top)
                 val y = (middle - card.height / 2f).toInt().coerceIn(top, low)
-                card.place(side, y)
+                card.place(left, y)
                 val below = y + card.height + MenuGap.roundToPx()
                 val above = below + menu.height > height - CardBottom.roundToPx()
                 if (isAbove.value != above) isAbove.value = above
                 menu.place(
-                    x = width - MenuRight.roundToPx() - menu.width,
+                    x = left + wide - (MenuRight - CardSide).roundToPx() - menu.width,
                     y = if (above) y - MenuGap.roundToPx() - menu.height else below,
                 )
             }

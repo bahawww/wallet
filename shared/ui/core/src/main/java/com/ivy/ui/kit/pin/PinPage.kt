@@ -1,5 +1,7 @@
 package com.ivy.ui.kit.pin
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,6 +57,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
+import com.ivy.ui.kit.frame.KitLayout
+import com.ivy.ui.kit.frame.kitLayout
+import com.ivy.ui.kit.frame.kitScreenSize
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitCurve
 import com.ivy.ui.kit.KitSize
@@ -120,24 +125,31 @@ private const val MaxWidth = 480
 @Composable
 fun PinPage(state: PinState, onEvent: (PinEvent) -> Unit, modifier: Modifier = Modifier) {
     val insets = kitInsets()
-    val short = Kit.window.size.height < TallHeight.dp
+    val screen = kitScreenSize()
+    val short = screen.height < TallHeight.dp
+    // A low and wide window has the keys beside the rest
+    val isAside = short && kitLayout(screen) != KitLayout.Phone
     Box(modifier.fillMaxSize().background(Kit.colors.bg), Alignment.TopCenter) {
         if (state.mode == PinMode.Upgrade) {
             Upgrade(onOpen = { onEvent(PinEvent.Open) })
         } else {
             val top = insets.status + if (short) ShortContentTop.dp else ContentTop.dp
-            BoxWithConstraints(
-                Modifier
-                    .widthIn(max = MaxWidth.dp)
-                    .fillMaxSize()
-                    .padding(start = KitSize.Side, end = KitSize.Side, top = top, bottom = insets.nav + PageBottom.dp)
-            ) {
-                val least = (if (short) KeysShort else KeysSmall).dp
-                val keys = (maxHeight - WalletSpace.dp).coerceIn(least, Keys.dp)
-                val space = maxHeight - keys
-                Column(Modifier.fillMaxSize()) {
-                    Head(state, space, onEvent, Modifier.weight(1f))
-                    Pad(state, keys, short, onEvent)
+            if (isAside) {
+                Aside(state, onEvent, Modifier.padding(top = top, bottom = insets.nav + PageBottom.dp))
+            } else {
+                BoxWithConstraints(
+                    Modifier
+                        .widthIn(max = MaxWidth.dp)
+                        .fillMaxSize()
+                        .padding(start = KitSize.Side, end = KitSize.Side, top = top, bottom = insets.nav + PageBottom.dp)
+                ) {
+                    val least = (if (short) KeysShort else KeysSmall).dp
+                    val keys = (maxHeight - WalletSpace.dp).coerceIn(least, Keys.dp)
+                    val space = maxHeight - keys
+                    Column(Modifier.fillMaxSize()) {
+                        Head(state, space, onEvent, Modifier.weight(1f))
+                        Pad(state, keys, short, onEvent)
+                    }
                 }
             }
             if (state.mode != PinMode.Unlock) {
@@ -149,6 +161,29 @@ fun PinPage(state: PinState, onEvent: (PinEvent) -> Unit, modifier: Modifier = M
     }
     Popups(state.popup, onEvent)
 }
+
+/** The wallet, the title and the dots at the left, the keys at the right. */
+@Composable
+private fun Aside(state: PinState, onEvent: (PinEvent) -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(
+        modifier
+            .widthIn(max = AsideWidth)
+            .fillMaxSize()
+            .padding(horizontal = KitSize.Side)
+    ) {
+        val height = maxHeight
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(AsideGap), Alignment.CenterVertically) {
+            Head(state, height, onEvent, Modifier.weight(1f).fillMaxHeight())
+            Box(Modifier.width(AsidePad)) {
+                Pad(state, height.coerceIn(KeysShort.dp, Keys.dp), true, onEvent)
+            }
+        }
+    }
+}
+
+private val AsideWidth = 820.dp
+private val AsideGap = 40.dp
+private val AsidePad = 320.dp
 
 @Composable
 private fun Upgrade(onOpen: () -> Unit) {

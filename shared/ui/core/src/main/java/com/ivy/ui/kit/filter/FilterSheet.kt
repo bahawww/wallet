@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ivy.domain.money.TransactionFilter
 import com.ivy.ui.R
+import com.ivy.ui.kit.frame.kitNarrowsButtons
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSize
@@ -298,7 +299,7 @@ private fun UseButton(text: String, canUse: Boolean, onUse: () -> Unit) {
         KitButton(text, onUse, said)
     } else {
         // "Nggak ketemu": darker words than a button that is only off
-        val narrowed = if (Kit.window.lebar) {
+        val narrowed = if (kitNarrowsButtons()) {
             said.fillMaxWidth().wrapContentWidth().widthIn(max = KitSize.MaxButton)
         } else {
             said

@@ -17,6 +17,10 @@ object KitSize {
     /** Left and right of every page. */
     val Side = 20.dp
 
+    /** The add button of the rail, and its distance from the left of the window. */
+    val RailAdd = 56.dp
+    val RailAddSide = 12.dp
+
     /** The widest content, button and popup on a wide window. */
     val MaxContent = 480.dp
     val MaxButton = 360.dp

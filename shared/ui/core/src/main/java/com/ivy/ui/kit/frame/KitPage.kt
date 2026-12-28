@@ -7,6 +7,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -65,6 +68,15 @@ private val TintBelowStatus = 88.dp
 private val BlurShort = 4.dp
 private val FadeOverDock = 102.dp
 private val FadeAlone = 30.dp
+
+/** A pane has no dock: its content ends this far above the navigation inset. */
+private val PaneSpace = 32.dp
+private val FadeSplit = 36.dp
+
+/** In two columns the content starts 4 higher under the bar. */
+private val SplitLift = 4.dp
+private val FlushMax = 520.dp
+private val KeysSide = 28.dp
 private val ThreeButtons = 32.dp
 private const val ScrolledDp = 8
 private const val BlurFade = 220
@@ -85,6 +97,13 @@ fun KitPage(
     hasBottomFade: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
+    val pane = LocalKitPane.current
+    if (pane != null && pane.isTwoColumn && bottom != null) {
+        TwoColumns(modifier, bottom) { KitPage(bar, scroll = scroll, content = content) }
+        return
+    }
+    val side = kitSide()
+    val gutter = kitGutter()
     val colors = Kit.colors
     val insets = kitInsets()
     val window = LocalKitWindowState.current
@@ -130,13 +149,14 @@ fun KitPage(
                             state = scroll,
                             modifier = Modifier.fillMaxSize().backdropSource(backdrop),
                             contentPadding = PaddingValues(
-                                start = KitSize.Side,
-                                top = insets.status + KitSize.BarSpace,
-                                end = KitSize.Side,
+                                start = side + gutter,
+                                top = insets.status + KitSize.BarSpace -
+                                    if (pane?.isTwoColumn == true) SplitLift else 0.dp,
+                                end = side,
                                 bottom = if (hasBottom) {
                                     BottomGap
                                 } else {
-                                    maxOf(insets.nav + DockSpace, keyboard + BottomGap)
+                                    maxOf(insets.nav + if (pane == null) DockSpace else PaneSpace, keyboard + BottomGap)
                                 },
                             ),
                             content = content,
@@ -148,10 +168,16 @@ fun KitPage(
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
                 val isFlush = slot.any { it.isFlush() }
-                val side = if (isFlush) 0 else KitSize.Side.roundToPx()
+                val start = gutter.roundToPx() + if (isFlush) 0 else side.roundToPx()
+                val end = if (isFlush) 0 else side.roundToPx()
+                var room = width - start - end
+                // The keys of a pane are not wider than its content
+                if (isFlush && pane != null && pane.side != KitSide.Dialog) {
+                    room = minOf(room, FlushMax.roundToPx())
+                }
                 val below = if (isFlush) 0 else maxOf(insets.nav, keyboard).roundToPx() + SlotBottom.roundToPx()
                 val slotted = slot.map {
-                    it.measure(constraints.copy(minWidth = 0, maxWidth = width - 2 * side, minHeight = 0))
+                    it.measure(constraints.copy(minWidth = 0, maxWidth = room, minHeight = 0))
                 }
                 val taken = if (slotted.isEmpty()) 0 else slotted.sumOf { it.height } + below
                 val rest = (height - taken).coerceAtLeast(0)
@@ -166,7 +192,8 @@ fun KitPage(
                     }
                     var y = rest
                     slotted.forEach {
-                        it.place((width - it.width) / 2, y)
+                        val centered = (width - start - end - it.width) / 2
+                        it.place(start + centered, y)
                         y += it.height
                     }
                 }
@@ -193,17 +220,41 @@ fun KitPage(
     }
 }
 
+/** A form of a wide window with keys: the page at the left, [bottom] at the right on a ground of its own. */
+@Composable
+private fun TwoColumns(modifier: Modifier, bottom: @Composable () -> Unit, page: @Composable () -> Unit) {
+    Row(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { page() }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .background(Kit.colors.sf)
+                .padding(horizontal = KeysSide),
+            Alignment.Center,
+        ) {
+            bottom()
+        }
+    }
+}
+
 /** Behind the dock a fade into the page. Above a bottom slot the content fades out before it is cut. */
 @Composable
 private fun BottomFade(hasBottom: Boolean, color: Color, modifier: Modifier = Modifier) {
     if (hasBottom) return
     val nav = kitInsets().nav
+    val pane = LocalKitPane.current
+    val alone = when {
+        pane == null -> FadeAlone
+        pane.isTwoColumn -> FadeSplit - nav
+        else -> PaneSpace
+    }
     val hasDock = LocalKitDock.current == KitDock.Tabs
     val solidAt = if (!hasDock && nav > ThreeButtons) .42f else .82f
     Box(
         modifier
             .fillMaxWidth()
-            .height(nav + if (hasDock) FadeOverDock else FadeAlone)
+            .height(nav + if (hasDock) FadeOverDock else alone)
             .drawBehind {
                 drawRect(Brush.verticalGradient(0f to color.copy(alpha = 0f), solidAt to color, 1f to color))
             }

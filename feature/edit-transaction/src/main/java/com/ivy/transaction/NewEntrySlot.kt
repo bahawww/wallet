@@ -62,6 +62,8 @@ import com.ivy.legacy.ui.kit.categoryTile
 import com.ivy.legacy.ui.kit.rememberAccountFace
 import com.ivy.navigation.EditCategoryScreen
 import com.ivy.ui.R
+import com.ivy.ui.kit.frame.KitSide
+import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitHaptic
 import com.ivy.ui.kit.KitTime
@@ -327,9 +329,14 @@ private fun LoadingSlot(size: SlotSize, isTransfer: Boolean, modifier: Modifier 
     }
 }
 
+private val LowCell = 76.dp
+
 @Composable
 private fun cellWidth(): Dp {
     val width = Kit.window.size.width
+    // A phone on its side: the form of the left half has cells of its own
+    val pane = LocalKitPane.current
+    if (pane?.side == KitSide.Full && pane.isTwoColumn) return LowCell
     return if (Kit.window.susun) {
         max(MinStackedCell, width * StackedCellPart)
     } else {

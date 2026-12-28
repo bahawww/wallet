@@ -1,5 +1,6 @@
 package com.ivy.accounts
 
+import kotlinx.collections.immutable.persistentMapOf
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -507,4 +508,41 @@ private fun EditFailure(failed: EditAccountEvent?, onEvent: (EditAccountEvent) -
         onShown = { onEvent(EditAccountEvent.FailureShown) },
         onRetry = onEvent,
     )
+}
+
+/** "Edit akun" of an account in rupiah without its viewModel: for the pictures of a wide window. */
+@Composable
+fun EditAccountUi(
+    id: UUID,
+    name: String,
+    color: Int,
+    icon: String?,
+    balance: Double,
+    others: ImmutableList<Pair<String, Int>>,
+    modifier: Modifier = Modifier,
+) {
+    val stored = StoredAccount(
+        id = id,
+        name = name,
+        color = color,
+        icon = icon,
+        currency = "IDR",
+        balance = balance,
+        isInTotal = true,
+        savedType = null,
+    )
+    val state = EditAccountState(
+        isLoading = false,
+        stored = stored,
+        others = others,
+        baseCurrency = "IDR",
+        rates = persistentMapOf(),
+        losses = Losses(transactions = 0, subscriptions = 0, goals = 0, templates = 0),
+        isWaiting = false,
+        done = null,
+        failed = null,
+    )
+    Box(modifier) {
+        EditAccountPage(state = state, isNew = false, onEvent = {}, onBack = {})
+    }
 }

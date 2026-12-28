@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivy.ui.kit.frame.kitNarrowsButtons
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSize
@@ -77,7 +78,7 @@ fun KitButton(
     }
     val interaction = remember { MutableInteractionSource() }
     // On a wide window at most 360, in the middle
-    val narrowed = if (Kit.window.lebar) {
+    val narrowed = if (kitNarrowsButtons()) {
         modifier.fillMaxWidth().wrapContentWidth().widthIn(max = KitSize.MaxButton)
     } else {
         modifier

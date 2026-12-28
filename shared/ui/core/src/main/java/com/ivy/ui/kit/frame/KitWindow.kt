@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.benda.KitInsets
 import com.ivy.ui.kit.benda.LocalKitInsets
@@ -122,7 +123,12 @@ fun KitWindow(
     val windowBackdrop = rememberBackdrop()
     val pageBackdrop = rememberBackdrop()
     val isCovered = state.overlay.isCovered
-    val dock = if (state.isDockHidden) KitDock.None else floating.dock
+    val screen = Kit.window.size
+    val isWide = kitLayout(screen) != KitLayout.Phone
+    // A wide window has the rail in the place of the dock: nothing to keep free at the bottom
+    val dock = if (state.isDockHidden || isWide) KitDock.None else floating.dock
+    val rail = if (isWide && floating.tab != null) RailWidth else 0.dp
+    val leftTitle = remember { KitLeftTitle() }
     CoveredFocus(isCovered) { pageFocus ->
         CompositionLocalProvider(
             LocalKitWindowState provides state,
@@ -131,6 +137,8 @@ fun KitWindow(
             LocalIncomeHidden provides hideIncome,
             LocalBaseCurrency provides baseCurrency,
             LocalCalculatorOrder provides isCalculatorOrder,
+            LocalKitScreen provides screen,
+            LocalKitLeftTitle provides leftTitle,
         ) {
             Box(modifier.fillMaxSize().background(Kit.colors.bg).toastWatch(state.overlay)) {
                 Box(pageFocus.fillMaxSize().backdropSource(windowBackdrop)) {
@@ -146,7 +154,7 @@ fun KitWindow(
                         KitDockLayer(floating, state, pageBackdrop)
                     }
                 }
-                KitOverlayHost(state.overlay, windowBackdrop, hasDock = dock == KitDock.Tabs)
+                KitOverlayHost(state.overlay, windowBackdrop, hasDock = dock == KitDock.Tabs, rail = rail)
                 KitTopLayer(state)
             }
         }
@@ -175,9 +183,24 @@ private fun CoveredFocus(isCovered: Boolean, content: @Composable (Modifier) -> 
 private fun Modifier.hiddenFromTalkBack(isHidden: Boolean): Modifier =
     if (isHidden) clearAndSetSemantics { } else this
 
-/** Status and navigation bar: those of a still picture first, else those of the window. */
+/** Status and navigation bar as the formulas of the place that asks have them: a pane or a dialog has its own. */
 @Composable
 internal fun kitInsets(): KitInsets {
+    val pane = LocalKitPane.current ?: return rawInsets()
+    val status = when {
+        pane.isTwoColumn -> SplitStatus
+        pane.side == KitSide.Dialog -> DialogStatus
+        else -> rawInsets().status
+    }
+    return KitInsets(status, pane.nav)
+}
+
+private val DialogStatus = 16.dp
+private val SplitStatus = 28.dp
+
+/** Status and navigation bar: those of a still picture first, else those of the window. */
+@Composable
+internal fun rawInsets(): KitInsets {
     LocalKitInsets.current?.let { return it }
     val density = LocalDensity.current
     val status = WindowInsets.statusBars.getTop(density)

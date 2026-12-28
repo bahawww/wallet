@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
@@ -71,6 +72,8 @@ import com.ivy.ui.kit.kitTap
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.motion.Backdrop
 import com.ivy.ui.motion.backdropBlur
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -87,7 +90,7 @@ private const val DockSaturation = 1.6f
 private val DockTaken = 122.dp
 private const val HideFade = 220
 
-private enum class DockItem(
+internal enum class DockItem(
     val tab: KitTab,
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
@@ -99,7 +102,7 @@ private enum class DockItem(
 }
 
 /** Top to bottom in the menu. */
-private enum class MenuItem(val add: KitAdd, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+internal enum class MenuItem(val add: KitAdd, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     Template(KitAdd.Template, R.string.k3_common_template, R.drawable.kit_template),
     Subscription(KitAdd.Subscription, R.string.k3_common_subscription, R.drawable.kit_calendar),
     Transfer(KitAdd.Transfer, R.string.k3_common_transfer, R.drawable.kit_cat_transfer),
@@ -108,11 +111,23 @@ private enum class MenuItem(val add: KitAdd, @param:StringRes val label: Int, @p
 }
 
 /** Left to right in the pill of the swipe. */
-private val SwipeItems = listOf(MenuItem.Income, MenuItem.Expense, MenuItem.Transfer)
+private val SwipeItems = persistentListOf(MenuItem.Income, MenuItem.Expense, MenuItem.Transfer)
+
+/** On the rail Expense comes first: it is next to the button. */
+internal val RailSwipeItems = persistentListOf(MenuItem.Expense, MenuItem.Income, MenuItem.Transfer)
+
+/** The swipe of the rail: the first target starts this far from the left of the window, each is this wide. */
+private val RailSwipeFrom = 84.dp
+private val RailSwipeSlot = 64.dp
+private val RailSwipeHigh = 60.dp
 
 /** Dock, add button, AddMenu, AddSwipe. [backdrop] is the page under them. */
 @Composable
 internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop: Backdrop) {
+    if (kitLayout(kitScreenSize()) != KitLayout.Phone) {
+        KitRailLayer(floating, state, backdrop)
+        return
+    }
     val nav = kitInsets().nav
     val dock = if (state.isDockHidden) KitDock.None else floating.dock
     // Glass only while nothing covers it: it would blur the page again on every frame
@@ -121,12 +136,22 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
     Box(Modifier.fillMaxSize()) {
         MenuVeil(state, backdrop)
         DockBar(floating, state, backdrop, isSolid, isShown = dock == KitDock.Tabs, isGone = dock == KitDock.None)
-        AddMenu(floating, state)
-        SwipePill(state)
+        AddMenu(
+            floating,
+            state,
+            Modifier.align(Alignment.BottomEnd).padding(end = KitSize.Side, bottom = nav + 86.dp),
+            Alignment.End,
+        )
+        SwipePill(
+            state,
+            SwipeItems,
+            Modifier.align(Alignment.BottomEnd).padding(end = KitSize.Side, bottom = nav + 90.dp),
+        )
         AddButton(
             floating = floating,
             state = state,
             isShown = dock != KitDock.None,
+            isRail = false,
             pull = { plusPull },
             onPull = { plusPull = it },
             modifier = Modifier
@@ -140,7 +165,7 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
 }
 
 @Composable
-private fun MenuVeil(state: KitWindowState, backdrop: Backdrop) {
+internal fun MenuVeil(state: KitWindowState, backdrop: Backdrop) {
     val shown by animateFloatAsState(if (state.isMenuOpen) 1f else 0f, kitFade(250), label = "veil")
     if (!state.isMenuOpen && shown == 0f) return
     val tint = Kit.colors.bg.copy(alpha = VeilAlpha)
@@ -275,7 +300,7 @@ private fun Tab(item: DockItem, isSelected: Boolean, enabled: Boolean, modifier:
 }
 
 @Composable
-private fun Icon(@DrawableRes res: Int, color: Color, modifier: Modifier = Modifier) {
+internal fun Icon(@DrawableRes res: Int, color: Color, modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(res),
         contentDescription = null,
@@ -285,21 +310,23 @@ private fun Icon(@DrawableRes res: Int, color: Color, modifier: Modifier = Modif
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.AddMenu(floating: KitFloating, state: KitWindowState) {
+internal fun AddMenu(
+    floating: KitFloating,
+    state: KitWindowState,
+    modifier: Modifier,
+    alignment: Alignment.Horizontal,
+) {
     val shown by animateFloatAsState(if (state.isMenuOpen) 1f else 0f, kitTween(300), label = "menu")
     if (!state.isMenuOpen && shown == 0f) return
     val colors = Kit.colors
     val pill = RoundedCornerShape(27.dp)
     val hasTemplates = floating.hasTemplates && floating.dock == KitDock.Tabs
     Column(
-        Modifier
-            .align(Alignment.BottomEnd)
-            .padding(end = KitSize.Side, bottom = kitInsets().nav + 86.dp)
-            .graphicsLayer {
-                alpha = shown
-                translationY = (1f - shown) * 20.dp.toPx()
-            },
-        horizontalAlignment = Alignment.End,
+        modifier.graphicsLayer {
+            alpha = shown
+            translationY = (1f - shown) * 20.dp.toPx()
+        },
+        horizontalAlignment = alignment,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         MenuItem.entries.filter { it != MenuItem.Template || hasTemplates }.forEach { item ->
@@ -328,11 +355,13 @@ private fun androidx.compose.foundation.layout.BoxScope.AddMenu(floating: KitFlo
     }
 }
 
+/** [isRail]: smaller and flat at the foot of the rail, and its swipe goes to the right. */
 @Composable
-private fun AddButton(
+internal fun AddButton(
     floating: KitFloating,
     state: KitWindowState,
     isShown: Boolean,
+    isRail: Boolean,
     pull: () -> Offset,
     onPull: (Offset) -> Unit,
     modifier: Modifier = Modifier,
@@ -357,8 +386,8 @@ private fun AddButton(
                 scaleY = scale
                 transformOrigin = TransformOrigin.Center
             }
-            .size(AddSize)
-            .kitDrops(Kit.shadow.soft, CircleShape)
+            .size(if (isRail) KitSize.RailAdd else AddSize)
+            .then(if (isRail) Modifier else Modifier.kitDrops(Kit.shadow.soft, CircleShape))
             .background(colors.pri, CircleShape)
             .semantics {
                 contentDescription = label
@@ -377,6 +406,7 @@ private fun AddButton(
                     Modifier.pointerInput(Unit) {
                         addGestures(
                             state = state,
+                            isRail = isRail,
                             onPressed = { isPressed = it },
                             onTap = { add() },
                             onPick = { current.onAddMenu(it) },
@@ -409,6 +439,7 @@ private fun AddButton(
 @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements", "ComplexCondition")
 private suspend fun PointerInputScope.addGestures(
     state: KitWindowState,
+    isRail: Boolean,
     onPressed: (Boolean) -> Unit,
     onTap: () -> Unit,
     onPick: (KitAdd) -> Unit,
@@ -438,7 +469,9 @@ private suspend fun PointerInputScope.addGestures(
                 } else {
                     val way = change.position - down.position
                     if (way.getDistance() >= slop) {
-                        if (way.y < 4.dp.toPx()) isPull = true else isLost = true
+                        // From the rail the swipe goes right and more flat than upright
+                        val starts = if (isRail) way.x > abs(way.y) else way.y < 4.dp.toPx()
+                        if (starts) isPull = true else isLost = true
                     }
                 }
             }
@@ -456,12 +489,21 @@ private suspend fun PointerInputScope.addGestures(
                 val way = change.position - down.position
                 val up = -way.y
                 val distance = hypot(way.x, way.y)
-                val next = when {
-                    abs(way.x) <= .55f * up -> KitAdd.Expense
-                    way.x < 0 -> KitAdd.Income
-                    else -> KitAdd.Transfer
+                val next: KitAdd
+                val nextValid: Boolean
+                if (isRail) {
+                    val x = change.position.x - (RailSwipeFrom - KitSize.RailAddSide).toPx()
+                    val slot = (x / RailSwipeSlot.toPx()).toInt().coerceIn(0, RailSwipeItems.lastIndex)
+                    next = RailSwipeItems[slot].add
+                    nextValid = x > 0 && abs(change.position.y - size.height / 2f) < RailSwipeHigh.toPx()
+                } else {
+                    next = when {
+                        abs(way.x) <= .55f * up -> KitAdd.Expense
+                        way.x < 0 -> KitAdd.Income
+                        else -> KitAdd.Transfer
+                    }
+                    nextValid = up > high && distance > far
                 }
-                val nextValid = up > high && distance > far
                 if (!isFirst && (nextValid != isValid || next != aim) && nextValid) haptic(KitHaptic.Tick)
                 isFirst = false
                 aim = next
@@ -493,7 +535,12 @@ private suspend fun PointerInputScope.addGestures(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.SwipePill(state: KitWindowState) {
+internal fun SwipePill(
+    state: KitWindowState,
+    items: ImmutableList<MenuItem>,
+    modifier: Modifier,
+    fromSide: Dp = 0.dp,
+) {
     val shown by animateFloatAsState(if (state.swipe != null) 1f else 0f, kitTween(180), label = "swipe")
     // It goes away with the last target
     val last = remember { arrayOf(KitAdd.Expense) }
@@ -505,13 +552,14 @@ private fun androidx.compose.foundation.layout.BoxScope.SwipePill(state: KitWind
     val isValid = state.isSwipeValid
     val wide = 74.dp + 81.dp * density.fontScale
     val round = RoundedCornerShape(25.dp)
+    // Up from below on a phone, out of the rail on a wide window
+    val rise = if (fromSide == 0.dp) 12.dp else 0.dp
     Row(
-        Modifier
-            .align(Alignment.BottomEnd)
-            .padding(end = KitSize.Side, bottom = kitInsets().nav + 90.dp)
+        modifier
             .graphicsLayer {
                 alpha = shown
-                translationY = (1f - shown) * 12.dp.toPx()
+                translationY = (1f - shown) * rise.toPx()
+                translationX = (1f - shown) * fromSide.toPx()
                 scaleX = .97f + .03f * shown
                 scaleY = scaleX
             }
@@ -520,7 +568,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SwipePill(state: KitWind
             .height(KitSize.Dock)
             .padding(DockPadding),
     ) {
-        SwipeItems.forEach { item ->
+        items.forEach { item ->
             val isAimed = item.add == aim
             val width by animateDpAsState(if (isAimed) wide else 56.dp, kitTween(300), label = "slot")
             val fill by animateFloatAsState(if (isAimed) 1f else 0f, kitTween(300), label = "fill")

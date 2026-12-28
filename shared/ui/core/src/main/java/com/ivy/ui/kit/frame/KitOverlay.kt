@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ivy.ui.kit.Kit
@@ -45,7 +46,7 @@ import com.ivy.ui.kit.kitTween
 import com.ivy.ui.motion.Backdrop
 import kotlin.math.abs
 
-enum class KitLayerKind { Sheet, Popup, Hold }
+enum class KitLayerKind { Sheet, Popup, Hold, Dialog }
 
 /** An action toast ignores taps and scrolls for this long after it came. */
 private const val ToastGrace = 4_000L
@@ -54,6 +55,8 @@ private const val ToastGrace = 4_000L
 private const val ToastCarry = 700L
 private const val ScrimIn = 250
 private const val PulledScrim = .9f
+private const val DialogIn = 320
+private const val DialogOut = 280
 
 /**
  * The one host of the window. A sheet is not opened with a call: a page composes it (`if (state.isOpen) AmountSheet(...)`)
@@ -162,11 +165,13 @@ private class Kept {
     var layer: KitLayerEntry? = null
 }
 
-/** Scrim, the top layer, back and the toast. [backdrop] is the whole window below, [hasDock] lifts the toast over the dock. */
+/** The layer of one place in the host. It stays until it has gone. */
+@Stable
+private class Shown(val layer: KitLayerEntry?, val isUp: Boolean)
+
 @Composable
-internal fun KitOverlayHost(state: KitOverlayState, backdrop: Backdrop, hasDock: Boolean) {
+private fun rememberShown(top: KitLayerEntry?): Shown {
     val calm = Kit.calm
-    val top = state.top?.takeIf { it.locals != null }
     val kept = remember { Kept() }
     var left by remember { mutableIntStateOf(0) }
     val before = kept.layer
@@ -186,42 +191,69 @@ internal fun KitOverlayHost(state: KitOverlayState, backdrop: Backdrop, hasDock:
     }
     left // Composes again once a layer is gone
     val layer = kept.layer
-
-    Box(Modifier.fillMaxSize()) {
-        ToastHost(state, hasDock, Modifier.zIndex(if (state.toastSerial > (layer?.serial ?: 0)) 2f else 0f))
-        Scrim(layer, isShown = top != null && top.kind != KitLayerKind.Hold)
-        if (layer != null) {
-            val motion = layer.motion
-            LaunchedEffect(layer, motion.isLeaving) {
-                if (motion.isLeaving) {
-                    motion.progress.animateTo(0f, kitTween(layer.kind.outMillis))
-                    if (kept.layer === layer) {
-                        kept.layer = null
-                        left++
-                    }
-                } else {
-                    motion.progress.animateTo(1f, kitTween(layer.kind.inMillis))
+    if (layer != null) {
+        val motion = layer.motion
+        LaunchedEffect(layer, motion.isLeaving) {
+            if (motion.isLeaving) {
+                motion.progress.animateTo(0f, kitTween(layer.kind.outMillis))
+                if (kept.layer === layer) {
+                    kept.layer = null
+                    left++
                 }
-            }
-            val locals = layer.locals
-            if (locals != null) {
-                Box(Modifier.fillMaxSize().zIndex(1f).blocked(motion.isLeaving)) {
-                    key(layer) {
-                        CompositionLocalProvider(locals) {
-                            CompositionLocalProvider(
-                                LocalKitLayer provides motion,
-                                LocalKitBackdrop provides backdrop,
-                                // A copy of a row in a layer does not fly
-                                LocalKitFly provides null,
-                                content = layer.content,
-                            )
-                        }
-                    }
-                }
+            } else {
+                motion.progress.animateTo(1f, kitTween(layer.kind.inMillis))
             }
         }
     }
-    if (top != null && LocalKitInsets.current == null) {
+    return Shown(layer, isUp = top != null)
+}
+
+@Composable
+private fun Layer(layer: KitLayerEntry?, backdrop: Backdrop) {
+    val locals = layer?.locals ?: return
+    val motion = layer.motion
+    Box(Modifier.fillMaxSize().zIndex(1f).blocked(motion.isLeaving)) {
+        key(layer) {
+            CompositionLocalProvider(locals) {
+                CompositionLocalProvider(
+                    LocalKitLayer provides motion,
+                    LocalKitBackdrop provides backdrop,
+                    // A copy of a row in a layer does not fly
+                    LocalKitFly provides null,
+                    content = layer.content,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Scrim, the dialog, one layer above it, back and the toast. [backdrop] is the whole window below, [hasDock] lifts the
+ * toast over the dock, [rail] keeps it beside the rail.
+ */
+@Composable
+internal fun KitOverlayHost(state: KitOverlayState, backdrop: Backdrop, hasDock: Boolean, rail: Dp = 0.dp) {
+    val dialogTop = state.layers.lastOrNull { it.kind == KitLayerKind.Dialog && it.locals != null }
+    // What was open when the dialog came is under it and not drawn
+    val top = state.layers.lastOrNull { it.kind != KitLayerKind.Dialog }
+        ?.takeIf { it.locals != null && (dialogTop == null || it.serial > dialogTop.serial) }
+    val dialog = rememberShown(dialogTop)
+    val other = rememberShown(top)
+    val isStill = LocalKitInsets.current != null
+
+    Box(Modifier.fillMaxSize()) {
+        val above = maxOf(dialog.layer?.serial ?: 0, other.layer?.serial ?: 0)
+        ToastHost(state, hasDock, Modifier.zIndex(if (state.toastSerial > above) 2f else 0f), rail)
+        Scrim(dialog.layer, isShown = dialog.isUp)
+        // Its own back comes first, so that of its content wins
+        if (dialogTop != null && !isStill) {
+            BackHandler { dialogTop.onDismiss() }
+        }
+        Layer(dialog.layer, backdrop)
+        Scrim(other.layer, isShown = other.isUp && other.layer?.kind != KitLayerKind.Hold)
+        Layer(other.layer, backdrop)
+    }
+    if (top != null && !isStill) {
         BackHandler { state.top?.onDismiss?.invoke() }
     }
 }
@@ -246,6 +278,7 @@ private val KitLayerKind.inMillis: Int
         KitLayerKind.Sheet -> KitTime.SheetIn
         KitLayerKind.Popup -> KitTime.PopupIn
         KitLayerKind.Hold -> KitTime.Menu
+        KitLayerKind.Dialog -> DialogIn
     }
 
 private val KitLayerKind.outMillis: Int
@@ -253,6 +286,7 @@ private val KitLayerKind.outMillis: Int
         KitLayerKind.Sheet -> KitTime.SheetOut
         KitLayerKind.Popup -> KitTime.PopupOut
         KitLayerKind.Hold -> KitTime.MenuOut
+        KitLayerKind.Dialog -> DialogOut
     }
 
 /** One scrim for every sheet and popup, so a change of content does not flicker. */

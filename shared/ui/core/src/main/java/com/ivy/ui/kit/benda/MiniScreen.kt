@@ -29,6 +29,8 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.ivy.ui.kit.frame.LocalKitPane
+import com.ivy.ui.kit.frame.LocalKitScreen
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitTheme
 import kotlin.math.roundToInt
@@ -57,6 +59,8 @@ fun MiniScreen(dark: Boolean, clock: String, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalWindowInfo provides window,
         LocalKitInsets provides KitInsets(44.dp, 18.dp),
+        LocalKitPane provides null,
+        LocalKitScreen provides null,
         // Kit.calm: everything starts in its final state
         LocalInspectionMode provides true,
     ) {

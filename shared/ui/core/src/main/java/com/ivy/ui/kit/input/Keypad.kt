@@ -1,6 +1,8 @@
 package com.ivy.ui.kit.input
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -51,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
+import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitHaptic
 import com.ivy.ui.kit.KitSize
@@ -339,7 +342,13 @@ private fun OperatorKey(entry: KitEntry, sign: Char, @StringRes name: Int, heigh
 
 @Composable
 private fun KeyText(text: String) {
-    BasicText(text, style = Kit.type.key.copy(color = Kit.colors.on), maxLines = 1)
+    val type = Kit.type
+    val style = if (LocalKitPane.current?.isTwoColumn == true) {
+        type.style(ColumnKeyText, type.kb, 1.3f, type.key.fontWeight!!, -.03f) // kit-ok: 28sb of 07
+    } else {
+        type.key
+    }
+    BasicText(text, style = style.copy(color = Kit.colors.on), maxLines = 1)
 }
 
 @Composable
@@ -429,7 +438,7 @@ class KeypadState internal constructor(isUp: Boolean) {
 fun rememberKeypadState(isUp: Boolean = true): KeypadState {
     val saved = rememberSaveable { mutableStateOf(isUp) }
     return androidx.compose.runtime.remember { KeypadState(saved.value) }.also { state ->
-        androidx.compose.runtime.SideEffect { saved.value = state.isUp }
+        SideEffect { saved.value = state.isUp }
     }
 }
 
@@ -452,6 +461,10 @@ fun KeypadPanel(
     val navigation = kitInsets().nav
     val up by animateFloatAsState(if (isUp) 1f else 0f, if (calm) snap() else kitTween(PanelMove), label = "panel")
     val shown by animateFloatAsState(if (isUp) 1f else 0f, if (calm) snap() else kitFade(PanelKeyFade), label = "keys")
+    if (LocalKitPane.current?.isTwoColumn == true) {
+        KeypadColumn(entry, state, button, onSave, modifier.kitFlush(), enabled, isCalculatorOrder)
+        return
+    }
     Column(
         modifier = modifier
             .kitFlush()
@@ -475,6 +488,35 @@ fun KeypadPanel(
         if (hasButton) KitButton(button.orEmpty(), onSave, enabled = enabled)
     }
 }
+
+/** The keys in their own column of a dialog: they are always up, on the ground that the column has. */
+@Composable
+private fun KeypadColumn(
+    entry: KitEntry,
+    state: KeypadState,
+    button: String?,
+    onSave: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    isCalculatorOrder: Boolean,
+) {
+    SideEffect { state.isUp = true }
+    val height = ((Kit.window.size.height - ColumnTaken) / KeyRowCount).coerceIn(ColumnKeyMin, ColumnKeyMax)
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Keypad(entry, keyHeight = height, twoColumn = true, isCalculatorOrder = isCalculatorOrder)
+        if (button != null && !entry.isCalculating) {
+            Spacer(Modifier.height(ColumnGap))
+            KitButton(button, onSave, Modifier.widthIn(max = KitSize.MaxButton), enabled = enabled)
+        }
+    }
+}
+
+private val ColumnTaken = 200.dp
+private val ColumnKeyMin = 40.dp
+private val ColumnKeyMax = 68.dp
+private val ColumnGap = 16.dp
+private const val KeyRowCount = 4
+private const val ColumnKeyText = 28
 
 /** The content above the panel fades out, also behind its round corners. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.panelFade(background: Color) {

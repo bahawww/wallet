@@ -6,6 +6,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.model.LoanType
 import com.ivy.legacy.data.model.InsightPage
 import com.ivy.legacy.data.model.MainTab
+import com.ivy.navigation.DayScreen
 import com.ivy.navigation.AccountsScreen
 import com.ivy.navigation.AllSchedulesScreen
 import com.ivy.navigation.AppLockScreen
@@ -36,6 +37,7 @@ import com.ivy.navigation.NewSavingsGoalScreen
 import com.ivy.navigation.NotificationsScreen
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.navigation.PieChartStatisticScreen
+import com.ivy.navigation.PaneRole
 import com.ivy.navigation.PlannedPaymentsScreen
 import com.ivy.navigation.SavingsGoalDetailsScreen
 import com.ivy.navigation.SavingsGoalsScreen
@@ -153,6 +155,24 @@ private fun labelOf(type: TransactionType): Int? = when (type) {
     TransactionType.EXPENSE -> null
 }
 
+/**
+ * What floats in a wide window (07): the rail is there on every page but a full one, and its button does what "+" of
+ * the topmost screen does that has one, dialogs not counted. [stack] goes from the bottom to the current screen.
+ */
+internal fun floatingOnRail(stack: List<Screen>, tab: MainTab): Floating {
+    val pages = stack.filter { it.pane != PaneRole.Dialog }
+    val shown = pages.lastOrNull() ?: stack.lastOrNull()
+    if (shown == null || shown.pane == PaneRole.Full) return Floating.Nothing
+    val source = pages.asReversed()
+        .map { floatingOn(it, tab) }
+        .firstOrNull { it.dock != KitDock.None }
+        ?: expenseButton(KitDock.AddOnly, KitTab.More)
+    val lit = if (shown == MainScreen) KitTab.entries[tab.ordinal] else tabOf(shown)
+    // Templates are offered at the root of a tab
+    val isRoot = source.dock == KitDock.Tabs && floatingOn(shown, tab) == source
+    return source.copy(dock = if (isRoot) KitDock.Tabs else KitDock.AddOnly, tab = lit)
+}
+
 internal fun placeOn(screen: Screen, tab: MainTab, insight: InsightPage): KitPlace {
     if (screen == MainScreen) {
         val root = when (tab) {
@@ -184,4 +204,6 @@ private fun tabOf(screen: Screen): KitTab = when (screen) {
     TemplatesScreen, is EditTemplateScreen, ExchangeRatesScreen, is ImportScreen, SettingsScreen,
     FeaturesScreen, NotificationsScreen, AutoBackupScreen, is AppLockScreen, AboutScreen,
     AttributionsScreen -> KitTab.More
+
+    is DayScreen -> KitTab.Insight
 }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -104,20 +106,33 @@ fun KitBar(
     onSwipeTitle: ((isNext: Boolean) -> Unit)? = null,
     right: @Composable RowScope.() -> Unit = {},
 ) {
-    val back = stringResource(R.string.k3_common_back)
+    val pane = LocalKitPane.current
+    val isDialog = pane?.side == KitSide.Dialog
+    val back = stringResource(if (isDialog) R.string.k3_common_close else R.string.k3_common_back)
+    // As wide as the content and 12 more at each side
+    val extra = kitSide() - KitSize.Side
+    val isRepeat = pane?.side == KitSide.Right && title == pane.leftTitle && !hasArrow && subtitle == null
+    val leftTitle = LocalKitLeftTitle.current
+    if (pane?.side == KitSide.Left && leftTitle != null) {
+        SideEffect { leftTitle.title = title }
+    }
+    val shownBack = backOf(pane, onBack)
+    val named = if (pane != null) Modifier.semantics { paneTitle = title } else Modifier
     Layout(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().padding(start = kitGutter()).then(named),
         contents = listOf(
             {
                 if (left != null) {
                     left()
-                } else if (onBack != null) {
-                    BarIcon(R.drawable.kit_left, back, onBack)
+                } else if (shownBack != null) {
+                    BarIcon(if (isDialog) R.drawable.kit_x else R.drawable.kit_left, back, shownBack)
                 }
             },
             {
                 BarMiddle(mini) { swap ->
-                    if (subtitle != null) {
+                    if (isRepeat) {
+                        Box(swap)
+                    } else if (subtitle != null) {
                         TwoLines(title, subtitle, onTitle, swap, onSwipeTitle)
                     } else {
                         BarTitle(title, onTitle, swap, hasArrow, onSwipeTitle)
@@ -128,7 +143,7 @@ fun KitBar(
         ),
     ) { (lefts, middles, rights), constraints ->
         val width = constraints.maxWidth
-        val edge = BarSide.roundToPx()
+        val edge = (BarSide + extra).roundToPx()
         val loose = Constraints(maxWidth = width)
         val start = lefts.map { it.measure(loose) }
         val end = rights.map { it.measure(loose) }
@@ -146,6 +161,11 @@ fun KitBar(
         }
     }
 }
+
+/** The arrow of a page, unless it is the right pane with nothing under it. */
+@Composable
+private fun backOf(pane: KitPane?, onBack: (() -> Unit)?): (() -> Unit)? =
+    onBack.takeUnless { pane?.side == KitSide.Right && !LocalKitRightBack.current }
 
 /** The title, and the amount that takes its place once the big number has passed under the bar. */
 @Composable

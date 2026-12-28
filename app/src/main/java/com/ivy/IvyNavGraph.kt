@@ -32,6 +32,7 @@ import com.ivy.navigation.BalanceForecastScreen
 import com.ivy.navigation.BudgetDetailsScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.CategoriesScreen
+import com.ivy.navigation.DayScreen
 import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.EditCategoryScreen
@@ -126,6 +127,8 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         NotificationsScreen -> NotificationsScreenImpl()
         AutoBackupScreen -> AutoBackupScreenImpl()
         AboutScreen -> AboutScreenImpl()
+        // Only the right pane of a tablet opens it, which comes with the two panes
+        is DayScreen -> Unit
         is AppLockScreen -> AppLockScreenImpl(screen = screen)
     }
 }

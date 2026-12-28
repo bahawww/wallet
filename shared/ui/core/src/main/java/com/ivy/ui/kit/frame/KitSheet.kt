@@ -1,5 +1,7 @@
 package com.ivy.ui.kit.frame
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,8 +107,13 @@ fun KitSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     KitLayer(KitLayerKind.Sheet, onDismiss) {
-        KitSheetColors {
-            Sheet(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
+        val screen = kitScreenSize()
+        if (kitLayout(screen) == KitLayout.Phone) {
+            KitSheetColors {
+                Sheet(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
+            }
+        } else {
+            SheetCard(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
         }
     }
 }
@@ -249,6 +256,73 @@ internal fun Sheet(
         }
     }
 }
+
+/** The sheet of a wide window: a card in the middle, without handle and pull, closed by its cross. */
+@Composable
+private fun SheetCard(
+    title: String,
+    onDismiss: () -> Unit,
+    height: KitSheetHeight,
+    scrolls: Boolean,
+    onBack: (() -> Unit)?,
+    afterBack: Dp,
+    action: @Composable RowScope.() -> Unit,
+    button: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val motion = LocalKitLayer.current
+    val screen = kitScreenSize()
+    val top = screen.height - CardMargin
+    val close = stringResource(R.string.k3_common_close)
+    val isTall = height == KitSheetHeight.Tall
+    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.Center) {
+        KitPaneWindow(KitSide.Dialog, isTwoColumn = false, width = CardWidth, height = screen.height) {
+            KitSheetColors {
+                val colors = Kit.colors
+                Column(
+                    Modifier
+                        .width(CardWidth)
+                        .heightIn(min = if (isTall) top else 0.dp, max = top)
+                        .graphicsLayer {
+                            val there = motion.progress.value
+                            val scale = if (motion.isLeaving) .97f + .03f * there else .94f + .06f * there
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = there
+                        }
+                        .background(colors.dockS, CardShape)
+                        .then(if (colors.isDark) Modifier.border(1.dp, DialogEdge, CardShape) else Modifier)
+                        // A tap on the card is not a tap on the scrim
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .semantics { paneTitle = title }
+                        .padding(start = KitSize.Side, top = CardTop, end = KitSize.Side, bottom = KitSize.Side)
+                ) {
+                    SheetTitle(title, onBack, afterBack) {
+                        action()
+                        BarIcon(R.drawable.kit_x, close, onDismiss)
+                    }
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = isTall)
+                            .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                            .padding(top = 8.dp),
+                        content = content,
+                    )
+                    if (button != null) {
+                        Spacer(Modifier.height(18.dp))
+                        button()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val CardWidth = 440.dp
+private val CardMargin = 96.dp
+private val CardTop = 16.dp
+private val CardShape = RoundedCornerShape(30.dp)
 
 @Composable
 private fun SheetTitle(

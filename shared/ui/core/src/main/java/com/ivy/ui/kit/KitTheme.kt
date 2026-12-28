@@ -83,6 +83,13 @@ fun KitSheetColors(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalKitColors provides remember(colors) { colors.inSheet() }, content = content)
 }
 
+/** Inside a dialog of a wide window. */
+@Composable
+fun KitDialogColors(content: @Composable () -> Unit) {
+    val colors = Kit.colors
+    CompositionLocalProvider(LocalKitColors provides remember(colors) { colors.inDialog() }, content = content)
+}
+
 /** For the parts of Material that remain, like the selection of a text field. Used once no 2.0 screen is left. */
 fun kitColorScheme(dark: Boolean): ColorScheme {
     val c = if (dark) KitDark else KitLight

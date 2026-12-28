@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.ui.R
+import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.BigPlace
@@ -72,6 +73,8 @@ private val RowsTop = 16.dp
 private val ShortRowsTop = 6.dp
 private val LowNumberBottom = 10.dp
 private val LowSlotTop = 14.dp
+private val PaneNumberTop = 6.dp
+private val PaneNumberBottom = 14.dp
 private const val RowHeight = 38
 private const val RowPerFont = 16
 private const val SegmentCap = 4.2f
@@ -92,6 +95,7 @@ internal fun NewEntryPage(
     val rows = entryRows(state, type, actions.numbers, form.missing)
     val label = amountLabel(state, type, actions)
     val isLow = Kit.window.rendah
+    val isInPane = LocalKitPane.current != null
     val rowsTop = if (Kit.window.pendek) ShortRowsTop else RowsTop
     val rowHeight = (RowHeight + RowPerFont * Kit.window.k).dp
     val segments = listOf(
@@ -114,7 +118,10 @@ internal fun NewEntryPage(
         }
     ) {
         if (isLow) {
-            item(key = "number") { Amount(entry, actions, label, bottom = LowNumberBottom, top = 0.dp) }
+            // In a dialog the number stands a little lower (07)
+            val top = if (isInPane) PaneNumberTop else 0.dp
+            val bottom = if (isInPane) PaneNumberBottom else LowNumberBottom
+            item(key = "number") { Amount(entry, actions, label, bottom = bottom, top = top) }
             segment(segments, type, actions)
         } else {
             segment(segments, type, actions)

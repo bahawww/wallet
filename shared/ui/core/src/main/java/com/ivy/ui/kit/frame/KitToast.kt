@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
@@ -66,6 +67,7 @@ class KitToast(
 private const val ResultMillis = 4_000L
 private const val ErrorMillis = 6_000L
 private const val MoveMillis = 320
+private val ToastMax = 440.dp
 
 private class LastToast {
     var toast: KitToast? = null
@@ -73,7 +75,7 @@ private class LastToast {
 
 /** The one toast, above the dock or above what [toastAbove] marks. */
 @Composable
-internal fun ToastHost(state: KitOverlayState, hasDock: Boolean, modifier: Modifier = Modifier) {
+internal fun ToastHost(state: KitOverlayState, hasDock: Boolean, modifier: Modifier = Modifier, rail: Dp = 0.dp) {
     val calm = Kit.calm
     val toast = state.toast
     val last = remember { LastToast() }
@@ -100,7 +102,9 @@ internal fun ToastHost(state: KitOverlayState, hasDock: Boolean, modifier: Modif
             }
         }
     }
-    val insets = kitInsets()
+    val isWide = kitLayout(kitScreenSize()) != KitLayout.Phone
+    val raw = rawInsets().nav
+    val nav = if (isWide) wideNav(raw) else raw
     val floor = LocalKitWindowState.current
     val ime = WindowInsets.ime
     Layout(
@@ -116,15 +120,17 @@ internal fun ToastHost(state: KitOverlayState, hasDock: Boolean, modifier: Modif
             }
         }
     ) { measurables, constraints ->
-        val width = (constraints.maxWidth - 32.dp.roundToPx()).coerceAtLeast(0)
+        val beside = rail.roundToPx()
+        val room = (constraints.maxWidth - beside - 32.dp.roundToPx()).coerceAtLeast(0)
+        val width = if (isWide) minOf(room, ToastMax.roundToPx()) else room
         val pill = measurables.first().measure(Constraints(maxWidth = width, maxHeight = constraints.maxHeight))
         layout(constraints.maxWidth, constraints.maxHeight) {
             val lift = (if (hasDock) 90.dp else 26.dp).roundToPx()
             val overKeys = ime.getBottom(this@Layout).let { if (it > 0) it + 12.dp.roundToPx() else 0 }
-            var y = constraints.maxHeight - maxOf(insets.nav.roundToPx() + lift, overKeys) - pill.height
+            var y = constraints.maxHeight - maxOf(nav.roundToPx() + lift, overKeys) - pill.height
             val top = floor?.toastFloor?.floatValue
             if (top != null && top < y + pill.height) y = top.toInt() - 12.dp.roundToPx() - pill.height
-            pill.place((constraints.maxWidth - pill.width) / 2, y)
+            pill.place(beside + (constraints.maxWidth - beside - pill.width) / 2, y)
         }
     }
 }

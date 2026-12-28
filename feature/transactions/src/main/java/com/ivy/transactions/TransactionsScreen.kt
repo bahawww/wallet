@@ -114,3 +114,11 @@ private class MovedList(
 
 /** The key of the rows of "Berikutnya" in `scheduleRows`. */
 private const val UnfoldingKey = "next-"
+
+/** The page without its viewModel: for the pictures of a wide window. */
+@Composable
+fun TransactionsUi(state: TransactionsState, modifier: Modifier = Modifier) {
+    Box(modifier) {
+        TransactionsPage(state = state, onEvent = {}, onBack = {}, onOpen = {})
+    }
+}

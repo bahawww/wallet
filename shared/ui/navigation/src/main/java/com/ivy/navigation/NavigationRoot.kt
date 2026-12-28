@@ -22,9 +22,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -34,6 +36,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -47,6 +50,13 @@ import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivy.ui.kit.frame.KitDialog
+import com.ivy.ui.kit.frame.KitLayout
+import com.ivy.ui.kit.frame.KitPaneBox
+import com.ivy.ui.kit.frame.KitSide
+import com.ivy.ui.kit.frame.kitIsLow
+import com.ivy.ui.kit.frame.kitLayout
+import com.ivy.ui.kit.frame.kitScreenSize
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitMove
 import com.ivy.ui.kit.KitPlace
@@ -112,7 +122,12 @@ fun NavigationRoot(
     val pages = remember { Pages() }
     val edge = remember { EdgeBack() }
     val change = navigation.change
-    val state = remember { SeekableTransitionState(change.to) }
+    // A wide window has its dialogs above the screen, which stays where it is
+    val window = kitScreenSize()
+    val isWide = kitLayout(window) != KitLayout.Phone
+    val target = if (isWide) navigation.paneEntry else change.to
+    val dialog = change.to?.takeIf { it !== target }
+    val state = remember { SeekableTransitionState(target) }
     val calm = Kit.calm
     val tabShift = with(LocalDensity.current) { 20.dp.roundToPx() }
     var changedAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
@@ -124,22 +139,22 @@ fun NavigationRoot(
         }
     }
 
-    LaunchedEffect(change) {
+    LaunchedEffect(change, isWide) {
         changedAt = SystemClock.uptimeMillis()
         if (edge.isDone) {
-            state.snapTo(change.to)
+            state.snapTo(target)
             edge.end()
         } else {
             // A step that came while the finger was still on the way
             if (edge.isOn) edge.end()
-            state.animateTo(change.to) // kit-ok: each move takes its own time and curve from kitMove
+            state.animateTo(target) // kit-ok: each move takes its own time and curve from kitMove
         }
         sweep()
     }
 
     // Before the screens, so that their own back handlers come first
     if (LocalOnBackPressedDispatcherOwner.current != null) {
-        EdgeBackHandler(navigation, edge, state, calm)
+        EdgeBackHandler(navigation, edge, state, calm, isWide)
     }
 
     val statusBar = WindowInsets.statusBars
@@ -174,11 +189,66 @@ fun NavigationRoot(
                     LocalKitFly provides fly.takeUnless { edge.isOn },
                 ) {
                     ScreenContainer(entry = entry, isCurrent = entry === navigation.change.to, edge = edge) {
-                        ScreenContent(entry, savedStates, stores, navGraph)
+                        InPane(entry) { ScreenContent(entry, savedStates, stores, navGraph) }
                     }
                 }
             }
         }
+        if (dialog != null) {
+            key(dialog.id) {
+                ScreenDialog(dialog, navigation, window, stores, ::sweep) {
+                    ScreenContent(dialog, savedStates, stores, navGraph)
+                }
+            }
+        }
+    }
+}
+
+/** A screen of a wide window: beside the rail, or over the whole of it. */
+@Composable
+private fun InPane(entry: ScreenEntry?, content: @Composable () -> Unit) {
+    if (entry == null) {
+        content()
+    } else {
+        KitPaneBox(if (entry.screen.pane == PaneRole.Full) KitSide.Full else KitSide.Only, content)
+    }
+}
+
+/** The forms that keep one column also where there is room for two. */
+private val Screen.hasKeys: Boolean
+    get() = this !is EditAccountScreen && this !is EditCategoryScreen
+
+/** A form with keys has two columns in a window that is wide enough for two panes, or too low for a dialog. */
+fun dialogHasTwoColumns(screen: Screen, window: DpSize): Boolean =
+    screen.hasKeys && (kitLayout(window) == KitLayout.TwoPane || kitIsLow(window))
+
+@Composable
+private fun ScreenDialog(
+    entry: ScreenEntry,
+    navigation: Navigation,
+    window: DpSize,
+    stores: ScreenStores,
+    sweep: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val swept by rememberUpdatedState(sweep)
+    KitDialog(
+        isTwoColumn = dialogHasTwoColumns(entry.screen, window),
+        // Through the back handlers, so that a draft can ask first
+        onDismiss = {
+            @Suppress("DEPRECATION")
+            if (back != null) back.onBackPressed() else navigation.onBackPressed()
+        },
+    ) {
+        DisposableEffect(entry.id) {
+            stores.show(entry.id)
+            onDispose {
+                stores.hide(entry.id)
+                swept()
+            }
+        }
+        content()
     }
 }
 
@@ -222,6 +292,7 @@ private fun EdgeBackHandler(
     edge: EdgeBack,
     state: SeekableTransitionState<ScreenEntry?>,
     calm: Boolean,
+    isWide: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val returning = remember { arrayOfNulls<Job>(1) }
@@ -238,7 +309,9 @@ private fun EdgeBackHandler(
     PredictiveBackHandler(enabled = navigation.previous != null) { events ->
         val screen = navigation.change.to
         val below = navigation.previous
-        val shows = !calm && navigation.isPlainBack
+        // A dialog of a wide window is not a page that the finger can move
+        val hasDialog = isWide && listOfNotNull(screen, below).any { it.screen.pane == PaneRole.Dialog }
+        val shows = !calm && navigation.isPlainBack && !hasDialog
         try {
             events.collect { event ->
                 if (shows && screen != null) {
@@ -309,9 +382,9 @@ private fun ScreenContent(
     navGraph: @Composable (screen: Screen?) -> Unit,
 ) {
     val activityOwner = LocalViewModelStoreOwner.current
-    // Legacy screens keep their viewModels in the activity
+    // The lists of 2.0 keep their viewModels in the activity
     val owner = remember(entry) {
-        if (entry != null && (!entry.screen.isLegacy || activityOwner == null)) {
+        if (entry != null && (entry.screen.hasOwnStore || activityOwner == null)) {
             ScreenViewModelStoreOwner(activityOwner, stores.of(entry.id))
         } else {
             activityOwner
@@ -325,6 +398,13 @@ private fun ScreenContent(
         }
     }
 }
+
+/**
+ * A transaction beside its list and a new one above it are two openings of one class: they must not share a viewModel.
+ * ImportScreen uses the viewModel of the onboarding.
+ */
+private val Screen.hasOwnStore: Boolean
+    get() = !isLegacy || (this !is ImportScreen && (pane == PaneRole.Detail || pane == PaneRole.Dialog))
 
 /**
  * Each screen owns its viewModels, so leaving a screen can't destroy those of the next one.

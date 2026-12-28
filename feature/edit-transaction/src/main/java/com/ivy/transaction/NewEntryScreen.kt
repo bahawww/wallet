@@ -1,5 +1,7 @@
 package com.ivy.transaction
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -243,4 +245,17 @@ internal fun NewEntryActions.pickAccount(state: EditTransactionViewState, side: 
             EditTransactionViewEvent.OnAccountChanged(account)
         }
     )
+}
+
+/** The form of a new transaction without its viewModel: for the pictures of a wide window. */
+@Composable
+fun NewEntryUi(
+    screen: EditTransactionScreen,
+    state: EditTransactionViewState,
+    entry: KitEntry,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        NewEntry(screen = screen, state = state, type = state.transactionType, entry = entry, onEvent = {})
+    }
 }

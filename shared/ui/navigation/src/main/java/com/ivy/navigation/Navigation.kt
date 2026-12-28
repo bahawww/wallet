@@ -43,6 +43,24 @@ class Navigation @Inject constructor() {
   /** What [back] was given, until it is read or the next step. */
   private var result: Any? = null
 
+  /** The screens from the bottom to the current one. */
+  val stack: List<Screen>
+    get() {
+      // Both are read, so that whoever asks is told about the next change
+      val current = change.to
+      edits
+      return backStack.map { it.screen } + listOfNotNull(current?.screen)
+    }
+
+  /** The entry that the panes of a wide window show: the topmost that is not a dialog. */
+  internal val paneEntry: ScreenEntry?
+    get() {
+      val current = change.to
+      edits
+      if (current?.screen?.pane != PaneRole.Dialog) return current
+      return backStack.lastOrNull { it.screen.pane != PaneRole.Dialog } ?: current
+    }
+
   /** True when there is no screen to go back to and no 2.0 modal to close. Back is up to the screen then. */
   @Suppress("DEPRECATION")
   val isAtRoot: Boolean
