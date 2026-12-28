@@ -51,3 +51,8 @@
 - `langganan-telat2-l`, `-skipsemua-l`: pill "Skip semua" di gambar padding 14/10 (100 dp), `03` "tanpa ikon 16/16" (108 dp). Sementara: ikut 03.
 - `langganan-*`, `semua-jadwal-*`: keterangan baris di gambar tanpa `tnum` ("1 Jan", "10 Des"), `01` sub bertanda t. Sementara: ikut 01.
 - `semua-jadwal-tahan-l/d`: latar menu tahan buram di gambar, tajam di snapshot (blur tidak tergambar di bingkai uji). `-hapus-l` sebaliknya: baris di bawah bar tajam di gambar, pudar di app. Dilihat di HP pada tahap 7.
+- BigNumber dan KitBar dua baris belum punya kalimat TalkBack sendiri ("Buka Transport", "ganti periode"). Dikerjakan pemimpin di tahap 6 bersama fokus judul.
+- `tren-bawah-l` (y=300): gambar bisa bergulir 145 dp, app 83 dp karena `02` bawah = inset nav + 110 (gambar seperti nav + 172). Sementara: ikut 02, gambar ini GAGAL.
+- `tren-saldo-baca-l`, `-selisih-baca-l` (05b DailyBars): garis tahan di gambar mulai y 320 dp, di app 369 dan 386 (top-14 menurut `topRows`). Sementara: komponen kit tidak diubah, keduanya GAGAL.
+- `tren-tanpa-pemasukan-l`: ikon baris "Per bulan" di gambar garis turun, `layar/tren.md` menulis `kit_trend_expense` (hampir datar). Sementara: ikut spec, GAGAL di ikon.
+- `layar/tren.md`: bulan lampau yang dipilih sebelum bulan pertama berdata. Sementara: saldo dan selisih memakai bulan berjalan.

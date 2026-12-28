@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,8 +35,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.ivy.ui.kit.familyFor
 import com.ivy.ui.kit.linearSp
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -127,11 +131,13 @@ fun Modifier.receiptDash(ink: PaperInk): Modifier = drawBehind {
 }
 
 /** Text looks of the receipt. [base] carries the font family, [density] = LocalDensity.current. */
-class ReceiptText(base: TextStyle, ink: PaperInk, density: Density) {
-    val row = base.copy(fontSize = density.linearSp(15f), lineHeight = 1.35.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), letterSpacing = (-.016f).em, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on)
-    val small = row.copy(fontSize = density.linearSp(13f), letterSpacing = (-.0185f).em, color = ink.on2)
+class ReceiptText(private val base: TextStyle, ink: PaperInk, private val density: Density) {
+    // Letters of the design are drawn for their size
+    private fun family(size: Float) = if (base.fontFamily == familyFor(16f)) familyFor(size * density.fontScale) else base.fontFamily
+    val row = base.copy(fontFamily = family(15f), fontSize = density.linearSp(15f), lineHeight = 1.35.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None), letterSpacing = (-.016f).em, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM, color = ink.on)
+    val small = row.copy(fontFamily = family(13f), fontSize = density.linearSp(13f), letterSpacing = (-.0185f).em, color = ink.on2)
     val sub = row.copy(color = ink.on2)
-    val total = row.copy(fontSize = density.linearSp(17f), letterSpacing = (-.02).em, fontWeight = FontWeight.SemiBold)
+    val total = row.copy(fontFamily = family(17f), fontSize = density.linearSp(17f), letterSpacing = (-.02).em, fontWeight = FontWeight.SemiBold)
 }
 
 /** One transaction. [day] only on the first row of a day. [note] / [other]: second line (note and tags, amount in the other currency). Min 44 dp; caller adds the click and the pressed look (sel, radius 10, 10 dp wider on both sides). */
@@ -175,9 +181,13 @@ private fun LeaderRow(name: String, amount: String, a: TextStyle, b: TextStyle, 
     }
 }
 
-/** Sum of a day with two or more rows. */
+/** Sum of a day with two or more rows. The height is rounded once: the text alone rounds up, which adds up over a month. [space] = under it: 4 before a row, 0 before the name of a month, -2 before the totals. */
 @Composable
-fun ReceiptDayTotal(amount: String, ink: PaperInk, t: ReceiptText) = Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), Alignment.TopEnd) {
+fun ReceiptDayTotal(amount: String, ink: PaperInk, t: ReceiptText, space: Dp = 4.dp) = Box(
+    Modifier.fillMaxWidth().height(with(LocalDensity.current) { t.small.fontSize.toDp() } * 1.35f + 5.dp + space)
+        .wrapContentHeight(Alignment.Top, unbounded = true),
+    Alignment.TopEnd
+) {
     BasicText(amount, Modifier.shiftUp().drawBehind { drawRect(ink.on3, size = Size(size.width, density)) }.padding(start = 14.dp, top = 5.dp), t.small, maxLines = 1)
 }
 private fun Modifier.shiftUp() = graphicsLayer { translationY = -2 * density }
@@ -189,12 +199,12 @@ fun ReceiptTotals(lines: List<Pair<String, String>>, ink: PaperInk, t: ReceiptTe
         LeaderRow(a, b, s, s, ink, Modifier.heightIn(min = 34.dp).padding(vertical = 6.dp), !last) }
 }
 
-/** Folded slip head: Telat / Berikutnya. [chevron] = 18 dp icon slot, turns 180 in 300 ms when opened. */
+/** Folded slip head: Telat / Berikutnya. [chevron] = 18 dp icon slot, 4 dp over the edge, turns 180 in 300 ms when opened. */
 @Composable
 fun ReceiptFoldHead(name: String, amount: String, ink: PaperInk, t: ReceiptText, modifier: Modifier = Modifier, chevron: @Composable () -> Unit) =
     Row(modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         val s = t.row.copy(fontWeight = FontWeight.SemiBold)
-        LeaderRow(name, amount, s, s, ink, Modifier.weight(1f), drop = false); Box(Modifier.padding(start = 6.dp).size(18.dp)) { chevron() }
+        LeaderRow(name, amount, s, s, ink, Modifier.weight(1f), drop = false); Box(Modifier.padding(start = 5.dp).size(14.dp, 18.dp).wrapContentSize(Alignment.CenterStart, unbounded = true)) { Box(Modifier.size(18.dp)) { chevron() } }
     }
 
 /** Export popup: 168 x 136 dp printer; its blank paper comes out with [hidden] 1 to 0 in 1500 ms. Failed = stops, or .72. */
