@@ -1,31 +1,45 @@
 package com.ivy.planned.list
 
-import com.ivy.data.model.Category
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.datamodel.PlannedPaymentRule
-import java.time.Instant
-import java.util.UUID
-import javax.annotation.concurrent.Immutable
+import androidx.compose.runtime.Immutable
+import com.ivy.ui.kit.model.BillUi
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableMap
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** The marked date [day] of a month, [bills] in the order of the data. */
+@Immutable
+data class BillDay(
+    val day: Int,
+    val bills: ImmutableList<BillUi>,
+    val isDone: Boolean,
+    val isLate: Boolean,
+)
+
+/** What one month shows. [total] = "Harus dibayar", in the currency of the app. */
+@Immutable
+data class BillMonth(
+    val month: YearMonth,
+    val total: Double,
+    val late: ImmutableList<BillUi>,
+    /** By date; the pill can sort it by amount. */
+    val next: ImmutableList<BillUi>,
+    /** Newest first. */
+    val done: ImmutableList<BillUi>,
+    val days: ImmutableList<BillDay>,
+)
 
 @Immutable
 data class PlannedPaymentsScreenState(
     val isLoading: Boolean,
-    val currency: String,
-    val categories: ImmutableList<Category>,
-    val accounts: ImmutableList<Account>,
-    val oneTimePlannedPayment: ImmutableList<PlannedPaymentRule>,
-    val oneTimeIncome: Double,
-    val oneTimeExpenses: Double,
-    val recurringPlannedPayment: ImmutableList<PlannedPaymentRule>,
-    val recurringIncome: Double,
-    val recurringExpenses: Double,
-    val isOneTimePaymentsExpanded: Boolean,
-    val isRecurringPaymentsExpanded: Boolean,
-    /** When the first unpaid payment of a rule is due, by the id of the rule */
-    val nextDueDates: ImmutableMap<UUID, Instant>
-) {
-    val hasPayments: Boolean
-        get() = oneTimePlannedPayment.isNotEmpty() || recurringPlannedPayment.isNotEmpty()
-}
+    val today: LocalDate,
+    /** The month that is shown. */
+    val month: YearMonth,
+    /** Only the shown month and its two neighbours. */
+    val months: ImmutableList<BillMonth>,
+    /** The date that is picked in the calendar. */
+    val day: LocalDate?,
+    val isByAmount: Boolean,
+    val isDoneOpen: Boolean,
+    val goesToTop: Boolean,
+    val asksNotification: Boolean,
+)

@@ -1,16 +1,12 @@
 package com.ivy.planned.schedules
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import com.ivy.navigation.navigation
-import com.ivy.ui.R
-import com.ivy.ui.kit.frame.KitBar
-import com.ivy.ui.kit.frame.KitPage
+import com.ivy.navigation.screenScopedViewModel
+import com.ivy.planned.list.AllSchedulesViewModel
+import com.ivy.planned.list.SemuaJadwalUi
 
-/** Only its title until the page of 3.0 is there. */
 @Composable
 fun AllSchedulesScreenImpl() {
-    val nav = navigation()
-    val title = R.string.k3_schedules_title
-    KitPage(bar = { KitBar(title = stringResource(title), onBack = { nav.back() }) }) {}
+    val viewModel: AllSchedulesViewModel = screenScopedViewModel()
+    SemuaJadwalUi(viewModel.uiState(), viewModel::onEvent)
 }
