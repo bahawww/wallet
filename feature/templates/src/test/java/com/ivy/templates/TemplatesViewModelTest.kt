@@ -1,5 +1,8 @@
 package com.ivy.templates
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import com.ivy.data.DataObserver
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.fake.FakeTransactionTemplateDao
@@ -16,7 +19,6 @@ import com.ivy.domain.usecase.template.RecordResult
 import com.ivy.domain.usecase.template.RecordTemplateUseCase
 import com.ivy.domain.usecase.template.TemplatesUseCase
 import com.ivy.ui.testing.runAsyncTest
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
@@ -49,6 +51,8 @@ class TemplatesViewModelTest {
     private val entryId = TransactionId(UUID.randomUUID())
     private val dao = FakeTransactionTemplateDao()
     private val recordTemplate = mockk<RecordTemplateUseCase>()
+    private val observer = DataObserver()
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
     private lateinit var viewModel: TemplatesViewModel
 
     @Before
@@ -64,11 +68,9 @@ class TemplatesViewModelTest {
             templatesUseCase = TemplatesUseCase(dao, dao, accounts, categories),
             recordTemplate = recordTemplate,
             templateWriter = dao,
-            accountRepository = accounts,
-            categoryRepository = categories,
-            baseCurrencyAct = mockk<BaseCurrencyAct> { coEvery { this@mockk(Unit) } returns "IDR" },
-            accountCreator = mockk(),
-            categoryCreator = mockk(),
+            trash = TemplateTrash(scope, dao, observer),
+            dataObserver = observer,
+            appScope = scope,
         )
     }
 
@@ -83,7 +85,7 @@ class TemplatesViewModelTest {
 
     @Test
     fun `a tap records the template and undo removes that entry`() = runLoadedTest { state ->
-        val template = state().templates!!.first().template
+        val template = state().templates!!.first()
 
         viewModel.onEvent(TemplatesEvent.Record(template))
 
@@ -95,7 +97,7 @@ class TemplatesViewModelTest {
         viewModel.onEvent(TemplatesEvent.Undo(entryId))
 
         eventually(5.seconds) {
-            state().message shouldBe null
+            state().message shouldBe TemplatesMessage.Undone
             coVerify(exactly = 1) { recordTemplate.undo(entryId) }
             verify(exactly = 2) { refreshWidget(WalletBalanceWidgetReceiver::class.java) }
         }
@@ -103,7 +105,7 @@ class TemplatesViewModelTest {
 
     @Test
     fun `an entry that was not recorded or removed is reported`() = runLoadedTest { state ->
-        val template = state().templates!!.first().template
+        val template = state().templates!!.first()
         coEvery { recordTemplate.record(any()) } returns RecordResult.NotRecorded
         coEvery { recordTemplate.undo(any()) } returns false
 
@@ -116,7 +118,7 @@ class TemplatesViewModelTest {
 
     @Test
     fun `the end of an older message keeps the newer one`() = runLoadedTest { state ->
-        val (first, second) = state().templates!!.map { it.template }
+        val (first, second) = state().templates!!
         viewModel.onEvent(TemplatesEvent.Record(second))
         val newer = TemplatesMessage.Recorded(second, entryId)
         eventually(5.seconds) { state().message shouldBe newer }
@@ -127,32 +129,41 @@ class TemplatesViewModelTest {
     }
 
     @Test
-    fun `an edit is stored`() = runLoadedTest { state ->
-        viewModel.onEvent(TemplatesEvent.Save(coffee.copy(title = "Kopi susu", amount = 22_000.0)))
+    fun `a template without an amount asks for the form`() = runLoadedTest { state ->
+        val template = state().templates!!.first()
+        coEvery { recordTemplate.record(any()) } returns RecordResult.NeedsAmount
 
-        eventually(5.seconds) { state().names() shouldBe listOf("Kopi susu", "Parkir") }
-        dao.findById(coffee.id)?.amount shouldBe 22_000.0
+        viewModel.onEvent(TemplatesEvent.Record(template))
+
+        eventually(5.seconds) { state().message shouldBe TemplatesMessage.NeedsAmount(template) }
     }
 
     @Test
-    fun `a deleted template leaves the list`() = runLoadedTest { state ->
-        viewModel.onEvent(TemplatesEvent.Delete(coffee.id))
+    fun `a deleted template leaves the list and undo brings back the same row`() = runLoadedTest { state ->
+        viewModel.onEvent(TemplatesEvent.Delete(coffee))
 
-        eventually(5.seconds) { state().names() shouldBe listOf("Parkir") }
+        eventually(5.seconds) {
+            state().names() shouldBe listOf("Parkir")
+            state().message shouldBe TemplatesMessage.Deleted(coffee)
+        }
+
+        viewModel.onEvent(TemplatesEvent.Restore(coffee))
+
+        eventually(5.seconds) { state().names() shouldBe listOf("Kopi", "Parkir") }
+        dao.findById(coffee.id) shouldBe coffee
     }
 
     @Test
-    fun `a new order is stored`() = runLoadedTest { state ->
-        val (first, second) = state().templates!!
+    fun `a move is stored`() = runLoadedTest { state ->
+        viewModel.onEvent(TemplatesEvent.Move(from = 1, to = 0))
 
-        viewModel.onEvent(
-            TemplatesEvent.Reorder(listOf(second.withNewOrderNum(0.0), first.withNewOrderNum(1.0)))
-        )
-
-        eventually(5.seconds) { state().names() shouldBe listOf("Parkir", "Kopi") }
+        eventually(5.seconds) {
+            state().names() shouldBe listOf("Parkir", "Kopi")
+            dao.findAll().map { it.title } shouldBe listOf("Parkir", "Kopi")
+        }
     }
 
-    private fun TemplatesState.names() = templates?.map { it.template.name }
+    private fun TemplatesState.names() = templates?.map { it.name }
 
     private fun template(title: String, orderNum: Double) = TransactionTemplateEntity(
         title = title,

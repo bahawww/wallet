@@ -67,9 +67,18 @@ import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitHaptic
 import com.ivy.ui.motion.backdropBlur
 
-/** [isApart] = below the line: Hapus. */
+/** [isApart] = below the line: Hapus. [isSpoken] = only an action of TalkBack, for a button of the row itself. */
 @Immutable
-class HoldAction(val label: String, @DrawableRes val icon: Int, val isApart: Boolean = false, val onClick: () -> Unit)
+class HoldAction(
+    val label: String,
+    @DrawableRes val icon: Int,
+    val isApart: Boolean = false,
+    val isSpoken: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/** True in the copy of a row above its menu: there a button of the row is not drawn. */
+val LocalIsHeldRow = compositionLocalOf { false }
 
 private val CardSide = 8.dp
 private val CardMin = 74.dp
@@ -108,6 +117,7 @@ internal fun Modifier.holdActions(): Modifier {
  */
 @Composable
 fun HoldMenu(title: String, actions: List<HoldAction>, modifier: Modifier = Modifier, row: @Composable () -> Unit) {
+    val shown = actions.filterNot { it.isSpoken }
     if (actions.isEmpty()) {
         Box(modifier) { row() }
         return
@@ -133,7 +143,7 @@ fun HoldMenu(title: String, actions: List<HoldAction>, modifier: Modifier = Modi
                 },
                 onPick = { index ->
                     isOpen = false
-                    actions.getOrNull(index)?.onClick?.invoke()
+                    shown.getOrNull(index)?.onClick?.invoke()
                 },
             )
             .semantics(mergeDescendants = true) { customActions = spoken }
@@ -144,7 +154,7 @@ fun HoldMenu(title: String, actions: List<HoldAction>, modifier: Modifier = Modi
     }
     if (isOpen) {
         KitLayer(KitLayerKind.Hold, onDismiss = { isOpen = false }) {
-            HeldRow(held, actions, onDone = { isOpen = false }, row = row)
+            HeldRow(held, shown, onDone = { isOpen = false }, row = row)
         }
     }
 }
@@ -238,7 +248,7 @@ private fun HeldRow(held: Held, actions: List<HoldAction>, onDone: () -> Unit, r
                             .padding(horizontal = CardPadding, vertical = 6.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        row()
+                        CompositionLocalProvider(LocalIsHeldRow provides true, content = row)
                         // The row on the card does nothing
                         Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
                     }

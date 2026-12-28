@@ -6,32 +6,27 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
-import com.ivy.base.legacy.refreshWidget
-import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
-import com.ivy.data.model.Account as DomainAccount
-import com.ivy.data.model.Category
+import com.ivy.base.di.AppCoroutineScope
 import com.ivy.data.model.TransactionId
-import com.ivy.data.repository.AccountRepository
-import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.DataObserver
+import com.ivy.data.db.dao.write.WriteTransactionTemplateDao
 import com.ivy.domain.usecase.template.RecordResult
 import com.ivy.domain.usecase.template.RecordTemplateUseCase
 import com.ivy.domain.usecase.template.Template
 import com.ivy.domain.usecase.template.TemplatesUseCase
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.ui.ComposeViewModel
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
+import com.ivy.base.legacy.refreshWidget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import timber.log.Timber
+import kotlin.coroutines.cancellation.CancellationException
 
 @Stable
 @HiltViewModel
@@ -39,18 +34,12 @@ class TemplatesViewModel @Inject constructor(
     private val templatesUseCase: TemplatesUseCase,
     private val recordTemplate: RecordTemplateUseCase,
     private val templateWriter: WriteTransactionTemplateDao,
-    private val accountRepository: AccountRepository,
-    private val categoryRepository: CategoryRepository,
-    private val baseCurrencyAct: BaseCurrencyAct,
-    private val accountCreator: AccountCreator,
-    private val categoryCreator: CategoryCreator,
+    private val trash: TemplateTrash,
+    private val dataObserver: DataObserver,
+    @AppCoroutineScope
+    private val appScope: CoroutineScope,
 ) : ComposeViewModel<TemplatesState, TemplatesEvent>() {
-    private var templates by mutableStateOf<ImmutableList<TemplateItem>?>(null)
-    private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
-    private var categories by mutableStateOf<ImmutableList<Category>>(persistentListOf())
-    private var baseCurrency by mutableStateOf("")
-    private var reordering by mutableStateOf(false)
-    private var editing by mutableStateOf<TemplateEdit?>(null)
+    private var templates by mutableStateOf<ImmutableList<Template>?>(null)
     private var message by mutableStateOf<TemplatesMessage?>(null)
     private var loadJob: Job? = null
 
@@ -58,17 +47,10 @@ class TemplatesViewModel @Inject constructor(
     override fun uiState(): TemplatesState {
         LaunchedEffect(Unit) {
             load()
+            dataObserver.writeEvents.collect { load() }
         }
 
-        return TemplatesState(
-            templates = templates,
-            accounts = accounts,
-            categories = categories,
-            baseCurrency = baseCurrency,
-            reordering = reordering,
-            editing = editing,
-            message = message,
-        )
+        return TemplatesState(templates = templates, message = message)
     }
 
     override fun onEvent(event: TemplatesEvent) {
@@ -77,26 +59,16 @@ class TemplatesViewModel @Inject constructor(
             is TemplatesEvent.Undo -> undo(event.id)
             // A newer message can be there already
             is TemplatesEvent.MessageShown -> if (message == event.message) message = null
-            is TemplatesEvent.Edit -> editing = TemplateEdit(event.template)
-            TemplatesEvent.Dismiss -> editing = null
-            is TemplatesEvent.Save -> write { templateWriter.save(event.template) }
-            is TemplatesEvent.Delete -> write { templateWriter.deleteById(event.id) }
-            is TemplatesEvent.SetReordering -> reordering = event.reordering
-            is TemplatesEvent.Reorder -> write {
-                templateWriter.saveMany(event.templates.map { it.template.entity })
+            is TemplatesEvent.Delete -> write {
+                trash.delete(event.template.id)
+                message = TemplatesMessage.Deleted(event.template)
             }
 
-            is TemplatesEvent.CreateAccount -> viewModelScope.launch {
-                accountCreator.createAccount(event.data) { load() }
+            is TemplatesEvent.Restore -> trash.restore(event.template) {
+                message = TemplatesMessage.NotSaved
             }
 
-            is TemplatesEvent.CreateCategory -> viewModelScope.launch {
-                categoryCreator.createCategory(event.data) { load() }
-            }
-
-            is TemplatesEvent.EditCategory -> viewModelScope.launch {
-                categoryCreator.editCategory(event.category) { load() }
-            }
+            is TemplatesEvent.Move -> move(event.from, event.to)
         }
     }
 
@@ -108,25 +80,50 @@ class TemplatesViewModel @Inject constructor(
                     refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 }
 
-                RecordResult.NotRecorded, RecordResult.NeedsAmount -> message = TemplatesMessage.NotRecorded(template)
+                RecordResult.NeedsAmount -> message = TemplatesMessage.NeedsAmount(template)
+                RecordResult.NotRecorded -> message = TemplatesMessage.NotRecorded(template)
                 RecordResult.Ignored -> Unit
             }
         }
     }
 
+    /** "Batalin" can come after the page is gone. */
     private fun undo(id: TransactionId) {
-        viewModelScope.launch {
-            if (recordTemplate.undo(id)) {
+        appScope.launch {
+            message = if (recordTemplate.undo(id)) {
                 refreshWidget(WalletBalanceWidgetReceiver::class.java)
+                TemplatesMessage.Undone
             } else {
-                message = TemplatesMessage.UndoFailed
+                TemplatesMessage.UndoFailed
             }
         }
     }
 
+    /** The list shows the new order at once. Only the rows that moved are written. */
+    private fun move(from: Int, to: Int) {
+        val old = templates ?: return
+        if (from !in old.indices || to !in old.indices) return
+        val moved = old.toMutableList()
+            .apply { add(to, removeAt(from)) }
+            .mapIndexed { index, template ->
+                template.copy(entity = template.entity.copy(orderNum = index.toDouble()))
+            }
+        templates = moved.toImmutableList()
+        val previous = old.map { it.entity }.toSet()
+        write { templateWriter.saveMany(moved.map { it.entity }.filterNot { it in previous }) }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
     private fun write(action: suspend () -> Unit) {
         viewModelScope.launch {
-            action()
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Cannot write a template")
+                message = TemplatesMessage.NotSaved
+            }
             load()
         }
     }
@@ -135,26 +132,7 @@ class TemplatesViewModel @Inject constructor(
         // A slower earlier load must not overwrite this one
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val newTemplates = templatesUseCase.findAll().map(::TemplateItem).toImmutableList()
-            val newAccounts = accountRepository.findAll().map { it.toStripAccount() }
-            val newCategories = categoryRepository.findAll()
-            val newBaseCurrency = baseCurrencyAct(Unit)
-            Snapshot.withMutableSnapshot {
-                templates = newTemplates
-                accounts = newAccounts.toImmutableList()
-                categories = newCategories.toImmutableList()
-                baseCurrency = newBaseCurrency
-            }
+            templates = templatesUseCase.findAll().toImmutableList()
         }
     }
-
-    private fun DomainAccount.toStripAccount(): Account = Account(
-        name = name.value,
-        color = color.value,
-        currency = asset.code,
-        icon = icon?.id,
-        orderNum = orderNum,
-        includeInBalance = includeInBalance,
-        id = id.value,
-    )
 }
