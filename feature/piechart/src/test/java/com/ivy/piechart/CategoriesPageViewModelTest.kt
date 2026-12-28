@@ -5,6 +5,10 @@ import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
+import com.ivy.data.DataObserver
+import com.ivy.domain.money.InsightFilter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.model.Account
@@ -47,6 +51,16 @@ class CategoriesPageViewModelTest {
     private lateinit var context: IvyWalletCtx
     private val expenses = PieChartStatisticScreen(TransactionType.EXPENSE)
     private val food = categoryAmount("Food", 3.0)
+    private val filter = MutableStateFlow(InsightFilter())
+    private val bank = Account(
+        id = AccountId(accountId),
+        name = NotBlankTrimmedString.unsafe("Bank"),
+        asset = AssetCode.unsafe("USD"),
+        color = ColorInt(0),
+        icon = null,
+        includeInBalance = true,
+        orderNum = 0.0,
+    )
 
     @Before
     fun setup() {
@@ -63,10 +77,10 @@ class CategoriesPageViewModelTest {
                 delay(100)
                 onEvent(CategoriesPageEvent.OnSetPeriod(monthOfThisYear(6)))
 
-                eventually(5.seconds) { state().chart?.total shouldBe 6.0 }
+                eventually(5.seconds) { state().data?.chart?.total shouldBe 6.0 }
                 state().period shouldBe monthOfThisYear(6)
                 delay(600)
-                state().chart?.total shouldBe 6.0
+                state().data?.chart?.total shouldBe 6.0
                 context.selectedPeriod shouldBe monthOfThisYear(6)
             }
         }
@@ -77,13 +91,13 @@ class CategoriesPageViewModelTest {
         viewModel().run {
             runAsyncTest { state ->
                 onEvent(CategoriesPageEvent.OnSetPeriod(monthOfThisYear(5)))
-                eventually(5.seconds) { state().chart?.total shouldBe 5.0 }
+                eventually(5.seconds) { state().data?.chart?.total shouldBe 5.0 }
 
                 onEvent(CategoriesPageEvent.OnSetPeriod(monthOfThisYear(6)))
                 delay(100)
-                state().chart?.total shouldBe 5.0
+                state().data?.chart?.total shouldBe 5.0
                 state().period shouldBe monthOfThisYear(5)
-                eventually(5.seconds) { state().chart?.total shouldBe 6.0 }
+                eventually(5.seconds) { state().data?.chart?.total shouldBe 6.0 }
                 state().period shouldBe monthOfThisYear(6)
             }
         }
@@ -94,17 +108,17 @@ class CategoriesPageViewModelTest {
         viewModel(food).run {
             runAsyncTest { state ->
                 onEvent(CategoriesPageEvent.OnStart(expenses))
-                eventually(5.seconds) { state().chart shouldNotBe null }
+                eventually(5.seconds) { state().data shouldNotBe null }
                 onEvent(CategoriesPageEvent.OnSelect(food.key))
 
                 open(expenses)
-                state().chart shouldNotBe null
+                state().data shouldNotBe null
                 state().selectedKey shouldBe food.key
 
                 open(PieChartStatisticScreen(TransactionType.INCOME))
-                state().chart shouldBe null
+                state().data shouldBe null
                 state().selectedKey shouldBe null
-                state().transactionType shouldBe TransactionType.INCOME
+                state().type shouldBe TransactionType.INCOME
             }
         }
     }
@@ -114,7 +128,7 @@ class CategoriesPageViewModelTest {
         viewModel(food).run {
             runAsyncTest { state ->
                 onEvent(CategoriesPageEvent.OnStart(expenses))
-                eventually(5.seconds) { state().chart shouldNotBe null }
+                eventually(5.seconds) { state().data shouldNotBe null }
 
                 onEvent(CategoriesPageEvent.OnSelect(food.key))
                 state().selectedKey shouldBe food.key
@@ -134,36 +148,105 @@ class CategoriesPageViewModelTest {
             viewModel(transactionCount = count).run {
                 runAsyncTest { state ->
                     onEvent(CategoriesPageEvent.OnStart(expenses))
-                    eventually(5.seconds) { state().chart shouldNotBe null }
-                    state().hasTransactions shouldBe expected
+                    eventually(5.seconds) { state().data shouldNotBe null }
+                    state().data?.hasTransactions shouldBe expected
                 }
             }
         }
     }
 
     @Test
-    fun `a chart without an account filter knows the accounts that it is of`() {
+    fun `the page of a category gets the accounts of the filter, none without a filter`() {
         viewModel().run {
             runAsyncTest { state ->
                 onEvent(CategoriesPageEvent.OnStart(expenses))
+                eventually(5.seconds) { state().data?.accountIds shouldBe emptyList() }
 
-                eventually(5.seconds) { state().accountIdFilterList shouldBe listOf(accountId) }
+                filter.value = InsightFilter(accounts = setOf(accountId))
+                eventually(5.seconds) { state().data?.accountIds shouldBe listOf(accountId) }
+            }
+        }
+    }
+
+    @Test
+    fun `the filter leaves only its categories, and another one clears the selection`() {
+        val leisure = categoryAmount("Fun", 1.0)
+        viewModel(food, leisure).run {
+            runAsyncTest { state ->
+                onEvent(CategoriesPageEvent.OnStart(expenses))
+                eventually(5.seconds) { state().data shouldNotBe null }
+                onEvent(CategoriesPageEvent.OnSelect(food.key))
+                state().selectedKey shouldBe food.key
+
+                filter.value = InsightFilter(categories = setOf(leisure.category?.id?.value))
+
+                eventually(5.seconds) {
+                    state().data?.chart?.rows shouldBe listOf(leisure)
+                    state().data?.chart?.total shouldBe 1.0
+                    state().selectedKey shouldBe null
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a month is compared with the one before when something was recorded then`() {
+        val gone = categoryAmount("Fun", 7.0)
+        listOf(true, false).forEach { recorded ->
+            viewModel(food, before = listOf(gone), recordedBefore = recorded).run {
+                runAsyncTest { state ->
+                    onEvent(CategoriesPageEvent.OnSetPeriod(monthOfLastYear(5)))
+
+                    eventually(5.seconds) {
+                        state().data?.lines?.map { it.item.key to it.change } shouldBe if (recorded) {
+                            listOf(food.key to 3.0, gone.key to -7.0)
+                        } else {
+                            listOf(food.key to null)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a failed read says so, and trying again reads once more`() {
+        viewModel(food, failures = 1).run {
+            runAsyncTest { state ->
+                onEvent(CategoriesPageEvent.OnStart(expenses))
+                eventually(5.seconds) { state().isFailed shouldBe true }
+                state().data shouldBe null
+
+                onEvent(CategoriesPageEvent.OnRetry)
+
+                eventually(5.seconds) { state().data?.chart?.rows shouldBe listOf(food) }
+                state().isFailed shouldBe false
+            }
+        }
+    }
+
+    @Test
+    fun `the page of an account names it and does not follow the filter of Insight`() {
+        filter.value = InsightFilter(categories = setOf(UUID.randomUUID()))
+        coEvery { accountRepository.findById(any()) } returns bank
+        val screen = PieChartStatisticScreen(
+            type = TransactionType.EXPENSE,
+            accountList = persistentListOf(accountId),
+        )
+        viewModel(food).run {
+            runAsyncTest { state ->
+                onEvent(CategoriesPageEvent.OnStart(screen))
+
+                eventually(5.seconds) { state().data?.chart?.rows shouldBe listOf(food) }
+                state().accountName shouldBe "Bank"
+                state().data?.accountIds shouldBe listOf(accountId)
             }
         }
     }
 
     @Test
     fun `the chart of a report follows the edits of its transactions`() {
-        val account = Account(
-            id = AccountId(accountId),
-            name = NotBlankTrimmedString.unsafe("Bank"),
-            asset = AssetCode.unsafe("USD"),
-            color = ColorInt(0),
-            icon = null,
-            includeInBalance = true,
-            orderNum = 0.0,
-        )
-        coEvery { accountRepository.findById(any()) } returns account
+        coEvery { accountRepository.findById(any()) } returns bank
         val edited = expense(10)
         val deleted = expense(20)
         val screen = PieChartStatisticScreen(
@@ -176,21 +259,24 @@ class CategoriesPageViewModelTest {
                 saved(edited, deleted)
                 onEvent(CategoriesPageEvent.OnStart(screen))
                 state().hasPeriod shouldBe false
-                eventually(5.seconds) { state().chart?.total shouldBe 30.0 }
+                eventually(5.seconds) { state().data?.chart?.total shouldBe 30.0 }
 
                 saved(edited.copy(amount = 7.toBigDecimal()))
                 onEvent(CategoriesPageEvent.OnStart(screen))
-                eventually(5.seconds) { state().chart?.total shouldBe 7.0 }
+                eventually(5.seconds) { state().data?.chart?.total shouldBe 7.0 }
 
                 saved()
                 onEvent(CategoriesPageEvent.OnStart(screen))
-                eventually(5.seconds) { state().chart?.total shouldBe 0.0 }
+                eventually(5.seconds) { state().data?.chart?.total shouldBe 0.0 }
             }
         }
     }
 
     private fun monthOfThisYear(value: Int) =
         TimePeriod(month = Month.fromMonthValue(value), year = LocalDate.now().year)
+
+    private fun monthOfLastYear(value: Int) =
+        TimePeriod(month = Month.fromMonthValue(value), year = LocalDate.now().year - 1)
 
     private fun monthOf(input: PieChartAct.Input): Int = with(UtcTimeConverter) {
         input.range.from().toLocalDate().monthValue
@@ -211,6 +297,9 @@ class CategoriesPageViewModelTest {
     private fun viewModel(
         vararg categories: CategoryAmount,
         transactionCount: Long = 1,
+        before: List<CategoryAmount> = emptyList(),
+        recordedBefore: Boolean = false,
+        failures: Int = 0,
     ): CategoriesPageViewModel {
         val settingsDao = mockk<SettingsDao>()
         coEvery { settingsDao.findFirst() } returns SettingsEntity(
@@ -221,9 +310,14 @@ class CategoriesPageViewModelTest {
         )
         coEvery { transactionRepository.countHappenedTransactions() } returns
             NonNegativeLong.unsafe(transactionCount)
+        coEvery { transactionRepository.findAllBetween(any(), any()) } returns
+            if (recordedBefore) listOf(mockk()) else emptyList()
+        var failuresLeft = failures
+        var calls = 0
         val pieChartAct = mockk<PieChartAct>()
         coEvery { pieChartAct(any()) } coAnswers {
             delay(300)
+            if (failuresLeft-- > 0) error("No database")
             val input = firstArg<PieChartAct.Input>()
             val picked = input.existingTransactions
             // The month is the amount, so that a total tells which month it is of
@@ -232,8 +326,11 @@ class CategoriesPageViewModelTest {
             } else {
                 picked.sumOf { it.amount.toDouble() }
             }
+            // The second read of a comparison is of the month before
+            val isBefore = before.isNotEmpty() && recordedBefore && calls++ > 0
+            val rows = if (isBefore) before else categories.toList()
             PieChartAct.Output(
-                expenses = CategoryTotals(total, categories.toList().toImmutableList()),
+                expenses = CategoryTotals(total, rows.toImmutableList()),
                 income = CategoryTotals.Nothing,
                 accountIds = persistentListOf(accountId)
             )
@@ -246,7 +343,12 @@ class CategoriesPageViewModelTest {
             timeConverter = UtcTimeConverter,
             transactionRepository = transactionRepository,
             transactionMapper = transactionMapper,
-            shouldHideIncomeAct = mockk { coEvery { this@mockk(Unit) } returns false },
+            accountRepository = accountRepository,
+            sortedCategoriesAct = mockk { coEvery { this@mockk(any()) } returns emptyList() },
+            insightFilter = mockk { every { filter } returns this@CategoriesPageViewModelTest.filter },
+            monthlySpendingUseCase = mockk(),
+            exchangeRatesRepository = mockk { every { findAll() } returns flowOf(emptyList()) },
+            dataObserver = DataObserver(),
         )
     }
 }

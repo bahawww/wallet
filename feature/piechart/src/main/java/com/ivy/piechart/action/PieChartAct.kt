@@ -1,6 +1,5 @@
 package com.ivy.piechart.action
 
-import androidx.compose.ui.graphics.toArgb
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
@@ -10,7 +9,6 @@ import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.design.l0_system.RedLight
 import com.ivy.frp.action.FPAction
 import com.ivy.legacy.data.model.FromToTimeRange
 import com.ivy.legacy.datamodel.Account
@@ -21,12 +19,14 @@ import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.category.LegacyCategoryIncomeWithAccountFiltersAct
 import com.ivy.wallet.domain.action.transaction.LegacyCalcTrnsIncomeExpenseAct
 import com.ivy.wallet.domain.action.transaction.TrnsWithRangeAndAccFiltersAct
-import com.ivy.wallet.domain.pure.account.filterExcluded
 import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+
+/** The category of the transfers of an account. It is not saved anywhere. */
+internal val TransferCategoryId = CategoryId(UUID(0L, 1L))
 
 /** The income and the expenses of the categories. Both come from one read of the transactions. */
 class PieChartAct @Inject constructor(
@@ -39,10 +39,10 @@ class PieChartAct @Inject constructor(
 
     private val accountTransfersCategory =
         Category(
-            name = NotBlankTrimmedString.unsafe(stringRes(R.string.account_transfers)),
-            color = ColorInt(RedLight.toArgb()),
+            name = NotBlankTrimmedString.unsafe(stringRes(R.string.k3_common_transfer)),
+            color = ColorInt(0),
             icon = IconAsset.unsafe("transfer"),
-            id = CategoryId(UUID.randomUUID()),
+            id = TransferCategoryId,
             orderNum = 0.0,
         )
 
@@ -75,8 +75,9 @@ class PieChartAct @Inject constructor(
 
     private suspend fun usableAccounts(accountIdFilterList: List<UUID>): List<Account> {
         val all = accountsAct(Unit)
+        // Without a filter all accounts count, also those out of the total
         return if (accountIdFilterList.isEmpty()) {
-            filterExcluded(all)
+            all
         } else {
             all.filter { it.id in accountIdFilterList }
         }

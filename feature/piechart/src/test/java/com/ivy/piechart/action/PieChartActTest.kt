@@ -103,14 +103,14 @@ class PieChartActTest {
     }
 
     @Test
-    fun `without an account filter the chart is of the accounts in the balance`() = runTest {
+    fun `without an account filter the chart is of all accounts`() = runTest {
         coEvery { transactionsAct(any()) } returns listOf(expense(30.0, food))
 
         val output = pieChartAct(
             input(treatTransferAsIncExp = false).copy(accountIdFilterList = emptyList())
         )
 
-        output.accountIds shouldBe listOf(cash.id, bank.id)
+        output.accountIds shouldBe listOf(cash.id, bank.id, savings.id)
     }
 
     @Test

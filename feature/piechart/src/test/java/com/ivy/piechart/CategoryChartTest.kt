@@ -1,8 +1,6 @@
 package com.ivy.piechart
 
-import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Test
@@ -10,86 +8,68 @@ import org.junit.Test
 class CategoryChartTest {
 
     @Test
-    fun `a category gets the tone that is closest to its own color`() {
-        val amounts = listOf(
-            categoryAmount("Food", 50.0, color = 0xFFE67B45),
-            categoryAmount("Groceries", 40.0, color = 0xFFAAF2E0),
-            categoryAmount("Bills", 30.0, color = 0xFF352680),
-            categoryAmount("Transport", 20.0, color = 0xFF457BE6),
-            categoryAmount("Fun", 10.0, color = 0xFFFF4CA6),
-        )
+    fun `up to seven categories each have their own stack`() {
+        val chart = chart(List(7) { categoryAmount("Category $it", 70.0 - it) })
 
-        chart(amounts).rows.map { it.tone } shouldContainExactly listOf(
-            ChartTone.Orange,
-            ChartTone.Green,
-            ChartTone.Purple,
-            ChartTone.Blue,
-            ChartTone.Pink
-        )
+        chart.parts.map { it.category } shouldContainExactly chart.rows
     }
 
     @Test
-    fun `categories of the same color get different tones that do not depend on the amounts`() {
-        val names = List(ChartTone.Colored.size) { "Category $it" }
-        fun tones(names: List<String>) = chart(
-            names.mapIndexed { index, name ->
-                categoryAmount(
-                    name = name,
-                    amount = 100.0 - index,
-                    color = 0xFF6B4DFF,
-                    orderNum = name.last().digitToInt().toDouble()
-                )
-            }
-        ).rows.associate { it.key to it.tone }
+    fun `with more than seven the six largest keep theirs and the others are one`() {
+        val chart = chart(List(9) { categoryAmount("Category $it", 90.0 - it) })
 
-        val tones = tones(names)
-
-        tones.values.toList().shouldBeUnique()
-        tones.values.first() shouldBe ChartTone.Purple
-        tones(names.reversed()) shouldBe tones
-    }
-
-    @Test
-    fun `what has no category takes a tone that no category wants`() {
-        val rows = chart(
-            listOf(
-                categoryAmount(null, 50.0),
-                categoryAmount("Food", 40.0, color = 0xFFE67B45),
-                categoryAmount("Gray", 30.0, color = 0xFF808080),
-            )
-        ).rows
-
-        rows.map { it.tone } shouldContainExactly
-            listOf(ChartTone.Purple, ChartTone.Orange, ChartTone.Green)
-    }
-
-    @Test
-    fun `small categories share the last part of the strip`() {
-        val chart = chart(List(12) { categoryAmount("Category $it", 120.0 - it) })
-
-        chart.rows.size shouldBe 12
-        chart.parts.size shouldBe 8
-        chart.parts.sumOf { it.share } shouldBe (1.0 plusOrMinus 1e-9)
+        chart.rows.size shouldBe 9
+        chart.parts.size shouldBe 7
+        chart.parts.take(6).map { it.category } shouldContainExactly chart.rows.take(6)
         val small = chart.parts.last()
-        small.amount shouldBe (0 until 5).sumOf { 109.0 + it }
-        small.tone shouldBe ChartTone.Neutral
-        chart.rows.filter { it.overlaps(small) } shouldContainExactly chart.rows.takeLast(5)
-        chart.parts.filter { it.overlaps(chart.rows.last()) } shouldContainExactly listOf(small)
+        small.key shouldBe SmallCategoriesKey
+        small.category shouldBe null
+        small.categories shouldContainExactly chart.rows.takeLast(3)
+        small.amount shouldBe 84.0 + 83.0 + 82.0
+        chart.parts.sumOf { it.amount } shouldBe chart.total
     }
 
     @Test
-    fun `one small category keeps its own part`() {
-        val chart = chart(List(8) { categoryAmount("Category $it", 80.0 - it) })
+    fun `the change is the amount less the one of the time before`() {
+        val before = totals(categoryAmount("Food", 5.0), categoryAmount("Fun", 2.0))
 
-        chart.parts shouldBe chart.rows
+        val lines = totals(categoryAmount("Food", 8.0), categoryAmount("Bills", 3.0)).lines(before)
+
+        lines.map { it.item.category?.name?.value } shouldContainExactly listOf("Food", "Bills", "Fun")
+        lines.map { it.amount } shouldContainExactly listOf(8.0, 3.0, 0.0)
+        lines.map { it.change } shouldContainExactly listOf(3.0, 3.0, -2.0)
     }
 
     @Test
-    fun `a month without categories has an empty chart`() {
-        chart(emptyList()) shouldBe
-            CategoryChart(0.0, emptyList<ChartShare>().toImmutableList(), emptyList<ChartShare>().toImmutableList())
+    fun `without anything before there is no change`() {
+        totals(categoryAmount("Food", 8.0)).lines(before = null).single().change shouldBe null
     }
 
-    private fun chart(amounts: List<CategoryAmount>): CategoryChart =
-        CategoryTotals(total = amounts.sumOf { it.amount }, categories = amounts.toImmutableList()).toChart()
+    @Test
+    fun `a group without an amount stays empty also when the time before had one`() {
+        CategoryTotals.Nothing.lines(totals(categoryAmount("Food", 5.0))) shouldBe emptyList()
+    }
+
+    @Test
+    fun `the filter keeps its categories and the order of the user decides between equal ones`() {
+        val food = categoryAmount("Food", 5.0)
+        val bills = categoryAmount("Bills", 5.0)
+        val leisure = categoryAmount("Fun", 9.0)
+        val order = listOf(bills, food, leisure).withIndex()
+            .associate { checkNotNull(it.value.category).id.value to it.index }
+
+        val all = totals(food, bills, leisure).shownWith(emptySet(), order)
+        all.categories shouldContainExactly listOf(leisure, bills, food)
+        all.total shouldBe 19.0
+
+        val some = totals(food, bills, leisure).shownWith(setOf(food.category?.id?.value), order)
+        some.categories shouldContainExactly listOf(food)
+        some.total shouldBe 5.0
+    }
+
+    private fun totals(vararg amounts: CategoryAmount) =
+        CategoryTotals(amounts.sumOf { it.amount }, amounts.toList().toImmutableList())
+
+    private fun chart(amounts: List<CategoryAmount>) =
+        totals(*amounts.toTypedArray()).toChart()
 }
