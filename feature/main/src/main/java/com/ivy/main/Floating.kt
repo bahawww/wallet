@@ -80,7 +80,6 @@ internal fun floatingOn(screen: Screen?, tab: MainTab): Floating = when {
 }
 
 private fun floatingOfOld(screen: Screen): Floating = when {
-    screen == AccountsScreen -> expenseButton(KitDock.AddOnly, KitTab.Home)
     screen is TransactionsScreen && screen.canAdd ->
         expenseButton(KitDock.AddOnly, KitTab.Home, screen.accountId, screen.categoryId)
 

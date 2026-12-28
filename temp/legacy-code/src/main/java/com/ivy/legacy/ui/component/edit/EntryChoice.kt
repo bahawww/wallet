@@ -2,14 +2,12 @@ package com.ivy.legacy.ui.component.edit
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,15 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivy.data.model.Category
 import com.ivy.design.system.active
-import com.ivy.design.system.chip
-import com.ivy.design.system.exactHeight
 import com.ivy.design.system.iconCircle
 import com.ivy.design.system.onActive
 import com.ivy.design.system.onIconCircle
 import com.ivy.design.system.rowDetail
-import com.ivy.design.system.rowTitle
-import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.ui.component.AccountIcon
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 
@@ -186,85 +179,5 @@ private fun ChoiceItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-/** Where the money of a transfer comes from and where it goes, in the space of the categories. */
-@Composable
-fun TransferChoice(
-    from: Account?,
-    to: Account?,
-    onFrom: () -> Unit,
-    onTo: () -> Unit,
-    modifier: Modifier = Modifier,
-    isKnown: Boolean = true,
-) {
-    Row(
-        modifier = modifier
-            .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 20.dp)
-            .fillMaxWidth()
-            .height(choiceHeight()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        AccountBox(
-            modifier = Modifier
-                .weight(1f)
-                .testTag("from_account"),
-            label = stringResource(R.string.from),
-            account = from,
-            isKnown = isKnown,
-            onClick = onFrom
-        )
-        AccountBox(
-            modifier = Modifier
-                .weight(1f)
-                .testTag("to_account"),
-            label = stringResource(R.string.to),
-            account = to,
-            isKnown = isKnown,
-            onClick = onTo
-        )
-    }
-}
-
-@Composable
-private fun AccountBox(
-    label: String,
-    account: Account?,
-    isKnown: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.chip)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AccountIcon(iconName = account?.icon)
-        val labelStyle = MaterialTheme.typography.rowDetail
-        val nameStyle = MaterialTheme.typography.rowTitle.copy(fontWeight = FontWeight.SemiBold)
-        Column {
-            Text(
-                modifier = Modifier.exactHeight(labelStyle),
-                text = label,
-                style = labelStyle,
-                color = colors.onSurfaceVariant,
-                maxLines = 1
-            )
-            Text(
-                modifier = Modifier.exactHeight(nameStyle),
-                text = account?.name ?: if (isKnown) stringResource(R.string.choose) else "",
-                style = nameStyle,
-                color = if (account != null) colors.onSurface else colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
     }
 }

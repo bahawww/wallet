@@ -36,6 +36,7 @@ import com.ivy.ui.component.LoadingState
 import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.TabBottomSpace
 import com.ivy.ui.component.TabScaffold
+import com.ivy.ui.kit.filter.InsightActions
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 
@@ -43,7 +44,8 @@ private const val LoadingPart = 0.5f
 
 /** The second page of the analysis: how spending and the balance change over time. */
 @Composable
-fun TrendsPage(pages: @Composable () -> Unit) {
+@Suppress("UnusedParameter") // Tren of 3.0 uses it
+fun TrendsPage(pages: @Composable () -> Unit, actions: InsightActions = InsightActions()) {
     val viewModel: TrendsViewModel = screenScopedViewModel()
     TrendsUi(state = viewModel.uiState(), pages = pages, onEvent = viewModel::onEvent)
 }

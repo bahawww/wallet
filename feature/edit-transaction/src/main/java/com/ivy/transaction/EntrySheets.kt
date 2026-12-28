@@ -1,16 +1,9 @@
 package com.ivy.transaction
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,26 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.design.system.rowAmount
-import com.ivy.design.system.tabularNumbers
-import com.ivy.domain.usecase.template.Template
-import com.ivy.legacy.ui.component.CategoryIcon
 import com.ivy.legacy.ui.component.edit.AccountSheet
 import com.ivy.legacy.ui.component.edit.CategorySheet
 import com.ivy.legacy.ui.component.edit.NameSheet
 import com.ivy.legacy.ui.component.tags.ShowTagModal
-import com.ivy.legacy.ui.component.transaction.label
 import com.ivy.legacy.utils.format
 import com.ivy.ui.R
-import com.ivy.ui.component.GroupedListItem
-import com.ivy.ui.component.IconCircle
-import com.ivy.ui.component.PrimaryButton
 import com.ivy.ui.component.QuickChip
-import com.ivy.wallet.ui.theme.modal.IvyModal
-import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
@@ -47,7 +28,7 @@ import com.ivy.wallet.ui.theme.modal.edit.DescriptionModal
 import java.util.UUID
 
 internal enum class EntrySheet {
-    Account, ToAccount, Amount, Category, Delete, Discard, Name, Note, Rate, Tags, Templates
+    Account, ToAccount, Amount, Category, Delete, Name, Note, Rate, Tags
 }
 
 /** One sheet is open at a time. The fee and the forms for an account and a category open over it. */
@@ -204,90 +185,3 @@ internal fun BoxWithConstraintsScope.CommonSheets(
 private val QuickFeeAmounts = listOf(2_500.0, 6_500.0)
 private const val QuickFeeCurrency = "IDR"
 private const val RateDecimals = 12
-
-/** Fills the entry from a template, or keeps what is entered as one. */
-@Composable
-internal fun BoxScope.TemplateSheet(
-    visible: Boolean,
-    templates: List<Template>,
-    baseCurrency: String,
-    canSave: State<Boolean>,
-    onFill: (Template) -> Unit,
-    onSave: () -> Unit,
-    dismiss: () -> Unit,
-) {
-    IvyModal(
-        visible = visible,
-        dismiss = dismiss,
-        PrimaryAction = {
-            PrimaryButton(
-                modifier = Modifier.testTag("save_as_template_button"),
-                text = stringResource(R.string.save_as_template),
-                enabled = canSave.value,
-                onClick = {
-                    dismiss()
-                    onSave()
-                }
-            )
-        }
-    ) {
-        TemplateOptions(templates, baseCurrency) {
-            dismiss()
-            onFill(it)
-        }
-    }
-}
-
-@Composable
-internal fun TemplateOptions(
-    templates: List<Template>,
-    baseCurrency: String,
-    onSelect: (Template) -> Unit,
-) {
-    ModalTitle(text = stringResource(R.string.templates))
-    if (templates.isEmpty()) {
-        Text(
-            modifier = Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp),
-            text = stringResource(R.string.no_templates),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, top = 8.dp, end = 12.dp)
-    ) {
-        templates.forEachIndexed { index, template ->
-            GroupedListItem(
-                modifier = Modifier.testTag("template_option"),
-                index = index,
-                count = templates.size,
-                onSheet = true,
-                onClick = { onSelect(template) },
-                leading = {
-                    if (template.entity.type == TransactionType.TRANSFER) {
-                        IconCircle(R.drawable.ic_custom_transfer)
-                    } else {
-                        CategoryIcon(iconName = template.category?.icon?.id)
-                    }
-                },
-                trailing = {
-                    Text(
-                        text = template.entity.amount.format(
-                            template.account?.asset?.code ?: baseCurrency
-                        ),
-                        style = MaterialTheme.typography.rowAmount.tabularNumbers(),
-                        maxLines = 1
-                    )
-                }
-            ) {
-                Text(
-                    text = template.name ?: stringResource(template.entity.type.label()),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}

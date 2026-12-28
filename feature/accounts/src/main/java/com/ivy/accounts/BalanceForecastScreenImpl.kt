@@ -1,18 +1,38 @@
 package com.ivy.accounts
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import com.ivy.base.model.TransactionType
 import com.ivy.navigation.BalanceForecastScreen
+import com.ivy.navigation.EditPlannedScreen
+import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.navigation
-import com.ivy.ui.R
-import com.ivy.ui.kit.frame.KitBar
-import com.ivy.ui.kit.frame.KitPage
+import com.ivy.navigation.screenScopedViewModel
 
-/** Only its title until the page of 3.0 is there. */
 @Composable
-@Suppress("UnusedParameter")
 fun BalanceForecastScreenImpl(screen: BalanceForecastScreen) {
+    val viewModel: BalanceForecastViewModel = screenScopedViewModel()
+    val state = viewModel.uiState()
     val nav = navigation()
-    val title = R.string.k3_common_balance
-    KitPage(bar = { KitBar(title = stringResource(title), onBack = { nav.back() }) }) {}
+    BalanceForecastUi(
+        state = state,
+        start = screen.month,
+        onEvent = viewModel::onEvent,
+        onBack = { nav.back() },
+        onBill = { bill ->
+            val type = if (bill.isIncome) TransactionType.INCOME else TransactionType.EXPENSE
+            val ruleId = bill.ruleId
+            nav.navigateTo(
+                if (ruleId != null) {
+                    EditPlannedScreen(plannedPaymentRuleId = ruleId, type = type)
+                } else {
+                    EditTransactionScreen(initialTransactionId = bill.id, type = type)
+                }
+            )
+        },
+        onAdd = {
+            nav.navigateTo(
+                EditPlannedScreen(plannedPaymentRuleId = null, type = TransactionType.EXPENSE)
+            )
+        },
+    )
 }

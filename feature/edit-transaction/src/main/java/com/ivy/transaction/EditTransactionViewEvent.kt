@@ -11,7 +11,9 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.wallet.domain.data.CustomExchangeRateState
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
+import com.ivy.navigation.Picked
 import java.time.Instant
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -35,7 +37,7 @@ data class EditTransactionViewState(
     val amount: Double,
     val fee: Double?,
     val canHaveFee: Boolean,
-    /** Something in a new entry that would be lost. The typed amount is not in the state. */
+    /** A new entry is not as it opened anymore: leaving it would lose something. */
     val hasUnsavedInput: Boolean,
     /** Other transactions with the same name, newest first */
     val others: ImmutableList<OtherEntry>,
@@ -44,7 +46,8 @@ data class EditTransactionViewState(
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
     val tags: ImmutableList<Tag>,
-    val transactionAssociatedTags: ImmutableList<TagId>
+    val transactionAssociatedTags: ImmutableList<TagId>,
+    val entry: NewEntryData,
 )
 
 @Immutable
@@ -82,7 +85,20 @@ sealed interface EditTransactionViewEvent {
     data class FillFromTemplate(val template: Template) : EditTransactionViewEvent
 
     /** Neither saves nor closes the entry. The [amount] can still be in the keypad. */
-    data class SaveAsTemplate(val amount: Double) : EditTransactionViewEvent
+    data class SaveAsTemplate(val amount: Double, val onResult: (TemplateResult) -> Unit) :
+        EditTransactionViewEvent
+
+    /** Saves a new entry and closes it. [onSaved] comes before it closes, [onFailed] leaves it open. */
+    data class SaveEntry(val onSaved: () -> Unit, val onFailed: () -> Unit) : EditTransactionViewEvent
+
+    /** Date and time at once. */
+    data class OnDateTimeChanged(val dateTime: LocalDateTime) : EditTransactionViewEvent
+
+    /** The screen is back: what it can choose from may have changed. [picked] goes to the [side]. */
+    data class Refresh(val picked: Picked?, val side: AccountSide) : EditTransactionViewEvent
+
+    /** A transfer to a person is an expense without a category. */
+    data object OnSomeoneElse : EditTransactionViewEvent
     data class CreateCategory(val data: CreateCategoryData) : EditTransactionViewEvent
     data class EditCategory(val updatedCategory: Category) : EditTransactionViewEvent
     data class CreateAccount(val data: CreateAccountData) : EditTransactionViewEvent
@@ -96,5 +112,14 @@ sealed interface EditTransactionViewEvent {
         data class OnTagDelete(val selectedTag: Tag) : TagEvent
         data class OnTagSearch(val query: String) : TagEvent
         data class OnTagEdit(val oldTag: Tag, val newTag: Tag) : TagEvent
+
+        /** A new tag of the open TagSheet. It is on the entry only with [SetTags]. */
+        data class CreateTag(val name: String) : TagEvent
+
+        /** What the TagSheet was saved with, [newName] is still in its field. */
+        data class SetTags(val ids: Set<TagId>, val newName: String?) : TagEvent
+
+        /** To the name of another tag: the two become one. */
+        data class RenameTag(val tag: TagId, val name: String) : TagEvent
     }
 }

@@ -378,20 +378,6 @@ fun ExchangeRateRow(
     }
 }
 
-/** Turns an entry into a payment that is planned for later. */
-@Composable
-fun PlanRow(index: Int, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconValueRow(
-        modifier = modifier.testTag("trn_plan"),
-        index = index,
-        count = count,
-        icon = R.drawable.ic_planned_payments,
-        label = stringResource(R.string.planned_payments_inline),
-        value = null,
-        onClick = onClick
-    )
-}
-
 /** Another entry in a list that only needs the day and the amount. */
 @Composable
 fun DayAmountRow(

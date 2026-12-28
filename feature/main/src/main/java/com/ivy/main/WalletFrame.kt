@@ -14,7 +14,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.navigation.AccountsScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.ExchangeRatesScreen
@@ -43,7 +42,6 @@ import kotlin.reflect.KClass
 
 /** The screens that are still 2.0: they float what they floated there. A screen that is done loses its line. */
 internal val StillOld: Set<KClass<out Screen>> = setOf(
-    AccountsScreen::class,
     TransactionsScreen::class,
     PieChartStatisticScreen::class,
     PlannedPaymentsScreen::class,

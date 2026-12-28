@@ -73,6 +73,7 @@ internal object EntryFixture {
             customExchangeRateState = CustomExchangeRateState(),
             tags = persistentListOf(),
             transactionAssociatedTags = persistentListOf(),
+            entry = NewEntryData.Empty,
         )
     }
 

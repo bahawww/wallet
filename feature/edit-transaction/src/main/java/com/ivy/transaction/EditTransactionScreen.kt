@@ -8,6 +8,7 @@ import androidx.compose.ui.node.Ref
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.looksLikeFeeId
+import com.ivy.legacy.ui.kit.rememberKitEntry
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
@@ -36,13 +37,20 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
     }
 
     if (screen.initialTransactionId == null) {
-        EntryInput(
+        val state = last.value
+        val amount = started?.amount ?: state?.amount ?: 0.0
+        val entry = rememberKitEntry(
+            // A template starts the keypad again with its amount
+            state?.entry?.fill ?: 0,
+            value = amount,
+            currency = state?.currency
+                ?: uiState.currency.ifEmpty { IvyCurrency.getDefault().code }
+        )
+        NewEntry(
             screen = screen,
-            type = started?.transactionType ?: last.value?.transactionType ?: screen.type,
-            amount = started?.amount ?: last.value?.amount ?: 0.0,
-            currency = last.value?.currency
-                ?: uiState.currency.ifEmpty { IvyCurrency.getDefault().code },
-            state = last.value,
+            state = state,
+            type = started?.transactionType ?: state?.transactionType ?: screen.type,
+            entry = entry,
             onEvent = onEvent
         )
     } else {

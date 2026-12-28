@@ -1,8 +1,5 @@
 package com.ivy.accounts
 
-import com.ivy.legacy.utils.THOUSAND
-import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.shortenAmount
 import com.ivy.wallet.domain.data.IvyCurrency
 import kotlin.math.floor
 import kotlin.math.log10
@@ -43,11 +40,3 @@ private fun roundDown(amount: Double): Double {
         else -> 1
     }
 }
-
-/** Short enough for four of them in a row. */
-internal fun reserveOptionText(amount: Double, currency: String): String =
-    if (IvyCurrency.isCrypto(currency) && amount < THOUSAND) {
-        amount.format(currency)
-    } else {
-        shortenAmount(amount, currency)
-    }

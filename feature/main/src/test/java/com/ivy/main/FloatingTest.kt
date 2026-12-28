@@ -37,14 +37,13 @@ class FloatingTest {
     fun `a screen that is still 2_0 floats what it floated there`() {
         floatingOn(SettingsScreen, MainTab.MORE) shouldBe Floating.Nothing
         floatingOn(ExchangeRatesScreen, MainTab.MORE) shouldBe Floating.Nothing
-        floatingOn(AccountsScreen, MainTab.HOME).dock shouldBe KitDock.AddOnly
         floatingOn(TransactionsScreen(categoryId = id), MainTab.HOME).categoryId shouldBe id
         floatingOn(TransactionsScreen(unspecifiedCategory = true), MainTab.HOME) shouldBe Floating.Nothing
     }
 
     @Test
     fun `in 3_0 Akun has the dock and adds an account`() {
-        val floating = floatingOfNew(AccountsScreen, MainTab.HOME)
+        val floating = floatingOn(AccountsScreen, MainTab.HOME)
 
         floating.dock shouldBe KitDock.Tabs
         floating.tab shouldBe KitTab.Home

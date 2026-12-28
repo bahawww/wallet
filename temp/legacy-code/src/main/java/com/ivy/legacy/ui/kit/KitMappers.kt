@@ -2,9 +2,9 @@ package com.ivy.legacy.ui.kit
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -28,6 +28,7 @@ import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ui.component.edit.rememberAmountEntry
 import com.ivy.ui.R
+import com.ivy.ui.kit.KitIcon
 import com.ivy.ui.kit.benda.AccountFace
 import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.frame.ConfirmPopup
@@ -60,10 +61,11 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Currency
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
-private const val TransferIcon = "kit_cat_transfer"
 private const val DefaultCategoryIcon = "kit_cat_tag"
+private val IconsByName = ConcurrentHashMap<Pair<Locale, String>, KitIcon>()
 private const val CoffeeWord = "kopi"
 private const val Cent = .005
 private val PopupTileSize = 60.dp
@@ -103,7 +105,7 @@ fun Transaction.toUi(
         account?.takeIf { colored }?.let { kitCardColor(it.name.value, it.color.value).tile }
 
     val tile = if (this is Transfer) {
-        TileUi.Icon(iconRes(TransferIcon))
+        TileUi.Icon(R.drawable.kit_cat_transfer)
     } else {
         categoryTile(category?.let { it.icon?.id ?: DefaultCategoryIcon }, title)
     }
@@ -194,8 +196,11 @@ fun Transaction.toBill(
 /** By the name, else the one of the category. Null = the first letter. */
 private fun billIcon(name: String, category: Category?): Int? {
     if (name.isEmpty()) return R.drawable.kit_cat_question
+    // The search goes through the names of all icons, in the language of the app
     @Suppress("DEPRECATION")
-    val byName = kitIconFor(name) { runCatching { stringRes(it) }.getOrDefault("") }
+    val byName = IconsByName.getOrPut(Locale.getDefault() to name) {
+        kitIconFor(name) { runCatching { stringRes(it) }.getOrDefault("") }
+    }
     return when {
         byName.id != DefaultCategoryIcon -> byName.res
         category != null -> iconRes(category.icon?.id ?: DefaultCategoryIcon)

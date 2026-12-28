@@ -1,241 +1,202 @@
 package com.ivy.home
 
-import com.ivy.base.legacy.Transaction
-import com.ivy.base.legacy.TransactionHistoryItem
-import com.ivy.base.model.TransactionType
-import com.ivy.base.time.TimeProvider
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
-import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
+import com.ivy.data.model.Expense
+import com.ivy.data.model.Income
+import com.ivy.data.model.PositiveValue
+import com.ivy.data.model.Transaction
+import com.ivy.data.model.TransactionId
+import com.ivy.data.model.TransactionMetadata
+import com.ivy.data.model.isOpening
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.legacy.data.AppBaseData
-import com.ivy.legacy.data.LegacyDueSection
-import com.ivy.legacy.data.model.AccountData
-import com.ivy.legacy.data.model.Month
-import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.datamodel.Account as LegacyAccount
-import com.ivy.legacy.ui.component.partsOfTotal
-import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
-import com.ivy.wallet.domain.pure.data.IncomeExpensePair
+import com.ivy.data.model.primitive.PositiveDouble
+import com.ivy.domain.money.MoneyContext
+import com.ivy.domain.money.openingTransaction
+import com.ivy.domain.usecase.account.AccountOrder
+import com.ivy.home.customerjourney.CustomerJourneyCardModel
+import com.ivy.ui.kit.model.KitInterval
+import com.ivy.ui.kit.model.KitPeriod
+import com.ivy.ui.kit.model.KitUnit
+import com.ivy.ui.testing.kit.FxBill
+import com.ivy.ui.testing.kit.FxCycle
+import com.ivy.ui.testing.kit.FxExtraAccount
+import com.ivy.ui.testing.kit.FxTx
+import com.ivy.ui.testing.kit.KitFixture
+import com.ivy.ui.testing.kit.KitFixtureDomain
+import io.mockk.mockk
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZoneOffset
+import java.time.YearMonth
 import java.util.UUID
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 
-/** The wallet of the mockup, so that a screenshot can be laid next to it. */
+/** The states of the pictures, calculated by the code of the screen from the story of [KitFixture]. */
 internal object HomeFixture {
-    val Today: LocalDate = LocalDate.of(2026, 12, 24)
-    private val FirstDay = Today.withDayOfMonth(1)
+    val December: KitPeriod = KitPeriod.Month(YearMonth.of(2026, 12))
 
-    /** What each day of the month until [Today] costs */
-    val MockupDays: Map<LocalDate, Double> = listOf(
-        144_000, 46_000, 98_000, 100_000, 171_000, 261_000, 77_000, 145_000, 43_000, 378_000, 89_500, 503_000,
-        331_000, 90_100, 409_000, 268_000, 49_000, 136_000, 153_000, 460_500, 32_000, 144_000, 86_400, 45_500
-    ).mapIndexed { index, amount -> FirstDay.plusDays(index.toLong()) to amount.toDouble() }.toMap()
+    /** The same order as on the screen: a later row of a day is earlier that day. */
+    fun inScreenOrder(rows: List<FxTx>): List<FxTx> =
+        rows.mapIndexed { index, tx -> tx.copy(time = LocalTime.of(23, 0).minusSeconds(index.toLong())) }
 
-    const val MockupAverage = 15_550_000.0 / 3
+    fun history(rows: List<FxTx> = KitFixture.All): List<Transaction> =
+        KitFixtureDomain.transactions(inScreenOrder(rows))
 
-    private val Bca = account("BCA")
-    private val Emergency = account("Dana darurat")
-    private val GoPay = account("GoPay")
-    private val Cash = account("Tunai")
+    fun accountId(id: String): UUID = KitFixtureDomain.accountId(id)
 
-    private val Food = category("Makan & minum", "restaurant")
-    private val Transport = category("Transportasi", "transport")
-    private val Shopping = category("Belanja", "shopping")
-    private val Fun = category("Hiburan", "atom")
-    private val Salary = category("Gaji", "cash")
+    fun account(id: String): Account =
+        KitFixtureDomain.accounts().first { it.id.value == accountId(id) }
 
-    fun home(
-        accounts: List<Pair<Account, Double>> = listOf(
-            Bca to 8_465_500.0,
-            Emergency to 2_000_000.0,
-            GoPay to 1_284_500.0,
-            Cash to 700_000.0
-        ),
-        spending: Spending = spending(),
-        history: ImmutableList<TransactionHistoryItem> = December,
-        overdue: ImmutableList<Transaction> = persistentListOf(),
-    ): HomeState {
-        val parts = partsOfTotal(
-            accounts = accounts.map { (account, balance) ->
-                AccountData(
-                    account = account,
-                    balance = balance,
-                    balanceBaseCurrency = null,
-                    monthlyExpenses = 0.0,
-                    monthlyIncome = 0.0
-                )
-            },
-            baseCurrency = "IDR"
+    fun extra(of: FxExtraAccount, order: Int): Account = Account(
+        id = AccountId(accountId(of.name)),
+        name = NotBlankTrimmedString.unsafe(of.name),
+        asset = AssetCode.unsafe(of.currency),
+        color = ColorInt(of.color.toInt()),
+        icon = IconAsset.unsafe(of.icon),
+        includeInBalance = true,
+        orderNum = order.toDouble(),
+    )
+
+    fun opening(account: Account, amount: Long): Transaction = requireNotNull(
+        openingTransaction(
+            account = account,
+            amount = amount.toBigDecimal(),
+            title = NotBlankTrimmedString.unsafe("Saldo awal"),
+            time = instant(LocalDate.of(2025, 9, 1)),
         )
+    )
+
+    /** A subscription that is not paid yet. */
+    fun due(bill: FxBill, date: LocalDate = bill.due): Transaction {
+        val id = TransactionId(UUID.nameUUIDFromBytes("due:${bill.name}".toByteArray()))
+        val value = value(bill.amount)
+        val account = AccountId(accountId(bill.account))
+        val category = CategoryId(KitFixtureDomain.categoryId(bill.category))
+        val metadata = TransactionMetadata(
+            recurringRuleId = KitFixtureDomain.billId(bill),
+            paidForDateTime = null,
+            loanRecordId = null,
+        )
+        val title = NotBlankTrimmedString.unsafe(bill.name)
+        return if (bill.income) {
+            Income(
+                id = id, title = title, description = null, category = category, time = instant(date),
+                settled = false, metadata = metadata, tags = emptyList(), value = value, account = account,
+            )
+        } else {
+            Expense(
+                id = id, title = title, description = null, category = category, time = instant(date),
+                settled = false, metadata = metadata, tags = emptyList(), value = value, account = account,
+            )
+        }
+    }
+
+    fun unpaid(late: Boolean): List<Transaction> = KitFixture.unpaid(late).map { due(it) }
+
+    fun bill(name: String): FxBill = KitFixture.Bills.first { it.name == name }
+
+    private fun value(amount: Long): PositiveValue = PositiveValue(
+        PositiveDouble.unsafe(amount.toDouble()),
+        AssetCode.unsafe(KitFixture.Currency),
+    )
+
+    private fun instant(date: LocalDate): Instant =
+        date.atTime(LocalTime.NOON).atZone(KitFixture.Zone).toInstant()
+
+    fun data(accounts: List<Account>, transactions: List<Transaction>): HomeData = HomeData(
+        accounts = accounts,
+        categories = KitFixtureDomain.categories(),
+        transactions = transactions,
+        money = MoneyContext(
+            today = KitFixture.Today,
+            base = AssetCode.unsafe(KitFixture.Currency),
+            decimals = 0,
+            knownCategories = KitFixtureDomain.categories().map { it.id.value }.toSet(),
+            dayOf = { it.atZone(KitFixture.Zone).toLocalDate() },
+            toBase = { value -> value.amount.value.toBigDecimal() },
+        ),
+        zone = KitFixture.Zone,
+        intervals = KitFixture.Bills.associate { bill ->
+            KitFixtureDomain.billId(bill) to when (bill.cycle) {
+                FxCycle.Once -> null
+                FxCycle.Month -> KitInterval(1, KitUnit.Month)
+                FxCycle.Year -> KitInterval(1, KitUnit.Year)
+            }
+        },
+    )
+
+    fun state(
+        accounts: List<Account> = KitFixtureDomain.accounts(),
+        transactions: List<Transaction> = history() + unpaid(late = true) + unpaid(late = false),
+        period: KitPeriod = December,
+        startDay: Int = 1,
+        unfilled: Set<UUID> = emptySet(),
+        isNewApp: Boolean = false,
+        hasBudgets: Boolean = true,
+        canPickSetup: Boolean = false,
+        tip: CustomerJourneyCardModel? = null,
+    ): HomeState {
+        val data = data(accounts, transactions)
+        val numbers = data.numbers(period, startDay)
+        val order = AccountOrder(mockk<SharedPrefs>(relaxed = true))
+        val wallet = data.wallet(order, unfilled, isNewApp, numbers.days.to, balances = true)
+        val isCurrent = period == December && startDay == 1
+        val recorded = transactions.count { it.settled && !it.id.isOpening }
+        val next = transactions.filter { !it.settled && data.money.dayOf(it.time) >= KitFixture.Today }
+            .minByOrNull { it.time }
         return HomeState(
+            period = period,
+            startDay = startDay,
             isLoading = false,
-            hasTransactions = true,
-            period = TimePeriod(month = Month.fromMonthValue(12), year = 2026),
-            baseData = AppBaseData(
-                baseCurrency = "IDR",
-                accounts = (accounts.map { it.first } + Emergency).distinct().map { account ->
-                    LegacyAccount(id = account.id.value, name = account.name.value, color = 0, currency = "IDR")
-                }.toImmutableList(),
-                categories = persistentListOf(Food, Transport, Shopping, Fun, Salary)
-            ),
-            balance = parts.sumOf { it.amount },
-            parts = parts,
             hideBalance = false,
-            spending = spending,
-            history = history,
-            overdue = LegacyDueSection(
-                trns = overdue,
-                expanded = true,
-                stats = IncomeExpensePair(
-                    income = 0.toBigDecimal(),
-                    expense = overdue.sumOf { it.amount }
-                )
-            ),
-            customerJourneyCard = null,
-            shouldShowAccountSpecificColorInTransactions = false
+            isNewApp = isNewApp,
+            cards = wallet.cards,
+            others = wallet.others,
+            total = wallet.total,
+            hasNoBalance = wallet.hasNoBalance,
+            spent = numbers.spent,
+            income = numbers.income,
+            budgetLeft = KitFixture.Budgets.sumOf { KitFixture.left(it) }.toDouble()
+                .takeIf { hasBudgets && isCurrent },
+            usual = numbers.usual,
+            dueInPeriod = numbers.dueInPeriod,
+            overdue = numbers.overdue,
+            isOverdueExpanded = false,
+            upcoming = numbers.upcoming,
+            nextBill = next?.let(data::bill),
+            history = numbers.history,
+            hasTransactions = recorded > 0,
+            accountToFill = wallet.accountToFill,
+            canPickSetup = canPickSetup,
+            customerJourneyCard = tip,
+            accounts = wallet.accounts,
+            openBill = null,
+            firstYear = 2025,
+            monthlySpending = persistentMapOf(),
         )
     }
 
-    fun emptyHome(): HomeState = home(
-        accounts = listOf(Cash to 0.0),
-        spending = spending(days = emptyMap(), average = null, planned = 0.0),
-        history = persistentListOf()
-    ).copy(hasTransactions = false)
-
-    fun sixAccounts(): List<Pair<Account, Double>> = listOf(
-        Bca to 8_465_500.0,
-        Emergency to 2_000_000.0,
-        GoPay to 1_284_500.0,
-        Cash to 700_000.0,
-        account("Dana") to 215_000.0,
-        account("Kartu kredit") to -350_000.0
-    )
-
-    fun longAmounts(): HomeState = home(
-        accounts = listOf(
-            Bca to 128_465_500_250.0,
-            account("Tabungan pendidikan anak") to 92_000_000_000.0,
-            GoPay to 11_284_500_000.0,
-            Cash to -7_700_000_000.0
-        ),
-        spending = spending(
-            days = MockupDays.mapValues { it.value * 10_000 },
-            average = MockupAverage * 10_000,
-            planned = 0.0
+    fun loading(): HomeState {
+        val state = state()
+        return state.copy(
+            isLoading = true,
+            cards = data(KitFixtureDomain.accounts(), emptyList())
+                .wallet(
+                    order = AccountOrder(mockk<SharedPrefs>(relaxed = true)),
+                    unfilled = emptySet(),
+                    isNewApp = false,
+                    end = KitFixture.Today,
+                    balances = false,
+                ).cards,
+            history = persistentListOf(),
+            overdue = persistentListOf(),
         )
-    )
-
-    fun spending(
-        days: Map<LocalDate, Double> = MockupDays,
-        average: Double? = MockupAverage,
-        planned: Double = 500_000.0,
-        today: LocalDate = Today,
-    ): Spending = spendingOf(
-        from = FirstDay,
-        to = FirstDay.plusMonths(1).minusDays(1),
-        today = today,
-        spentPerDay = days,
-        average = average,
-        planned = planned,
-        currency = "IDR"
-    )
-
-    val Overdue: ImmutableList<Transaction> = persistentListOf(
-        Transaction(
-            accountId = Bca.id.value,
-            type = TransactionType.EXPENSE,
-            amount = 150_000.toBigDecimal(),
-            title = "Internet",
-            categoryId = Shopping.id.value,
-            dueDate = Today.minusDays(2).noon(),
-            id = uuid("overdue")
-        )
-    )
-
-    private val December: ImmutableList<TransactionHistoryItem> = listOf(
-        divider(24, expenses = 45_500.0),
-        expense(24, "Warung Bu Sri", Food, GoPay, 28_000),
-        expense(24, "Gojek", Transport, GoPay, 17_500),
-        divider(23, expenses = 86_400.0, income = 10_000_000.0),
-        expense(23, "Indomaret", Shopping, Cash, 86_400),
-        Transaction(
-            accountId = Bca.id.value,
-            toAccountId = Emergency.id.value,
-            type = TransactionType.TRANSFER,
-            amount = 1_750_000.toBigDecimal(),
-            title = "Simpan ke Dana darurat",
-            dateTime = Today.minusDays(1).noon(),
-            id = uuid("saved")
-        ),
-        Transaction(
-            accountId = Bca.id.value,
-            type = TransactionType.INCOME,
-            amount = 10_000_000.toBigDecimal(),
-            title = "Gaji Desember",
-            categoryId = Salary.id.value,
-            dateTime = Today.minusDays(1).noon(),
-            id = uuid("salary")
-        ),
-        divider(22, expenses = 144_000.0),
-        expense(22, "CGV", Fun, Bca, 120_000),
-        expense(22, "Kopi Kenangan", Food, GoPay, 24_000),
-        divider(20, expenses = 460_500.0),
-        expense(20, "Superindo", Shopping, Bca, 312_500),
-        expense(20, "Bakmi GM", Food, Bca, 148_000)
-    ).toImmutableList()
-
-    private fun divider(day: Int, expenses: Double, income: Double = 0.0) =
-        TransactionHistoryDateDivider(date = Today.withDayOfMonth(day), income = income, expenses = expenses)
-
-    private fun expense(day: Int, title: String, category: Category, account: Account, amount: Int) = Transaction(
-        accountId = account.id.value,
-        type = TransactionType.EXPENSE,
-        amount = amount.toBigDecimal(),
-        title = title,
-        categoryId = category.id.value,
-        dateTime = Today.withDayOfMonth(day).noon(),
-        id = uuid("$day $title")
-    )
-
-    private fun account(name: String) = Account(
-        id = AccountId(uuid(name)),
-        name = NotBlankTrimmedString.unsafe(name),
-        asset = AssetCode.unsafe("IDR"),
-        color = ColorInt(0),
-        icon = null,
-        includeInBalance = true,
-        orderNum = 0.0
-    )
-
-    private fun category(name: String, icon: String) = Category(
-        id = CategoryId(uuid(name)),
-        name = NotBlankTrimmedString.unsafe(name),
-        color = ColorInt(0),
-        icon = IconAsset.unsafe(icon),
-        orderNum = 0.0
-    )
-
-    private fun uuid(name: String): UUID = UUID.nameUUIDFromBytes(name.toByteArray())
-
-    private fun LocalDate.noon(): Instant = atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC)
-
-    object Clock : TimeProvider {
-        override fun getZoneId(): ZoneId = ZoneOffset.UTC
-        override fun utcNow(): Instant = Today.noon()
-        override fun localNow(): LocalDateTime = Today.atTime(LocalTime.NOON)
-        override fun localDateNow(): LocalDate = Today
-        override fun localTimeNow(): LocalTime = LocalTime.NOON
     }
 }

@@ -19,9 +19,11 @@ import com.ivy.wallet.domain.action.exchange.ExchangeAct
 import com.ivy.wallet.domain.action.transaction.CalcTrnsIncomeExpenseAct
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.runBlocking
@@ -94,7 +96,10 @@ class DuePaymentsActTest {
             categoryRepository = mockk { coEvery { findAll() } returns emptyList() },
             accountsAct = accounts,
             calcTrnsIncomeExpenseAct = CalcTrnsIncomeExpenseAct(ExchangeAct(mockk())),
-            timeConverter = TestTimeConverter()
+            timeConverter = TestTimeConverter(),
+            timeProvider = mockk { every { getZoneId() } returns ZoneOffset.UTC },
+            ruleDao = mockk { coEvery { findAll() } returns emptyList() },
+            generator = mockk()
         )(until = monthEnd, baseCurrency = "IDR")
     }
 
