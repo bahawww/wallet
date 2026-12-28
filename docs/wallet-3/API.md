@@ -78,3 +78,10 @@ KitPage(bar = { KitBar(judul, onBack = nav::back, mini = money(total)) { BarIcon
 - `Navigation.back(result: Picked?)`, `takeResult()`, `forget(...)`, `backTo(...)`, `isAtRoot`.
 - `Modifier.kitPressRow(interaction, selected)`, `Modifier.kitPressScale(interaction)`.
 - `IvyWalletCtx.insightPage: InsightPage`, `trendSheet`.
+
+## Tambahan saat tahap 3 (di luar paket)
+- `density.linearSp(x)` = x sp yang tumbuh lurus dengan huruf HP, seperti `KitType`. Jangan `X.sp` mentah di layar maupun benda. `rememberCardMetrics(width, height)`, `ReceiptText(base, ink, density)`.
+- `KitSheet(afterBack: Dp)` = jarak judul sesudah tombol kembali. `SearchField(spacing: Float)`. `DetailRow(isOneLine = true)` = nilai lebih rapat, untuk form.
+- `kit/filter`: `FilterSheet(filter, FilterChoices, button, onChange, onUse, onDismiss, canUse, report: ReportRows?, page)`, `filterChips(resources, filter, choices, countsTransfers, amount)`, `filter.tidied(choices)`, `filter.without(key)`, `filterAmount(value, currency, locale)`, `FilterChips(chips, onRemove)`, `InsightActions(chips, onRemoveChip, onFilter, onExport)`.
+- Export: `ExportSheet(onPick, onDismiss)`, `ExportKind.fileName(now)`, `.mime`, `FileExporter(scope, resolver, io)` dengan `job`, `start(root, name, mime, isBackup, write)`, `retry(root)`, `share(root)`, `close()`; `FilePopup(job, onCancel, onShare, onRetry)`; `writePdf(context, report, uri)` memblokir, panggil di dalam `write`.
+- `TrendsPage(pages, actions: InsightActions = InsightActions())`.

@@ -7,6 +7,9 @@ android {
 }
 
 dependencies {
+    // createFlow in the store of this screen
+    implementation(libs.bundles.room)
+
     implementation(projects.shared.base)
     implementation(projects.shared.data.core)
     implementation(projects.shared.domain)
