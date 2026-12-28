@@ -1,19 +1,32 @@
 package com.ivy.reports
 
 import android.content.Context
-import arrow.core.Some
 import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.impl.DeviceTimeProvider
 import com.ivy.base.time.impl.StandardTimeConverter
 import com.ivy.data.model.AccountId
+import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
+import com.ivy.data.model.primitive.ColorInt
+import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CurrencyRepository
+import com.ivy.data.repository.ExchangeRatesRepository
+import com.ivy.domain.usecase.transaction.FilterTransactions
+import com.ivy.domain.money.MoneyContextUseCase
+import com.ivy.ui.kit.filter.FileExporter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import com.ivy.domain.usecase.category.CategoryTypesUseCase
+import com.ivy.data.model.Account as DomainAccount
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
 import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.TagId
-import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.primitive.AssetCode
@@ -29,17 +42,11 @@ import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
 import com.ivy.ui.testing.runAsyncTest
 import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.exchange.ExchangeAct
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.transaction.CalcTrnsIncomeExpenseAct
-import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
-import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -55,11 +62,10 @@ class ReportViewModelTest {
     private val cash = Account(name = "Cash", color = 0)
     private val bank = Account(name = "Bank", color = 0)
     private val accountsAct = mockk<AccountsAct>()
+    private val accountRepository = mockk<AccountRepository>()
     private val categoryRepository = mockk<CategoryRepository>()
     private val tagRepository = mockk<TagRepository>()
     private val transactionRepository = mockk<TransactionRepository>()
-    private val withDividersAct = mockk<TrnsWithDateDivsAct>()
-    private val historyInputs = mutableListOf<List<Transaction>>()
 
     private lateinit var viewModel: ReportViewModel
 
@@ -68,43 +74,55 @@ class ReportViewModelTest {
         appContext = mockk<Context>(relaxed = true)
         coEvery { appContext.getString(any()) } returns "text"
         coEvery { appContext.getString(any(), *anyVararg()) } returns "text"
-        val exchangeAct = mockk<ExchangeAct>()
-        coEvery { exchangeAct(any()) } answers { Some(firstArg<ExchangeAct.Input>().amount) }
         coEvery { accountsAct(Unit) } returns persistentListOf(cash, bank)
+        coEvery { accountRepository.findAll() } returns listOf(domain(cash), domain(bank))
         coEvery { categoryRepository.findAll() } returns emptyList()
-        coEvery { withDividersAct(any()) } answers {
-            historyInputs += firstArg<TrnsWithDateDivsAct.Input>().transactions
-            emptyList()
-        }
-        val incomeExpenseAct = mockk<CalcTrnsIncomeExpenseAct>()
-        coEvery { incomeExpenseAct(any()) } answers {
-            IncomeExpenseTransferPair.zero().copy(
-                income = firstArg<CalcTrnsIncomeExpenseAct.Input>().transactions
-                    .filterIsInstance<Income>()
-                    .fold(BigDecimal.ZERO) { sum, it -> sum + it.value.amount.value.toBigDecimal() }
-            )
-        }
-        val baseCurrencyAct = mockk<BaseCurrencyAct>()
-        coEvery { baseCurrencyAct(Unit) } returns "USD"
         coEvery { tagRepository.findAll() } returns emptyList()
+        viewModel = viewModel(DeviceTimeProvider())
+    }
 
-        viewModel = ReportViewModel(
-            plannedPaymentsLogic = mockk(),
-            transactionRepository = transactionRepository,
-            ivyContext = IvyWalletCtx(),
-            exchangeAct = exchangeAct,
-            accountsAct = accountsAct,
+    private fun viewModel(timeProvider: TimeProvider): ReportViewModel {
+        val timeConverter = StandardTimeConverter(timeProvider)
+        val currencyRepository = mockk<CurrencyRepository>()
+        coEvery { currencyRepository.getBaseCurrency() } returns AssetCode.unsafe("USD")
+        val exchangeRates = mockk<ExchangeRatesRepository>()
+        every { exchangeRates.findAll() } returns flowOf(emptyList())
+        val moneyContext = MoneyContextUseCase(
+            currencyRepository = currencyRepository,
+            exchangeRatesRepository = exchangeRates,
             categoryRepository = categoryRepository,
-            trnsWithDateDivsAct = withDividersAct,
-            calcTrnsIncomeExpenseAct = incomeExpenseAct,
-            baseCurrencyAct = baseCurrencyAct,
+            timeProvider = timeProvider,
+            timeConverter = timeConverter,
+        )
+        val exporter = mockk<FileExporter>()
+        every { exporter.job } returns MutableStateFlow(null)
+        val exports = mockk<ReportExports>()
+        every { exports.exporter(any()) } returns exporter
+        val categoryTypes = mockk<CategoryTypesUseCase>()
+        coEvery { categoryTypes() } returns emptyMap()
+        val ruleDao = mockk<PlannedPaymentRuleDao>()
+        coEvery { ruleDao.findAll() } returns emptyList()
+
+        return ReportViewModel(
+            loader = ReportLoader(
+                transactionRepository = transactionRepository,
+                accountsAct = accountsAct,
+                accountRepository = accountRepository,
+                categoryRepository = categoryRepository,
+                categoryTypes = categoryTypes,
+                tagRepository = tagRepository,
+                ruleDao = ruleDao,
+                moneyContext = moneyContext,
+                filterTransactions = FilterTransactions(transactionRepository, moneyContext),
+            ),
+            bills = mockk(),
+            exports = exports,
+            monthlySpending = mockk(),
+            dataObserver = DataObserver(),
+            ivyContext = IvyWalletCtx(),
             transactionMapper = TransactionMapper(mockk()),
-            tagRepository = tagRepository,
-            exportCsvUseCase = mockk(),
-            toaster = mockk(),
-            timeProvider = DeviceTimeProvider(),
-            timeConverter = StandardTimeConverter(DeviceTimeProvider()),
-            features = mockk(relaxed = true),
+            timeProvider = timeProvider,
+            timeConverter = timeConverter,
         )
     }
 
@@ -122,7 +140,8 @@ class ReportViewModelTest {
             state().income shouldBe 100.0
             state().upcomingIncome shouldBe 50.0
             state().transactions.map { it.id } shouldBe listOf(paid.id.value)
-            historyInputs.last() shouldBe listOf(paid)
+            state().lines.filterIsInstance<ReportLine.Entry>().map { it.row.id } shouldBe
+                listOf(paid.id.value)
         }
     }
 
@@ -473,5 +492,15 @@ class ReportViewModelTest {
         tags = emptyList(),
         value = PositiveValue(PositiveDouble.unsafe(amount), AssetCode.unsafe("USD")),
         account = AccountId(cash.id),
+    )
+
+    private fun domain(account: Account) = DomainAccount(
+        id = AccountId(account.id),
+        name = NotBlankTrimmedString.unsafe(account.name),
+        asset = AssetCode.unsafe("USD"),
+        color = ColorInt(account.color),
+        icon = null,
+        includeInBalance = true,
+        orderNum = 0.0,
     )
 }

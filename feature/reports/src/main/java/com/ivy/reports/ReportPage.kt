@@ -1,296 +1,266 @@
 package com.ivy.reports
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivy.legacy.ui.kit.toTimePeriod
 import com.ivy.base.model.TransactionType
-import com.ivy.design.system.active
-import com.ivy.design.system.onActive
-import com.ivy.design.system.rowTitle
-import com.ivy.legacy.data.AppBaseData
-import com.ivy.legacy.data.LegacyDueSection
-import com.ivy.legacy.ui.component.transaction.Minus
-import com.ivy.legacy.ui.component.transaction.transactions
-import com.ivy.legacy.utils.format
 import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.ui.component.BarIconButton
-import com.ivy.ui.component.FirstTransactionRow
-import com.ivy.ui.component.LoadingState
-import com.ivy.ui.component.NumberHeader
-import com.ivy.ui.component.PrimaryButton
-import com.ivy.ui.component.TabBottomSpace
-import com.ivy.ui.component.TabScaffold
-import com.ivy.wallet.domain.pure.data.IncomeExpensePair
-import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
-import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
-import kotlin.math.abs
+import com.ivy.ui.kit.KitSign
+import com.ivy.ui.kit.kitTween
+import com.ivy.ui.kit.component.BigNumber
+import com.ivy.ui.kit.component.BigPlace
+import com.ivy.ui.kit.component.KitRow
+import com.ivy.ui.kit.component.PlainTile
+import com.ivy.ui.kit.filter.FilterChip
+import com.ivy.ui.kit.filter.FilterChips
+import com.ivy.ui.kit.filter.filterAmount
+import com.ivy.ui.kit.filter.filterChips
+import com.ivy.ui.kit.frame.BarIcon
+import com.ivy.ui.kit.frame.HiddenDots
+import com.ivy.ui.kit.frame.KitBar
+import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.LocalAmountsHidden
+import com.ivy.ui.kit.frame.LocalBaseCurrency
+import com.ivy.ui.kit.frame.kitLocale
+import com.ivy.ui.kit.frame.kitNow
+import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.rememberKitScroll
+import com.ivy.ui.kit.input.periodName
+import com.ivy.ui.kit.model.KitPeriod
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-/** The third page of the analysis: the total and the list of the transactions that match a filter. */
+private const val ShiftMillis = 420
+private val UnderChips = 22.dp
+private val UnderPaper = 36.dp
+
+/** The text a number is as wide as while it loads. */
+private const val LoadingNumber = "12.450.000"
+
+/** Laporan, a page of the Insight tab. [pages] is the choice between Kategori, Tren and Laporan. */
 @Composable
 fun BoxWithConstraintsScope.ReportPage(pages: @Composable () -> Unit) {
     val viewModel: ReportViewModel = viewModel()
-    ReportUi(state = viewModel.uiState(), pages = pages, onEvent = viewModel::onEvent)
+    val nav = navigation()
+    ReportUi(
+        state = viewModel.uiState(),
+        pages = pages,
+        onEvent = viewModel::onEvent,
+        onOpen = { nav.navigateTo(it) },
+    )
 }
 
+/** What the page shows of the applied filter. */
+internal class ReportWords(
+    val period: String,
+    val chips: ImmutableList<FilterChip>,
+    /** The chips with real amounts, for the PDF. */
+    val pdfChips: ImmutableList<String>,
+)
+
 @Composable
-internal fun BoxWithConstraintsScope.ReportUi(
+internal fun ReportUi(
     state: ReportScreenState,
     pages: @Composable () -> Unit,
-    onEvent: (ReportScreenEvent) -> Unit
+    onEvent: (ReportScreenEvent) -> Unit,
+    onOpen: (Screen) -> Unit,
 ) {
-    var periodModal by remember { mutableStateOf<ChoosePeriodModalData?>(null) }
-    val listState = rememberLazyListState()
-    StartAtTop(filter = state.filter, listState = listState)
+    val sheets = remember { ReportSheetState() }
+    val words = reportWords(state)
+    val scroll = rememberKitScroll()
+    ScrollToNewReceipt(state.receipt, scroll)
+    val turn = rememberPaperTurn(state)
+    val actions = PaperActions(
+        onEvent = onEvent,
+        onRow = { onOpen(it.screen()) },
+        onSkipAll = { sheets.isSkippingAll = true },
+    )
+    val isNeverRecorded = !state.hasTransactions && !state.loading && !state.failed
 
-    TabScaffold(
-        title = stringResource(R.string.analysis),
-        actions = { ReportActions(enabled = state.hasTransactions, onEvent = onEvent) }
-    ) { innerPadding ->
-        val parts = remember(state.filter, state.accounts, state.categories) {
-            state.filter?.toDraft(state.accounts, state.categories)?.parts().orEmpty().toImmutableList()
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = innerPadding.calculateBottomPadding() + TabBottomSpace
-            )
+    BoxWithConstraints {
+        val width = maxWidth.value
+        KitPage(
+            bar = { ReportBar(state, words.period, onEvent, sheets) },
+            scroll = scroll,
         ) {
-            item(key = "pages") {
-                Box(Modifier.padding(horizontal = 16.dp)) { pages() }
+            item(key = "pages") { pages() }
+            item(key = "number") { ReportNumber(state) }
+            if (words.chips.isNotEmpty() && !state.failed) {
+                item(key = "chips") {
+                    FilterChips(words.chips, { onEvent(ReportScreenEvent.OnRemoveChip(it.key)) })
+                }
             }
-            when {
-                !state.hasTransactions -> firstTransaction(state)
-                // The first report is on its way
-                state.filter == null -> Unit
-                else -> {
-                    // The chips have an invisible edge for the fingers
-                    total(state, spaceBelow = 20.dp)
-                    item(key = "filters") {
-                        ActiveFilters(
-                            period = state.filter.period,
-                            parts = parts,
-                            currency = state.baseCurrency,
-                            tags = state.tags,
-                            onPeriodClick = {
-                                periodModal = state.filter.period?.let { ChoosePeriodModalData(period = it) }
-                            },
-                            onRemove = { onEvent(ReportScreenEvent.OnRemovePart(it)) }
+            item(key = "paper") {
+                Box(
+                    Modifier
+                        // Chips that come or go move the printer, they don't make it jump
+                        .animateItem(
+                            fadeInSpec = null,
+                            placementSpec = kitTween(ShiftMillis),
+                            fadeOutSpec = null,
                         )
-                    }
-                    matches(state, parts, onEvent)
+                        .padding(top = if (words.chips.isEmpty() || state.failed) 0.dp else UnderChips)
+                ) {
+                    ReportPaper(state, turn, width, words.chips.isNotEmpty(), actions)
+                }
+            }
+            if (isNeverRecorded) {
+                item(key = "first") {
+                    KitRow(
+                        title = stringResource(R.string.k3_frame_first_transaction),
+                        modifier = Modifier.padding(top = UnderPaper),
+                        tile = { PlainTile(R.drawable.kit_plus) },
+                        onClick = {
+                            onOpen(EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE))
+                        },
+                    )
                 }
             }
         }
     }
 
-    if (state.loading) {
-        val description = stringResource(R.string.generating_report)
-        LoadingState(
-            Modifier.semantics {
-                contentDescription = description
-                liveRegion = LiveRegionMode.Polite
-            }
-        )
-    }
-
-    ChoosePeriodModal(
-        modal = periodModal,
-        dismiss = { periodModal = null },
-        updateSharedPeriod = false
-    ) { period ->
-        onEvent(ReportScreenEvent.OnPeriod(period))
-    }
-
-    FilterSheet(state = state, onEvent = onEvent)
+    ReportSheets(state, words, onEvent, sheets, onOpen)
 }
 
-/** Another filter is another list. The same one, after coming back to it, keeps its place. */
-@Composable
-private fun StartAtTop(filter: ReportFilter?, listState: LazyListState) {
-    val shown = remember { Ref<ReportFilter>() }
-    SideEffect {
-        if (shown.value != null && shown.value != filter) listState.requestScrollToItem(0)
-        shown.value = filter
-    }
-}
+private fun ReportRow.screen(): Screen = EditTransactionScreen(
+    initialTransactionId = id,
+    type = when {
+        isTransfer -> TransactionType.TRANSFER
+        isIncome -> TransactionType.INCOME
+        else -> TransactionType.EXPENSE
+    },
+)
 
 @Composable
-private fun ReportActions(enabled: Boolean, onEvent: (ReportScreenEvent) -> Unit) {
-    val context = LocalContext.current
-    BarIconButton(
-        icon = R.drawable.ic_filter,
-        contentDescription = stringResource(R.string.filter),
-        enabled = enabled,
-        onClick = { onEvent(ReportScreenEvent.OnFilterSheetVisible(true)) }
-    )
-    BarIconButton(
-        icon = R.drawable.ic_export,
-        contentDescription = stringResource(R.string.export_to_csv),
-        enabled = enabled,
-        onClick = { onEvent(ReportScreenEvent.OnExport(context)) }
+private fun reportWords(state: ReportScreenState): ReportWords {
+    val resources = LocalContext.current.resources
+    val locale = kitLocale()
+    val isHidden = LocalAmountsHidden.current
+    val currency = state.baseCurrency.ifEmpty { LocalBaseCurrency.current }
+    val period = periodName(state.period, state.startDay, kitNow().toLocalDate(), locale)
+    val filter = state.filter
+        ?.toDraft(state.accounts, state.categories)
+        ?.toTransactionFilter(range = null, unspecified = state.unspecified)
+    fun chips(amount: (java.math.BigDecimal) -> String): List<FilterChip> = filter
+        ?.let { filterChips(resources, it, state.choices, state.filter.countsTransfers, amount) }
+        .orEmpty()
+    val real = chips { filterAmount(it, currency, locale) }
+    val shown = if (isHidden) chips { HiddenDots } else real
+    return ReportWords(
+        period = period,
+        chips = shown.toImmutableList(),
+        pdfChips = real.map { it.text }.toImmutableList(),
     )
 }
 
-private fun LazyListScope.total(state: ReportScreenState, spaceBelow: Dp) {
-    item(key = "total") {
-        NumberHeader(
-            modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = spaceBelow),
-            label = stringResource(
-                when (state.total.kind) {
-                    ReportTotal.Kind.Nothing -> R.string.report_total
-                    ReportTotal.Kind.Income -> R.string.income
-                    ReportTotal.Kind.Expenses -> R.string.expenses
-                    ReportTotal.Kind.Difference -> R.string.trends_difference
-                    ReportTotal.Kind.Transfers -> R.string.account_transfers
-                }
-            ),
-            number = state.total.text(state.baseCurrency)
-        )
+/** A receipt of another filter or period is read from its top. */
+@Composable
+private fun ScrollToNewReceipt(receipt: Int, scroll: LazyListState) {
+    var seen by rememberSaveable { mutableIntStateOf(receipt) }
+    LaunchedEffect(receipt) {
+        if (receipt != seen) {
+            seen = receipt
+            scroll.animateScrollToItem(0)
+        }
     }
 }
 
-/** Only a difference needs a sign, the label says it for the others. */
-private fun ReportTotal.text(currency: String): String {
-    val sign = when {
-        kind != ReportTotal.Kind.Difference || amount == 0.0 -> ""
-        amount > 0 -> "+"
-        else -> Minus
-    }
-    return sign + abs(amount).format(currency)
-}
-
-private fun LazyListScope.firstTransaction(state: ReportScreenState) {
-    total(state, spaceBelow = 20.dp)
-    item(key = "first") {
-        val nav = navigation()
-        FirstTransactionRow(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            onClick = {
-                nav.navigateTo(
-                    EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE)
-                )
-            }
-        )
-    }
-}
-
-private fun LazyListScope.matches(
+@Composable
+private fun ReportBar(
     state: ReportScreenState,
-    parts: ImmutableList<FilterPart>,
-    onEvent: (ReportScreenEvent) -> Unit
+    period: String,
+    onEvent: (ReportScreenEvent) -> Unit,
+    sheets: ReportSheetState,
 ) {
-    if (state.history.isEmpty() && state.upcomingTransactions.isEmpty() && state.overdueTransactions.isEmpty()) {
-        item(key = "no_matches") {
-            NoMatches(
-                hasFilter = parts.isNotEmpty(),
-                onClear = { onEvent(ReportScreenEvent.OnRemoveAllParts) }
+    val canUse = state.hasTransactions && !state.failed || state.loading
+    val month = state.period as? KitPeriod.Month
+    KitBar(
+        title = period,
+        left = {
+            BarIcon(
+                icon = R.drawable.kit_filter,
+                description = stringResource(R.string.k3_common_filter),
+                onClick = { onEvent(ReportScreenEvent.OnFilterSheetVisible(true)) },
+                enabled = canUse,
             )
-        }
-        return
-    }
-    transactions(
-        baseData = AppBaseData(
-            baseCurrency = state.baseCurrency,
-            categories = state.categories,
-            accounts = state.accounts,
-        ),
-        upcoming = LegacyDueSection(
-            trns = state.upcomingTransactions,
-            stats = IncomeExpensePair(
-                income = state.upcomingIncome.toBigDecimal(),
-                expense = state.upcomingExpenses.toBigDecimal()
-            ),
-            expanded = state.upcomingExpanded
-        ),
-        setUpcomingExpanded = { onEvent(ReportScreenEvent.OnUpcomingExpanded(it)) },
-        overdue = LegacyDueSection(
-            trns = state.overdueTransactions,
-            stats = IncomeExpensePair(
-                income = state.overdueIncome.toBigDecimal(),
-                expense = state.overdueExpenses.toBigDecimal()
-            ),
-            expanded = state.overdueExpanded
-        ),
-        setOverdueExpanded = { onEvent(ReportScreenEvent.OnOverdueExpanded(it)) },
-        history = state.history,
-        showDetails = true,
-        lastItemSpacer = 0.dp,
-        onPayOrGet = { onEvent(ReportScreenEvent.OnPayOrGetLegacy(it)) },
-        emptyStateText = "",
-        shouldShowAccountSpecificColorInTransactions = state.showAccountColorsInTransactions,
-        onSkipTransaction = { onEvent(ReportScreenEvent.SkipTransactionLegacy(it)) },
-        onSkipAllTransactions = { onEvent(ReportScreenEvent.SkipTransactionsLegacy(it)) }
+        },
+        // Without Rp: the currency of the app
+        mini = if (state.loading || state.failed) {
+            null
+        } else {
+            money(state.total.amount, sign = state.total.sign(), isIncome = state.total.isIncome())
+        },
+        onTitle = { sheets.isPickingPeriod = true },
+        onSwipeTitle = month?.let { shown ->
+            fun(isNext: Boolean) {
+                val next = KitPeriod.Month(shown.name.plusMonths(if (isNext) 1 else -1))
+                onEvent(ReportScreenEvent.OnPeriod(next.toTimePeriod(state.startDay)))
+            }
+        },
+        right = {
+            BarIcon(
+                icon = R.drawable.kit_export,
+                description = stringResource(R.string.k3_common_export),
+                onClick = { if (!state.loading) sheets.isExporting = true },
+                enabled = canUse,
+            )
+        },
     )
 }
 
-/** A month without any transaction has no filter to blame. */
 @Composable
-private fun NoMatches(hasFilter: Boolean, onClear: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 28.dp, top = 72.dp, end = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            modifier = Modifier.semantics { heading() },
-            text = stringResource(R.string.no_transactions),
-            style = MaterialTheme.typography.rowTitle.copy(
-                fontSize = 18.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.SemiBold
-            ),
-            textAlign = TextAlign.Center
-        )
-        if (hasFilter) {
-            PrimaryButton(
-                modifier = Modifier
-                    .padding(top = 22.dp)
-                    .height(48.dp),
-                text = stringResource(R.string.clean_filter),
-                containerColor = MaterialTheme.colorScheme.active,
-                contentColor = MaterialTheme.colorScheme.onActive,
-                onClick = onClear
-            )
-        }
+private fun ReportNumber(state: ReportScreenState) {
+    val kind = if (state.failed) ReportTotal.Kind.Nothing else state.total.kind
+    // Before the first entry it is the number of Pengeluaran, which is what gets recorded first
+    val isNeverRecorded = !state.hasTransactions && !state.failed && !state.loading
+    val label = if (isNeverRecorded && kind == ReportTotal.Kind.Nothing) {
+        R.string.k3_common_expense
+    } else {
+        kind.label()
     }
+    BigNumber(
+        value = when {
+            state.loading -> null
+            state.failed -> 0.0
+            else -> state.total.amount
+        },
+        label = stringResource(if (state.loading) R.string.k3_report_total else label),
+        modifier = if (state.receipt > 0) {
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        } else {
+            Modifier
+        },
+        currency = state.baseCurrency.ifEmpty { LocalBaseCurrency.current },
+        sign = if (state.failed) KitSign.None else state.total.sign(),
+        isIncome = state.total.isIncome(),
+        place = BigPlace.UnderSegment,
+        loadingText = LoadingNumber,
+    )
 }
+
+/** Only a difference says which way it goes. */
+internal fun ReportTotal.sign(): KitSign =
+    if (kind == ReportTotal.Kind.Difference) KitSign.Both else KitSign.None
+
+internal fun ReportTotal.isIncome(): Boolean = kind == ReportTotal.Kind.Income
