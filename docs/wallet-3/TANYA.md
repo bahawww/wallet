@@ -37,3 +37,17 @@
 - `saldo-januari-l`, `saldo-huruf160-l`: angka tanggal di gambar tidak berlebar sama (tanpa `tnum`), gaya kit di `01` bertanda t. Sementara: ikut 01.
 - `lembar-periode-*` judul lembar dengan panah kembali mulai di 54, `filter-*` di 56. Sementara: masing-masing ikut gambarnya (`KitSheet(afterBack)`).
 - `cari-lagi-l`: blur bar atas belum tergambar pada satu bingkai uji sesudah digulir. Dilihat di emulator atau HP pada tahap 7.
+- `layar/laporan.md` "Lihat lagi" atas 8 bawah 4: di `laporan-lagi-l` pill itu tergambar sekitar 5 dp lebih rendah. Sementara: ikut spec, gambar itu GAGAL di pill.
+- `layar/laporan.md`, periode "Semua": di `laporan-lagi-l` tidak ada slip Berikutnya. Sementara: seperti 2.0, periode berakhir besok, jadi terjadwal sesudahnya tidak tampil. Benar?
+- `layar/filter-export.md` "Isi PDF", satu arah saja: label baris akhir tidak disebut. Sementara: "Total" seperti di struk.
+- `insight-*`, `katakun-*`: baris pembanding ("−214 rb") di gambar tanpa `tnum`, `01` keterangan baris = sub t. Sementara: ikut 01 (KitRow apa adanya), jadi gambar berpembanding GAGAL di kotak angkanya.
+- `katakun-*`: pudar bawah di gambar setinggi halaman ber-dock (mulai sekitar y 785), `02` tanpa dock = inset nav + 30. Sementara: ikut 02.
+- `satu-akun-*`, `satu-kategori-*`: pudar bawah sama seperti `katakun-*` di atas (gambar nav + 102, kit untuk `KitDock.AddOnly` nav + 30), 13 gambar GAGAL hanya di situ. Sementara: ikut 02.
+- `satu-akun-hampa-l`: "Belum ada transaksi" di gambar 16sp, `layar/satu-akun.md` 15sp. Sementara: ikut spec, gambar itu GAGAL di teks.
+- `layar/satu-akun.md` Aksesibilitas judul "BCA, Desember, ganti periode": `KitBar` berjudul dua baris tidak menerima deskripsi. Sementara: TalkBack membaca nama dan periode apa adanya.
+- `layar/satu-akun.md` Gerak: ganti bulan lewat geser, stats kartu ikut masuk dari 14: stats ada di dalam `AccountCard`. Sementara: hanya yang di bawah tombol yang masuk.
+- `layar/langganan.md` ubin: di gambar Freelance dan Kas kelas memakai ikon kategori, sedangkan `03` KitTile "ikon menurut nama (06), lalu ikon kategorinya" memberi koper dan mesin kasir. Sementara: ikut 03, gambar `langganan-*` dan `semua-jadwal-*` GAGAL di ikon itu.
+- `layar/langganan.md` "Berikutnya urut tanggal; sama = urutan aturan": urutan `findAll` aturan (jumlah besar dulu) lawan gambar (ChatGPT 115 rb di atas Canva 176 rb). Sementara: urutan transaksi tersimpan, seperti di gambar.
+- `langganan-telat2-l`, `-skipsemua-l`: pill "Skip semua" di gambar padding 14/10 (100 dp), `03` "tanpa ikon 16/16" (108 dp). Sementara: ikut 03.
+- `langganan-*`, `semua-jadwal-*`: keterangan baris di gambar tanpa `tnum` ("1 Jan", "10 Des"), `01` sub bertanda t. Sementara: ikut 01.
+- `semua-jadwal-tahan-l/d`: latar menu tahan buram di gambar, tajam di snapshot (blur tidak tergambar di bingkai uji). `-hapus-l` sebaliknya: baris di bawah bar tajam di gambar, pudar di app. Dilihat di HP pada tahap 7.

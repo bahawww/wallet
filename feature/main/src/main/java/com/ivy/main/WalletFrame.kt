@@ -21,7 +21,6 @@ import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.PieChartStatisticScreen
-import com.ivy.navigation.PlannedPaymentsScreen
 import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
@@ -44,7 +43,6 @@ import kotlin.reflect.KClass
 internal val StillOld: Set<KClass<out Screen>> = setOf(
     TransactionsScreen::class,
     PieChartStatisticScreen::class,
-    PlannedPaymentsScreen::class,
     BudgetScreen::class,
     SavingsGoalsScreen::class,
     LoansScreen::class,

@@ -85,3 +85,4 @@ KitPage(bar = { KitBar(judul, onBack = nav::back, mini = money(total)) { BarIcon
 - `kit/filter`: `FilterSheet(filter, FilterChoices, button, onChange, onUse, onDismiss, canUse, report: ReportRows?, page)`, `filterChips(resources, filter, choices, countsTransfers, amount)`, `filter.tidied(choices)`, `filter.without(key)`, `filterAmount(value, currency, locale)`, `FilterChips(chips, onRemove)`, `InsightActions(chips, onRemoveChip, onFilter, onExport)`.
 - Export: `ExportSheet(onPick, onDismiss)`, `ExportKind.fileName(now)`, `.mime`, `FileExporter(scope, resolver, io)` dengan `job`, `start(root, name, mime, isBackup, write)`, `retry(root)`, `share(root)`, `close()`; `FilePopup(job, onCancel, onShare, onRetry)`; `writePdf(context, report, uri)` memblokir, panggil di dalam `write`.
 - `TrendsPage(pages, actions: InsightActions = InsightActions())`.
+- `ConfirmPopup(itemTilts = false)` = benda memiringkan dan membayangi dirinya sendiri, untuk beberapa ubin berjajar.

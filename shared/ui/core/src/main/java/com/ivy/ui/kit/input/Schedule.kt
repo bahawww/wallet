@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.component.BigNumber
@@ -54,6 +55,7 @@ import com.ivy.ui.kit.frame.kitTime
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.kitBillDay
 import com.ivy.ui.kit.kitDay
+import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.BillUi
@@ -281,9 +283,17 @@ fun SkipAllPopup(bills: List<BillUi>, onSkip: () -> Unit, onDismiss: () -> Unit)
         onConfirm = onSkip,
         onDismiss = onDismiss,
         text = pluralStringResource(R.plurals.k3_input_bill_skip_all_text, bills.size, bills.size),
+        // Each tile is askew, not the row
+        itemTilts = false,
         item = {
             Row {
-                bills.take(PopupTiles).forEach { KitTile(it.tile, Modifier.rotate(Tilt), size = PopupTile) }
+                bills.take(PopupTiles).forEach {
+                    KitTile(
+                        tile = it.tile,
+                        modifier = Modifier.rotate(Tilt).kitDrops(Kit.shadow.lift, KitRadius.Row),
+                        size = PopupTile,
+                    )
+                }
             }
         },
     )

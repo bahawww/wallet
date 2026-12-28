@@ -95,12 +95,13 @@ fun ConfirmPopup(
     onDismiss: () -> Unit,
     text: String? = null,
     cancel: String = stringResource(R.string.k3_common_cancel),
+    itemTilts: Boolean = true,
     item: (@Composable () -> Unit)? = null,
 ) {
     RememberItem(item)
     KitLayer(KitLayerKind.Popup, onDismiss) {
         PopupCard(title) {
-            Item(item)
+            Item(item, itemTilts)
             Title(title)
             text?.let { Body(it) }
             KitButtonPair(
@@ -228,8 +229,12 @@ private fun PopupCard(
 
 /** The object of the popup, a little askew, 18 above the title. A card is tilted less than a tile. */
 @Composable
-private fun Item(item: (@Composable () -> Unit)?) {
+private fun Item(item: (@Composable () -> Unit)?, tilts: Boolean = true) {
     if (item == null) return
+    if (!tilts) {
+        Box(Modifier.padding(bottom = 18.dp)) { item() }
+        return
+    }
     val density = LocalDensity.current
     var isCard by remember { mutableStateOf(false) }
     Box(
