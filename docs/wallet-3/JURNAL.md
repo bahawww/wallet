@@ -59,3 +59,32 @@ Masalah yang diperbaiki:
 - Garis tahan DailyBars terlalu pendek. Sebab: ikut puncak lembar. Solusi: `HoldTop` tetap. Cegah: gambar tahan ada di tiga lembar.
 
 Belum dilihat di HP: gerak, blur, ekspor dan bagikan PDF, TalkBack.
+
+## Tahap 4
+Selesai: Atur kategori, Template, Goals, Kurs, Budget, Utang, satu utang, Setting, Fitur, Lisensi, Import, Auto backup, App lock, Intro, Sebelum mulai. `StillOld` dan CSVScreen dibuang.
+
+|Layar|cek halus|Sisanya|
+|---|---|---|
+|Atur kategori|18/19|tnum|
+|Template|12/12| |
+|Goals|36/41|geser teks|
+|Kurs|12/15|geser teks|
+|Budget|24/40|geser teks 1 sampai 3 dp|
+|Utang|14/29|tnum, `utang-baru-turun-l` (TANYA)|
+|Satu utang|5/13|tnum|
+|Setting|24/30|Tentang 40 lawan 46 dp (TANYA)|
+|Import|27/37|tinggi baris, toast (TANYA)|
+|Auto backup|5/10|teks judul, toast (TANYA)|
+|PIN|19/20|popup Lupa PIN (TANYA)|
+|Intro|4/11|kartu di 360 dp (TANYA)|
+|Sebelum mulai|0/4|baris 31,5 px jadi 32 (TANYA)|
+
+Uji 2.0 yang dihapus atau ditulis ulang karena layarnya atau perilakunya diganti spec: semua *PaparazziTest 2.0 layar di atas; CategoryGroupsTest, CategoriesViewModelTest, TemplatesViewModelTest dan TemplateDraftTest (sebagian), SavingsGoalModalTest, GoalColorsTest, SavingsGoalsViewModelTest, MonthlySavingTest, 4 uji ViewModel Budget, LoanViewModelTest, 3 uji LoanDetailsViewModelTest, FeatureTextTest, 3 uji SettingsViewModelTest, CSVImporterTest (lewat DAO Write), OnboardingRouterTest, 2 uji OnboardingRestoreTest.
+
+Masalah yang diperbaiki:
+- Gambar yang digulir ke bawah berhenti 62 dp terlalu awal. Sebab: KitShot menggulir sebelum inset bar datang. Solusi: `rememberKitScroll` memasang ulang posisi saat inset datang. Cegah: ada di kit; aplikasi tidak kena.
+- Tanda di lembar kategori Budget hilang saat bikin kategori baru. Sebab: tanda hanya ada di lembar. Solusi: `KitChoice.Many(onLeave)`. Belum ada ujinya, coba di emulator.
+- Jumlah di Utang 360 dp turun ke bawah nama. Sebab: keterangan tidak mengecil dulu. Solusi: mengecil sampai .88. Cegah: `utang-k`.
+- Uji ViewModel menggantung 45 detik bersama Paparazzi. Sebab: collector di `init`. Solusi: `LaunchedEffect` di layar.
+
+Belum dilihat di HP: gerak, sidik jari dan kunci HP, jeda salah PIN, import saat layar diputar, kurs berinternet, TalkBack.
