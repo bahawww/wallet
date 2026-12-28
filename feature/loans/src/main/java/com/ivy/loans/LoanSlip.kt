@@ -101,7 +101,11 @@ internal fun SlipHead(slip: SlipText, sizes: SlipSizes, isStacked: Boolean, modi
                     text = it,
                     style = sub.copy(color = colors.on2),
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(sub.fontSize * SmallestProgress, sub.fontSize, sub.fontSize * ProgressStep),
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = sub.fontSize * SmallestProgress,
+                        maxFontSize = sub.fontSize,
+                        stepSize = sub.fontSize * ProgressStep,
+                    ),
                 )
             }
             if (isStacked) amount()
