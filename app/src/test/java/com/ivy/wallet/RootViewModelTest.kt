@@ -1,5 +1,12 @@
 package com.ivy.wallet
 
+import com.ivy.navigation.TemplatesScreen
+import com.ivy.navigation.PlannedPaymentsScreen
+import com.ivy.navigation.EditPlannedScreen
+import com.ivy.navigation.AutoBackupScreen
+import kotlinx.coroutines.flow.MutableSharedFlow
+import com.ivy.wallet.ui.applocked.AppLock
+import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import android.content.Intent
 import arrow.core.left
 import arrow.core.right
@@ -21,6 +28,7 @@ import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
+import com.ivy.navigation.OnboardingScreen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import io.kotest.matchers.shouldBe
@@ -52,6 +60,12 @@ class RootViewModelTest {
     private val settingsWriter = mockk<WriteSettingsDao>(relaxed = true)
     private val transactionReminderLogic = mockk<TransactionReminderLogic>(relaxed = true)
     private val upgradeToWallet3 = mockk<UpgradeToWallet3>(relaxed = true)
+    private val requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val appLock = mockk<AppLock>(relaxed = true) {
+        every { lockRequests } returns requests
+        every { afterSeconds } returns 60
+    }
+    private val plannedRules = mockk<PlannedPaymentRuleDao>()
     private lateinit var viewModel: RootViewModel
 
     @Before
@@ -77,6 +91,8 @@ class RootViewModelTest {
         syncExchangeRatesUseCase = syncExchangeRates,
         transactionRepository = transactionRepository,
         upgradeToWallet3 = upgradeToWallet3,
+        appLock = appLock,
+        plannedRules = plannedRules,
     )
 
     private fun notificationIntent(
@@ -86,6 +102,7 @@ class RootViewModelTest {
         every { getSerializableExtra(any()) } returns null
         every { getStringExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE) } returns null
         every { getStringExtra(RootViewModel.EXTRA_TRANSACTION_ID) } returns transactionId
+        every { getBooleanExtra(any(), false) } returns false
         every { getBooleanExtra(RootViewModel.EXTRA_OPEN_BUDGETS, false) } returns openBudgets
     }
 
@@ -116,7 +133,7 @@ class RootViewModelTest {
     @Test
     fun `a bill notification opens its transaction above the main screen`() {
         val id = UUID.randomUUID()
-        coEvery { transactionRepository.findById(TransactionId(id)) } returns mockk<Expense>()
+        coEvery { transactionRepository.findById(TransactionId(id)) } returns bill(rule = null)
 
         val navigation = startWith(notificationIntent(transactionId = id.toString()))
 
@@ -124,6 +141,125 @@ class RootViewModelTest {
         navigation.back() shouldBe true
         navigation.currentScreen shouldBe MainScreen
         navigation.back() shouldBe false
+    }
+
+    private fun bill(rule: UUID?) = mockk<Expense> {
+        every { metadata } returns mockk { every { recurringRuleId } returns rule }
+    }
+
+    @Test
+    fun `a bill of a subscription opens the subscription`() {
+        val id = UUID.randomUUID()
+        val rule = UUID.randomUUID()
+        coEvery { transactionRepository.findById(TransactionId(id)) } returns bill(rule)
+        coEvery { plannedRules.findById(rule) } returns mockk {
+            every { this@mockk.id } returns rule
+            every { type } returns TransactionType.EXPENSE
+        }
+
+        val navigation = startWith(notificationIntent(transactionId = id.toString()))
+
+        navigation.currentScreen shouldBe EditPlannedScreen(rule, TransactionType.EXPENSE)
+        navigation.back() shouldBe true
+        navigation.currentScreen shouldBe MainScreen
+    }
+
+    @Test
+    fun `a bill whose subscription is gone opens its transaction`() {
+        val id = UUID.randomUUID()
+        val rule = UUID.randomUUID()
+        coEvery { transactionRepository.findById(TransactionId(id)) } returns bill(rule)
+        coEvery { plannedRules.findById(rule) } returns null
+
+        val navigation = startWith(notificationIntent(transactionId = id.toString()))
+
+        navigation.currentScreen shouldBe EditTransactionScreen(id, TransactionType.EXPENSE)
+    }
+
+    @Test
+    fun `the notifications of templates, backup and subscriptions open their pages`() {
+        listOf(
+            RootViewModel.EXTRA_OPEN_TEMPLATES to TemplatesScreen,
+            RootViewModel.EXTRA_OPEN_AUTO_BACKUP to AutoBackupScreen,
+            RootViewModel.EXTRA_OPEN_PLANNED to PlannedPaymentsScreen,
+        ).forEach { (extra, screen) ->
+            val intent = notificationIntent()
+            every { intent.getBooleanExtra(extra, false) } returns true
+
+            val navigation = startWith(intent)
+
+            navigation.currentScreen shouldBe screen
+            navigation.back() shouldBe true
+            navigation.currentScreen shouldBe MainScreen
+        }
+    }
+
+    @Test
+    fun `an app with a lock starts locked, and a page asks for a new lock`() {
+        every { appLock.isEnabled } returns true
+
+        viewModel.start(systemDarkMode = false, intent = mockk(relaxed = true))
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+
+        viewModel.appLocked.value shouldBe true
+        viewModel.wasUnlocked shouldBe false
+        val first = viewModel.lockSession
+
+        viewModel.unlockApp()
+        requests.tryEmit(Unit)
+
+        viewModel.appLocked.value shouldBe true
+        viewModel.lockSession shouldBe first + 1
+        viewModel.wasUnlocked shouldBe true
+    }
+
+    @Test
+    fun `a lock set to immediately locks after any time away, but not on a rotation`() {
+        every { appLock.isEnabled } returns true
+        every { appLock.afterSeconds } returns 0
+        viewModel.unlockApp()
+
+        viewModel.paused(isRecreating = true, now = 0)
+        viewModel.resumed(now = 10)
+        viewModel.isAppLocked() shouldBe false
+
+        viewModel.paused(isRecreating = false, now = 20)
+        viewModel.isCovered shouldBe true
+        viewModel.resumed(now = 20)
+        viewModel.isAppLocked() shouldBe true
+        viewModel.isCovered shouldBe false
+    }
+
+    @Test
+    fun `a screen that Wallet opened does not count as leaving, up to five minutes`() {
+        every { appLock.isEnabled } returns true
+        every { appLock.afterSeconds } returns 0
+        viewModel.unlockApp()
+
+        viewModel.leaveByWallet()
+        viewModel.paused(isRecreating = false, now = 0)
+        viewModel.isCovered shouldBe false
+        viewModel.resumed(now = 299_000)
+        viewModel.isAppLocked() shouldBe false
+
+        viewModel.leaveByWallet()
+        viewModel.paused(isRecreating = false, now = 300_000)
+        viewModel.resumed(now = 600_000)
+        viewModel.isAppLocked() shouldBe true
+    }
+
+    @Test
+    fun `the mark of a screen of Wallet is used once`() {
+        every { appLock.isEnabled } returns true
+        every { appLock.afterSeconds } returns 0
+        viewModel.unlockApp()
+        viewModel.leaveByWallet()
+        viewModel.cameBack()
+
+        viewModel.paused(isRecreating = false, now = 0)
+        viewModel.resumed(now = 1)
+
+        viewModel.isAppLocked() shouldBe true
     }
 
     @Test
@@ -193,6 +329,19 @@ class RootViewModelTest {
         // The disclaimer is above the main screen
         navigation.back() shouldBe true
         navigation.currentScreen shouldBe MainScreen
+        navigation.back() shouldBe false
+    }
+
+    @Test
+    fun `a fresh install sees only the intro`() {
+        val navigation = Navigation()
+        val viewModel = createViewModel(navigation = navigation)
+        every { sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false) } returns false
+
+        viewModel.start(systemDarkMode = false, intent = mockk(relaxed = true))
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+
+        navigation.currentScreen shouldBe OnboardingScreen()
         navigation.back() shouldBe false
     }
 

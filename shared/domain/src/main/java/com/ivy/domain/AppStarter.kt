@@ -13,4 +13,7 @@ interface AppStarter {
     fun addTransactionStartIntent(type: TransactionType): Intent
     fun transactionStartIntent(id: UUID): Intent
     fun budgetsStartIntent(): Intent
+    fun templatesStartIntent(): Intent
+    fun autoBackupStartIntent(): Intent
+    fun plannedStartIntent(): Intent
 }

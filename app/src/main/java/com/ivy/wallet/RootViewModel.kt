@@ -3,13 +3,16 @@ package com.ivy.wallet
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
-import androidx.biometric.BiometricPrompt
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
-import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
+import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.model.Expense
@@ -25,18 +28,22 @@ import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
+import com.ivy.navigation.AutoBackupScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.DisclaimerScreen
+import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
-import com.ivy.ui.R
+import com.ivy.navigation.PlannedPaymentsScreen
+import com.ivy.navigation.TemplatesScreen
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
+import com.ivy.wallet.ui.applocked.AppLock
+import com.ivy.wallet.ui.applocked.PinResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
 
@@ -54,14 +61,20 @@ class RootViewModel @Inject constructor(
     private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val transactionRepository: TransactionRepository,
     private val upgradeToWallet3: UpgradeToWallet3,
+    private val appLock: AppLock,
+    private val plannedRules: PlannedPaymentRuleDao,
 ) : ViewModel() {
 
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
         const val EXTRA_TRANSACTION_ID = "transaction_id"
         const val EXTRA_OPEN_BUDGETS = "open_budgets"
+        const val EXTRA_OPEN_TEMPLATES = "open_templates"
+        const val EXTRA_OPEN_AUTO_BACKUP = "open_auto_backup"
+        const val EXTRA_OPEN_PLANNED = "open_planned"
 
-        const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
+        /** Away in a screen that Wallet opened (file picker, share, settings): this long without the PIN. */
+        const val OPENED_BY_WALLET_LIMIT = 300 // seconds
 
         private const val MILLIS_IN_SECOND = 1000L
         private const val RATES_SYNC_INTERVAL = 60 * 60 * MILLIS_IN_SECOND
@@ -76,6 +89,29 @@ class RootViewModel @Inject constructor(
 
     private val _appLocked = MutableStateFlow<Boolean?>(null)
     val appLocked = _appLocked.readOnly()
+
+    /** Counts the locks: each one starts its own PIN page. */
+    var lockSession by mutableIntStateOf(0)
+        private set
+
+    /** The pages were on the screen since this app started: from then on they stay composed below a lock. */
+    var wasUnlocked by mutableStateOf(false)
+        private set
+
+    /** The wallet lies over the app, for the picture in the recent apps. */
+    var isCovered by mutableStateOf(false)
+        private set
+
+    /** A PIN was replaced on the lock: the app says so once it is open. */
+    var isPinChanged by mutableStateOf(false)
+
+    private var openedByWallet = false
+
+    init {
+        viewModelScope.launch {
+            appLock.lockRequests.collect { lockApp() }
+        }
+    }
 
     fun start(systemDarkMode: Boolean, intent: Intent) {
         // The activity calls this again after every recreation (theme, font, rotation)
@@ -120,15 +156,16 @@ class RootViewModel @Inject constructor(
         nav.resetBackStack()
         if (isOnboardingCompleted()) {
             navigateOnboardedUser(intent)
+            // Only for those who used the app before; the intro asks a new user itself
+            if (!legalRepo.isDisclaimerAccepted()) {
+                nav.navigateTo(DisclaimerScreen())
+            }
         } else {
             nav.navigateTo(OnboardingScreen())
         }
-        if (!legalRepo.isDisclaimerAccepted()) {
-            nav.navigateTo(DisclaimerScreen())
-        }
 
         // Shows the content or the lock
-        _appLocked.value = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
+        if (appLock.isEnabled) lockApp() else unlockApp()
     }
 
     private suspend fun navigateOnboardedUser(intent: Intent) {
@@ -166,19 +203,34 @@ class RootViewModel @Inject constructor(
         }
         if (transactionId != null) {
             openTransaction(transactionId)
-        } else if (intent.readExtra { getBooleanExtra(EXTRA_OPEN_BUDGETS, false) } == true) {
-            nav.navigateTo(BudgetScreen)
+        } else {
+            listOf(
+                EXTRA_OPEN_BUDGETS to BudgetScreen,
+                EXTRA_OPEN_TEMPLATES to TemplatesScreen,
+                EXTRA_OPEN_AUTO_BACKUP to AutoBackupScreen,
+                EXTRA_OPEN_PLANNED to PlannedPaymentsScreen,
+            ).firstOrNull { (extra, _) -> intent.readExtra { getBooleanExtra(extra, false) } == true }
+                ?.let { (_, screen) -> nav.navigateTo(screen) }
         }
     }
 
     private suspend fun openTransaction(id: UUID) {
-        val type = when (transactionRepository.findById(TransactionId(id))) {
+        val transaction = transactionRepository.findById(TransactionId(id))
+        val type = when (transaction) {
             is Expense -> TransactionType.EXPENSE
             is Income -> TransactionType.INCOME
             is Transfer -> TransactionType.TRANSFER
             null -> return
         }
-        nav.navigateTo(EditTransactionScreen(initialTransactionId = id, type = type))
+        // A bill of a subscription opens the subscription, as long as that is still there
+        val rule = transaction.metadata.recurringRuleId?.let { plannedRules.findById(it) }
+        nav.navigateTo(
+            if (rule != null) {
+                EditPlannedScreen(plannedPaymentRuleId = rule.id, type = rule.type)
+            } else {
+                EditTransactionScreen(initialTransactionId = id, type = type)
+            }
+        )
     }
 
     // The activity is exported: another app can send extras that fail to parse or to unparcel
@@ -189,34 +241,12 @@ class RootViewModel @Inject constructor(
         null
     }
 
-    @Suppress("EmptyFunctionBlock")
-    fun handleBiometricAuthResult(
-        onAuthSuccess: () -> Unit = {}
-    ): BiometricPrompt.AuthenticationCallback {
-        return object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                Timber.d(stringRes(R.string.authentication_succeeded))
-                unlockApp()
-                onAuthSuccess()
-            }
-
-            override fun onAuthenticationFailed() {
-                Timber.d(stringRes(R.string.authentication_failed))
-            }
-
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-            }
-        }
-    }
-
     private fun isOnboardingCompleted(): Boolean {
         return sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)
     }
 
     // App Lock & UserInactivity --------------------------------------------------------------------
-    fun isAppLockEnabled(): Boolean {
-        return sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
-    }
+    fun isAppLockEnabled(): Boolean = appLock.isEnabled
 
     fun isAppLocked(): Boolean {
         // by default we assume that the app is locked
@@ -224,11 +254,42 @@ class RootViewModel @Inject constructor(
     }
 
     fun lockApp() {
+        if (_appLocked.value == true) return
+        lockSession++
         _appLocked.value = true
     }
 
     fun unlockApp() {
+        wasUnlocked = true
         _appLocked.value = false
+    }
+
+    fun lockDone(result: PinResult) {
+        if (result is PinResult.Saved) isPinChanged = result.isChange
+        unlockApp()
+    }
+
+    /** A screen that Wallet opens itself is about to come. */
+    fun leaveByWallet() {
+        openedByWallet = true
+    }
+
+    /** It is over, also one that did not pause the app (the fingerprint). */
+    fun cameBack() {
+        openedByWallet = false
+    }
+
+    fun paused(isRecreating: Boolean, now: Long = SystemClock.elapsedRealtime()) {
+        // A rotation is not leaving
+        if (!appLock.isEnabled || isRecreating) return
+        startUserInactiveTimeCounter(now)
+        isCovered = !openedByWallet
+    }
+
+    fun resumed(now: Long = SystemClock.elapsedRealtime()) {
+        if (appLock.isEnabled) checkUserInactiveTimeStatus(now) else inactiveSince = null
+        isCovered = false
+        openedByWallet = false
     }
 
     private var ratesSyncedAt: Long? = null
@@ -258,7 +319,8 @@ class RootViewModel @Inject constructor(
     fun checkUserInactiveTimeStatus(now: Long = SystemClock.elapsedRealtime()) {
         val since = inactiveSince ?: return
         inactiveSince = null
-        if (now - since >= USER_INACTIVITY_TIME_LIMIT * MILLIS_IN_SECOND) {
+        val limit = if (openedByWallet) OPENED_BY_WALLET_LIMIT else appLock.afterSeconds
+        if (now - since >= limit * MILLIS_IN_SECOND) {
             lockApp()
         }
     }

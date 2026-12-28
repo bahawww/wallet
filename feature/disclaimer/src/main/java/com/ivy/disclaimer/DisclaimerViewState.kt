@@ -1,20 +1,20 @@
 package com.ivy.disclaimer
 
+import com.ivy.navigation.AfterAgree
 import kotlinx.collections.immutable.ImmutableList
 
 data class DisclaimerViewState(
     val checkboxes: ImmutableList<CheckboxViewState>,
-    val agreeButtonEnabled: Boolean,
+    /** Counts the taps that could not be saved: each one shows the toast. */
+    val failures: Int,
 )
 
 data class CheckboxViewState(
     val text: String,
     /** The part of [text] that sums it up. */
     val keyPhrase: String,
-    val checked: Boolean
 )
 
 sealed interface DisclaimerViewEvent {
-    data class OnCheckboxClick(val index: Int) : DisclaimerViewEvent
-    data object OnAgreeClick : DisclaimerViewEvent
+    data class OnAgreeClick(val next: AfterAgree) : DisclaimerViewEvent
 }

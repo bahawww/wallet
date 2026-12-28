@@ -41,12 +41,23 @@ class IvyAppStarter @Inject constructor(
         }
     }
 
-    override fun budgetsStartIntent(): Intent {
-        return getRootIntent().apply {
-            action = "${context.packageName}.ACTION_OPEN_BUDGETS"
-            putExtra(RootViewModel.EXTRA_OPEN_BUDGETS, true)
-            applyWidgetStartFlags()
-        }
+    override fun budgetsStartIntent(): Intent =
+        pageStartIntent("ACTION_OPEN_BUDGETS", RootViewModel.EXTRA_OPEN_BUDGETS)
+
+    override fun templatesStartIntent(): Intent =
+        pageStartIntent("ACTION_OPEN_TEMPLATES", RootViewModel.EXTRA_OPEN_TEMPLATES)
+
+    override fun autoBackupStartIntent(): Intent =
+        pageStartIntent("ACTION_OPEN_AUTO_BACKUP", RootViewModel.EXTRA_OPEN_AUTO_BACKUP)
+
+    override fun plannedStartIntent(): Intent =
+        pageStartIntent("ACTION_OPEN_PLANNED", RootViewModel.EXTRA_OPEN_PLANNED)
+
+    private fun pageStartIntent(name: String, extra: String): Intent = getRootIntent().apply {
+        // An action of its own, as for the widgets
+        action = "${context.packageName}.$name"
+        putExtra(extra, true)
+        applyWidgetStartFlags()
     }
 
     private fun Intent.applyWidgetStartFlags() {

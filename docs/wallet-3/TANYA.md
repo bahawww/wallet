@@ -65,3 +65,8 @@
 - `tentang-l/d/k`: gambar memberi 46 dp antara versi dan baris pertama, spec (`layar/tentang`) menulis 40. Sementara: ikut spec.
 - `setting-uang-l`: daftar mata uang aplikasi memuat ADP (Peseta Andorra) di huruf A, gambar tidak. Berkas: daftar mata uang bersama (`kitCurrencies`). Saring kode usang?
 - Toast galat: di `galat-l` ikon 20 dp dan teks mulai 50 dp, di `backup-tolak-l`, `import-salah-file-l` ikon 24 dp dan teks mulai 60 dp. Sementara: semua ikut `galat-l` dan 02.
+- `layar/intro`, gerak pertama kali: "31% tinggi dompet" tidak jelas acuannya. Sementara: ikon dan nama mulai di 31% tinggi jendela.
+- `setuju-*`: teks 14,5 baris 1,45 = 31,5 px di 1,5x; Compose membulatkan tiap baris ke 32 px (banding GAGAL bentuk 3 sampai 5%). Berkas: feature/disclaimer. Boleh dibiarkan?
+- `kunci-lupa-l`: `ConfirmPopup` (kit/frame/KitPopup.kt) tidak menyeimbangkan baris teks seperti gambar (1 baris, gambar 2 baris). Perbaikan di kit.
+- `intro-akun-k`: kartu di dompet 3,5 dp lebih tinggi daripada gambar, padahal WalletObject dari paket. Sementara: kode paket.
+- satu-utang.md, Memuat: teks menulis `SkeletonRows(5, hasTile = false)` (dua balok per baris di kit), gambar baru/satu-utang-muat-l satu balok per baris. Ikut teks; betul?

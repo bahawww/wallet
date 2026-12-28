@@ -1,5 +1,6 @@
 package com.ivy.wallet
 
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -18,10 +19,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,8 +34,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -59,17 +66,25 @@ import com.ivy.ui.R
 import com.ivy.ui.component.LocalStatusBarGround
 import com.ivy.ui.component.StatusBarGround
 import com.ivy.ui.component.SystemBarIcons
+import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.benda.PaperCache
+import com.ivy.ui.kit.frame.KitToast
+import com.ivy.ui.kit.frame.LocalKitOverlay
+import com.ivy.ui.kit.kitFade
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
-import com.ivy.wallet.ui.applocked.AppLockedScreen
+import com.ivy.wallet.ui.applocked.Cover
+import com.ivy.wallet.ui.applocked.LockLayer
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import com.ivy.widget.templates.TemplatesWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import timber.log.Timber
+import javax.inject.Inject
+
+private const val RevealMillis = 300
+private const val RevealDelay = 80
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -143,14 +158,19 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     SystemBarIcons(statusBarGround)
                     BackAtRest(isLocked = appLocked)
                     AppContent(appLocked, viewModel)
-                    dateTimePicker.Content()
+                    // A dialog of its own window: not while the app is locked
+                    if (appLocked == false) dateTimePicker.Content()
                 }
             }
         }
     }
 
-    /** Nothing while it is not known whether the app is locked. */
-    @Suppress("FunctionNaming")
+    /**
+     * Nothing while it is not known whether the app is locked. A locked app composes its pages only after the
+     * first unlock; later they stay below the lock, unseen and unreadable, so that drafts survive.
+     */
+    // The lock needs the one model of the activity
+    @Suppress("FunctionNaming", "ViewModelForwarding")
     @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     @Composable
     private fun AppContent(isLocked: Boolean?, viewModel: RootViewModel) {
@@ -161,24 +181,42 @@ class RootActivity : AppCompatActivity(), RootScreen {
             timeProvider = timeProvider,
             timeFormatter = timeFormatter,
         ) {
-            if (isLocked) {
-                AppLockedScreen(
-                    onShowOSBiometricsModal = {
-                        authenticateWithOSBiometricsModal(
-                            biometricPromptCallback = viewModel.handleBiometricAuthResult()
-                        )
-                    },
-                    onContinueWithoutAuthentication = { viewModel.unlockApp() }
-                )
-            } else {
-                WalletFrame(navigation) {
-                    NavigationRoot(navigation, place = { kitPlace(it, ivyContext) }) { screen ->
-                        // Each screen covers the one below it
-                        Surface {
-                            Box(Modifier.fillMaxSize()) { this@IvyUI.IvyNavGraph(screen) }
+            val alpha by animateFloatAsState(
+                targetValue = if (isLocked) 0f else 1f,
+                animationSpec = if (isLocked) snap() else kitFade(RevealMillis, RevealDelay),
+                label = "unlock",
+            )
+            if (!isLocked || viewModel.wasUnlocked) {
+                val hidden = if (isLocked) Modifier.clearAndSetSemantics {} else Modifier
+                Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }.then(hidden)) {
+                    WalletFrame(navigation) {
+                        PinChangedToast(viewModel.isPinChanged) { viewModel.isPinChanged = false }
+                        NavigationRoot(navigation, place = { kitPlace(it, ivyContext) }) { screen ->
+                            // Each screen covers the one below it
+                            Surface {
+                                Box(Modifier.fillMaxSize()) { this@IvyUI.IvyNavGraph(screen) }
+                            }
                         }
                     }
                 }
+            } else {
+                Box(Modifier.fillMaxSize().background(Kit.colors.bg))
+            }
+            LockLayer(viewModel, onLeave = { moveTaskToBack(true) })
+            if (viewModel.isCovered) Cover()
+        }
+    }
+
+    @Suppress("FunctionNaming")
+    @Composable
+    private fun PinChangedToast(isChanged: Boolean, onShow: () -> Unit) {
+        val show by rememberUpdatedState(onShow)
+        val overlay = LocalKitOverlay.current
+        val text = stringResource(R.string.k3_lock_pin_changed)
+        LaunchedEffect(isChanged) {
+            if (isChanged) {
+                show()
+                overlay.show(KitToast(text))
             }
         }
     }
@@ -202,6 +240,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
             intent.removeExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE)
             intent.removeExtra(RootViewModel.EXTRA_TRANSACTION_ID)
             intent.removeExtra(RootViewModel.EXTRA_OPEN_BUDGETS)
+            intent.removeExtra(RootViewModel.EXTRA_OPEN_TEMPLATES)
+            intent.removeExtra(RootViewModel.EXTRA_OPEN_AUTO_BACKUP)
+            intent.removeExtra(RootViewModel.EXTRA_OPEN_PLANNED)
         }
     }
 
@@ -209,6 +250,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         dropUsedWidgetRequest(isRecreated)
         setupActivityForResultLaunchers()
         setupBackNavigation()
+        watchPermissionRequests()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         requestHighestRefreshRate()
         ivyContext.onShowDatePicker = { minDate, maxDate, initialDate, onDatePicked ->
@@ -326,7 +368,11 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (viewModel.isAppLockEnabled() && !hasFocus) {
+        secureWindow(viewModel.isAppLockEnabled() && !hasFocus)
+    }
+
+    private fun secureWindow(isSecure: Boolean) {
+        if (isSecure) {
             window.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE
@@ -339,16 +385,52 @@ class RootActivity : AppCompatActivity(), RootScreen {
     override fun onResume() {
         super.onResume()
         viewModel.syncExchangeRatesOnResume()
-        if (viewModel.isAppLockEnabled()) {
-            viewModel.checkUserInactiveTimeStatus()
-        }
+        viewModel.resumed()
     }
 
     override fun onPause() {
         super.onPause()
-        if (viewModel.isAppLockEnabled()) {
-            viewModel.startUserInactiveTimeCounter()
-        }
+        if (viewModel.isAppLockEnabled()) secureWindow(true)
+        viewModel.paused(isRecreating = isChangingConfigurations)
+    }
+
+    override fun onDestroy() {
+        ActivityCompat.setPermissionCompatDelegate(null)
+        super.onDestroy()
+    }
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        super.startActivityForResult(intent, requestCode, options)
+        viewModel.leaveByWallet()
+    }
+
+    fun leaveByWallet() {
+        viewModel.leaveByWallet()
+    }
+
+    fun cameBack() {
+        viewModel.cameBack()
+    }
+
+    /** Asking for a permission also opens a screen of Android; Android still handles it. */
+    private fun watchPermissionRequests() {
+        ActivityCompat.setPermissionCompatDelegate(object : ActivityCompat.PermissionCompatDelegate {
+            override fun requestPermissions(
+                activity: Activity,
+                permissions: Array<out String>,
+                requestCode: Int
+            ): Boolean {
+                viewModel.leaveByWallet()
+                return false
+            }
+
+            override fun onActivityResult(
+                activity: Activity,
+                requestCode: Int,
+                resultCode: Int,
+                data: Intent?
+            ): Boolean = false
+        })
     }
 
     override fun onStop() {
@@ -356,33 +438,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         // These widgets only reload when asked to
         WalletBalanceWidgetReceiver.updateBroadcast(this)
         TemplatesWidgetReceiver.updateBroadcast(this)
-    }
-
-    private fun authenticateWithOSBiometricsModal(
-        biometricPromptCallback: BiometricPrompt.AuthenticationCallback
-    ) {
-        val executor = ContextCompat.getMainExecutor(this)
-        val biometricPrompt = BiometricPrompt(
-            this,
-            executor,
-            biometricPromptCallback
-        )
-
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(
-                getString(R.string.authentication_required)
-            )
-            .setSubtitle(
-                getString(R.string.authentication_required_description)
-            )
-            .setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-            .setConfirmationRequired(false)
-            .build()
-
-        biometricPrompt.authenticate(promptInfo)
     }
 
     @Suppress("TooGenericExceptionCaught")
