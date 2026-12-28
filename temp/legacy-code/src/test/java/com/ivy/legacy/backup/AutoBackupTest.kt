@@ -91,7 +91,7 @@ class AutoBackupTest {
     )
 
     private fun announcedTimes(times: Int) =
-        verify(exactly = times) { notificationService.showNotification(any(), any()) }
+        verify(exactly = times) { notificationService.show(any()) }
 
     @Test
     fun `it is off until a folder was picked`() = runTest {

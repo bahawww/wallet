@@ -3,10 +3,10 @@
     <shortcut
         android:shortcutId="sc_add_expense"
         android:enabled="true"
-        android:icon="@drawable/ic_expense"
-        android:shortcutShortLabel="@string/add_expense"
-        android:shortcutLongLabel="@string/add_expense"
-        android:shortcutDisabledMessage="@string/add_expense">
+        android:icon="@drawable/kit_shortcut_out"
+        android:shortcutShortLabel="@string/k3_common_add_expense"
+        android:shortcutLongLabel="@string/k3_common_add_expense"
+        android:shortcutDisabledMessage="@string/k3_common_add_expense">
         <intent android:action="com.wallet.louvre.intent.action.add_transaction">
             <extra
                 android:name="add_transaction_type_extra"
@@ -16,10 +16,10 @@
     <shortcut
         android:shortcutId="sc_add_income"
         android:enabled="true"
-        android:icon="@drawable/ic_income"
-        android:shortcutShortLabel="@string/add_income"
-        android:shortcutLongLabel="@string/add_income"
-        android:shortcutDisabledMessage="@string/add_income">
+        android:icon="@drawable/kit_shortcut_in"
+        android:shortcutShortLabel="@string/k3_shortcut_income"
+        android:shortcutLongLabel="@string/k3_shortcut_income"
+        android:shortcutDisabledMessage="@string/k3_shortcut_income">
         <intent android:action="com.wallet.louvre.intent.action.add_transaction">
             <extra
                 android:name="add_transaction_type_extra"
@@ -29,10 +29,10 @@
     <shortcut
         android:shortcutId="sc_add_transfer"
         android:enabled="true"
-        android:icon="@drawable/ic_transfer"
-        android:shortcutShortLabel="@string/account_transfers"
-        android:shortcutLongLabel="@string/account_transfers"
-        android:shortcutDisabledMessage="@string/account_transfers">
+        android:icon="@drawable/kit_shortcut_transfer"
+        android:shortcutShortLabel="@string/k3_shortcut_transfer"
+        android:shortcutLongLabel="@string/k3_shortcut_transfer"
+        android:shortcutDisabledMessage="@string/k3_shortcut_transfer">
         <intent android:action="com.wallet.louvre.intent.action.add_transaction">
             <extra
                 android:name="add_transaction_type_extra"

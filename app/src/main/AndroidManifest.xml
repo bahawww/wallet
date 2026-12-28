@@ -24,13 +24,11 @@
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="false"
         android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="true"
-        tools:ignore="LockedOrientationActivity">
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".RootActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -63,6 +61,7 @@
 
         <receiver
             android:name="com.ivy.widget.transaction.AddTransactionWidget"
+            android:label="@string/k3_widget_input"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -74,6 +73,7 @@
 
         <receiver
             android:name="com.ivy.widget.transaction.AddTransactionWidgetCompact"
+            android:label="@string/k3_widget_input_compact"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -87,7 +87,7 @@
             android:name="com.ivy.widget.balance.WalletBalanceWidgetReceiver"
             android:enabled="@bool/glance_appwidget_available"
             android:exported="true"
-            android:label="@string/wallet_balance"
+            android:label="@string/k3_common_balance"
             tools:ignore="instantiatable">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -100,7 +100,7 @@
         <receiver
             android:name="com.ivy.widget.templates.TemplatesWidgetReceiver"
             android:exported="true"
-            android:label="@string/templates"
+            android:label="@string/k3_common_template"
             tools:ignore="instantiatable">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -117,8 +117,8 @@
         <service
             android:name=".PaymentTileService"
             android:exported="true"
-            android:icon="@drawable/ic_notification"
-            android:label="@string/add_expense"
+            android:icon="@drawable/kit_notification"
+            android:label="@string/k3_common_add_expense"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

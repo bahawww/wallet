@@ -1,6 +1,5 @@
 package com.ivy.legacy.notification
 
-import android.app.PendingIntent
 import android.content.Context
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequest
@@ -28,6 +27,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class TransactionReminderWorkerTest {
@@ -47,20 +47,22 @@ class TransactionReminderWorkerTest {
         every { utcNow() } returns Instant.parse("2027-01-10T15:00:00Z")
         every { localDateNow() } returns LocalDate.parse("2027-01-10")
     }
+    private val appContext = mockk<Context>(relaxed = true) {
+        every { resources.configuration.locales[0] } returns Locale("id", "ID")
+    }
     private val logic = TransactionReminderLogic(mockk(), sharedPrefs, timeProvider)
 
     @Before
     fun setup() {
-        mockkStatic(WorkManager::class, PendingIntent::class)
+        mockkStatic(WorkManager::class)
         every { WorkManager.getInstance(any()) } returns workManager
-        every { PendingIntent.getActivity(any(), any(), any(), any()) } returns mockk()
     }
 
     @After
-    fun tearDown() = unmockkStatic(WorkManager::class, PendingIntent::class)
+    fun tearDown() = unmockkStatic(WorkManager::class)
 
     private fun worker() = TransactionReminderWorker(
-        appContext = mockk<Context>(relaxed = true),
+        appContext = appContext,
         params = mockk(relaxed = true),
         transactionDao = transactionDao,
         notificationService = notificationService,
@@ -80,7 +82,7 @@ class TransactionReminderWorkerTest {
     }
 
     private fun reminded(times: Int) =
-        verify(exactly = times) { notificationService.showNotification(any(), any()) }
+        verify(exactly = times) { notificationService.show(any()) }
 
     private fun nextRunIs(time: String) {
         val request = slot<PeriodicWorkRequest>()

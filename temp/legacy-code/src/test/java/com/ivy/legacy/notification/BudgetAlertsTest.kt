@@ -1,5 +1,6 @@
 package com.ivy.legacy.notification
 
+import android.content.Context
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.model.IntervalType
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 import java.util.UUID
 
 class BudgetAlertsTest {
@@ -186,7 +188,7 @@ class BudgetAlertsTest {
         val notificationService = mockk<NotificationService>(relaxed = true)
 
         BudgetAlerts(
-            context = mockk(relaxed = true),
+            context = context,
             db = db,
             currentBudgetsAct = mockk {
                 coEvery { this@mockk.invoke() } answers { currentBudgets(budgets) }
@@ -194,12 +196,14 @@ class BudgetAlertsTest {
             notificationService = notificationService,
             sharedPrefs = sharedPrefs,
             appStarter = mockk(relaxed = true),
-            features = mockk {
-                every { hideZeroDecimalsOfIdr } returns mockk { coEvery { isEnabled(any()) } returns false }
-            },
+            categoryDao = mockk(),
         ).watch()
 
-        verify(exactly = 1) { notificationService.notifyMoney(any(), any(), any(), any(), any(), any()) }
+        verify(exactly = 1) { notificationService.show(any()) }
+    }
+
+    private val context = mockk<Context>(relaxed = true) {
+        every { resources.configuration.locales[0] } returns Locale.US
     }
 
     private class Alert(val notified: Int, val seen: String)
@@ -216,7 +220,7 @@ class BudgetAlertsTest {
         }
 
         BudgetAlerts(
-            context = mockk(relaxed = true),
+            context = context,
             db = mockk {
                 every { invalidationTracker.createFlow("transactions", "budgets") } returns flow {
                     emit(emptySet())
@@ -226,13 +230,11 @@ class BudgetAlertsTest {
                 coEvery { this@mockk.invoke() } returns currentBudgets(listOf(spent(120.0)))
             },
             notificationService = mockk {
-                every { notifyMoney(any(), any(), any(), any(), any(), any()) } answers { notified++ }
+                every { show(any()) } answers { notified++ }
             },
             sharedPrefs = sharedPrefs,
             appStarter = mockk(relaxed = true),
-            features = mockk {
-                every { hideZeroDecimalsOfIdr } returns mockk { coEvery { isEnabled(any()) } returns false }
-            },
+            categoryDao = mockk(),
         ).watch()
 
         return Alert(notified, seen)
@@ -307,7 +309,7 @@ class BudgetAlertsTest {
             notificationService = mockk(),
             sharedPrefs = sharedPrefs,
             appStarter = mockk(),
-            features = mockk(),
+            categoryDao = mockk(),
         ).watch()
 
         coVerify(exactly = 2) { currentBudgets.invoke() }

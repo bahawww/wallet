@@ -1,8 +1,6 @@
 package com.ivy.wallet.domain.deprecated.logic.notification
 
-import android.app.PendingIntent
 import android.content.Context
-import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
@@ -10,10 +8,14 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.domain.AppStarter
+import com.ivy.legacy.notification.AndroidNotificationStrings
+import com.ivy.legacy.notification.dailyText
 import com.ivy.legacy.notification.isNotifying
+import com.ivy.legacy.notification.millisUntilEndOf
+import com.ivy.legacy.notification.notificationLocale
 import com.ivy.legacy.utils.atEndOfDay
-import com.ivy.ui.R
 import com.ivy.wallet.android.notification.IvyNotificationChannel
+import com.ivy.wallet.android.notification.NotificationContent
 import com.ivy.wallet.android.notification.NotificationService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -42,6 +44,7 @@ class TransactionReminderWorker @AssistedInject constructor(
 
     companion object {
         const val MINIMUM_TRANSACTIONS_PER_DAY = 1
+        private const val NOTIFICATION_ID = 1
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -69,31 +72,25 @@ class TransactionReminderWorker @AssistedInject constructor(
         }
         if (transactionsToday.size >= MINIMUM_TRANSACTIONS_PER_DAY) return
 
-        val notification = notificationService
-            .defaultIvyNotification(
+        val today = timeProvider.localDateNow()
+        notificationService.show(
+            NotificationContent(
                 channel = IvyNotificationChannel.TRANSACTION_REMINDER,
-                priority = NotificationCompat.PRIORITY_HIGH
+                number = NOTIFICATION_ID,
+                text = dailyText(
+                    strings = AndroidNotificationStrings(applicationContext),
+                    today = today,
+                    locale = applicationContext.notificationLocale(),
+                ),
+                contentIntent = appStarter.defaultStartIntent(),
+                picture = null,
+                // Gone when the day it asks about is over
+                timeoutMillis = millisUntilEndOf(today, timeProvider),
+                group = null,
+                dueDay = null,
+                isGroupSummary = false,
+                isQuiet = false,
             )
-            .setContentTitle("Wallet")
-            .setContentText(randomText())
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    applicationContext,
-                    1,
-                    appStarter.getRootIntent(),
-                    PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_UPDATE_CURRENT
-                            or PendingIntent.FLAG_IMMUTABLE
-                )
-            )
-
-        notificationService.showNotification(notification, 1)
+        )
     }
-
-    private fun randomText(): String = applicationContext.getString(
-        listOf(
-            R.string.notification_1,
-            R.string.notification_2,
-            R.string.notification_3,
-        ).random()
-    )
 }

@@ -1,0 +1,11 @@
+<resources>
+
+    <!-- AppTheme of values plus the splash of Android 12. The colour is also dark at night. -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/wallet_primary</item>
+        <item name="android:windowBackground">@color/wallet_surface</item>
+        <item name="android:windowSplashScreenBackground">@color/wallet_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/kit_splash</item>
+    </style>
+
+</resources>

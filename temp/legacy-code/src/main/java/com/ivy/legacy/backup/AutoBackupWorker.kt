@@ -1,17 +1,16 @@
 package com.ivy.legacy.backup
 
-import android.app.PendingIntent
 import android.content.Context
-import androidx.annotation.StringRes
-import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.backup.AutoBackupResult
 import com.ivy.domain.AppStarter
+import com.ivy.legacy.notification.AndroidNotificationStrings
+import com.ivy.legacy.notification.backupText
 import com.ivy.legacy.notification.isNotifying
-import com.ivy.ui.R
 import com.ivy.wallet.android.notification.IvyNotificationChannel
+import com.ivy.wallet.android.notification.NotificationContent
 import com.ivy.wallet.android.notification.NotificationService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -40,39 +39,38 @@ class AutoBackupWorker @AssistedInject constructor(
         }
 
         AutoBackupResult.FOLDER_LOST -> {
-            announceOnce(R.string.auto_backup_folder_lost)
+            announceOnce(isFolderLost = true)
             Result.failure()
         }
 
         AutoBackupResult.FAILED -> if (runAttemptCount < MAX_RETRIES) {
             Result.retry()
         } else {
-            announceOnce(R.string.auto_backup_error)
+            announceOnce(isFolderLost = false)
             Result.failure()
         }
 
         AutoBackupResult.NOTHING_TO_BACK_UP, null -> Result.success()
     }
 
-    private fun announceOnce(@StringRes messageId: Int) {
+    private fun announceOnce(isFolderLost: Boolean) {
         val isAllowed = sharedPrefs.isNotifying(SharedPrefs.NOTIF_BACKUP)
         val isAnnounced = sharedPrefs.getBoolean(SharedPrefs.AUTO_BACKUP_FAILURE_ANNOUNCED, false)
         if (!isAllowed || isAnnounced) return
 
-        val message = applicationContext.getString(messageId)
-        val openApp = PendingIntent.getActivity(
-            applicationContext,
-            NOTIFICATION_ID,
-            appStarter.defaultStartIntent(),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        notificationService.showNotification(
-            notificationService.defaultIvyNotification(IvyNotificationChannel.AUTO_BACKUP)
-                .setContentTitle(applicationContext.getString(R.string.auto_backup_failed_title))
-                .setContentText(message)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-                .setContentIntent(openApp),
-            NOTIFICATION_ID
+        notificationService.show(
+            NotificationContent(
+                channel = IvyNotificationChannel.AUTO_BACKUP,
+                number = NOTIFICATION_ID,
+                text = backupText(AndroidNotificationStrings(applicationContext), isFolderLost),
+                contentIntent = appStarter.autoBackupStartIntent(),
+                picture = null,
+                timeoutMillis = 0,
+                group = null,
+                dueDay = null,
+                isGroupSummary = false,
+                isQuiet = false,
+            )
         )
         sharedPrefs.putBoolean(SharedPrefs.AUTO_BACKUP_FAILURE_ANNOUNCED, true)
     }

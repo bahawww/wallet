@@ -3,16 +3,15 @@ package com.ivy.legacy.notification
 import android.content.Context
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.IvyRoomDatabase
+import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.domain.AppStarter
-import com.ivy.domain.features.Features
 import com.ivy.legacy.domain.action.budget.BudgetLevel
 import com.ivy.legacy.domain.action.budget.BudgetSpent
 import com.ivy.legacy.domain.action.budget.CurrentBudgetsAct
 import com.ivy.legacy.domain.action.budget.budgetLevel
-import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
-import com.ivy.ui.R
+import com.ivy.wallet.android.notification.BudgetsGroup
 import com.ivy.wallet.android.notification.IvyNotificationChannel
+import com.ivy.wallet.android.notification.NotificationContent
 import com.ivy.wallet.android.notification.NotificationService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -65,7 +64,7 @@ class BudgetAlerts @Inject constructor(
     private val notificationService: NotificationService,
     private val sharedPrefs: SharedPrefs,
     private val appStarter: AppStarter,
-    private val features: Features,
+    private val categoryDao: CategoryDao,
 ) {
     /** Checks the budgets now and after every change of them or of the transactions. */
     @OptIn(FlowPreview::class)
@@ -112,26 +111,34 @@ class BudgetAlerts @Inject constructor(
     }
 
     private suspend fun notify(budgetSpent: BudgetSpent, currency: String) {
-        // The app loads this on start, but the first check can run before it has arrived
-        hideZeroDecimalsOfIdr = features.hideZeroDecimalsOfIdr.isEnabled(context)
-
         val (budget, spent, period) = budgetSpent
-        val title = if (budgetLevel(spent, period.limit) == BudgetLevel.EXCEEDED) {
-            R.string.budget_alert_exceeded
-        } else {
-            R.string.budget_alert_near
-        }
-        notificationService.notifyMoney(
-            channel = IvyNotificationChannel.BUDGET_ALERT,
-            // One per budget: "exceeded" replaces "almost used up"
-            notificationId = budget.id.hashCode(),
-            title = context.getString(title, budget.name),
-            amountText = context.getString(
-                R.string.budget_alert_amount,
-                spent.format(currency),
-                "${period.limit.format(currency)} $currency",
-            ),
-            contentIntent = appStarter.budgetsStartIntent(),
+        val categoryIds = budget.parseCategoryIds()
+        val onlyCategory = categoryIds.singleOrNull()?.let { categoryDao.findById(it) }
+        notificationService.show(
+            NotificationContent(
+                channel = IvyNotificationChannel.BUDGET_ALERT,
+                // One per budget: "exceeded" replaces "almost used up"
+                number = budget.id.hashCode(),
+                text = budgetText(
+                    strings = AndroidNotificationStrings(context),
+                    budget = BudgetFacts(
+                        name = budget.name,
+                        spent = spent,
+                        limit = period.limit,
+                        isOver = budgetLevel(spent, period.limit) == BudgetLevel.EXCEEDED,
+                        currency = currency,
+                        locale = context.notificationLocale(),
+                    ),
+                    hideMoney = sharedPrefs.hidesMoney(),
+                ),
+                contentIntent = appStarter.budgetsStartIntent(),
+                picture = budgetPicture(onlyCategory != null, onlyCategory?.icon),
+                timeoutMillis = 0,
+                group = BudgetsGroup,
+                dueDay = null,
+                isGroupSummary = false,
+                isQuiet = false,
+            )
         )
     }
 }

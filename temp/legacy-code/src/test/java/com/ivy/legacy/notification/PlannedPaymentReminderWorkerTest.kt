@@ -13,6 +13,7 @@ import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.ui.R
+import com.ivy.wallet.android.notification.NotificationContent
 import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import io.kotest.matchers.shouldBe
@@ -30,6 +31,7 @@ import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 
 class PlannedPaymentReminderWorkerTest {
@@ -41,7 +43,9 @@ class PlannedPaymentReminderWorkerTest {
     }
     private val transactionDao = mockk<TransactionDao>()
     private val categoryDao = mockk<CategoryDao>()
-    private val appContext = mockk<Context>(relaxed = true)
+    private val appContext = mockk<Context>(relaxed = true) {
+        every { resources.configuration.locales[0] } returns Locale("id", "ID")
+    }
     private val notificationService = mockk<NotificationService>(relaxed = true)
     private val timeProvider = mockk<TimeProvider> {
         every { getZoneId() } returns ZoneId.of("Asia/Jakarta")
@@ -71,9 +75,6 @@ class PlannedPaymentReminderWorkerTest {
         sharedPrefs = sharedPrefs,
         appStarter = mockk(relaxed = true),
         timeProvider = timeProvider,
-        features = mockk {
-            every { hideZeroDecimalsOfIdr } returns mockk { coEvery { isEnabled(any()) } returns false }
-        },
         transactionReminderLogic = TransactionReminderLogic(mockk(), sharedPrefs, timeProvider),
     )
 
@@ -101,7 +102,7 @@ class PlannedPaymentReminderWorkerTest {
     }
 
     private fun notified(times: Int) = verify(exactly = times) {
-        notificationService.notifyMoney(any(), any(), any(), any(), any(), any())
+        notificationService.show(any())
     }
 
     private fun nextRunIsTomorrowAt9() {
@@ -154,9 +155,44 @@ class PlannedPaymentReminderWorkerTest {
 
         listOf(today to 2 * hour, tomorrow to 26 * hour).forEach { (bill, timeout) ->
             verify {
-                notificationService.notifyMoney(any(), bill.id.hashCode(), any(), any(), any(), timeout)
+                notificationService.show(
+                    match { it.number == bill.id.hashCode() && it.timeoutMillis == timeout }
+                )
             }
         }
+    }
+
+    @Test
+    fun `two bills form a group with a summary, one bill has none`() = runTest {
+        notifications(shown = true)
+        fun bill(dueDate: String) = TransactionEntity(
+            accountId = UUID.randomUUID(),
+            type = TransactionType.EXPENSE,
+            amount = 10.0,
+            title = "Rent",
+            dueDate = Instant.parse(dueDate),
+        )
+        coEvery { transactionDao.findAllDueToBetween(any(), any()) } returns listOf(
+            bill("2027-01-11T05:00:00Z"),
+            bill("2027-01-10T05:00:00Z"),
+        )
+        worker().doWork()
+
+        verify(exactly = 2) { notificationService.show(match { it.group == "bills" }) }
+        verify {
+            notificationService.showBillSummary(
+                listOf(LocalDate.parse("2027-01-11"), LocalDate.parse("2027-01-10")),
+                false,
+            )
+        }
+        verify(exactly = 0) { notificationService.dismissBillSummary() }
+
+        billDueToday()
+        worker().doWork()
+
+        verify(exactly = 1) { notificationService.show(match { it.group == null }) }
+        verify(exactly = 1) { notificationService.dismissBillSummary() }
+        verify(exactly = 1) { notificationService.showBillSummary(any(), any()) }
     }
 
     @Test
@@ -180,17 +216,15 @@ class PlannedPaymentReminderWorkerTest {
             bill(null, null),
         )
         every { appContext.getString(R.string.expense) } returns "Expense"
-        every { appContext.getString(R.string.bill_due_today, any()) } answers {
-            secondArg<Array<Any>>().single().toString()
+        every { appContext.getString(R.string.k3_common_pair, *anyVararg()) } answers {
+            secondArg<Array<Any>>().first().toString()
         }
-        val titles = mutableListOf<String>()
-        every {
-            notificationService.notifyMoney(any(), any(), capture(titles), any(), any(), any())
-        } returns Unit
+        val shown = mutableListOf<NotificationContent>()
+        every { notificationService.show(capture(shown)) } returns Unit
 
         worker().doWork()
 
-        titles shouldBe listOf("Rent", "Water", "Expense", "Expense")
+        shown.map { it.text.title } shouldBe listOf("Rent", "Water", "Expense", "Expense")
     }
 
     @Test

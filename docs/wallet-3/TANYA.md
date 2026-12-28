@@ -70,3 +70,7 @@
 - `kunci-lupa-l`: `ConfirmPopup` (kit/frame/KitPopup.kt) tidak menyeimbangkan baris teks seperti gambar (1 baris, gambar 2 baris). Perbaikan di kit.
 - `intro-akun-k`: kartu di dompet 3,5 dp lebih tinggi daripada gambar, padahal WalletObject dari paket. Sementara: kode paket.
 - satu-utang.md, Memuat: teks menulis `SkeletonRows(5, hasTile = false)` (dua balok per baris di kit), gambar baru/satu-utang-muat-l satu balok per baris. Ikut teks; betul?
+- 07-tablet, ukuran untuk rumus: `W` = panel, tetapi isi paling lebar 480; lebar `Kit.window` di panel dibatasi 520 supaya rumus `W - 40` tidak lewat 480. Benar?
+- 07-tablet, HP mendatar: rumus tinggi tombol papan (tinggi - 200) / 4 memberi 53 dp, gambar transaksi-baru-mendatar-l 40 dp; diikuti rumus. Mana yang benar?
+- EditCategoryPage (statusBar) dan EditAccountPage (SaveButton) membaca WindowInsets mentah, salah di dalam dialog tablet; perlu inset dari kit (kitInsets masih internal). Belum diubah.
+- 07-tablet, dua panel: panah kembali panel kanan disembunyikan kit kecuali navigasi (langkah 2) memberi `LocalKitRightBack provides true`.

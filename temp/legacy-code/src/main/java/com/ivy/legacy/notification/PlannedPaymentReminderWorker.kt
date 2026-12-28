@@ -12,10 +12,9 @@ import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.domain.AppStarter
-import com.ivy.domain.features.Features
-import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.hideZeroDecimalsOfIdr
 import com.ivy.ui.R
+import com.ivy.wallet.android.notification.BillsGroup
+import com.ivy.wallet.android.notification.NotificationContent
 import com.ivy.wallet.android.notification.IvyNotificationChannel
 import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
@@ -26,7 +25,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.time.Duration
 
 @Suppress("LongParameterList")
 class PlannedPaymentReminderWorker @AssistedInject constructor(
@@ -41,7 +39,6 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
     private val sharedPrefs: SharedPrefs,
     private val appStarter: AppStarter,
     private val timeProvider: TimeProvider,
-    private val features: Features,
     private val transactionReminderLogic: TransactionReminderLogic,
 ) : CoroutineWorker(appContext, params) {
 
@@ -66,11 +63,7 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
         Result.success()
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun remind() {
-        // The app loads this on start, but WorkManager can run before it has arrived
-        hideZeroDecimalsOfIdr = features.hideZeroDecimalsOfIdr.isEnabled(applicationContext)
-
         val today = timeProvider.localDateNow()
         val zone = timeProvider.getZoneId()
         val transactions = transactionDao.findAllDueToBetween(
@@ -82,46 +75,66 @@ class PlannedPaymentReminderWorker @AssistedInject constructor(
             .map { it.id }
             .toSet()
 
-        dueReminders(transactions, today, zone, dailyRuleIds).forEach { reminder ->
-            try {
-                notify(reminder)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // One bad row must not hide the other bills
-                Timber.e(e, "Cannot remind of transaction ${reminder.transaction.id}")
-            }
+        val bills = dueReminders(transactions, today, zone, dailyRuleIds)
+            .mapNotNull { contentOrNull(it) }
+        val isGroup = bills.size > 1
+        // Before the bill is shown: cancelling a summary also removes what it holds
+        if (!isGroup) notificationService.dismissBillSummary()
+        bills.forEach {
+            notificationService.show(if (isGroup) it.copy(group = BillsGroup) else it)
+        }
+        if (isGroup) {
+            notificationService.showBillSummary(bills.mapNotNull { it.dueDay }, isQuiet = false)
         }
     }
 
-    private suspend fun notify(reminder: DueReminder) {
-        val transaction = reminder.transaction
-        val currency = accountDao.findById(transaction.accountId)?.currency
-            ?.takeIf { it.isNotBlank() }
-            ?: currencyRepository.getBaseCurrency().code
-        val name = transaction.title?.takeIf { it.isNotBlank() }
-            ?: transaction.categoryId?.let { categoryDao.findById(it) }?.name
-            ?: applicationContext.getString(R.string.expense)
-
-        notificationService.notifyMoney(
-            channel = IvyNotificationChannel.BILL_REMINDER,
-            // The same id on both days: the reminder of the day replaces the one of the day before
-            notificationId = transaction.id.hashCode(),
-            title = applicationContext.getString(
-                if (reminder.isToday) R.string.bill_due_today else R.string.bill_due_tomorrow,
-                name,
-            ),
-            amountText = "${transaction.amount.format(currency)} $currency",
-            contentIntent = appStarter.transactionStartIntent(transaction.id),
-            timeoutMillis = millisUntilEndOfDueDay(reminder),
-        )
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun contentOrNull(reminder: DueReminder): NotificationContent? = try {
+        content(reminder)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // One bad row must not hide the other bills
+        Timber.e(e, "Cannot remind of transaction ${reminder.transaction.id}")
+        null
     }
 
-    private fun millisUntilEndOfDueDay(reminder: DueReminder): Long {
-        val daysAhead = if (reminder.isToday) 1L else 2L
-        val end = timeProvider.localDateNow().plusDays(daysAhead)
-            .atStartOfDay(timeProvider.getZoneId())
-            .toInstant()
-        return Duration.between(timeProvider.utcNow(), end).toMillis()
+    private suspend fun content(reminder: DueReminder): NotificationContent {
+        val transaction = reminder.transaction
+        val today = timeProvider.localDateNow()
+        val due = if (reminder.isToday) today else today.plusDays(1)
+        val account = accountDao.findById(transaction.accountId)
+        val baseCurrency = currencyRepository.getBaseCurrency().code
+        val category = transaction.categoryId?.let { categoryDao.findById(it) }
+        val name = transaction.title?.takeIf { it.isNotBlank() }
+            ?: category?.name
+            ?: applicationContext.getString(R.string.expense)
+
+        return NotificationContent(
+            channel = IvyNotificationChannel.BILL_REMINDER,
+            // The same id on both days: the reminder of the day replaces the one of the day before
+            number = transaction.id.hashCode(),
+            text = billText(
+                strings = AndroidNotificationStrings(applicationContext),
+                bill = BillFacts(
+                    name = name,
+                    due = due,
+                    today = today,
+                    amount = transaction.amount,
+                    currency = account?.currency?.takeIf { it.isNotBlank() } ?: baseCurrency,
+                    baseCurrency = baseCurrency,
+                    account = account?.name,
+                    locale = applicationContext.notificationLocale(),
+                ),
+                hideMoney = sharedPrefs.hidesMoney(),
+            ),
+            contentIntent = appStarter.transactionStartIntent(transaction.id),
+            picture = billPicture(name, category != null, category?.icon),
+            timeoutMillis = millisUntilEndOf(due, timeProvider),
+            group = null,
+            dueDay = due,
+            isGroupSummary = false,
+            isQuiet = false,
+        )
     }
 }

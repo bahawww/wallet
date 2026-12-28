@@ -12,3 +12,8 @@ internal fun SharedPrefs.isNotifying(key: String): Boolean =
     } else {
         getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
     }
+
+/** With the app lock or a hidden balance no amount is written, also not on the open phone. */
+internal fun SharedPrefs.hidesMoney(): Boolean =
+    getBoolean(SharedPrefs.APP_LOCK_ENABLED, false) ||
+        getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
