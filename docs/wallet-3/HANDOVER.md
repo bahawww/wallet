@@ -45,6 +45,9 @@ bash docs/wallet-3/alat/cek-kit.sh feature/budgets/src/main
 `cek.py`: LOLOS = `banding.py` ketat; HALUS = 0 kotak beda di cek halus; GAGAL = daftar kotak `(beda, x, y)` dalam dp. `lihat.py`: kiri gambar, tengah aplikasi, kanan beda.
 Gerbang resmi tetap LOLOS. HALUS adalah kelonggaran sementara yang belum disetujui Bahar.
 
+## Batas serah terima
+Agent sebelumnya berhenti sesudah tahap 6 langkah 1. Agent berikutnya mulai dari **tahap 6 langkah 2 (dua panel)**. Kalau baris "langkah 1" di tabel ini masih WIP, tunggu: masih dikerjakan.
+
 ## Posisi
 |Tahap|Keadaan|
 |---|---|
@@ -59,7 +62,7 @@ Gerbang resmi tetap LOLOS. HALUS adalah kelonggaran sementara yang belum disetuj
 
 ## Urutan berikutnya
 1. (Selesai) Notifikasi. Tinggal dilihat di HP.
-2. Tuntaskan tahap 6 langkah 1, lalu langkah 2. Layar HP (< 600 dp) tidak boleh berubah: `verifyPaparazziDebug` harus lulus tanpa merekam ulang.
+2. **Mulai di sini**: tahap 6 langkah 2, dua panel. Muat `07-tablet.md` (Dua panel, Compose, Modul fitur, Uji), `02-peta.md` kolom Panel. Isi `DayScreen` di modul trends dan cabangnya di `IvyNavGraph.kt`. Langkah 3 (engsel) boleh ditunda. Layar HP (< 600 dp) tidak boleh berubah: `verifyPaparazziDebug` harus lulus tanpa merekam ulang.
 3. Samakan dengan gambar (keputusan 1). Mulai dari kit karena mengenai banyak layar: angka keterangan baris tanpa `tnum`, pudar bawah halaman tanpa dock 102 dp, toast galat. Lalu baris `TANYA.md` bertanda "ikut spec" yang soal rupa. Soal perilaku (kolom CSV ditebak, halaman tidak digulir kalau muat) tetap ikut spec.
 4. Sisa GAGAL per layar: tabel di `JURNAL.md`.
 5. Uji penuh: `./gradlew testDebugUnitTest --continue --max-workers=2`, `verifyPaparazziDebug`, `detekt`. Tanpa batas itu mesin 15 GB kehabisan memori.
