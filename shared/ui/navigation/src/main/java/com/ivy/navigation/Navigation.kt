@@ -159,7 +159,9 @@ class Navigation @Inject constructor() {
 
   private fun dropAboveLeft() {
     val pages = entries.filter { it.screen.pane != PaneRole.Dialog }
-    val left = pages.lastOrNull { it.screen.pane == PaneRole.List } ?: return
+    // A list on top is the right pane, unless it is the tab root
+    val below = pages.dropLast(1).lastOrNull { it.screen.pane == PaneRole.List }
+    val left = below ?: pages.lastOrNull { it.screen.pane == PaneRole.List } ?: return
     while (change.to != null && change.to !== left && !backStack.empty()) {
       val below = backStack.pop()
       lastScreen = below.screen

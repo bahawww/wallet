@@ -116,6 +116,20 @@ class PanesTest {
     }
 
     @Test
+    fun `a tap on the left replaces a list on the right`() {
+        val navigation = Navigation()
+        navigation.twoPane = true
+        navigation.navigateTo(MainScreen)
+        navigation.touchSide = PaneSide.Left
+        navigation.navigateTo(AccountsScreen)
+        navigation.touchSide = PaneSide.Left
+        navigation.navigateTo(BudgetScreen)
+
+        navigation.stack shouldBe listOf(MainScreen, BudgetScreen)
+        panesOf(navigation.stack, twoPane = true).left shouldBe MainScreen
+    }
+
+    @Test
     fun `three taps on the left, then one back, return to the list`() {
         val lunch = EditTransactionScreen(UUID(0, 4), TransactionType.EXPENSE)
         val navigation = Navigation()
