@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 20.55 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
+Keadaan 29 Desember 2026, 21.04 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
 
 Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
 
@@ -16,7 +16,7 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 | 5 Notifikasi, splash, shortcut | Kode selesai, belum dilihat di HP |
 | 6 langkah 1: rel, dialog, HP mendatar | Kode selesai |
 | 6 langkah 2: dua panel | Kode ada. Gerbang 22 gambar `tablet-*` LOLOS belum lulus |
-| 6 langkah 3: engsel | Kode ada. Belum dicoba di perangkat lipat |
+| 6 langkah 3: engsel | Kode ada. Disimulasikan di Paparazzi. Perangkat lipat belum |
 | 7 bersih-bersih, versi, uji naik | Belum, sesuai permintaan |
 
 ## Sudah di langkah 2
@@ -44,6 +44,8 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 - Engsel tegak: dua panel dipisah di engsel. Separuh kiri − 80 < 360: dock di separuh kiri. Separuh < 320: satu panel.
 - Engsel mendatar: form penuh jendela, isi di atas, papan dan Simpan di bawah. Dialog dan lembar lain di separuh bawah.
 - Uji unit aturan engsel di `TabletLayoutTest` LULUS.
+- Simulasi Paparazzi: 599 dock, 600 dan 839 rel satu panel, 840 dua panel. Engsel buku memisah di engsel. Separuh kiri sempit: dock hanya di separuh kiri. Separuh di bawah 320: satu panel. Engsel meja: isian di atas, papan di bawah, lembar di separuh bawah.
+- Tiga ketuk kiri lalu satu Kembali, Buang isian, dan BCA 20 kali: uji tumpukan LULUS.
 
 ## Belum
 
@@ -70,8 +72,10 @@ Yang masih terukur:
 
 ## BELUM DICEK
 
-- "Beres kalau" `07-tablet.md`: 599/600/839/840 dp, putar layar, tiga ketuk Beranda lalu Kembali, Buang di Transaksi baru, BCA 20 kali, huruf 1,3 di 840 dp.
-- Engsel di perangkat lipat: buku, meja, separuh sempit, separuh di bawah 320.
+- Putar layar di activity sungguhan: pilihan, gulir, dan isian.
+- Buang di Transaksi baru: angka transaksi di panel kanan, di luar tumpukan.
+- Gulir Akun setelah BCA 20 kali, di layar sungguhan.
+- Engsel dari `FoldingFeature` di perangkat lipat. Simulasi memberi `LocalKitFold` langsung.
 - Daftar HANDOVER "Belum pernah dicoba di HP".
 - Mesin ini tidak punya `/dev/kvm`, jadi tidak ada emulator.
 

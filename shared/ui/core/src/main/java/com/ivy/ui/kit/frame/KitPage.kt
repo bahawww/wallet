@@ -76,6 +76,18 @@ private val FadeNone = 30.dp
 private val PaneSpace = 32.dp
 private val FadeSplit = 36.dp
 
+/** The left half of a narrow book keeps the dock, so that half ends like a phone. */
+@Composable
+private fun clearsDock(pane: KitPane): Boolean {
+    val book = kitBook(kitScreenSize(), LocalKitFold.current)
+    return book?.usesDock == true && pane.side != KitSide.Right &&
+        pane.side != KitSide.Dialog && pane.side != KitSide.Full
+}
+
+@Composable
+private fun paneFloor(pane: KitPane?): Dp =
+    if (pane == null || clearsDock(pane)) DockSpace else PaneSpace
+
 /** In two columns the content starts 4 higher under the bar. */
 private val SplitLift = 4.dp
 private val FlushMax = 520.dp
@@ -168,7 +180,7 @@ fun KitPage(
                                 bottom = if (hasBottom) {
                                     BottomGap
                                 } else {
-                                    maxOf(insets.nav + if (pane == null) DockSpace else PaneSpace, keyboard + BottomGap)
+                                    maxOf(insets.nav + paneFloor(pane), keyboard + BottomGap)
                                 },
                             ),
                             content = content,
@@ -280,6 +292,7 @@ private fun BottomFade(hasBottom: Boolean, color: Color, modifier: Modifier = Mo
         pane == null && dock == KitDock.None -> FadeNone
         pane == null -> FadeAlone
         pane.isTwoColumn -> FadeSplit - nav
+        clearsDock(pane) -> FadeAlone
         else -> PaneSpace
     }
     val hasDock = dock == KitDock.Tabs

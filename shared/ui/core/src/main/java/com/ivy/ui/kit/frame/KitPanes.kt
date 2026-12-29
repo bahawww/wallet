@@ -200,7 +200,11 @@ fun KitPaneBox(side: KitSide, content: @Composable () -> Unit) {
                 .clipToBounds()
                 .semantics { isTraversalGroup = true }
         ) {
-            KitPaneWindow(side, isTwoColumn = false, width = width, height = screen.height, content = content)
+            val dock = LocalKitDock.current
+            val hideDock = book?.usesDock == true && side == KitSide.Right
+            CompositionLocalProvider(LocalKitDock provides if (hideDock) KitDock.None else dock) {
+                KitPaneWindow(side, isTwoColumn = false, width = width, height = screen.height, content = content)
+            }
         }
     }
 }
