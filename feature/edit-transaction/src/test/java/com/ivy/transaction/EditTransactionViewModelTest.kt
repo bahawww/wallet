@@ -473,6 +473,8 @@ class EditTransactionViewModelTest {
         )
         viewModel.runAsyncTest { state ->
             open(transfer)
+            // Before the mock changes: a load that runs meanwhile can miss its answer
+            eventually(5.seconds) { state().customExchangeRateState.showCard shouldBe true }
             // The copy reads what is stored by then
             coEvery { trnByIdAct(transfer.id) } answers {
                 (saved.lastOrNull() as Transfer?)?.let {
@@ -482,7 +484,6 @@ class EditTransactionViewModelTest {
                     )
                 } ?: transfer
             }
-            eventually(5.seconds) { state().customExchangeRateState.showCard shouldBe true }
 
             viewModel.onEvent(EditTransactionViewEvent.OnAmountChanged(200_000.0))
             viewModel.onEvent(EditTransactionViewEvent.Duplicate)
@@ -1677,6 +1678,8 @@ class EditTransactionViewModelTest {
         viewModel.runAsyncTest { state ->
             val transaction = expense("10.0")
             open(transaction)
+            // open() changes the mock that the first load reads
+            eventually(5.seconds) { state().isLoading shouldBe false }
             nav.navigateTo(CategoriesScreen)
             open(transaction)
             eventually(5.seconds) { state().isLoading shouldBe false }

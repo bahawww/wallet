@@ -46,7 +46,7 @@ bash docs/wallet-3/alat/cek-kit.sh feature/budgets/src/main
 Gerbang resmi tetap LOLOS. HALUS adalah kelonggaran sementara yang belum disetujui Bahar.
 
 ## Batas serah terima
-Agent sebelumnya berhenti sesudah tahap 6 langkah 1. Agent berikutnya mulai dari **tahap 6 langkah 2 (dua panel)**. Kalau baris "langkah 1" di tabel ini masih WIP, tunggu: masih dikerjakan.
+Agent sebelumnya berhenti sesudah tahap 6 langkah 1. Agent berikutnya mulai dari **tahap 6 langkah 2 (dua panel)**. Tidak ada pekerja lain yang masih jalan.
 
 ## Posisi
 |Tahap|Keadaan|
@@ -55,10 +55,24 @@ Agent sebelumnya berhenti sesudah tahap 6 langkah 1. Agent berikutnya mulai dari
 |4 Lainnya, App lock, Intro|Layar selesai. Uji penuh semua modul BELUM tuntas (terputus karena memori; 1.767 uji lewat tanpa gagal)|
 |5 Widget|Selesai|
 |5 Notifikasi, splash, shortcut|Selesai, belum dilihat di HP|
-|6 langkah 1: rel, dialog, HP mendatar|WIP `57c10d5`: build lulus, uji dan gambar `tablet-*` belum diperiksa|
+|6 langkah 1: rel, dialog, HP mendatar|Kode selesai, build, uji `feature:main` dan `navigation`, detekt, cek-kit lulus. Gambar `tablet-*`: 2 HALUS, 9 GAGAL (lihat bawah). Uji gambar HP: ada yang merah (lihat bawah)|
 |6 langkah 2: dua panel|Belum. `DayScreen` sudah di `Screens.kt`, cabangnya di `IvyNavGraph.kt` masih kosong|
 |6 langkah 3: engsel|Boleh ditunda|
 |7 bersih-bersih, versi, uji naik|Belum|
+
+## Sisa dari langkah 1
+Uji gambar yang masih merah. Jangan merekam ulang sebelum Bahar setuju:
+|Uji|Sebab|
+|---|---|
+|`KitShotTest` `layer[T]` (`uji-lapisan-t`)|Disengaja: jendela >= 600 sekarang memakai rel, snapshot lama masih dock. Perekaman ulang diblokir penjaga izin|
+|7 gambar `LoansShot`|Beda 0,005 sampai 0,02%. Dugaan: langkah `autoSize` di `LoanSlip.kt` berubah dari .1 sp ke 1% (commit `36f6ab2`) tanpa rekam ulang|
+|`SheetsPaparazziTest` account (legacy)|Desimal ".00"; sebabnya belum dicari|
+
+Beda yang belum dibetulkan: jarak kategori di dialog Transaksi baru sekitar 5 dp terlalu rapat; inset mentah di `EditCategoryPage` dan `EditAccountPage`; tombol papan HP mendatar 53 dp, gambar 40 (rupa: ikut gambar). Tanda baris terpilih memang bagian langkah 2.
+
+Yang sudah ada untuk langkah 2:
+- Kit: `KitSide{Only,Left,Right,Dialog,Full}`, `KitPane(side,isTwoColumn,nav,leftTitle)`, `LocalKitPane`, `KitPaneBox`, `KitPanes(left,right?,emptyIcon)`, `KitDialog(isTwoColumn,onDismiss,content)`, `Modifier.paneMark(selected,radius,top,side,bottom)`, `kitLayout(DpSize)` = `Phone|Rail|TwoPane`, `kitIsLow`, `kitLeftPaneWidth`, `kitScreenSize()`, `LocalKitRightBack` (true = panah kembali di panel kanan).
+- Navigasi: `Navigation.stack`, `paneEntry` (internal), `dialogHasTwoColumns(screen, window)`, `floatingOnRail(stack, tab)`.
 
 ## Urutan berikutnya
 1. (Selesai) Notifikasi. Tinggal dilihat di HP.
@@ -75,3 +89,4 @@ Gerak, blur, dock, tahan dan usap, sidik jari dan kunci HP, jeda salah PIN, widg
 - `isLegacy = true` di `Screens.kt` untuk layar 2.0 memang disengaja (`02-peta.md`).
 - `SharedPrefs.kt`, `Screens.kt`, `IvyNavGraph.kt`, dan `kit/` dipakai banyak modul: ubah satu orang saja pada satu waktu.
 - Collector di `init` ViewModel membuat uji menggantung bersama Paparazzi; pakai `LaunchedEffect`.
+- Di uji dengan `runAsyncTest`, jangan mengganti `coEvery` selagi layar masih memuat dari tiruan yang sama: ujinya jadi goyah. Tunggu `isLoading` false dulu.
