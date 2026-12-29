@@ -141,7 +141,8 @@ fun PinPage(state: PinState, onEvent: (PinEvent) -> Unit, modifier: Modifier = M
                     Modifier
                         .widthIn(max = MaxWidth.dp)
                         .fillMaxSize()
-                        .padding(start = KitSize.Side, end = KitSize.Side, top = top, bottom = insets.nav + PageBottom.dp)
+                        .padding(horizontal = KitSize.Side)
+                        .padding(top = top, bottom = insets.nav + PageBottom.dp)
                 ) {
                     val least = (if (short) KeysShort else KeysSmall).dp
                     val keys = (maxHeight - WalletSpace.dp).coerceIn(least, Keys.dp)
