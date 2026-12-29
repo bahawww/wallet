@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 18.32 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
+Keadaan 29 Desember 2026, 20.07 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
 
 Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
 
@@ -39,6 +39,9 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 - `tablet-form-d` LOLOS. Kartu BCA di panel kiri tidak naik, sesuai gambar.
 - Mode besar: panah lipat Telat di baris nama. Panah `opens` tetap di tengah kanan. `beranda-huruf160-l` HALUS. `akun-besar-l` tetap HALUS.
 - Baris ajakan layar pendek min 58. Judul `tablet-kosong-l` dekat gambar. Sisa kotak di teks saku.
+- `akun-kosong-l`: ikon `kit_card` 24, sama dengan gambar.
+- Pill "Skip semua" di Langganan sisi 12. `langganan-telat2-l` dan `langganan-skipsemua-l` tidak lagi GAGAL.
+- Halaman tanpa dock: pudar bawah inset nav + 30, sesuai `02` dan gambar `saldo-*`. AddOnly tetap 102.
 
 ## Belum
 
@@ -58,7 +61,7 @@ Yang masih terukur:
 - `beranda-kosong-k`: sisa kotak di teks saku, judul ajakan dekat gambar.
 - `beranda-minus-k` 7, `beranda-panjang-k` 1: geser kecil di -k.
 - `tombol3-beranda-l`: tombol navigasi sistem tidak tergambar di Paparazzi.
-- `langganan-telat2-l` 9, `langganan-skipsemua-l` 8: Kas kelas di gambar gelembung `kit_chat`. Sekarang ikon kategori Tagihan.
+- Folder akun: GAGAL 0. Folder langganan: `langganan-*` tidak lagi GAGAL. Sisa GAGAL `semua-jadwal-k`, `-hapus-l`, `-tahan-d`.
 
 Baris `TANYA.md` bertanda "ikut spec" yang soal rupa belum semua dibalik ke gambar.
 
@@ -66,8 +69,8 @@ Baris `TANYA.md` bertanda "ikut spec" yang soal rupa belum semua dibalik ke gamb
 
 - `assembleDebug` dan `detekt`: LULUS
 - uji unit modul yang diubah: LULUS. `CategoriesViewModelTest` timeout saat mesin penuh, diulang sendiri, LULUS
-- `verifyPaparazziDebug`: LULUS setelah `CategoriesViewModelTest` diulang sendiri
-- `cek-kit` berkas yang diubah: LOLOS
+- `verifyPaparazziDebug` modul yang snapshot-nya berubah: LULUS
+- `cek-kit` berkas layar yang diubah: LOLOS
 
 ## BELUM DICEK
 

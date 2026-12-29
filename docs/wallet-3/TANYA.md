@@ -28,7 +28,7 @@
 - `layar/cari.md` "tanpa koreksi otomatis": SearchField di `04` tidak punya pilihan keyboard, jadi belum bisa diatur. Tambahkan di kit?
 - `layar/beranda.md`, gambar `beranda-kosong-k`: baris ajakan di layar pendek sekarang min 58, judulnya dekat gambar. Sisa GAGAL di teks saku. `03` KitRow tetap min 62.
 - `beranda-telat3-l`: ikon Arisan di gambar = ikon kategorinya (struk). Sekarang ikut gambar dan `06`: `kitLogoOf`, kalau null ikon kategori. `beranda-telat3-l` HALUS.
-- `layar/akun.md` "Belum ada akun": `kit_card` 20, di `akun-kosong-l` ikonnya 24. Sementara: ikut spec, gambar itu GAGAL di ikon dan teksnya. Mana yang dipakai?
+- `layar/akun.md` "Belum ada akun": `kit_card` 20, di `akun-kosong-l` ikonnya 24. Sekarang ikut gambar: ikon 24. `akun-kosong-l` tidak lagi GAGAL.
 - `layar/akun.md` lembar Saldo cadangan: di `akun-cadangan-l/d` angka besarnya berjarak 14/28 (halaman), `03` BigNumber lembar 6/18. Sementara: ikut gambar. Benar?
 - `layar/akun-edit.md` popup hapus "Transfer terjadwal ... ikut dihitung": aturan jadwal tidak bisa berupa transfer. Sementara: transfer belum dibayar dari/ke akun itu dihitung sebagai "langganan". Benar?
 - `transaksi-baru-rate-l`: pil "Pakai kurs hari ini" di gambar 14sp padding 18, `04` "Pilihan cepat" = Pill 44 (15sp padding 16). Sementara: ikut 04.
@@ -36,7 +36,7 @@
 - `transaksi-baru-besar-l` (2x): nama kategori di deret di gambar sekitar 18, `layar/transaksi-baru.md` 13 maks 4% W. Sementara: ikut spec.
 - `beranda-k`, `-panjang-k`, `-minus-k` (360 dp, huruf 1,3): baris Telat di gambar sekitar 2 dp lebih pendek daripada hasil `03` KitRow (padding 9, isi dua baris), dan semua di bawahnya ikut bergeser 2 sampai 4 dp. Sementara: ikut 03, jadi ketiganya GAGAL.
 - `beranda-huruf160-l`: panah lipat Telat di gambar sejajar nama. Sekarang panah lipat (`end`) di baris nama saat mode besar dan ada baris nilai. Panah `opens` tetap di tengah kanan, sesuai `03`. `beranda-huruf160-l` HALUS.
-- `saldo-januari-l`, `saldo-huruf160-l`: angka tanggal di gambar tidak berlebar sama (tanpa `tnum`), gaya kit di `01` bertanda t. Sementara: ikut 01.
+- `saldo-*`: pudar bawah halaman tanpa dock di gambar lebih pendek daripada 102. Sekarang ikut `02`: tanpa dock, pudar inset nav + 30. Gambar `saldo-*` tidak lagi GAGAL.
 - `lembar-periode-*` judul lembar dengan panah kembali mulai di 54, `filter-*` di 56. Sementara: masing-masing ikut gambarnya (`KitSheet(afterBack)`).
 - `cari-lagi-l`: blur bar atas belum tergambar pada satu bingkai uji sesudah digulir. Dilihat di emulator atau HP pada tahap 7.
 - `layar/laporan.md` "Lihat lagi" atas 8 bawah 4: di `laporan-lagi-l` pill itu tergambar sekitar 5 dp lebih rendah. Sementara: ikut spec, gambar itu GAGAL di pill.
@@ -48,9 +48,9 @@
 - `satu-akun-hampa-l`: "Belum ada transaksi" di gambar 16sp, `layar/satu-akun.md` 15sp. Sementara: ikut spec, gambar itu GAGAL di teks.
 - `layar/satu-akun.md` Aksesibilitas judul "BCA, Desember, ganti periode": `KitBar` berjudul dua baris tidak menerima deskripsi. Sementara: TalkBack membaca nama dan periode apa adanya.
 - `layar/satu-akun.md` Gerak: ganti bulan lewat geser, stats kartu ikut masuk dari 14: stats ada di dalam `AccountCard`. Sementara: hanya yang di bawah tombol yang masuk.
-- `layar/langganan.md` ubin: gambar Freelance memakai ikon kategori (uang), `03` menurut nama memberi koper. Pemasukan sekarang memakai ikon kategori. Kas kelas di gambar gelembung `kit_chat`, bukan ikon kategori Tagihan dan bukan mesin kasir dari nama; aturan gambarnya belum ada.
+- `layar/langganan.md` ubin: gambar Freelance memakai ikon kategori (uang), `03` menurut nama memberi koper. Pemasukan sekarang memakai ikon kategori. Kas kelas di `langganan-telat2-l` adalah struk kategori Tagihan, sama dengan aplikasi.
 - `layar/langganan.md` "Berikutnya urut tanggal; sama = urutan aturan": urutan `findAll` aturan (jumlah besar dulu) lawan gambar (ChatGPT 115 rb di atas Canva 176 rb). Sementara: urutan transaksi tersimpan, seperti di gambar.
-- `langganan-telat2-l`, `-skipsemua-l`: pill "Skip semua" di gambar padding 14/10 (100 dp), `03` "tanpa ikon 16/16" (108 dp). Sementara: ikut 03.
+- `langganan-telat2-l`, `-skipsemua-l`: pill "Skip semua" di gambar lebih sempit daripada `03` 16/16. Sekarang pill itu memakai sisi 12, lebarnya sama dengan gambar.
 - `langganan-*`, `semua-jadwal-*`: keterangan baris di gambar tanpa `tnum` ("1 Jan", "10 Des"), `01` sub bertanda t. Sekarang ikut gambar: `Kit.type.sub` tanpa tnum.
 - `semua-jadwal-tahan-l/d`: latar menu tahan buram di gambar, tajam di snapshot (blur tidak tergambar di bingkai uji). `-hapus-l` sebaliknya: baris di bawah bar tajam di gambar, pudar di app. Dilihat di HP pada tahap 7.
 - BigNumber dan KitBar dua baris belum punya kalimat TalkBack sendiri ("Buka Transport", "ganti periode"). Dikerjakan pemimpin di tahap 6 bersama fokus judul.

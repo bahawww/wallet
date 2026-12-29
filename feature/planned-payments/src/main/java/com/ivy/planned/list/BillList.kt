@@ -63,6 +63,7 @@ private val HeaderTop = 30.dp
 private val HeaderBottom = 6.dp
 private val CountGap = 4.dp
 private val EmptyTop = 24.dp
+private val SkipAllSide = 12.dp
 
 /** How the rows of the list come: [isNewMonth] = the month changed, else a date, the sort or "Selesai". */
 internal class ListMotion(val isNewMonth: Boolean, val firstTop: Dp, val firstBottom: Dp)
@@ -102,7 +103,7 @@ private fun LazyListScope.lateRows(month: BillMonth, motion: ListMotion, actions
             bottom = motion.firstBottom,
             minHeight = HeaderHeight,
             end = if (month.late.size > 1) {
-                { KitPill(stringResource(R.string.k3_input_bill_skip_all), actions.onSkipAll) }
+                { KitPill(stringResource(R.string.k3_input_bill_skip_all), actions.onSkipAll, side = SkipAllSide) }
             } else {
                 null
             },

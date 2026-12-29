@@ -69,6 +69,9 @@ private val BlurShort = 4.dp
 private val FadeOverDock = 102.dp
 private val FadeAlone = 102.dp
 
+/** 02: a page without the dock fades over the navigation inset plus 30. */
+private val FadeNone = 30.dp
+
 /** A pane has no dock: its content ends this far above the navigation inset. */
 private val PaneSpace = 32.dp
 private val FadeSplit = 36.dp
@@ -244,12 +247,14 @@ private fun BottomFade(hasBottom: Boolean, color: Color, modifier: Modifier = Mo
     if (hasBottom) return
     val nav = kitInsets().nav
     val pane = LocalKitPane.current
+    val dock = LocalKitDock.current
     val alone = when {
+        pane == null && dock == KitDock.None -> FadeNone
         pane == null -> FadeAlone
         pane.isTwoColumn -> FadeSplit - nav
         else -> PaneSpace
     }
-    val hasDock = LocalKitDock.current == KitDock.Tabs
+    val hasDock = dock == KitDock.Tabs
     val solidAt = if (!hasDock && nav > ThreeButtons) .42f else .82f
     Box(
         modifier
