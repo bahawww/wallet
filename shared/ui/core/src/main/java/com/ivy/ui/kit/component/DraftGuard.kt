@@ -1,8 +1,10 @@
 package com.ivy.ui.kit.component
 
+import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +15,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
 import com.ivy.ui.kit.frame.ConfirmPopup
+
+/** False while another screen is on top, so a form below does not take that screen's back. */
+@SuppressLint("ComposeCompositionLocalUsage")
+@Suppress("CompositionLocalAllowlist")
+val LocalDraftCurrent = compositionLocalOf { true }
 
 /** Every way out of a form goes through [leave]: the back icon, the back gesture (inside), the x of a dialog. */
 @Stable
@@ -32,7 +39,7 @@ fun rememberDraftGuard(
     val changed by rememberUpdatedState(isChanged)
     val leaveNow by rememberUpdatedState(onLeave)
 
-    BackHandler(enabled = isChanged) { isOpen = true }
+    BackHandler(enabled = isChanged && LocalDraftCurrent.current) { isOpen = true }
 
     if (isOpen) {
         ConfirmPopup(

@@ -284,6 +284,7 @@ private fun OverdueBlock(list: HomeList, modifier: Modifier = Modifier) {
                             bill = bill,
                             onClick = { list.onEvent(HomeEvent.OpenBill(bill.id)) },
                             minHeight = OverdueRowHeight,
+                            selected = isPaneSelected { it.opens(bill) },
                         )
                         BillActionPills(bill, list)
                     }

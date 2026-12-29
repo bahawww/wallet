@@ -18,7 +18,7 @@ data class CategoryLine(
  * The rows of one group. With [before], the amounts of the time before, the categories that only had
  * something then come last, with 0. A group without any amount in the period stays empty.
  */
-internal fun CategoryTotals.lines(before: CategoryTotals?): ImmutableList<CategoryLine> {
+fun CategoryTotals.lines(before: CategoryTotals?): ImmutableList<CategoryLine> {
     val old = before?.categories?.associateBy { it.key }
     val now = categories.map {
         CategoryLine(
@@ -40,7 +40,7 @@ internal fun CategoryTotals.lines(before: CategoryTotals?): ImmutableList<Catego
  * Only the categories of the filter of Insight (empty = all, null = without a category), the largest
  * first. [order] is the place of each category in the order of the user, which decides between equal ones.
  */
-internal fun CategoryTotals.shownWith(filter: Set<UUID?>, order: Map<UUID, Int>): CategoryTotals {
+fun CategoryTotals.shownWith(filter: Set<UUID?>, order: Map<UUID, Int>): CategoryTotals {
     val kept = categories
         .filter { filter.isEmpty() || it.category?.id?.value in filter }
         .sortedWith(

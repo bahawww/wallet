@@ -1,12 +1,14 @@
 package com.ivy.loans.edit
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.EditLoanRecordScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.kit.component.LocalDraftCurrent
 import com.ivy.ui.R
 import com.ivy.ui.kit.frame.KitBar
 import com.ivy.ui.kit.frame.KitPage
@@ -59,12 +61,14 @@ fun EditLoanRecordScreenImpl(screen: EditLoanRecordScreen) {
         )
     }
 
-    RecordPage(
-        state = state,
-        onSave = ::save,
-        onDelete = ::delete,
-        onBack = { nav.back() },
-        onEditAccount = { nav.navigateTo(EditAccountScreen(accountId = it)) },
-        pickedAccount = picked,
-    )
+    CompositionLocalProvider(LocalDraftCurrent provides (nav.currentScreen == screen)) {
+        RecordPage(
+            state = state,
+            onSave = ::save,
+            onDelete = ::delete,
+            onBack = { nav.back() },
+            onEditAccount = { nav.navigateTo(EditAccountScreen(accountId = it)) },
+            pickedAccount = picked,
+        )
+    }
 }

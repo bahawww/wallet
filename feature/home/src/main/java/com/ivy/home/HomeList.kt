@@ -13,7 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivy.base.model.TransactionType
+import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.Screen
 import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
@@ -94,7 +97,12 @@ private fun LazyListScope.upcoming(list: HomeList, firstTop: Dp) {
         )
     }
     items(list.state.upcoming, key = { "bill-${it.id}" }, contentType = { "bill" }) { bill ->
-        BillRow(bill, onClick = { list.onEvent(HomeEvent.OpenBill(bill.id)) }, modifier = list.below)
+        BillRow(
+            bill,
+            onClick = { list.onEvent(HomeEvent.OpenBill(bill.id)) },
+            modifier = list.below,
+            selected = isPaneSelected { it.opens(bill) },
+        )
     }
 }
 
@@ -143,6 +151,17 @@ private fun LazyListScope.history(
                 actions = txMenu(tx),
             )
         }
+    }
+}
+
+/** The subscription of [bill], or its transaction when the rule is gone. */
+internal fun Screen.opens(bill: BillUi): Boolean {
+    val type = if (bill.isIncome) TransactionType.INCOME else TransactionType.EXPENSE
+    val rule = bill.ruleId
+    return if (rule != null) {
+        this is EditPlannedScreen && plannedPaymentRuleId == rule && this.type == type
+    } else {
+        this is EditTransactionScreen && initialTransactionId == bill.id
     }
 }
 

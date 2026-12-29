@@ -23,7 +23,7 @@ sealed interface FilterPart {
  * The filter as the user edits it. Everything selected limits nothing, so here such a list is empty.
  * [toFilter] is the way back.
  */
-internal fun ReportFilter.toDraft(accounts: List<Account>, categories: List<Category>): ReportFilter = copy(
+fun ReportFilter.toDraft(accounts: List<Account>, categories: List<Category>): ReportFilter = copy(
     trnTypes = trnTypes.unlessAllOf(TransactionType.entries) { it },
     accounts = this.accounts.unlessAllOf(accounts) { it.id },
     categories = this.categories.unlessAllOf(categories) { it.id }

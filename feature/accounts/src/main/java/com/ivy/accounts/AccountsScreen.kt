@@ -44,7 +44,7 @@ private val SkeletonHeight = 11.dp
 /** The block of the number is as wide as this while it loads. */
 private const val LoadingWidth = "12.450.000"
 
-internal enum class AccountsPopup { None, Total, Reserve, Sort, Fill }
+enum class AccountsPopup { None, Total, Reserve, Sort, Fill }
 
 @Composable
 fun AccountsScreenImpl() {
@@ -59,7 +59,7 @@ fun AccountsScreenImpl() {
 }
 
 @Composable
-internal fun AccountsPage(
+fun AccountsPage(
     state: AccountsState,
     onEvent: (AccountsEvent) -> Unit,
     onBack: () -> Unit,

@@ -21,7 +21,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /** What the state of the screen is made of. [refs] null = it loads. */
-internal data class PlannedContent(
+data class PlannedContent(
     val refs: PlannedRefs?,
     val rule: PlannedPaymentRule,
     val tags: Set<UUID>,
@@ -34,7 +34,7 @@ internal data class PlannedContent(
     val zone: ZoneId,
 )
 
-internal fun PlannedContent.toState(): EditPlannedScreenState {
+fun PlannedContent.toState(): EditPlannedScreenState {
     val bills = refs?.bills
     val account = bills?.accounts?.get(AccountId(rule.accountId))
     val base = bills?.money?.base?.code.orEmpty()
@@ -82,7 +82,7 @@ internal fun PlannedContent.toState(): EditPlannedScreenState {
 }
 
 /** The first date of [rule] that is not paid, as in Semua jadwal. */
-internal fun BillsData.next(rule: PlannedPaymentRule): ScheduleUi? {
+fun BillsData.next(rule: PlannedPaymentRule): ScheduleUi? {
     val alone = BillsData(
         rules = listOf(rule),
         transactions = transactions,

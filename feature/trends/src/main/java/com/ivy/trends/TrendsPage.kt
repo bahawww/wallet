@@ -106,8 +106,8 @@ fun TrendsUi(
     val view = trendsView(state)
     val twoPane = kitLayout(kitScreenSize()) == KitLayout.TwoPane
     val hold = rememberUpdatedState(onHold)
-    LaunchedEffect(scrub.index, twoPane) {
-        if (twoPane) delay(PaneHold)
+    LaunchedEffect(scrub.index, scrub.isFingerDown, twoPane) {
+        if (twoPane && scrub.isFingerDown) delay(PaneHold)
         hold.value(scrub.index)
     }
 

@@ -19,7 +19,7 @@ import java.util.UUID
  * A draft ([toDraft], all selected = empty) as the filter that the rules and the sheet of 3.0 know.
  * [unspecified] = the id of "Unspecified" among the categories, which is "without a category" there.
  */
-internal fun ReportFilter.toTransactionFilter(range: DayRange?, unspecified: UUID?): TransactionFilter =
+fun ReportFilter.toTransactionFilter(range: DayRange?, unspecified: UUID?): TransactionFilter =
     TransactionFilter(
         range = range,
         types = trnTypes.toCollection(LinkedHashSet()),
@@ -70,5 +70,5 @@ internal fun TimePeriod.dayRange(
 }
 
 /** Whether a period can hold rows of several months, so a row has to say which one. */
-internal fun hasSeveralMonths(period: KitPeriod, range: DayRange?): Boolean =
+fun hasSeveralMonths(period: KitPeriod, range: DayRange?): Boolean =
     period !is KitPeriod.Month && (range == null || YearMonth.from(range.from) != YearMonth.from(range.to))

@@ -1,6 +1,7 @@
 package com.ivy.accounts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import com.ivy.navigation.EditAccountScreen
@@ -8,6 +9,7 @@ import com.ivy.navigation.Picked
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.kit.component.LocalDraftCurrent
 import com.ivy.ui.R
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
@@ -48,10 +50,12 @@ fun EditAccountScreenImpl(screen: EditAccountScreen) {
             null -> Unit
         }
     }
-    EditAccountPage(
-        state = state,
-        isNew = screen.accountId == null,
-        onEvent = viewModel::onEvent,
-        onBack = { nav.back() },
-    )
+    CompositionLocalProvider(LocalDraftCurrent provides (nav.currentScreen == screen)) {
+        EditAccountPage(
+            state = state,
+            isNew = screen.accountId == null,
+            onEvent = viewModel::onEvent,
+            onBack = { nav.back() },
+        )
+    }
 }

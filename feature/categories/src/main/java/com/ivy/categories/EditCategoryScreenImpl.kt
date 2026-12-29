@@ -1,6 +1,7 @@
 package com.ivy.categories
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import com.ivy.navigation.EditCategoryScreen
@@ -8,6 +9,7 @@ import com.ivy.navigation.Picked
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.kit.component.LocalDraftCurrent
 import com.ivy.ui.R
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
@@ -56,11 +58,13 @@ fun EditCategoryScreenImpl(screen: EditCategoryScreen) {
             null -> Unit
         }
     }
-    EditCategoryPage(
-        state = state,
-        isNew = screen.categoryId == null,
-        startName = screen.name.orEmpty(),
-        onEvent = viewModel::onEvent,
-        onBack = { nav.back() },
-    )
+    CompositionLocalProvider(LocalDraftCurrent provides (nav.currentScreen == screen)) {
+        EditCategoryPage(
+            state = state,
+            isNew = screen.categoryId == null,
+            startName = screen.name.orEmpty(),
+            onEvent = viewModel::onEvent,
+            onBack = { nav.back() },
+        )
+    }
 }

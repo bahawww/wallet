@@ -38,7 +38,7 @@ private val TopSpace = 8.dp
 private const val MinutesPerHour = 60
 
 /** What the phone allows. [mutedKinds] = their channel is off in the settings of the phone. */
-internal data class NotificationAccess(
+data class NotificationAccess(
     val isAllowed: Boolean,
     val mutedKinds: ImmutableSet<NotificationKind>,
 )
@@ -117,12 +117,13 @@ fun NotificationsScreenImpl() {
 }
 
 @Composable
-internal fun NotificationsUi(
+fun NotificationsUi(
     state: NotificationsState,
     access: NotificationAccess,
     onTap: (kind: NotificationKind, isShownOn: Boolean) -> Unit,
     onTime: (minute: Int) -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     isPickingTimeAtStart: Boolean = false,
 ) {
     var isPickingTime by rememberSaveable { mutableStateOf(isPickingTimeAtStart) }
@@ -132,7 +133,8 @@ internal fun NotificationsUi(
     }
 
     KitPage(
-        bar = { KitBar(title = stringResource(R.string.k3_common_notifications), onBack = onBack) }
+        bar = { KitBar(title = stringResource(R.string.k3_common_notifications), onBack = onBack) },
+        modifier = modifier,
     ) {
         NotificationKind.entries.forEach { kind ->
             item(key = kind.name) {

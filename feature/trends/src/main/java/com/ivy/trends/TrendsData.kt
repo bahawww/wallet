@@ -107,7 +107,7 @@ data class MonthSummary(
  * The money rules of 08 for Tren and for the summary of one month. Income and expenses are of all accounts that the
  * filter takes, the balance is of the accounts in the total, or of the accounts of the filter.
  */
-internal class TrendsCalculator(
+class TrendsCalculator(
     private val transactions: List<Transaction>,
     private val money: MoneyContext,
     accounts: List<Account>,

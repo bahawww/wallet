@@ -94,10 +94,10 @@ private val BigWidth = 280.dp
 private val GridGap = 10.dp
 
 /** The width of an envelope on a page of which the content is [content] wide. */
-internal fun EnvelopeWidth.of(content: Dp): Dp = when (this) {
+internal fun EnvelopeWidth.of(content: Dp, gap: Dp = GridGap): Dp = when (this) {
     EnvelopeWidth.Big -> minOf(BigWidth, content)
     EnvelopeWidth.Middle -> minOf(MiddleWidth, content)
-    EnvelopeWidth.Column -> (content - GridGap) / 2
+    EnvelopeWidth.Column -> (content - gap) / 2
 }
 
 /** The names and the labels on the pocket. */

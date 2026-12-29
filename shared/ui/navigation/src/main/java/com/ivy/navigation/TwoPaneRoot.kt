@@ -48,7 +48,7 @@ import kotlinx.collections.immutable.toImmutableList
 private val Rail = 80.dp
 private val Line = 1.dp
 private val EmptyIcon = 72.dp
-private val EmptyInkDark = Color(0xFF26262A)
+private val EmptyInkDark = Color(0xFF26262A) // kit-ok: empty pane icon, dark, 07-tablet
 
 /** Two panes of a wide window: one composition per opening, so a page that changes side is not drawn twice. */
 @Composable
@@ -163,14 +163,14 @@ private fun PanePage(
         AnimatedVisibility(
             visible = true,
             enter = if (push) {
-                slideInHorizontally(tween(KitTime.Page, easing = KitCurve.Move)) { it }
+                slideInHorizontally(tween(KitTime.Page, easing = KitCurve.Move)) { it } // kit-ok: push 420 of 07
             } else {
-                fadeIn(tween(KitTime.MeltIn, KitTime.MeltInDelay, KitCurve.Out))
+                fadeIn(tween(KitTime.MeltIn, KitTime.MeltInDelay, KitCurve.Out)) // kit-ok: melt in of 07
             },
             exit = if (push) {
-                slideOutHorizontally(tween(KitTime.Page, easing = KitCurve.Move)) { it }
+                slideOutHorizontally(tween(KitTime.Page, easing = KitCurve.Move)) { it } // kit-ok: push 420 of 07
             } else {
-                fadeOut(tween(KitTime.MeltOut, easing = KitCurve.Out))
+                fadeOut(tween(KitTime.MeltOut, easing = KitCurve.Out)) // kit-ok: melt out of 07
             },
         ) {
             DisposableEffect(entry.id) {

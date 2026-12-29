@@ -1,6 +1,7 @@
 package com.ivy.templates
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,7 @@ import com.ivy.navigation.EditTemplateScreen
 import com.ivy.navigation.Picked
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.kit.component.LocalDraftCurrent
 
 @Composable
 fun EditTemplateScreenImpl(screen: EditTemplateScreen) {
@@ -21,13 +23,15 @@ fun EditTemplateScreenImpl(screen: EditTemplateScreen) {
         (nav.takeResult() as? Picked)?.let { picked = it }
         viewModel.onEvent(EditTemplateEvent.Load(screen.templateId, screen.fromTransactionId))
     }
-    EditTemplatePage(
-        state = viewModel.uiState(),
-        isNew = screen.templateId == null,
-        picked = picked,
-        onPick = { picked = null },
-        onEvent = viewModel::onEvent,
-        onBack = { nav.back() },
-        onOpen = nav::navigateTo
-    )
+    CompositionLocalProvider(LocalDraftCurrent provides (nav.currentScreen == screen)) {
+        EditTemplatePage(
+            state = viewModel.uiState(),
+            isNew = screen.templateId == null,
+            picked = picked,
+            onPick = { picked = null },
+            onEvent = viewModel::onEvent,
+            onBack = { nav.back() },
+            onOpen = nav::navigateTo
+        )
+    }
 }

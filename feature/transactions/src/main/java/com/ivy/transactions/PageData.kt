@@ -38,7 +38,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /** What one load reads. [accounts] in the order of the app, [transactions] with the opening balances. */
-internal class PageData(
+class PageData(
     val accounts: List<Account>,
     val categories: List<Category>,
     val categoryTypes: Map<CategoryId, TransactionType>,
@@ -54,7 +54,7 @@ internal class PageData(
 )
 
 /** What a screen shows of a [PageData]. */
-internal class Page(
+class Page(
     val account: AccountContent?,
     val category: CategoryContent?,
     val late: ImmutableList<BillUi>,
@@ -72,7 +72,7 @@ internal fun TransactionsScreen.categoryKind(): CategoryKind = when {
 }
 
 /** Null when the account or the category of the [screen] is not there any more. */
-internal fun PageData.page(screen: TransactionsScreen, period: KitPeriod, startDay: Int): Page? {
+fun PageData.page(screen: TransactionsScreen, period: KitPeriod, startDay: Int): Page? {
     val accountId = screen.accountId
     return when {
         accountId != null -> accountPage(accountId, period, startDay)

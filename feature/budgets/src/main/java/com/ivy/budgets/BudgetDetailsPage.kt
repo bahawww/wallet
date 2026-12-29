@@ -97,16 +97,17 @@ private const val SkeletonCount = 3
 private const val CellCount = 3
 
 /** What is open over the page. */
-internal enum class DetailSheet { None, Calculation, Name, Limit, Period, Category, Delete }
+enum class DetailSheet { None, Calculation, Name, Limit, Period, Category, Delete }
 
 /** "Satu budget" (layar/satu-budget.md). Each value is changed here, there is no form. */
 @Composable
-internal fun BudgetDetailsPage(
+fun BudgetDetailsPage(
     state: BudgetDetailsState,
     notes: NoteMemory,
     onEvent: (BudgetDetailsEvent) -> Unit,
     onBack: () -> Unit,
     onOpen: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
     made: String? = null,
     onUseNew: () -> Unit = {},
     opened: DetailSheet = DetailSheet.None,
@@ -138,7 +139,8 @@ internal fun BudgetDetailsPage(
                     )
                 }
             }
-        }
+        },
+        modifier = modifier,
     ) {
         item(key = "number") {
             val isOver = left != null && left < 0 && !LocalAmountsHidden.current

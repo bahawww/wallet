@@ -31,7 +31,7 @@ internal const val SmallCategoriesKey = "small"
 
 private const val MaxStacks = 7
 
-internal fun CategoryTotals.toChart(): CategoryChart {
+fun CategoryTotals.toChart(): CategoryChart {
     val single = categories.map { ChartPart(it.key, persistentListOf(it), it.amount) }
     val parts = if (categories.size <= MaxStacks) {
         single

@@ -1,6 +1,7 @@
 package com.ivy.budgets
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import com.ivy.navigation.NewBudgetScreen
 import com.ivy.navigation.Picked
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.kit.component.LocalDraftCurrent
 
 @Composable
 fun NewBudgetScreenImpl() {
@@ -26,20 +28,22 @@ fun NewBudgetScreenImpl() {
             (nav.takeResult() as? Picked.Category)?.let { made = it.id.toString() }
         }
     }
-    NewBudgetPage(
-        state = viewModel.uiState(),
-        onEvent = viewModel::onEvent,
-        onBack = { nav.back() },
-        onFinish = {
-            // Not when the form was left while it saved
-            if (nav.currentScreen == NewBudgetScreen) nav.backTo(BudgetScreen)
-        },
-        onNewCategory = {
-            nav.navigateTo(
-                EditCategoryScreen(categoryId = null, type = TransactionType.EXPENSE, name = null)
-            )
-        },
-        made = made,
-        onUseNew = { made = null },
-    )
+    CompositionLocalProvider(LocalDraftCurrent provides isCurrent) {
+        NewBudgetPage(
+            state = viewModel.uiState(),
+            onEvent = viewModel::onEvent,
+            onBack = { nav.back() },
+            onFinish = {
+                // Not when the form was left while it saved
+                if (nav.currentScreen == NewBudgetScreen) nav.backTo(BudgetScreen)
+            },
+            onNewCategory = {
+                nav.navigateTo(
+                    EditCategoryScreen(categoryId = null, type = TransactionType.EXPENSE, name = null)
+                )
+            },
+            made = made,
+            onUseNew = { made = null },
+        )
+    }
 }

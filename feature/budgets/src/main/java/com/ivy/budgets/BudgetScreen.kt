@@ -367,9 +367,9 @@ private fun Grid(
     cell: @Composable (place: Int, width: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val widths = rows.flatten().map { it.of(maxWidth) }
         val gap = if (isLoose) LooseGap else RowGap
         val columnGap = gapOfColumns()
+        val widths = rows.flatten().map { it.of(maxWidth, columnGap) }
         val top = if (isLoose) LooseTop else 0.dp
         Layout(
             content = {

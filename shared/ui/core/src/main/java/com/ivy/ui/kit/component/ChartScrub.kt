@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -34,6 +35,10 @@ private val Down = 8.dp
 @Stable
 class ChartScrubState internal constructor(index: Int) {
     var index: Int by mutableIntStateOf(index)
+
+    /** True while a finger is on the chart. */
+    var isFingerDown: Boolean by mutableStateOf(false)
+        internal set
 
     /** The finger that is on the chart: it is not a touch beside it. */
     internal var onChart: PointerId? = null
@@ -78,27 +83,32 @@ fun Modifier.chartScrub(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             state.onChart = down.id
+            state.isFingerDown = true
             fun readAt(x: Float) = show(find((x / size.width).coerceIn(0f, 1f), size.width.toDp().value))
             var isReading = false
             var hasMoved = false
-            while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                if (change.changedToUpIgnoreConsumed()) {
-                    // A tap reads where it is
-                    if (!isReading && !hasMoved && !change.isConsumed) readAt(change.position.x)
-                    break
+            try {
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.changedToUpIgnoreConsumed()) {
+                        // A tap reads where it is
+                        if (!isReading && !hasMoved && !change.isConsumed) readAt(change.position.x)
+                        break
+                    }
+                    val moved = change.position - down.position
+                    if (!isReading) {
+                        // The page scrolls
+                        if (change.isConsumed || abs(moved.y) > Down.toPx() && abs(moved.y) > abs(moved.x)) break
+                        hasMoved = moved.getDistance() > viewConfiguration.touchSlop
+                        isReading = abs(moved.x) >= Across.toPx()
+                    }
+                    if (isReading) {
+                        readAt(change.position.x)
+                        change.consume()
+                    }
                 }
-                val moved = change.position - down.position
-                if (!isReading) {
-                    // The page scrolls
-                    if (change.isConsumed || abs(moved.y) > Down.toPx() && abs(moved.y) > abs(moved.x)) break
-                    hasMoved = moved.getDistance() > viewConfiguration.touchSlop
-                    isReading = abs(moved.x) >= Across.toPx()
-                }
-                if (isReading) {
-                    readAt(change.position.x)
-                    change.consume()
-                }
+            } finally {
+                state.isFingerDown = false
             }
         }
     }

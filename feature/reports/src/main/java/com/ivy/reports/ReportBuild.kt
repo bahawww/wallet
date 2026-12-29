@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 /** The report of one filter, ready for the page. */
-internal class Report(
+class Report(
     val happened: List<Transaction>,
     val upcoming: List<Transaction>,
     val late: List<Transaction>,
@@ -24,7 +24,7 @@ internal class Report(
 )
 
 /** What a report is made of besides the filtered transactions. */
-internal class ReportShape(
+class ReportShape(
     /** Of the filter, empty for all of them */
     val accounts: Set<UUID>,
     val countsTransfers: Boolean,
@@ -34,7 +34,7 @@ internal class ReportShape(
 )
 
 /** [matching] is all that the filter lets through, also what is planned. */
-internal fun ReportData.report(matching: List<Transaction>, shape: ReportShape): Report {
+fun ReportData.report(matching: List<Transaction>, shape: ReportShape): Report {
     val happened = matching.filter { it.happened(money.today, money.dayOf) }
         .sortedByDescending { it.time }
     // Planned payments that are not paid yet have their own slips, what is due today is not late
@@ -59,7 +59,7 @@ internal fun ReportData.report(matching: List<Transaction>, shape: ReportShape):
 }
 
 /** Null is a page without a report: there is no account yet. */
-internal fun ReportScreenState.with(report: Report?): ReportScreenState = copy(
+fun ReportScreenState.with(report: Report?): ReportScreenState = copy(
     total = report?.sums?.total ?: ReportTotal.Nothing,
     income = report?.sums?.income?.toDouble() ?: 0.0,
     expenses = report?.sums?.expenses?.toDouble() ?: 0.0,

@@ -106,17 +106,19 @@ internal fun EditPlannedScreenState.categoryIcon(): Int? = category?.icon?.let {
 
 /** One subscription (layar/satu-langganan.md). */
 @Composable
-internal fun SubPage(
+fun SubPage(
     state: EditPlannedScreenState,
     flyKey: String?,
     onEvent: (EditPlannedScreenEvent) -> Unit,
     onSheet: (SubSheet) -> Unit,
     onResume: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val rows = if (state.isLoading) null else subRows(state)
     var shown by rememberSaveable { mutableIntStateOf(HistoryPage) }
     KitPage(
         bar = { SubBar(state, onEvent) },
+        modifier = modifier,
         bottom = { SubButtons(state, onSheet, onResume) }
     ) {
         item(key = "tile") {

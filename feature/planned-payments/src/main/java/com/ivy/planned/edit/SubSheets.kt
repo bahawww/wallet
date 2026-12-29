@@ -33,7 +33,7 @@ import com.ivy.ui.kit.model.TileUi
 private val PopupTile = 60.dp
 
 /** What lies open on one subscription. The Bill ones replace the sheet of the payment and come back to it. */
-internal enum class SubSheet {
+enum class SubSheet {
     Price, Name, Schedule, Date, Account, Category, Type, Note, Tags,
     Bill, BillAmount, BillDate, BillAccount, BillNote,
     SkipAsk, StopAsk,

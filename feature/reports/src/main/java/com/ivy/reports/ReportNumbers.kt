@@ -66,7 +66,7 @@ internal class ReportRules(
 class ReportNames(val categories: Map<UUID, String>, val tags: Map<UUID, String>)
 
 /** Income and expenses in the base currency, and what moved between accounts. */
-internal class ReportSums(val income: BigDecimal, val expenses: BigDecimal, val transferred: BigDecimal) {
+class ReportSums(val income: BigDecimal, val expenses: BigDecimal, val transferred: BigDecimal) {
     /** Amounts have signs only when there is money of both directions. */
     val isSigned: Boolean get() = income.signum() > 0 && expenses.signum() > 0
     val total: ReportTotal get() = reportTotal(income, expenses, transferred)

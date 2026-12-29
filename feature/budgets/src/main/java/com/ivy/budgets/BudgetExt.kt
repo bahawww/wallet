@@ -51,7 +51,7 @@ private fun budgetGroup(
 }
 
 /** The total budget is the limit of the period. Without one, the category budgets add up to it. */
-internal fun periodBudget(budgets: List<DisplayBudget>): PeriodBudget {
+fun periodBudget(budgets: List<DisplayBudget>): PeriodBudget {
     val total = budgets
         .filter { it.budget.parseCategoryIds().isEmpty() }
         .maxByOrNull { it.limit }

@@ -13,7 +13,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 /** What one load read for the screen. */
-internal data class PlannedRefs(
+data class PlannedRefs(
     val bills: BillsData,
     /** In the order of the AccountSheet, the first is the account of a new payment. */
     val accounts: List<Account>,
