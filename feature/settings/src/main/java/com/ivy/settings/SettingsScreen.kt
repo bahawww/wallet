@@ -39,6 +39,7 @@ import com.ivy.navigation.IntroStart
 import com.ivy.navigation.NotificationsScreen
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.navigation.Screen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -65,7 +66,7 @@ private val RowMinHeight = 56.dp
 private val AfterThemes = 6.dp
 
 /** What the rows need from outside of the page. */
-internal class SettingsActions(
+class SettingsActions(
     val onOpen: (Screen) -> Unit,
     val onBack: () -> Unit,
     val root: () -> RootScreen,
@@ -120,18 +121,19 @@ fun SettingsScreen() {
 }
 
 @Composable
-internal fun SettingsUi(
+fun SettingsUi(
     state: SettingsState,
     home: HomeState,
     clock: String,
     isNotifying: Boolean?,
     onEvent: (SettingsEvent) -> Unit,
     actions: SettingsActions,
+    modifier: Modifier = Modifier,
     start: SettingsSheet = SettingsSheet.None,
 ) {
     var sheet by rememberSaveable { mutableStateOf(start) }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         KitPage(
             bar = { KitBar(title = stringResource(R.string.k3_common_settings), onBack = actions.onBack) }
         ) {
@@ -321,6 +323,18 @@ private fun ValueRow(
         minHeight = RowMinHeight,
         isValueQuiet = true,
         isValueStrong = isStrong,
+        selected = isPaneSelected { screen ->
+            when (title) {
+                R.string.k3_settings_features -> screen == FeaturesScreen
+                R.string.k3_common_about -> screen == AboutScreen
+                R.string.k3_common_notifications -> screen == NotificationsScreen
+                R.string.k3_common_app_lock -> screen is AppLockScreen
+                R.string.k3_common_auto_backup -> screen == AutoBackupScreen
+                R.string.k3_settings_intro -> screen is OnboardingScreen
+                R.string.k3_common_restore_backup -> screen is ImportScreen
+                else -> false
+            }
+        },
         onClick = onClick,
     )
 }

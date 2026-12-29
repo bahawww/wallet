@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.legacy.ui.kit.toTimePeriod
 import com.ivy.base.model.TransactionType
 import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.PaneDefault
 import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
@@ -63,8 +64,18 @@ private const val LoadingNumber = "12.450.000"
 fun BoxWithConstraintsScope.ReportPage(pages: @Composable () -> Unit) {
     val viewModel: ReportViewModel = viewModel()
     val nav = navigation()
+    val state = viewModel.uiState()
+    val first = state.lines.filterIsInstance<ReportLine.Entry>().firstOrNull()?.row
+    PaneDefault(
+        screen = first?.screen(),
+        emptyIcon = when {
+            state.loading -> null
+            first == null -> R.drawable.kit_bill
+            else -> null
+        },
+    )
     ReportUi(
-        state = viewModel.uiState(),
+        state = state,
         pages = pages,
         onEvent = viewModel::onEvent,
         onOpen = { nav.navigateTo(it) },
@@ -80,11 +91,12 @@ internal class ReportWords(
 )
 
 @Composable
-internal fun ReportUi(
+fun ReportUi(
     state: ReportScreenState,
     pages: @Composable () -> Unit,
     onEvent: (ReportScreenEvent) -> Unit,
     onOpen: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val sheets = remember { ReportSheetState() }
     val words = reportWords(state)
@@ -98,7 +110,7 @@ internal fun ReportUi(
     )
     val isNeverRecorded = !state.hasTransactions && !state.loading && !state.failed
 
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         val width = maxWidth.value
         KitPage(
             bar = { ReportBar(state, words.period, onEvent, sheets) },

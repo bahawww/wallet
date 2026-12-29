@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -38,6 +39,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitHaptic
@@ -99,7 +102,11 @@ private fun Stack(
         onCard = { onAccount(UUID.fromString(it.key)) },
         cardModifier = { face ->
             val fly = Modifier.sharedFly("cd-${face.key}")
-            if (onHold == null) fly else fly.holdToSort(sortLabel, view) { hold?.invoke() }
+            val lifted = isPaneSelected {
+                it is TransactionsScreen && it.accountId?.toString() == face.key
+            }
+            val mark = if (lifted) fly.offset(y = (-4).dp) else fly
+            if (onHold == null) mark else mark.holdToSort(sortLabel, view) { hold?.invoke() }
         },
     )
 }

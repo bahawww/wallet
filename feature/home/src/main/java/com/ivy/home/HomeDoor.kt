@@ -49,6 +49,7 @@ import com.ivy.navigation.MonthSummaryScreen
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.navigation.IntroStart
 import com.ivy.navigation.PlannedPaymentsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitSize
@@ -123,6 +124,7 @@ private fun SummaryRow(list: HomeList, modifier: Modifier = Modifier) {
         subtitle = stringResource(R.string.k3_common_difference),
         value = money(difference, sign = KitSign.Both, isIncome = difference > 0),
         opens = KitOpens.Page,
+        selected = isPaneSelected { it is MonthSummaryScreen && it.month == month },
         onClick = { list.onEvent(HomeEvent.Open(MonthSummaryScreen(month))) },
     )
 }
@@ -140,6 +142,7 @@ private fun SubscriptionsRow(next: BillUi?, list: HomeList, modifier: Modifier =
         subtitle = below,
         value = next?.let { money(it.amount, it.currency) },
         opens = KitOpens.Page,
+        selected = isPaneSelected { it == PlannedPaymentsScreen },
         onClick = { list.onEvent(HomeEvent.Open(PlannedPaymentsScreen)) },
     )
 }

@@ -9,7 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -20,6 +22,7 @@ import com.ivy.navigation.AccountsScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.benda.AccountFace
@@ -159,7 +162,14 @@ internal fun HomeWallet(
         onAdd = { open(HomeEvent.Open(EditAccountScreen(null))) },
         amount = text,
         pocketOut = { pocketOut?.value ?: 0f },
-        cardModifier = { Modifier.sharedFly("cd-${it.key}") },
+        cardModifier = { face ->
+            val lifted = isPaneSelected {
+                it is TransactionsScreen && it.accountId?.toString() == face.key
+            }
+            Modifier
+                .sharedFly("cd-${face.key}")
+                .then(if (lifted) Modifier.offset(y = (-4).dp) else Modifier)
+        },
     )
 }
 

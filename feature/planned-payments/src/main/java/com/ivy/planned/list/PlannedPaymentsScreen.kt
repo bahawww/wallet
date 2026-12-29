@@ -84,7 +84,7 @@ fun PlannedPaymentsScreen(screen: PlannedPaymentsScreen) {
 }
 
 @Composable
-internal fun LanggananUi(
+fun LanggananUi(
     state: PlannedPaymentsScreenState,
     onEvent: (PlannedPaymentsScreenEvent) -> Unit,
     modifier: Modifier = Modifier,

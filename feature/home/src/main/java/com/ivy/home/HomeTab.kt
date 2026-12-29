@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.ivy.legacy.ui.kit.rememberTxMenu
+import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.PaneDefault
 import com.ivy.navigation.SearchScreen
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -46,6 +48,15 @@ private const val SlideMillis = 320
 fun BoxWithConstraintsScope.HomeTab() {
     val viewModel: HomeViewModel = screenScopedViewModel()
     val state = viewModel.uiState()
+    val first = state.history.firstOrNull()?.rows?.firstOrNull()
+    PaneDefault(
+        screen = first?.let { EditTransactionScreen(it.id, it.type) },
+        emptyIcon = when {
+            state.isLoading -> null
+            first == null -> R.drawable.kit_bill
+            else -> null
+        },
+    )
 
     // Also the popup of the menu of a transaction knows what the eye says
     CompositionLocalProvider(LocalAmountsHidden provides state.hideBalance) {

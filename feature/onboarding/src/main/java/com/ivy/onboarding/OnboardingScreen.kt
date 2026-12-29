@@ -33,7 +33,9 @@ fun OnboardingScreen(screen: OnboardingScreen) {
     }
 
     // Back on the first page leaves the app, or returns to Settings
-    BackHandler(enabled = state.step != OnboardingState.First) { viewModel.onEvent(OnboardingEvent.Back) }
+    BackHandler(enabled = state.step != OnboardingState.First && nav.currentScreen == screen) {
+        viewModel.onEvent(OnboardingEvent.Back)
+    }
 
     IntroPage(state = state, onEvent = viewModel::onEvent)
 }

@@ -13,6 +13,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.legacy.ui.kit.toKit
 import com.ivy.legacy.ui.kit.toTimePeriod
 import com.ivy.legacy.utils.onScreenStart
+import com.ivy.navigation.PaneDefault
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
@@ -39,8 +40,18 @@ fun BoxWithConstraintsScope.CategoriesPage(
 ) {
     val viewModel = categoriesViewModel(key = "Categories page", screen = AllAccounts)
     val navigation = navigation()
+    val state = viewModel.uiState()
+    val first = state.data?.lines?.firstOrNull()
+    PaneDefault(
+        screen = first?.let { categoryScreen(it.item, state.type, state.data?.accountIds.orEmpty()) },
+        emptyIcon = when {
+            state.data == null && !state.isFailed -> null
+            first == null -> R.drawable.kit_category
+            else -> null
+        },
+    )
     CategoriesUi(
-        state = viewModel.uiState(),
+        state = state,
         onEvent = viewModel::onEvent,
         onOpen = navigation::navigateTo,
         actions = actions,
@@ -64,7 +75,7 @@ internal fun categoriesViewModel(key: String, screen: PieChartStatisticScreen): 
 
 /** With [pages], the choice between the pages of Insight, it is one of them. Without, it is a screen. */
 @Composable
-internal fun CategoriesUi(
+fun CategoriesUi(
     state: CategoriesPageState,
     onEvent: (CategoriesPageEvent) -> Unit,
     onOpen: (Screen) -> Unit,

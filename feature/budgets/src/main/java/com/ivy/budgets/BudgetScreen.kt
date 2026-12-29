@@ -28,6 +28,7 @@ import com.ivy.navigation.BudgetDetailsScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.NewBudgetScreen
 import com.ivy.navigation.Screen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -39,6 +40,9 @@ import com.ivy.ui.kit.frame.BarIcon
 import com.ivy.ui.kit.frame.KitBar
 import com.ivy.ui.kit.component.KitOpens
 import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.KitSide
+import com.ivy.ui.kit.frame.LocalKitPane
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.frame.KitReorder
 import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.PageAdd
@@ -64,6 +68,11 @@ private val RowGap = 28.dp
 private val LooseGap = 40.dp
 private val LooseTop = 10.dp
 private val ColumnSpace = 10.dp
+private val PaneColumnSpace = 18.dp
+private val MarkRadius = 24.dp
+private val MarkTop = 10.dp
+private val MarkSide = 8.dp
+private val MarkBottom = 12.dp
 private val WeekTop = 40.dp
 private val WeekBottom = 18.dp
 private const val LoadingCount = 4
@@ -71,7 +80,7 @@ private const val Sortable = 2
 private const val LoadingNumber = "000.000"
 
 /** What is open over the page. */
-internal enum class BudgetSheet { None, Calculation, Sort }
+enum class BudgetSheet { None, Calculation, Sort }
 
 /** One group with the order that the finger makes of it. [fixed] envelopes at the start don't move. */
 private class Section(
@@ -108,12 +117,13 @@ fun BudgetScreen(screen: BudgetScreen) {
 
 /** "Budget" (layar/budget.md). */
 @Composable
-internal fun BudgetPage(
+fun BudgetPage(
     state: BudgetScreenState,
     notes: NoteMemory,
     onEvent: (BudgetScreenEvent) -> Unit,
     onBack: () -> Unit,
     onOpen: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
     opened: BudgetSheet = BudgetSheet.None,
 ) {
     var sheet by rememberSaveable { mutableStateOf(opened) }
@@ -181,6 +191,7 @@ internal fun BudgetPage(
                 }
             }
         },
+        modifier = modifier,
         scroll = scroll,
     ) {
         item(key = "number") {
@@ -318,7 +329,15 @@ private fun Cell(section: Section, place: Int, index: Int, width: Dp, cells: Cel
         limit = rupiahLimit,
         seed = state.seeds[id] ?: noteSeed(id),
         width = animatedWidth,
-        modifier = move.sharedFly("ag-$id"),
+        modifier = move
+            .sharedFly("ag-$id")
+            .paneMark(
+                selected = isPaneSelected { it is BudgetDetailsScreen && it.budgetId == id },
+                radius = MarkRadius,
+                top = MarkTop,
+                side = MarkSide,
+                bottom = MarkBottom,
+            ),
         motion = rememberNotes(
             id = id,
             left = rupiahLeft,
@@ -350,6 +369,7 @@ private fun Grid(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widths = rows.flatten().map { it.of(maxWidth) }
         val gap = if (isLoose) LooseGap else RowGap
+        val columnGap = gapOfColumns()
         val top = if (isLoose) LooseTop else 0.dp
         Layout(
             content = {
@@ -370,7 +390,7 @@ private fun Grid(
                 if (row.size == 1) {
                     listOf((full - wide.single()) / 2 to at)
                 } else {
-                    listOf(0 to at, wide.first() + ColumnSpace.roundToPx() to at)
+                    listOf(0 to at, wide.first() + columnGap.roundToPx() to at)
                 }
             }
             layout(full, y) {
@@ -385,6 +405,12 @@ private fun Grid(
 /** An envelope is 180 wide and 210 high. */
 private const val EnvelopeSpan = 180
 private const val EnvelopeHeight = 210
+
+@Composable
+private fun gapOfColumns(): Dp {
+    val pane = LocalKitPane.current
+    return if (pane?.side == KitSide.Left) PaneColumnSpace else ColumnSpace
+}
 
 @Composable
 private fun WeekHeader(group: BudgetGroup, state: BudgetScreenState) {

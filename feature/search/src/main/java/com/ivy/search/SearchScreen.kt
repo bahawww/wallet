@@ -52,6 +52,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.legacy.ui.kit.rememberTxMenu
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.SearchScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -409,6 +410,9 @@ private fun LazyListScope.results(
         firstTop = FirstDayTop,
         words = found.words,
         note = { found.notes[it.id] },
+        selected = { tx ->
+            isPaneSelected { it is EditTransactionScreen && it.initialTransactionId == tx.id }
+        },
     )
     if (found.hasMore) {
         item(key = "more") {

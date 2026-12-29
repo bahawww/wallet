@@ -78,6 +78,7 @@ import com.ivy.templates.EditTemplateScreenImpl
 import com.ivy.templates.TemplatesScreenImpl
 import com.ivy.transaction.EditTransactionScreen
 import com.ivy.transactions.TransactionsScreen
+import com.ivy.trends.DayScreenImpl
 import com.ivy.trends.MonthSummaryScreenImpl
 import com.ivy.wallet.ui.applocked.AppLockScreenImpl
 
@@ -127,8 +128,7 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         NotificationsScreen -> NotificationsScreenImpl()
         AutoBackupScreen -> AutoBackupScreenImpl()
         AboutScreen -> AboutScreenImpl()
-        // Only the right pane of a tablet opens it, which comes with the two panes
-        is DayScreen -> Unit
+        is DayScreen -> DayScreenImpl(screen = screen)
         is AppLockScreen -> AppLockScreenImpl(screen = screen)
     }
 }

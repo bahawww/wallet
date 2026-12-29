@@ -43,6 +43,8 @@ import com.ivy.navigation.SavingsGoalsScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.TemplatesScreen
+import com.ivy.navigation.PaneDefault
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -59,6 +61,7 @@ import com.ivy.ui.kit.frame.SkeletonBox
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.frame.sharedFly
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitBillDay
@@ -120,12 +123,13 @@ private val Manage = listOf(
 fun BoxWithConstraintsScope.MoreTab() {
     val viewModel: MoreViewModel = screenScopedViewModel()
     val nav = navigation()
+    PaneDefault(screen = PlannedPaymentsScreen, emptyIcon = null)
     MoreUi(state = viewModel.uiState(), onOpen = nav::navigateTo)
 }
 
 @Composable
-internal fun MoreUi(state: MoreState, onOpen: (Screen) -> Unit) {
-    KitPage(bar = { KitBar(title = stringResource(R.string.k3_common_more)) }) {
+fun MoreUi(state: MoreState, onOpen: (Screen) -> Unit, modifier: Modifier = Modifier) {
+    KitPage(bar = { KitBar(title = stringResource(R.string.k3_common_more)) }, modifier = modifier) {
         item(key = "next") { NextSubscription(state) { onOpen(PlannedPaymentsScreen) } }
         Menu.forEach { link ->
             item(key = link.label) { MenuRow(link, onOpen) }
@@ -142,6 +146,7 @@ private fun MenuRow(link: MenuLink, onOpen: (Screen) -> Unit) {
     KitRow(
         title = stringResource(link.label),
         tile = { PlainTile(link.icon) },
+        selected = isPaneSelected { it == link.screen },
         onClick = { onOpen(link.screen) },
     )
 }
@@ -162,6 +167,13 @@ private fun NextSubscription(state: MoreState, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .paneMark(
+                selected = isPaneSelected { it == PlannedPaymentsScreen },
+                radius = 24.dp,
+                top = 10.dp,
+                side = 8.dp,
+                bottom = 12.dp,
+            )
             .clickable(interaction, indication = null, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = spoken

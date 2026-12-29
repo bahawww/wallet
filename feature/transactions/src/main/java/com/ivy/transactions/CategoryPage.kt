@@ -30,6 +30,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.legacy.ui.kit.categoryTile
 import com.ivy.navigation.EditCategoryScreen
 import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitShadow
@@ -141,6 +142,9 @@ internal fun CategoryPage(
                 onClick = { actions.onOpen(EditTransactionScreen(it.id, it.type)) },
                 actions = { actions.txMenu(it) },
                 place = if (content.kind == CategoryKind.Transfer) TxPlace.Anywhere else TxPlace.Category,
+                selected = { tx ->
+                    isPaneSelected { it is EditTransactionScreen && it.initialTransactionId == tx.id }
+                },
             )
             empty(state)
         }

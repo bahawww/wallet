@@ -50,7 +50,7 @@ import com.ivy.ui.kit.model.TileUi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal enum class SettingsSheet { None, Name, Language, Currency, StartDay }
+enum class SettingsSheet { None, Name, Language, Currency, StartDay }
 
 private const val NameMaxLength = 20
 private const val SheetCloseMillis = 280L

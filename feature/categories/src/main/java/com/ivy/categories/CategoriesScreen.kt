@@ -25,6 +25,7 @@ import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.EditCategoryScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -84,7 +85,7 @@ private val SortChoices = listOf(
 )
 
 /** The sheet that is open above the page. */
-internal enum class CategoriesPopup { None, Sort, Arrange, Period }
+enum class CategoriesPopup { None, Sort, Arrange, Period }
 
 @Composable
 fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
@@ -104,11 +105,12 @@ fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
 
 /** [opened] is for a snapshot: the sheet that is open. */
 @Composable
-internal fun CategoriesPage(
+fun CategoriesPage(
     state: CategoriesScreenState,
     onEvent: (CategoriesScreenEvent) -> Unit,
     onBack: () -> Unit,
     onOpen: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
     opened: CategoriesPopup = CategoriesPopup.None,
 ) {
     var popup by rememberSaveable { mutableStateOf(opened) }
@@ -136,6 +138,7 @@ internal fun CategoriesPage(
                 },
             )
         },
+        modifier = modifier,
         scroll = scroll,
     ) {
         head(state, fade, onEvent) { popup = CategoriesPopup.Period }
@@ -371,6 +374,9 @@ private fun Category(
             value = mainText.takeUnless { state.isLoading },
             subvalue = otherText.takeUnless { state.isLoading },
             flyKey = fly,
+            selected = isPaneSelected {
+                it is TransactionsScreen && it.categoryId == data.category.id.value
+            },
             onClick = onClick,
         )
     } else {
@@ -382,6 +388,9 @@ private fun Category(
             onClick = onClick,
             modifier = move,
             tileModifier = Modifier.sharedFly(fly),
+            selected = isPaneSelected {
+                it is TransactionsScreen && it.categoryId == data.category.id.value
+            },
         )
     }
 }

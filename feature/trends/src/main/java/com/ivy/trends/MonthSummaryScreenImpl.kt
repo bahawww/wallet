@@ -105,7 +105,7 @@ fun MonthSummaryScreenImpl(screen: MonthSummaryScreen) {
 }
 
 @Composable
-internal fun MonthSummaryUi(
+fun MonthSummaryUi(
     state: MonthSummaryState,
     onEvent: (MonthSummaryEvent) -> Unit,
     onBack: () -> Unit,

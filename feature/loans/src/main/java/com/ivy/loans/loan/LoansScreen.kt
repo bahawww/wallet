@@ -57,6 +57,7 @@ import com.ivy.navigation.EditLoanScreen
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.Screen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -80,6 +81,7 @@ import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.LocalKitOverlay
 import com.ivy.ui.kit.frame.PageAdd
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.SkeletonRows
 import com.ivy.ui.kit.frame.SortGroup
@@ -142,11 +144,12 @@ fun LoansScreen(@Suppress("UnusedParameter") screen: LoansScreen) {
 }
 
 @Composable
-internal fun LoansPage(
+fun LoansPage(
     state: LoanScreenState,
     onEvent: (LoanScreenEvent) -> Unit,
     onOpen: (Screen) -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     /** For a snapshot. */
     isPaidOpenAtStart: Boolean = false,
     isSortingAtStart: Boolean = false,
@@ -173,6 +176,7 @@ internal fun LoansPage(
     PageAdd(add)
     KitPage(
         bar = { Bar(state, onBack, { isSorting = true }, fade) },
+        modifier = modifier,
         scroll = scroll,
     ) {
         item(key = "side") {
@@ -367,6 +371,13 @@ private fun Ticket(
         text = Kit.type.paint,
         modifier = modifier
             .sharedFly("pj-${item.loan.id}")
+            .paneMark(
+                selected = isPaneSelected { it is LoanDetailsScreen && it.loanId == item.loan.id },
+                radius = 22.dp,
+                top = 6.dp,
+                side = 8.dp,
+                bottom = 6.dp,
+            )
             .kitPressScale(interaction)
             .clickable(interaction, indication = null, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = said },

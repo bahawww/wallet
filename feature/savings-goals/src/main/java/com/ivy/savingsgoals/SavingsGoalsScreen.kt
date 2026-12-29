@@ -37,6 +37,7 @@ import com.ivy.data.db.entity.SavingsGoalEntity
 import com.ivy.navigation.NewSavingsGoalScreen
 import com.ivy.navigation.SavingsGoalDetailsScreen
 import com.ivy.navigation.SavingsGoalsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -47,6 +48,7 @@ import com.ivy.ui.kit.frame.KitPage
 import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.PageAdd
 import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.frame.sharedFly
 import com.ivy.ui.kit.kitTap
 import kotlinx.collections.immutable.ImmutableList
@@ -92,11 +94,12 @@ fun SavingsGoalsScreen(screen: SavingsGoalsScreen) {
 
 /** [data] null = still loading. */
 @Composable
-internal fun SavingsGoalsPage(
+fun SavingsGoalsPage(
     data: GoalsData?,
     onBack: () -> Unit,
     onOpen: (UUID) -> Unit,
     onNew: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val total = data?.total()
     KitPage(
@@ -106,7 +109,8 @@ internal fun SavingsGoalsPage(
                 onBack = onBack,
                 mini = data?.let { money(it.total(), it.base) },
             )
-        }
+        },
+        modifier = modifier,
     ) {
         item(key = "total") { Total(data, total) }
         val goals = data?.goals
@@ -255,7 +259,16 @@ private fun GoalItem(
             z = z,
             modifier = Modifier
                 .width(width)
-                .sharedFly("tg-${goal.id}"),
+                .sharedFly("tg-${goal.id}")
+                .paneMark(
+                    selected = isPaneSelected {
+                        it is SavingsGoalDetailsScreen && it.goalId == goal.id
+                    },
+                    radius = 24.dp,
+                    top = 10.dp,
+                    side = 8.dp,
+                    bottom = 12.dp,
+                ),
         )
         Spacer(Modifier.height(NameTop))
         Centered(goal.name, Kit.type.row.copy(color = Kit.colors.on))
@@ -295,7 +308,16 @@ private fun SingleGoal(goal: SavingsGoalEntity?, data: GoalsData, onClick: () ->
                 z = singleStickerScale(fontScale),
                 modifier = Modifier
                     .width((SingleWidth - SingleShrink * (fontScale - 1)).dp)
-                    .sharedFly(goal?.let { "tg-${it.id}" }),
+                    .sharedFly(goal?.let { "tg-${it.id}" })
+                    .paneMark(
+                        selected = goal != null && isPaneSelected {
+                            it is SavingsGoalDetailsScreen && it.goalId == goal.id
+                        },
+                        radius = 24.dp,
+                        top = 10.dp,
+                        side = 8.dp,
+                        bottom = 12.dp,
+                    ),
             )
             Spacer(Modifier.height(SingleNameTop))
             Centered(name, style)

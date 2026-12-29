@@ -51,7 +51,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitCurve
 import com.ivy.ui.kit.KitSign
@@ -377,6 +380,15 @@ private fun Entry(line: ReportLine.Entry, ink: PaperInk, text: ReceiptText, onCl
         t = text,
         // The click stays, the texts of the row are read as one sentence
         modifier = Modifier
+            .paneMark(
+                selected = isPaneSelected {
+                    it is EditTransactionScreen && it.initialTransactionId == row.id
+                },
+                radius = 12.dp,
+                top = 0.dp,
+                side = 8.dp,
+                bottom = 0.dp,
+            )
             .then(paperPress(ink, onClick))
             .clearAndSetSemantics { contentDescription = spoken },
         note = note,

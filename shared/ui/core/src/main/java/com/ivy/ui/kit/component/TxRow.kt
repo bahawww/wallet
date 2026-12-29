@@ -231,6 +231,7 @@ fun LazyListScope.txDays(
     firstTop: Dp = 30.dp,
     words: List<String> = emptyList(),
     note: (TxUi) -> String? = { null },
+    selected: @Composable (TxUi) -> Boolean = { false },
 ) {
     days.forEachIndexed { index, day ->
         item(key = "day-${day.date}", contentType = "day") {
@@ -255,6 +256,7 @@ fun LazyListScope.txDays(
                 note = note(tx),
                 actions = actions(tx),
                 words = words,
+                selected = selected(tx),
             )
         }
     }

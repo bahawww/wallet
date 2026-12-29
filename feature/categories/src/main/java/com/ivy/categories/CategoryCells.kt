@@ -46,6 +46,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitShadow
@@ -132,12 +133,14 @@ internal fun CategoryCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tileModifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) PressedScale else 1f, kitTap(), label = "press")
     Column(
         modifier = modifier
+            .paneMark(selected = selected, radius = 24.dp, top = 10.dp, side = 0.dp, bottom = 8.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 spoken?.let { contentDescription = it }

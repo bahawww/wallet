@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -73,7 +74,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @SuppressLint("ComposeCompositionLocalUsage")
-private val LocalNavigation = compositionLocalOf<Navigation> { error("No LocalNavigation") }
+internal val LocalNavigation = compositionLocalOf<Navigation> { error("No LocalNavigation") }
 
 /** Where a screen is, for [kitMove]. Only feature/main knows the tab, so this is for previews. */
 private fun placeOf(screen: Screen): KitPlace =
@@ -124,7 +125,15 @@ fun NavigationRoot(
     val change = navigation.change
     // A wide window has its dialogs above the screen, which stays where it is
     val window = kitScreenSize()
-    val isWide = kitLayout(window) != KitLayout.Phone
+    val layout = kitLayout(window)
+    val isWide = layout != KitLayout.Phone
+    val isTwoPane = layout == KitLayout.TwoPane
+    SideEffect { navigation.twoPane = isTwoPane }
+    // Screenshot tests draw the panes themselves, with an empty stack
+    if (isTwoPane && navigation.stack.isNotEmpty()) {
+        TwoPaneRoot(navigation, savedStates, stores, navGraph, window)
+        return
+    }
     val target = if (isWide) navigation.paneEntry else change.to
     val dialog = change.to?.takeIf { it !== target }
     val state = remember { SeekableTransitionState(target) }
@@ -154,7 +163,7 @@ fun NavigationRoot(
 
     // Before the screens, so that their own back handlers come first
     if (LocalOnBackPressedDispatcherOwner.current != null) {
-        EdgeBackHandler(navigation, edge, state, calm, isWide)
+        EdgeBackHandler(navigation, edge, state, calm, isWide, isTwoPane)
     }
 
     val statusBar = WindowInsets.statusBars
@@ -223,7 +232,7 @@ fun dialogHasTwoColumns(screen: Screen, window: DpSize): Boolean =
     screen.hasKeys && (kitLayout(window) == KitLayout.TwoPane || kitIsLow(window))
 
 @Composable
-private fun ScreenDialog(
+internal fun ScreenDialog(
     entry: ScreenEntry,
     navigation: Navigation,
     window: DpSize,
@@ -293,6 +302,7 @@ private fun EdgeBackHandler(
     state: SeekableTransitionState<ScreenEntry?>,
     calm: Boolean,
     isWide: Boolean,
+    isTwoPane: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val returning = remember { arrayOfNulls<Job>(1) }
@@ -311,7 +321,7 @@ private fun EdgeBackHandler(
         val below = navigation.previous
         // A dialog of a wide window is not a page that the finger can move
         val hasDialog = isWide && listOfNotNull(screen, below).any { it.screen.pane == PaneRole.Dialog }
-        val shows = !calm && navigation.isPlainBack && !hasDialog
+        val shows = !calm && navigation.isPlainBack && !hasDialog && !isTwoPane
         try {
             events.collect { event ->
                 if (shows && screen != null) {
@@ -375,7 +385,7 @@ private fun Modifier.ignoreTouches(): Modifier = pointerInput(Unit) {
 private const val NoScreen = -1
 
 @Composable
-private fun ScreenContent(
+internal fun ScreenContent(
     entry: ScreenEntry?,
     savedStates: SaveableStateHolder,
     stores: ScreenStores,

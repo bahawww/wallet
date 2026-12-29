@@ -16,6 +16,7 @@ import com.ivy.navigation.BalanceForecastScreen
 import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -260,6 +261,7 @@ private fun OverviewRow(
             value = value,
             subvalue = subvalue,
             opens = opens,
+            selected = opens == KitOpens.Page && isPaneSelected { it is BalanceForecastScreen },
             onClick = onClick,
         )
     }

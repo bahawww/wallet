@@ -38,6 +38,7 @@ import com.ivy.navigation.NotificationsScreen
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.PaneRole
+import com.ivy.navigation.panesOf
 import com.ivy.navigation.PlannedPaymentsScreen
 import com.ivy.navigation.SavingsGoalDetailsScreen
 import com.ivy.navigation.SavingsGoalsScreen
@@ -159,7 +160,7 @@ private fun labelOf(type: TransactionType): Int? = when (type) {
  * What floats in a wide window (07): the rail is there on every page but a full one, and its button does what "+" of
  * the topmost screen does that has one, dialogs not counted. [stack] goes from the bottom to the current screen.
  */
-internal fun floatingOnRail(stack: List<Screen>, tab: MainTab): Floating {
+internal fun floatingOnRail(stack: List<Screen>, tab: MainTab, twoPane: Boolean = false): Floating {
     val pages = stack.filter { it.pane != PaneRole.Dialog }
     val shown = pages.lastOrNull() ?: stack.lastOrNull()
     if (shown == null || shown.pane == PaneRole.Full) return Floating.Nothing
@@ -167,7 +168,8 @@ internal fun floatingOnRail(stack: List<Screen>, tab: MainTab): Floating {
         .map { floatingOn(it, tab) }
         .firstOrNull { it.dock != KitDock.None }
         ?: expenseButton(KitDock.AddOnly, KitTab.More)
-    val lit = if (shown == MainScreen) KitTab.entries[tab.ordinal] else tabOf(shown)
+    val left = if (twoPane) panesOf(stack, twoPane = true).left ?: shown else shown
+    val lit = if (left == MainScreen) KitTab.entries[tab.ordinal] else tabOf(left)
     // Templates are offered at the root of a tab
     val isRoot = source.dock == KitDock.Tabs && floatingOn(shown, tab) == source
     return source.copy(dock = if (isRoot) KitDock.Tabs else KitDock.AddOnly, tab = lit)

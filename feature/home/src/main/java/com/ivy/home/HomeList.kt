@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitSign
@@ -138,6 +139,7 @@ private fun LazyListScope.history(
                 tx = tx,
                 onClick = { list.onEvent(HomeEvent.Open(EditTransactionScreen(tx.id, tx.type))) },
                 modifier = list.below,
+                selected = isPaneSelected { it is EditTransactionScreen && it.initialTransactionId == tx.id },
                 actions = txMenu(tx),
             )
         }

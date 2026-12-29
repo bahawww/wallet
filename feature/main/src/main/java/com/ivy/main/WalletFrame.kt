@@ -16,6 +16,7 @@ import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
+import com.ivy.navigation.PaneSide
 import com.ivy.navigation.Screen
 import com.ivy.ui.component.LocalStatusBarGround // kit-ok: 2.0 screens paint the status bar, the menu covers it
 import com.ivy.ui.kit.Kit
@@ -45,8 +46,13 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
     val ivyContext = ivyWalletCtx()
     val screen = navigation.currentScreen
     val tab = ivyContext.mainTab
-    val isWide = kitLayout(Kit.window.size) != KitLayout.Phone
-    val floating = if (isWide) floatingOnRail(navigation.stack, tab) else floatingOn(screen, tab)
+    val layout = kitLayout(Kit.window.size)
+    val isWide = layout != KitLayout.Phone
+    val floating = if (isWide) {
+        floatingOnRail(navigation.stack, tab, twoPane = layout == KitLayout.TwoPane)
+    } else {
+        floatingOn(screen, tab)
+    }
     val actions = rememberAddActions(
         navigation = navigation,
         accountId = floating.accountId,
@@ -78,9 +84,18 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
             dock = floating.dock,
             tab = floating.tab,
             hasTemplates = viewModel.hasTemplates,
-            onTab = { navigation.openTab(ivyContext, it) },
-            onAdd = { floating.add?.let(navigation::navigateTo) },
-            onAddMenu = { actions.run(it) },
+            onTab = {
+                navigation.touchSide = PaneSide.Left
+                navigation.openTab(ivyContext, it)
+            },
+            onAdd = {
+                navigation.touchSide = PaneSide.Left
+                floating.add?.let(navigation::navigateTo)
+            },
+            onAddMenu = {
+                navigation.touchSide = PaneSide.Left
+                actions.run(it)
+            },
             addLabel = floating.addLabel?.let { stringResource(it) },
         ),
         // A page that comes in on a wide display must not be seen beside the app

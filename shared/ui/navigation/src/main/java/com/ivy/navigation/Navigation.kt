@@ -61,6 +61,33 @@ class Navigation @Inject constructor() {
       return backStack.lastOrNull { it.screen.pane != PaneRole.Dialog } ?: current
     }
 
+  /** The openings from the bottom to the current one. */
+  internal val entries: List<ScreenEntry>
+    get() {
+      change
+      edits
+      return backStack.toList() + listOfNotNull(change.to)
+    }
+
+  /** A window wide enough for two panes. Set by NavigationRoot. */
+  var twoPane: Boolean = false
+
+  /** The default of the tab root for the right pane. Not in the stack. */
+  var paneDefault: Screen? by mutableStateOf(null)
+
+  /** The icon of an empty right pane. Null while the list is still loading. */
+  var paneEmptyIcon: Int? by mutableStateOf(null)
+
+  /** Where the next [navigateTo] comes from. Cleared after each move. */
+  var touchSide: PaneSide? = null
+
+  /** The pane that has the focus, when no finger named a side. */
+  var focusSide: PaneSide? = null
+
+  /** The opening of [paneDefault] while it is shown, so a tap on it keeps the same entry. */
+  internal var defaultEntry: ScreenEntry? by mutableStateOf(null)
+    private set
+
   /** True when there is no screen to go back to and no 2.0 modal to close. Back is up to the screen then. */
   @Suppress("DEPRECATION")
   val isAtRoot: Boolean
@@ -89,6 +116,73 @@ class Navigation @Inject constructor() {
   fun navigateTo(screen: Screen) {
     if (screen == lastScreen) return
     result = null
+    if (!twoPane) {
+      push(screen)
+      return
+    }
+    navigateInPanes(screen)
+  }
+
+  /** Puts [MainScreen] under a page that was opened without a list, as a widget or a notification does. */
+  fun insertPaneRoot() {
+    if (backStack.any { it.screen == MainScreen } || currentScreen == MainScreen) return
+    opened++
+    val root = ScreenEntry(MainScreen, depth = 1, id = opened)
+    val rest = entries
+    backStack.clear()
+    backStack.push(root)
+    rest.dropLast(1).forEachIndexed { index, entry ->
+      entry.depth = index + 2
+      backStack.push(entry)
+    }
+    change.to?.let { it.depth = rest.size + 1 }
+    edits++
+  }
+
+  private fun navigateInPanes(screen: Screen) {
+    val role = screen.pane
+    if (role == PaneRole.Dialog || role == PaneRole.Full) {
+      touchSide = null
+      push(screen)
+      return
+    }
+    val side = touchSide ?: focusSide ?: PaneSide.Right
+    touchSide = null
+    if (side == PaneSide.Left) {
+      dropAboveLeft()
+      push(screen)
+      return
+    }
+    promoteDefault()
+    push(screen)
+  }
+
+  private fun dropAboveLeft() {
+    val pages = entries.filter { it.screen.pane != PaneRole.Dialog }
+    val left = pages.lastOrNull { it.screen.pane == PaneRole.List } ?: return
+    while (change.to != null && change.to !== left && !backStack.empty()) {
+      val below = backStack.pop()
+      lastScreen = below.screen
+      show(below)
+    }
+    edits++
+  }
+
+  private fun promoteDefault() {
+    val chosen = paneDefault ?: return
+    val panes = panesOf(stack, twoPane = true, default = chosen)
+    if (!panes.rightIsDefault) return
+    val kept = defaultEntry?.takeIf { it.screen == chosen }
+    if (kept != null) {
+      change.to?.let(backStack::push)
+      lastScreen = chosen
+      show(kept)
+    } else {
+      push(chosen)
+    }
+  }
+
+  private fun push(screen: Screen) {
     if (lastScreen != null) {
       change.to?.let(backStack::push)
     }
@@ -105,7 +199,10 @@ class Navigation @Inject constructor() {
   internal fun isOpen(entry: ScreenEntry): Boolean = entry == change.to || entry in backStack
 
   /** The ids of the current screen and of all that are below it. */
-  internal fun openIds(): Set<Int> = backStack.mapTo(HashSet()) { it.id }.apply { change.to?.let { add(it.id) } }
+  internal fun openIds(): Set<Int> = backStack.mapTo(HashSet()) { it.id }.apply {
+    change.to?.let { add(it.id) }
+    defaultEntry?.let { add(it.id) }
+  }
 
   private fun popBackStack() {
     backStack.pop()
@@ -167,7 +264,23 @@ class Navigation @Inject constructor() {
     }
     lastScreen = null
     result = null
+    paneDefault = null
+    paneEmptyIcon = null
+    defaultEntry = null
+    touchSide = null
     edits++
+  }
+
+  /** Keeps one opening of the default while the tab root is on top. */
+  internal fun rememberDefault(screen: Screen?) {
+    if (screen == null) {
+      defaultEntry = null
+      return
+    }
+    if (defaultEntry?.screen != screen) {
+      opened++
+      defaultEntry = ScreenEntry(screen, depth = (change.to?.depth ?: 0) + 1, id = opened)
+    }
   }
 }
 

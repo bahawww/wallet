@@ -44,7 +44,7 @@ fun DisclaimerScreenImpl(screen: DisclaimerScreen) {
 
     // Back must leave the app: the screen below is only for people who agreed
     val isExisting = screen.next == AfterAgree.Existing
-    BackHandler(enabled = isExisting) { activity?.moveTaskToBack(true) }
+    BackHandler(enabled = isExisting && nav.currentScreen == screen) { activity?.moveTaskToBack(true) }
 
     val failed = stringResource(R.string.k3_common_not_saved)
     val retry = stringResource(R.string.k3_common_retry)

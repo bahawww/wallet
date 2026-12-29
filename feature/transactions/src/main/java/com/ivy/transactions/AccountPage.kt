@@ -35,6 +35,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.navigation.EditAccountScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.PieChartStatisticScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.benda.AccountCard
@@ -152,6 +153,9 @@ internal fun AccountPage(
                     actions = { actions.txMenu(it) },
                     place = account?.let { TxPlace.Account(it.id) } ?: TxPlace.Anywhere,
                     firstTop = if (state.isFoldedAbove()) TopAfterFold else TopOfDays,
+                    selected = { tx ->
+                        isPaneSelected { it is EditTransactionScreen && it.initialTransactionId == tx.id }
+                    },
                 )
                 nothing(state, actions)
             }

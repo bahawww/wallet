@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.ivy.base.model.TransactionType
 import com.ivy.legacy.ui.kit.categoryTile
+import com.ivy.navigation.TransactionsScreen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.component.KitRow
@@ -46,7 +48,10 @@ internal fun CategoryRow(
             sign = if (hasPlus && line.amount > 0.0) KitSign.Both else KitSign.Minus,
             isIncome = isIncome
         ),
-        selected = isSelected,
+        selected = isSelected || isPaneSelected {
+            it is TransactionsScreen && it.categoryId == line.item.category?.id?.value &&
+                it.transactionType == type
+        },
         onClick = onClick
     )
 }

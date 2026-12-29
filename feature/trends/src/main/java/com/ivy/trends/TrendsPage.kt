@@ -10,6 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -17,11 +18,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
+import com.ivy.navigation.DayScreen
 import com.ivy.navigation.EditTransactionScreen
+import com.ivy.navigation.MonthSummaryScreen
+import com.ivy.navigation.PaneDefault
+import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.frame.KitLayout
+import com.ivy.ui.kit.frame.kitLayout
+import com.ivy.ui.kit.frame.kitScreenSize
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.component.BigNumber
@@ -42,6 +50,7 @@ import com.ivy.ui.kit.input.PeriodSheet
 import com.ivy.ui.kit.input.periodName
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.model.KitPeriod
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** A page that is scrolled further than this goes back to the top when another sheet is chosen. */
@@ -50,6 +59,7 @@ private val ScrolledFar = 60.dp
 private const val Dimmed = .2f
 private const val NumberFade = 260
 private val ChipsBottom = 6.dp
+private const val PaneHold = 120L
 
 /** The second page of Insight: how spending, the balance and the difference change over time. */
 @Composable
@@ -57,8 +67,14 @@ fun TrendsPage(pages: @Composable () -> Unit, actions: InsightActions = InsightA
     val model: TrendsViewModel = screenScopedViewModel()
     val viewModel = remember(model) { model.apply { open() } }
     val navigation = navigation()
+    val state = viewModel.uiState()
+    var held by remember { mutableStateOf(-1) }
+    PaneDefault(
+        screen = trendPane(state, held),
+        emptyIcon = null,
+    )
     TrendsUi(
-        state = viewModel.uiState(),
+        state = state,
         onEvent = viewModel::onEvent,
         pages = pages,
         actions = actions,
@@ -67,12 +83,13 @@ fun TrendsPage(pages: @Composable () -> Unit, actions: InsightActions = InsightA
                 EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE)
             )
         },
+        onHold = { held = it },
     )
 }
 
 /** [held] reads a point as if a finger was on it, for screenshots. */
 @Composable
-internal fun TrendsUi(
+fun TrendsUi(
     state: TrendsState,
     onEvent: (TrendsEvent) -> Unit,
     pages: @Composable () -> Unit,
@@ -80,12 +97,19 @@ internal fun TrendsUi(
     actions: InsightActions = InsightActions(),
     onAdd: () -> Unit = {},
     held: Int = -1,
+    onHold: (Int) -> Unit = {},
 ) {
     var isPickingPeriod by remember { mutableStateOf(false) }
     val scroll = rememberKitScroll()
     // Another sheet, range or period is not read yet
     val scrub = key(state.sheet, state.range, state.period) { rememberChartScrub(held) }
     val view = trendsView(state)
+    val twoPane = kitLayout(kitScreenSize()) == KitLayout.TwoPane
+    val hold = rememberUpdatedState(onHold)
+    LaunchedEffect(scrub.index, twoPane) {
+        if (twoPane) delay(PaneHold)
+        hold.value(scrub.index)
+    }
 
     KitPage(
         bar = {
@@ -266,4 +290,26 @@ internal fun rememberPickSheet(
             }
         }
     }
+}
+
+/** The day, the days, or the month that the right pane of Tren shows. */
+internal fun trendPane(state: TrendsState, held: Int): Screen? {
+    val trends = (state.content as? TrendsContent.Shown)?.trends?.takeIf { it.isRecorded } ?: return null
+    val window = trends.window(state.range)
+    return when (state.sheet) {
+        TrendsSheet.PerDay -> dayOf(trends.days.perDay.points, held, lastDay = false)
+        TrendsSheet.Spending -> dayOf(trends.days.cumulative.points, held, lastDay = true)
+        TrendsSheet.Balance, TrendsSheet.Difference -> monthOf(window, held)
+    }
+}
+
+private fun monthOf(window: MonthWindow, held: Int): Screen? {
+    val at = if (held >= 0) held else window.rest
+    return window.months.getOrNull(at)?.month?.let(::MonthSummaryScreen)
+}
+
+private fun dayOf(points: List<DayPoint>, held: Int, lastDay: Boolean): Screen? {
+    if (points.isEmpty()) return null
+    val point = points.getOrNull(held) ?: points.last()
+    return if (lastDay || point.from == point.to) DayScreen(point.to) else DayScreen(point.from, point.to)
 }

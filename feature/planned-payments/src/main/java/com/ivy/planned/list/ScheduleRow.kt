@@ -8,6 +8,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.Screen
+import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.component.KitRow
@@ -90,6 +91,7 @@ internal fun ScheduleRow(
         value = money(bill.amount, bill.currency, sign, bill.isIncome),
         subvalue = below,
         flyKey = bill.ruleId?.let { "sub-$it" } ?: "tx-${bill.id}",
+        selected = isPaneSelected { it == bill.screen() },
         actions = actions,
         onClick = onClick,
     )
