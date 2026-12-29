@@ -75,12 +75,10 @@ Yang sudah ada untuk langkah 2:
 - Navigasi: `Navigation.stack`, `paneEntry` (internal), `dialogHasTwoColumns(screen, window)`, `floatingOnRail(stack, tab)`.
 
 ## Urutan berikutnya
-1. (Selesai) Notifikasi. Tinggal dilihat di HP.
-2. **Mulai di sini**: tahap 6 langkah 2, dua panel. Muat `07-tablet.md` (Dua panel, Compose, Modul fitur, Uji), `02-peta.md` kolom Panel. Isi `DayScreen` di modul trends dan cabangnya di `IvyNavGraph.kt`. Langkah 3 (engsel) boleh ditunda. Layar HP (< 600 dp) tidak boleh berubah: `verifyPaparazziDebug` harus lulus tanpa merekam ulang.
-3. Samakan dengan gambar (keputusan 1). Mulai dari kit karena mengenai banyak layar: angka keterangan baris tanpa `tnum`, pudar bawah halaman tanpa dock 102 dp, toast galat. Lalu baris `TANYA.md` bertanda "ikut spec" yang soal rupa. Soal perilaku (kolom CSV ditebak, halaman tidak digulir kalau muat) tetap ikut spec.
-4. Sisa GAGAL per layar: tabel di `JURNAL.md`.
-5. Uji penuh: `./gradlew testDebugUnitTest --continue --max-workers=2`, `verifyPaparazziDebug`, `detekt`. Tanpa batas itu mesin 15 GB kehabisan memori.
-6. Tahap 7 di `RENCANA.md`, termasuk uji naik dari APK 2.0 (dibuat dari tag `v2.0`).
+Tahap 6 dan bagian mesin dari tahap 7 selesai (`progress.md`, `JURNAL.md`).
+1. Bahar mencoba APK demo di HP: daftar "Cek Bahar di HP" di `RENCANA.md`, terutama backup lalu pulihkan.
+2. Jawaban Bahar untuk `TANYA.md`.
+3. Merge ke `main`, tag, dan rilis, hanya sesudah Bahar bilang boleh.
 
 ## Belum pernah dicoba di HP
 Gerak, blur, dock, tahan dan usap, sidik jari dan kunci HP, jeda salah PIN, widget 2.0 tetap hidup setelah naik versi, notifikasi, ekspor dan bagikan PDF, kurs berinternet, TalkBack, naik versi dari 2.0.

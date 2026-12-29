@@ -1,23 +1,16 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 22.13 WIB. Cabang `cursor/fix-stage6-gagal-3966`, kode terakhir `433e09e9`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`, mergeable. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
-
-Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
-
-`HANDOVER.md` masih menulis posisi 28 Desember (langkah 2 belum). Berkas ini yang mencatat posisi sekarang.
-
-## Tahap
+Keadaan 29 Desember 2026. Cabang `wallet-3` memuat semuanya, termasuk isi PR #11 dan #12. Merge ke `main`, tag, dan rilis menunggu izin Bahar.
 
 | Tahap | Keadaan |
 |---|---|
-| 0 sampai 3 | Selesai |
-| 4 Lainnya, App lock, Intro | Layar selesai |
-| 5 Widget | Kode selesai |
-| 5 Notifikasi, splash, shortcut | Kode selesai, belum dilihat di HP |
-| 6 langkah 1: rel, dialog, HP mendatar | Kode selesai |
-| 6 langkah 2: dua panel | Kode ada. Gerbang 22 gambar `tablet-*` LOLOS belum lulus |
-| 6 langkah 3: engsel | Kode ada. Disimulasikan di Paparazzi. Perangkat lipat belum |
-| 7 bersih-bersih, versi, uji naik | Belum, sesuai permintaan |
+| 0 sampai 6 | Kode selesai. Tablet dan HP lipat hanya diuji lewat gambar dan uji unit, tidak ada perangkatnya |
+| 7 bersih-bersih, versi 3.0 (216) | Selesai |
+| 7 uji naik 2.0 ke 3.0 | LULUS di emulator Android 11, lihat `docs/wallet-3/JURNAL.md` |
+| 7 backup dan pulihkan lewat layar | Belum: emulator tanpa aplikasi Files. Bahar mencobanya di HP |
+| 7 daftar "Cek Bahar di HP" (`RENCANA.md`) | Belum |
+
+Bagian di bawah ini catatan agent sebelumnya untuk tahap 6.
 
 ## Sudah di langkah 2
 

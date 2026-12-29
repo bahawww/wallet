@@ -83,3 +83,4 @@
 - `07-tablet.md` langkah 3: `androidx.window` belum ada di `libs.versions.toml`. Ditambah `1.5.1` supaya engsel bisa dibaca. Gradle diubah untuk itu.
 - Teks saku panel: gambar `tablet-beranda-l` menaruh label di y 636, snapshot di y 631. Di panel, teks saku turun 3 dp. Gambar HP tidak memakai panel, jadi tidak ikut turun.
 - 07-tablet, dua panel: panah kembali panel kanan disembunyikan kit kecuali navigasi (langkah 2) memberi `LocalKitRightBack provides true`.
+- Backup, Restore, dan Export CSV: di perangkat tanpa aplikasi Files bawaan (DocumentsUI) app mogok karena pemilih berkas tidak ada. HP biasa punya aplikasi itu. Perlu toast galat? Teksnya belum ada di spec.

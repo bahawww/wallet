@@ -88,3 +88,15 @@ Masalah yang diperbaiki:
 - Uji ViewModel menggantung 45 detik bersama Paparazzi. Sebab: collector di `init`. Solusi: `LaunchedEffect` di layar.
 
 Belum dilihat di HP: gerak, sidik jari dan kunci HP, jeda salah PIN, import saat layar diputar, kurs berinternet, TalkBack.
+
+## Tahap 7, 29 Desember 2026
+Uji naik di emulator Android 11: APK 2.0 diisi 8 akun (3 mata uang), 5.006 transaksi, 20 kategori, 5 budget, 4 goal, 6 utang, 6 jadwal, 5 template, 300 pasangan tag, lalu 3.0 dipasang di atasnya. Semua kolom lama di 14 tabel sama, saldo total di Beranda sama sampai sen dengan hitungan SQL. 2.500 ketukan acak tanpa mogok. APK demo 10,03 MB jadi 10,88 MB.
+
+Masalah yang diperbaiki:
+- Dua panel tidak pernah aktif di tablet asli. Sebab: `IvyUI` 2.0 di `RootActivity` membatasi lebar 640 dp. Solusi: `IvyUI` dihapus. Cegah: uji gambar tidak melewati `RootActivity`, jadi perubahan di sana dicoba di emulator.
+- Ketukan di daftar kiri menumpuk layar di kanan. Solusi: `dropAboveLeft`, uji di `PanesTest`.
+- `CategoriesViewModelTest` menggantung 45 detik. Sebab: collector di `init`. Solusi: `LaunchedEffect`.
+- Angka Template tanpa `tnum`. Solusi: `fontFeatureSettings` di `TemplateRows`.
+- Emulator menggambar hitam. Sebab: `debug.hwui.drawing_enabled` = 0 di image uji. Solusi: `adb shell setprop debug.hwui.drawing_enabled 1`, lalu buka ulang app.
+
+Belum diuji: backup dan pulihkan lewat layar (image emulator tanpa DocumentsUI; logikanya lulus di uji unit dan uji perangkat), `SyncExchangeRatesUseCaseTest` (butuh internet), kelancaran gerak.
