@@ -185,7 +185,7 @@ private fun Modifier.hiddenFromTalkBack(isHidden: Boolean): Modifier =
 
 /** Status and navigation bar as the formulas of the place that asks have them: a pane or a dialog has its own. */
 @Composable
-internal fun kitInsets(): KitInsets {
+fun kitInsets(): KitInsets {
     val pane = LocalKitPane.current ?: return rawInsets()
     val status = when {
         pane.isTwoColumn -> SplitStatus

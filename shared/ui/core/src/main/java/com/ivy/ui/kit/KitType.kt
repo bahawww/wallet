@@ -91,7 +91,7 @@ class KitType internal constructor(private val density: Density, private val wid
     val toast = style(14.5f, k, 1.25f, Semi, -.015f)
     val pill = style(14, k, 1.3f, Semi, -.017f)
     val meta = style(14, k, 1.3f, Medium, -.017f, tabular = true)
-    val sub = style(13.5f, k, 1.3f, Medium, -.01f, tabular = true)
+    val sub = style(13.5f, k, 1.3f, Medium, -.01f)
     val caption = style(13, k, 1.35f, Medium, -.0185f)
     val axis = style(12.5f, k, 1f, Medium, -.019f, tabular = true)
     val dock = style(12, k, 1.2f, Semi, -.01f, cap = .049f)

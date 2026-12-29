@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -57,7 +56,6 @@ import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.benda.AccountCard
 import com.ivy.ui.kit.benda.AccountFace
 import com.ivy.ui.kit.benda.CardKind
-import com.ivy.ui.kit.benda.LocalKitInsets
 import com.ivy.ui.kit.component.DetailRow
 import com.ivy.ui.kit.component.KitButton
 import com.ivy.ui.kit.component.KitRow
@@ -66,6 +64,7 @@ import com.ivy.ui.kit.component.rememberDraftGuard
 import com.ivy.ui.kit.frame.BarIcon
 import com.ivy.ui.kit.frame.KitBar
 import com.ivy.ui.kit.frame.KitPage
+import com.ivy.ui.kit.frame.kitInsets
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
 import com.ivy.ui.kit.frame.money
@@ -472,8 +471,7 @@ private fun FormRows(
 private fun SaveButton(onClick: () -> Unit) {
     val colors = Kit.colors
     val density = LocalDensity.current
-    val navigation = LocalKitInsets.current?.nav
-        ?: with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val navigation = kitInsets().nav
     val keyboard = with(density) { WindowInsets.ime.getBottom(this).toDp() }
     val below = maxOf(navigation, keyboard) + SlotGap
     val fade = FadeBase + FadeStep * Kit.type.k

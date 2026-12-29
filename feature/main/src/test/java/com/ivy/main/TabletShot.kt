@@ -136,18 +136,26 @@ class TabletShot : KitShot() {
 
     @Test
     fun home(@TestParameter("L", "D") frame: KitFrame): Unit =
-        wide("tablet-beranda", width = 1280, height = 800, frame = frame) { Two { Meal() } }
+        wide("tablet-beranda", width = 1280, height = 800, frame = frame, selected = mealSelected()) {
+            Two { Meal() }
+        }
 
     @Test
     fun form(@TestParameter("L", "D") frame: KitFrame): Unit =
-        wide("tablet-tambah", width = 1280, height = 800, frame = frame) {
+        wide("tablet-tambah", width = 1280, height = 800, frame = frame, selected = mealSelected()) {
             Two { Meal() }
             NewEntry(isTwoColumn = true)
         }
 
     @Test
-    fun accountForm(): Unit = wide("tablet-form", width = 1280, height = 800, frame = KitFrame.D) {
-        Two { TransactionsUi(TabletFixture.bca()) }
+    fun accountForm(): Unit = wide(
+        picture = "tablet-form",
+        width = 1280,
+        height = 800,
+        frame = KitFrame.D,
+        selected = TransactionsScreen(accountId = TabletPages.bcaId),
+    ) {
+        Two { TransactionsUi(TabletPages.bca()) }
         KitDialog(isTwoColumn = false, onDismiss = {}) {
             val bca = KitFixture.account("bca")
             EditAccountUi(
@@ -164,7 +172,7 @@ class TabletShot : KitShot() {
     }
 
     @Test
-    fun sheet(): Unit = wide("tablet-lembar", width = 1280, height = 800) {
+    fun sheet(): Unit = wide("tablet-lembar", width = 1280, height = 800, selected = mealSelected()) {
         Two { Meal() }
         DateTimeSheet(
             dateTime = LocalDateTime.of(KitFixture.Today.year, 12, KitFixture.Today.dayOfMonth, 12, 0),
@@ -174,9 +182,17 @@ class TabletShot : KitShot() {
     }
 
     @Test
-    fun menu(): Unit = wide("tablet-menu", width = 1280, height = 800, open = KitOpen(isMenu = true)) {
+    fun menu(): Unit = wide(
+        picture = "tablet-menu",
+        width = 1280,
+        height = 800,
+        open = KitOpen(isMenu = true),
+        selected = mealSelected(),
+    ) {
         Two { Meal() }
     }
+
+    private fun mealSelected(): Screen = EditTransactionScreen(TabletPages.mealId, TransactionType.EXPENSE)
 
     @Test
     fun account(): Unit = wide(

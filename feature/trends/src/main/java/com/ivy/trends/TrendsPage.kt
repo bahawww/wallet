@@ -28,6 +28,8 @@ import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.frame.KitLayout
+import com.ivy.ui.kit.frame.KitSide
+import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.frame.kitLayout
 import com.ivy.ui.kit.frame.kitScreenSize
 import com.ivy.ui.kit.KitSign
@@ -185,7 +187,13 @@ private fun trendsView(state: TrendsState): TrendsView {
     val window = remember(trends, state.range) { trends?.window(state.range) }
     val width = (Kit.window.size.width - KitSize.Side - KitSize.Side).value
     val sheets = if (trends != null && window != null && trends.isRecorded) {
-        words.sheets(trends, state.period, window, width)
+        words.sheets(
+            trends,
+            state.period,
+            window,
+            width,
+            omitLastDay = LocalKitPane.current?.side == KitSide.Left,
+        )
     } else {
         emptyList()
     }

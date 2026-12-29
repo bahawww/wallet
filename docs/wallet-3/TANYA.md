@@ -42,16 +42,16 @@
 - `layar/laporan.md` "Lihat lagi" atas 8 bawah 4: di `laporan-lagi-l` pill itu tergambar sekitar 5 dp lebih rendah. Sementara: ikut spec, gambar itu GAGAL di pill.
 - `layar/laporan.md`, periode "Semua": di `laporan-lagi-l` tidak ada slip Berikutnya. Sementara: seperti 2.0, periode berakhir besok, jadi terjadwal sesudahnya tidak tampil. Benar?
 - `layar/filter-export.md` "Isi PDF", satu arah saja: label baris akhir tidak disebut. Sementara: "Total" seperti di struk.
-- `insight-*`, `katakun-*`: baris pembanding ("−214 rb") di gambar tanpa `tnum`, `01` keterangan baris = sub t. Sementara: ikut 01 (KitRow apa adanya), jadi gambar berpembanding GAGAL di kotak angkanya.
-- `katakun-*`: pudar bawah di gambar setinggi halaman ber-dock (mulai sekitar y 785), `02` tanpa dock = inset nav + 30. Sementara: ikut 02.
-- `satu-akun-*`, `satu-kategori-*`: pudar bawah sama seperti `katakun-*` di atas (gambar nav + 102, kit untuk `KitDock.AddOnly` nav + 30), 13 gambar GAGAL hanya di situ. Sementara: ikut 02.
+- `insight-*`, `katakun-*`: baris pembanding ("−214 rb") di gambar tanpa `tnum`, `01` keterangan baris = sub t. Sekarang ikut gambar: `Kit.type.sub` tanpa tnum.
+- `katakun-*`: pudar bawah di gambar setinggi halaman ber-dock (mulai sekitar y 785), `02` tanpa dock = inset nav + 30. Sekarang ikut gambar: pudar tanpa dock 102 dp.
+- `satu-akun-*`, `satu-kategori-*`: pudar bawah sama seperti `katakun-*` di atas (gambar nav + 102, kit untuk `KitDock.AddOnly` nav + 30), 13 gambar GAGAL hanya di situ. Sekarang ikut gambar: pudar tanpa dock 102 dp.
 - `satu-akun-hampa-l`: "Belum ada transaksi" di gambar 16sp, `layar/satu-akun.md` 15sp. Sementara: ikut spec, gambar itu GAGAL di teks.
 - `layar/satu-akun.md` Aksesibilitas judul "BCA, Desember, ganti periode": `KitBar` berjudul dua baris tidak menerima deskripsi. Sementara: TalkBack membaca nama dan periode apa adanya.
 - `layar/satu-akun.md` Gerak: ganti bulan lewat geser, stats kartu ikut masuk dari 14: stats ada di dalam `AccountCard`. Sementara: hanya yang di bawah tombol yang masuk.
-- `layar/langganan.md` ubin: di gambar Freelance dan Kas kelas memakai ikon kategori, sedangkan `03` KitTile "ikon menurut nama (06), lalu ikon kategorinya" memberi koper dan mesin kasir. Sementara: ikut 03, gambar `langganan-*` dan `semua-jadwal-*` GAGAL di ikon itu.
+- `layar/langganan.md` ubin: gambar Freelance memakai ikon kategori (uang), `03` menurut nama memberi koper. Pemasukan sekarang memakai ikon kategori. Kas kelas di gambar gelembung `kit_chat`, bukan ikon kategori Tagihan dan bukan mesin kasir dari nama; aturan gambarnya belum ada.
 - `layar/langganan.md` "Berikutnya urut tanggal; sama = urutan aturan": urutan `findAll` aturan (jumlah besar dulu) lawan gambar (ChatGPT 115 rb di atas Canva 176 rb). Sementara: urutan transaksi tersimpan, seperti di gambar.
 - `langganan-telat2-l`, `-skipsemua-l`: pill "Skip semua" di gambar padding 14/10 (100 dp), `03` "tanpa ikon 16/16" (108 dp). Sementara: ikut 03.
-- `langganan-*`, `semua-jadwal-*`: keterangan baris di gambar tanpa `tnum` ("1 Jan", "10 Des"), `01` sub bertanda t. Sementara: ikut 01.
+- `langganan-*`, `semua-jadwal-*`: keterangan baris di gambar tanpa `tnum` ("1 Jan", "10 Des"), `01` sub bertanda t. Sekarang ikut gambar: `Kit.type.sub` tanpa tnum.
 - `semua-jadwal-tahan-l/d`: latar menu tahan buram di gambar, tajam di snapshot (blur tidak tergambar di bingkai uji). `-hapus-l` sebaliknya: baris di bawah bar tajam di gambar, pudar di app. Dilihat di HP pada tahap 7.
 - BigNumber dan KitBar dua baris belum punya kalimat TalkBack sendiri ("Buka Transport", "ganti periode"). Dikerjakan pemimpin di tahap 6 bersama fokus judul.
 - `tren-tanpa-pemasukan-l`: ikon baris "Per bulan" di gambar garis turun, `layar/tren.md` menulis `kit_trend_expense` (hampir datar). Sementara: ikut spec, GAGAL di ikon.
@@ -65,6 +65,7 @@
 - `layar/import.md`, File CSV: `parseDecimal` 2.0 membaca "28.000" sebagai 28. Sementara: kalau HP memakai koma desimal dan semua angka kolom Jumlah berpola ribuan bertitik, titik dibaca sebagai ribuan (hanya File CSV). Benar?
 - `import-belum-l`: gambar menulis Tipe dan Tanggal "Pilih kolomnya", padahal tebakan nama kolom di spec cocok dengan "D/K" dan "Tgl". Sementara: ikut spec (kolom ditebak).
 - `tentang-l/d/k`: gambar memberi 46 dp antara versi dan baris pertama, spec (`layar/tentang`) menulis 40. Sementara: ikut spec.
+- `tablet-tren-d`: sumbu gambar hanya "1" dan hari yang ditahan "12", tanpa "31". `layar/tren.md` dan `tren-baca-l` menulis hari pertama dan terakhir. Panel kiri Tren sekarang tanpa angka hari terakhir.
 - `setting-uang-l`: daftar mata uang aplikasi memuat ADP (Peseta Andorra) di huruf A, gambar tidak. Berkas: daftar mata uang bersama (`kitCurrencies`). Saring kode usang?
 - Toast galat: di `galat-l` ikon 20 dp dan teks mulai 50 dp, di `backup-tolak-l`, `import-salah-file-l` ikon 24 dp dan teks mulai 60 dp. Sementara: semua ikut `galat-l` dan 02.
 - `layar/intro`, gerak pertama kali: "31% tinggi dompet" tidak jelas acuannya. Sementara: ikon dan nama mulai di 31% tinggi jendela.
@@ -73,6 +74,10 @@
 - `intro-akun-k`: kartu di dompet 3,5 dp lebih tinggi daripada gambar, padahal WalletObject dari paket. Sementara: kode paket.
 - satu-utang.md, Memuat: teks menulis `SkeletonRows(5, hasTile = false)` (dua balok per baris di kit), gambar baru/satu-utang-muat-l satu balok per baris. Ikut teks; betul?
 - 07-tablet, ukuran untuk rumus: `W` = panel, tetapi isi paling lebar 480; lebar `Kit.window` di panel dibatasi 520 supaya rumus `W - 40` tidak lewat 480. Benar?
-- 07-tablet, HP mendatar: rumus tinggi tombol papan (tinggi - 200) / 4 memberi 53 dp, gambar transaksi-baru-mendatar-l 40 dp; diikuti rumus. Mana yang benar?
-- EditCategoryPage (statusBar) dan EditAccountPage (SaveButton) membaca WindowInsets mentah, salah di dalam dialog tablet; perlu inset dari kit (kitInsets masih internal). Belum diubah.
+- 07-tablet, HP mendatar: rumus tinggi tombol papan (tinggi - 200) / 4 memberi 53 dp, gambar transaksi-baru-mendatar-l 40 dp. Sekarang ikut gambar: tinggi jendela di bawah 480 dp memakai tombol 40 dp.
+- EditCategoryPage (statusBar) dan EditAccountPage (SaveButton) membaca WindowInsets mentah, salah di dalam dialog tablet. Sekarang memakai `kitInsets()`.
+- `tablet-kosong-l`: gambar hanya menampilkan "Isi saldo Tunai". Baris "Catat transaksi pertama" ada di tata letak, tetapi tertutup dompet. Spec dan `beranda-kosong-l` menampilkan kedua baris. Gambar tablet yang diikuti.
+- `tablet-tren-d`: label hari yang ditahan "12" di gambar sekitar 11 dp di kanan batang. Aplikasi menaruh label di tengah batang, sama dengan `tren-baca-l`. Batang sendiri sejajar.
+- `tablet-beranda-l/d`: jarak ubin Telat ke judul "Hari ini" di gambar 16 dp, spec layar < 850 menulis 8 dp di bawah baris pintu dan snapshot terukur 20 dp. Sekarang ikut gambar: jarak pendek 4 dp. `beranda-l` tetap 26 dp dan sejajar.
+- `tablet-menu-l`: gambar buram di belakang menu. Blur tidak tergambar di Paparazzi.
 - 07-tablet, dua panel: panah kembali panel kanan disembunyikan kit kecuali navigasi (langkah 2) memberi `LocalKitRightBack provides true`.

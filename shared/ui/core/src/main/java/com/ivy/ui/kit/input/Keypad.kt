@@ -501,7 +501,11 @@ private fun KeypadColumn(
     isCalculatorOrder: Boolean,
 ) {
     SideEffect { state.isUp = true }
-    val height = ((Kit.window.size.height - ColumnTaken) / KeyRowCount).coerceIn(ColumnKeyMin, ColumnKeyMax)
+    val height = if (Kit.window.size.height < SidewaysWindow) {
+        ColumnKeyMin
+    } else {
+        ((Kit.window.size.height - ColumnTaken) / KeyRowCount).coerceIn(ColumnKeyMin, ColumnKeyMax)
+    }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Keypad(entry, keyHeight = height, twoColumn = true, isCalculatorOrder = isCalculatorOrder)
         if (button != null && !entry.isCalculating) {
@@ -513,6 +517,7 @@ private fun KeypadColumn(
 
 private val ColumnTaken = 200.dp
 private val ColumnKeyMin = 40.dp
+private val SidewaysWindow = 480.dp
 private val ColumnKeyMax = 68.dp
 private val ColumnGap = 16.dp
 private const val KeyRowCount = 4

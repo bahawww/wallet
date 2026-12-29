@@ -170,12 +170,13 @@ internal fun TrendWords.sheets(
     period: KitPeriod,
     window: MonthWindow,
     width: Float,
+    omitLastDay: Boolean,
 ): List<SheetUi> {
     val isMonth = period is KitPeriod.Month
     val axis = monthAxis(window, width)
     return listOf(
-        perDaySheet(trends.days, isMonth),
-        spendingSheet(trends.days, isMonth),
+        perDaySheet(trends.days, isMonth, omitLastDay),
+        spendingSheet(trends.days, isMonth, omitLastDay),
         balanceSheet(trends, window, axis),
         differenceSheet(trends, window, axis),
     )
@@ -188,15 +189,21 @@ private fun TrendWords.dayAxisName(days: DaysTrend, isMonth: Boolean, day: Local
     else -> kitDate(day, today, locale)
 }
 
-private fun TrendWords.dayAxis(days: DaysTrend, points: DayPoints, isMonth: Boolean): List<Pair<Int, String>> {
+private fun TrendWords.dayAxis(
+    days: DaysTrend,
+    points: DayPoints,
+    isMonth: Boolean,
+    omitLastDay: Boolean,
+): List<Pair<Int, String>> {
+    val last = points.count - 1
     val lastFrom = if (points.count == 1) days.from else days.to
-    return listOf(
-        0 to dayAxisName(days, isMonth, days.from),
-        points.count - 1 to dayAxisName(days, isMonth, lastFrom),
-    ).distinctBy { it.first }
+    val first = 0 to dayAxisName(days, isMonth, days.from)
+    // tablet-tren picture keeps the first day and the held day, and leaves the last day off
+    if (omitLastDay && last > 0) return listOf(first)
+    return listOf(first, last to dayAxisName(days, isMonth, lastFrom)).distinctBy { it.first }
 }
 
-private fun TrendWords.perDaySheet(days: DaysTrend, isMonth: Boolean): SheetUi {
+private fun TrendWords.perDaySheet(days: DaysTrend, isMonth: Boolean, omitLastDay: Boolean): SheetUi {
     val points = days.perDay.points
     val isDaily = days.perDay.count == DayRange(days.from, days.to).days
     val highest = points.maxByOrNull { it.amount }?.takeIf { it.amount > 0 }
@@ -224,7 +231,7 @@ private fun TrendWords.perDaySheet(days: DaysTrend, isMonth: Boolean): SheetUi {
             rest = points.lastIndex.coerceAtLeast(0),
             lines = listOf(points.map { it.amount }),
             topRows = rows(DaysRows),
-            axis = dayAxis(days, days.perDay, isMonth),
+            axis = dayAxis(days, days.perDay, isMonth, omitLastDay),
             dayName = { dayAxisName(days, isMonth, points[it].from) },
             describe = describe,
             average = days.averagePerDay,
@@ -242,7 +249,7 @@ private fun TrendWords.perDaySheet(days: DaysTrend, isMonth: Boolean): SheetUi {
     )
 }
 
-private fun TrendWords.spendingSheet(days: DaysTrend, isMonth: Boolean): SheetUi {
+private fun TrendWords.spendingSheet(days: DaysTrend, isMonth: Boolean, omitLastDay: Boolean): SheetUi {
     val points = days.cumulative.points
     val usualLine = days.usual
     val rest = points.lastIndex.coerceAtLeast(0)
@@ -269,7 +276,7 @@ private fun TrendWords.spendingSheet(days: DaysTrend, isMonth: Boolean): SheetUi
             rest = rest,
             lines = listOf(points.map { it.amount }),
             topRows = rows(DaysRows),
-            axis = dayAxis(days, days.cumulative, isMonth),
+            axis = dayAxis(days, days.cumulative, isMonth, omitLastDay),
             dayName = { dayAxisName(days, isMonth, points[it].from) },
             describe = describe,
             usual = usualLine,

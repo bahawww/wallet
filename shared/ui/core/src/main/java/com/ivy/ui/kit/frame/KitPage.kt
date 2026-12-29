@@ -67,7 +67,7 @@ private val SlotBottom = 16.dp
 private val TintBelowStatus = 88.dp
 private val BlurShort = 4.dp
 private val FadeOverDock = 102.dp
-private val FadeAlone = 30.dp
+private val FadeAlone = 102.dp
 
 /** A pane has no dock: its content ends this far above the navigation inset. */
 private val PaneSpace = 32.dp

@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -68,7 +66,6 @@ import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitShadow
 import com.ivy.ui.kit.KitSize
-import com.ivy.ui.kit.benda.LocalKitInsets
 import com.ivy.ui.kit.component.KitButton
 import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.component.Segmented
@@ -81,6 +78,7 @@ import com.ivy.ui.kit.frame.KitPage
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
 import com.ivy.ui.kit.frame.kitBleed
+import com.ivy.ui.kit.frame.kitInsets
 import com.ivy.ui.kit.frame.rememberKitScroll
 import com.ivy.ui.kit.frame.sharedFly
 import com.ivy.ui.kit.input.IconGroupStrip
@@ -361,8 +359,7 @@ private fun groupBelowStrip(scroll: LazyListState, stripIndex: Int): Int {
 }
 
 @Composable
-private fun statusBar(): Dp = LocalKitInsets.current?.status
-    ?: with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+private fun statusBar(): Dp = kitInsets().status
 
 @Composable
 private fun Strip(current: Int, onPick: (Int) -> Unit) {
@@ -539,8 +536,7 @@ private fun SaveFailure(failed: EditCategoryEvent?, onEvent: (EditCategoryEvent)
 private fun SaveButton(onClick: () -> Unit) {
     val colors = Kit.colors
     val density = LocalDensity.current
-    val navigation = LocalKitInsets.current?.nav
-        ?: with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val navigation = kitInsets().nav
     val keyboard = with(density) { WindowInsets.ime.getBottom(this).toDp() }
     val below = maxOf(navigation, keyboard) + SlotGap
     val fade = FadeBase + FadeStep * Kit.type.k

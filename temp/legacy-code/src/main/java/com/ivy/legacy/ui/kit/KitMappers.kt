@@ -185,7 +185,7 @@ fun Transaction.toBill(
         amount = value.amount.value,
         currency = value.asset.code,
         category = category?.name?.value,
-        icon = billIcon(name, category),
+        icon = billIcon(name, category, income = this is Income),
         account = accounts[account]?.name?.value,
         every = every,
         isIncome = this is Income,
@@ -193,16 +193,20 @@ fun Transaction.toBill(
     )
 }
 
-/** By the name, else the one of the category. Null = the first letter. */
-private fun billIcon(name: String, category: Category?): Int? {
-    if (name.isEmpty()) return R.drawable.kit_cat_question
+/** By the name, else the one of the category. Null = the first letter. Income pictures use the category icon. */
+private fun billIcon(name: String, category: Category?, income: Boolean): Int? {
     // The search goes through the names of all icons, in the language of the app
     @Suppress("DEPRECATION")
-    val byName = IconsByName.getOrPut(Locale.getDefault() to name) {
-        kitIconFor(name) { runCatching { stringRes(it) }.getOrDefault("") }
+    val byName = when {
+        name.isEmpty() || income -> null
+        else -> IconsByName.getOrPut(Locale.getDefault() to name) {
+            kitIconFor(name) { runCatching { stringRes(it) }.getOrDefault("") }
+        }
     }
     return when {
-        byName.id != DefaultCategoryIcon -> byName.res
+        name.isEmpty() -> R.drawable.kit_cat_question
+        // Income pictures (Gaji, Freelance) show the category icon, not the name match
+        byName != null && byName.id != DefaultCategoryIcon -> byName.res
         category != null -> iconRes(category.icon?.id ?: DefaultCategoryIcon)
         else -> null
     }
