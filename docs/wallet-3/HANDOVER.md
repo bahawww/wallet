@@ -9,7 +9,12 @@ Keadaan 28 Desember 2026, cabang `wallet-3`.
 
 ## Mulai di mesin baru
 1. `git clone`, lalu `git checkout wallet-3`. Pasang nama dan email commit dari `AGENTS.md`.
-2. Minta `wallet-3-paket-desain.zip` ke Bahar, buka di akar repo. Isinya `docs/wallet-3/{gambar,kode,aset,catatan}` (1.364 berkas). Tidak di-commit: repo publik, paketnya privat. Jangan jalankan `alat/pasang.sh` atau `alat/ambil.py` lagi; hasilnya sudah ada di kode.
+2. Pasang paket desain dari repo privat (butuh akses baca dari Bahar), dari akar repo ini:
+   ```
+   git clone --depth 1 https://github.com/bahawww/wallet-3-desain ../wallet-3-desain
+   cp -r ../wallet-3-desain/{gambar,kode,aset,catatan} docs/wallet-3/
+   ```
+   Jangan di-commit di sini: repo ini publik. Jangan jalankan `alat/pasang.sh` atau `alat/ambil.py` lagi; hasilnya sudah ada di kode.
 3. JDK 21, Android SDK (`platforms;android-37.1`, `build-tools;36.0.0`), `ANDROID_HOME`. Python 3 dengan `pillow` dan `numpy`. Jaringan ke Maven Google, Maven Central, dan jitpack.io.
 4. `. docs/wallet-3/alat/env.sh`, lalu `g assembleDebug` harus mencetak LULUS.
 

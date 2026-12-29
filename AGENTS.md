@@ -10,7 +10,7 @@ Baca berurutan, jangan memuat seluruh paket:
 5. `docs/wallet-3/START.md` dan `RENCANA.md`: spec mana untuk layar mana, dan urutan tahap.
 
 ## Yang paling sering dilanggar
-- Yang terlihat ikut GAMBAR di `docs/wallet-3/gambar/`. Perilaku, data, gerak, dan TalkBack ikut spec. Gambar tidak ada di repo: minta ke Bahar (lihat HANDOVER).
+- Yang terlihat ikut GAMBAR di `docs/wallet-3/gambar/`. Perilaku, data, gerak, dan TalkBack ikut spec. Gambar ada di repo privat `bahawww/wallet-3-desain` (cara pasang: HANDOVER).
 - Tidak ada di gambar maupun spec: tulis di `docs/wallet-3/TANYA.md`, jangan mengarang.
 - Hanya `Kit.*` dan komponen `com.ivy.ui.kit`. Tanpa Material di layar.
 - Jangan mengubah spec, gambar, toleransi, atau uji supaya lolos.
