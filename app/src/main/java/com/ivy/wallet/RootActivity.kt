@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Display
 import android.view.WindowManager
-import android.widget.Toast
+import android.widget.Toast // kit-ok: outside of the composition
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -47,7 +47,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import com.ivy.IvyNavGraph
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.TimeConverter
-import com.ivy.design.system.IvyMaterial3Theme
+import com.ivy.design.system.IvyMaterial3Theme // kit-ok: the frame around the kit
 import com.ivy.domain.RootScreen
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.MainTab
@@ -59,9 +59,9 @@ import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
 import com.ivy.ui.R
-import com.ivy.ui.component.LocalStatusBarGround
-import com.ivy.ui.component.StatusBarGround
-import com.ivy.ui.component.SystemBarIcons
+import com.ivy.ui.component.LocalStatusBarGround // kit-ok: the frame around the kit
+import com.ivy.ui.component.StatusBarGround // kit-ok: the frame around the kit
+import com.ivy.ui.component.SystemBarIcons // kit-ok: the frame around the kit
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.benda.PaperCache
 import com.ivy.ui.kit.frame.KitToast
@@ -385,7 +385,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             startActivity(browserIntent)
         } catch (e: Exception) {
             Timber.e(e, "Cannot open URL in browser, intent not supported.")
-            Toast.makeText(
+            Toast.makeText( // kit-ok: outside of the composition
                 this,
                 "No browser app found. Visit manually: $url",
                 Toast.LENGTH_LONG
