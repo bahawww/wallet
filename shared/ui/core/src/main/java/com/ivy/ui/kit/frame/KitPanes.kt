@@ -186,17 +186,12 @@ internal fun KitPaneWindow(
 @Composable
 fun KitPaneBox(side: KitSide, content: @Composable () -> Unit) {
     val screen = kitScreenSize()
-    if (kitLayout(screen) == KitLayout.Phone) {
+    val book = kitBook(screen, LocalKitFold.current)
+    if (book == null && kitLayout(screen) == KitLayout.Phone) {
         content()
         return
     }
-    val left = kitLeftPaneWidth(screen.width)
-    val (x, width) = when (side) {
-        KitSide.Only -> RailWidth to screen.width - RailWidth
-        KitSide.Left -> RailWidth - PaneGutter to left + PaneGutter
-        KitSide.Right -> RailWidth + left + Line to screen.width - RailWidth - left - Line
-        KitSide.Dialog, KitSide.Full -> 0.dp to screen.width
-    }
+    val (x, width) = panePlace(screen, side, book)
     Box(Modifier.fillMaxSize().padding(start = x)) {
         Box(
             Modifier
@@ -211,6 +206,33 @@ fun KitPaneBox(side: KitSide, content: @Composable () -> Unit) {
 }
 
 private val Line = 1.dp
+
+private fun panePlace(screen: DpSize, side: KitSide, book: KitBook?): Pair<Dp, Dp> {
+    if (book != null) return bookPlace(screen, side, book)
+    val left = kitLeftPaneWidth(screen.width)
+    return when (side) {
+        KitSide.Only -> RailWidth to screen.width - RailWidth
+        KitSide.Left -> RailWidth - PaneGutter to left + PaneGutter
+        KitSide.Right -> RailWidth + left + Line to screen.width - RailWidth - left - Line
+        KitSide.Dialog, KitSide.Full -> 0.dp to screen.width
+    }
+}
+
+private fun bookPlace(screen: DpSize, side: KitSide, book: KitBook): Pair<Dp, Dp> {
+    val gutter = if (book.rail > 0.dp) PaneGutter else 0.dp
+    return when (side) {
+        KitSide.Only -> book.rail to screen.width - book.rail
+        KitSide.Left -> book.rail - gutter to book.leftEnd - book.rail + gutter
+        KitSide.Right -> book.rightStart to screen.width - book.rightStart
+        KitSide.Dialog, KitSide.Full -> 0.dp to screen.width
+    }
+}
+
+fun kitPaneLine(screen: DpSize, fold: KitFold?): Dp {
+    val book = kitBook(screen, fold)
+    return book?.leftEnd ?: RailWidth + kitLeftPaneWidth(screen.width)
+}
+
 private val EmptyIcon = 72.dp
 private val EmptyInkDark = Color(0xFF26262A)
 
@@ -223,11 +245,12 @@ fun KitPanes(
 ) {
     val screen = kitScreenSize()
     val colors = Kit.colors
+    val line = kitPaneLine(screen, LocalKitFold.current)
     Box(Modifier.fillMaxSize()) {
         KitPaneBox(KitSide.Left, left)
         Box(
             Modifier
-                .padding(start = RailWidth + kitLeftPaneWidth(screen.width))
+                .padding(start = line)
                 .width(Line)
                 .fillMaxHeight()
                 .background(colors.ln)

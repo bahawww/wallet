@@ -80,4 +80,6 @@
 - `tablet-tren-d`: label hari yang ditahan "12" di gambar sekitar 11 dp di kanan batang. Aplikasi menaruh label di tengah batang, sama dengan `tren-baca-l`. Batang sendiri sejajar.
 - `tablet-beranda-l/d`: jarak ubin Telat ke judul "Hari ini" di gambar 16 dp, spec layar < 850 menulis 8 dp di bawah baris pintu dan snapshot terukur 20 dp. Sekarang ikut gambar: jarak pendek 4 dp. `beranda-l` tetap 26 dp dan sejajar.
 - `tablet-menu-l`: gambar buram di belakang menu. Blur tidak tergambar di Paparazzi.
+- `07-tablet.md` langkah 3: `androidx.window` belum ada di `libs.versions.toml`. Ditambah `1.5.1` supaya engsel bisa dibaca. Gradle diubah untuk itu.
+- Teks saku panel: gambar `tablet-beranda-l` menaruh label di y 636, snapshot di y 631. Di panel, teks saku turun 3 dp. Gambar HP tidak memakai panel, jadi tidak ikut turun.
 - 07-tablet, dua panel: panah kembali panel kanan disembunyikan kit kecuali navigasi (langkah 2) memberi `LocalKitRightBack provides true`.

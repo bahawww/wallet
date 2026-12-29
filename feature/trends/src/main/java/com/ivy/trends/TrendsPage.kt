@@ -30,8 +30,7 @@ import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.frame.KitLayout
 import com.ivy.ui.kit.frame.KitSide
 import com.ivy.ui.kit.frame.LocalKitPane
-import com.ivy.ui.kit.frame.kitLayout
-import com.ivy.ui.kit.frame.kitScreenSize
+import com.ivy.ui.kit.frame.kitPaneLayout
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.component.BigNumber
@@ -106,7 +105,7 @@ fun TrendsUi(
     // Another sheet, range or period is not read yet
     val scrub = key(state.sheet, state.range, state.period) { rememberChartScrub(held) }
     val view = trendsView(state)
-    val twoPane = kitLayout(kitScreenSize()) == KitLayout.TwoPane
+    val twoPane = kitPaneLayout() == KitLayout.TwoPane
     val hold = rememberUpdatedState(onHold)
     LaunchedEffect(scrub.index, scrub.isFingerDown, twoPane) {
         if (twoPane && scrub.isFingerDown) delay(PaneHold)

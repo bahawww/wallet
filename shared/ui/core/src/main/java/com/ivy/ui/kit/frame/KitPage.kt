@@ -101,6 +101,15 @@ fun KitPage(
     content: LazyListScope.() -> Unit,
 ) {
     val pane = LocalKitPane.current
+    val table = kitTable(LocalKitFold.current)
+    if (LocalKitTableForm.current && table != null && bottom != null) {
+        TableForm(modifier, table, bottom) {
+            CompositionLocalProvider(LocalKitTableForm provides false) {
+                KitPage(bar, scroll = scroll, content = content)
+            }
+        }
+        return
+    }
     if (pane != null && pane.isTwoColumn && bottom != null) {
         TwoColumns(modifier, bottom) { KitPage(bar, scroll = scroll, content = content) }
         return
@@ -219,6 +228,25 @@ fun KitPage(
                     )
             )
             Box(Modifier.padding(top = insets.status)) { bar() }
+        }
+    }
+}
+
+/** A form on a table hinge: the page above the hinge, [bottom] below it. */
+@Composable
+private fun TableForm(
+    modifier: Modifier,
+    table: KitFold,
+    bottom: @Composable () -> Unit,
+    page: @Composable () -> Unit,
+) {
+    Box(modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(table.start).clipToBounds()) { page() }
+        Box(
+            Modifier.fillMaxSize().padding(top = table.end).background(Kit.colors.sf),
+            Alignment.Center,
+        ) {
+            bottom()
         }
     }
 }

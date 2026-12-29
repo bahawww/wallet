@@ -124,7 +124,7 @@ private val RailSwipeHigh = 60.dp
 /** Dock, add button, AddMenu, AddSwipe. [backdrop] is the page under them. */
 @Composable
 internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop: Backdrop) {
-    if (kitLayout(kitScreenSize()) != KitLayout.Phone) {
+    if (kitUsesRail()) {
         KitRailLayer(floating, state, backdrop)
         return
     }

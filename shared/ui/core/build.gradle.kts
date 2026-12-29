@@ -10,4 +10,5 @@ dependencies {
     implementation(projects.shared.base)
     implementation(projects.shared.domain)
     implementation(projects.shared.ui.logo)
+    implementation(libs.androidx.window)
 }

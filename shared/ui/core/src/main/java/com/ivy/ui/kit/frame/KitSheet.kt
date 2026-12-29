@@ -108,12 +108,22 @@ fun KitSheet(
 ) {
     KitLayer(KitLayerKind.Sheet, onDismiss) {
         val screen = kitScreenSize()
-        if (kitLayout(screen) == KitLayout.Phone) {
-            KitSheetColors {
-                Sheet(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
+        val table = kitTable(LocalKitFold.current)
+        val sheet = @Composable {
+            if (!kitUsesRail()) {
+                KitSheetColors {
+                    Sheet(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
+                }
+            } else {
+                SheetCard(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
             }
+        }
+        if (table == null) {
+            sheet()
         } else {
-            SheetCard(title, onDismiss, height, scrolls, onBack, afterBack, action, button, content)
+            Box(Modifier.fillMaxSize().padding(top = table.end), contentAlignment = Alignment.BottomCenter) {
+                sheet()
+            }
         }
     }
 }

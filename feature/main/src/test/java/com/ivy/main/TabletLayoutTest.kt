@@ -14,11 +14,16 @@ import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.dialogHasTwoColumns
 import com.ivy.ui.kit.frame.KitDock
+import com.ivy.ui.kit.frame.KitFold
+import com.ivy.ui.kit.frame.KitFoldAxis
 import com.ivy.ui.kit.frame.KitLayout
 import com.ivy.ui.kit.frame.KitTab
+import com.ivy.ui.kit.frame.kitBook
+import com.ivy.ui.kit.frame.kitFoldLayout
 import com.ivy.ui.kit.frame.kitIsLow
 import com.ivy.ui.kit.frame.kitLayout
 import com.ivy.ui.kit.frame.kitLeftPaneWidth
+import com.ivy.ui.kit.frame.kitPaneLine
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.util.UUID
@@ -84,5 +89,29 @@ class TabletLayoutTest {
     @Test
     fun `no rail on a full screen`() {
         floatingOnRail(listOf(DisclaimerScreen()), MainTab.HOME).tab shouldBe null
+    }
+
+    @Test
+    fun `a book hinge splits the panes at the hinge`() {
+        val window = DpSize(1000.dp, 700.dp)
+        val fold = KitFold(KitFoldAxis.Book, 500.dp, 500.dp)
+        kitFoldLayout(window, fold) shouldBe KitLayout.TwoPane
+        kitPaneLine(window, fold) shouldBe 500.dp
+        kitBook(window, fold)?.usesDock shouldBe false
+    }
+
+    @Test
+    fun `a narrow left half keeps the dock, and a half under 320 stays one pane`() {
+        val narrow = KitFold(KitFoldAxis.Book, 400.dp, 400.dp)
+        kitBook(DpSize(800.dp, 700.dp), narrow)?.usesDock shouldBe true
+        val small = KitFold(KitFoldAxis.Book, 300.dp, 300.dp)
+        kitBook(DpSize(700.dp, 700.dp), small) shouldBe null
+        kitFoldLayout(DpSize(700.dp, 700.dp), small) shouldBe KitLayout.Rail
+    }
+
+    @Test
+    fun `a flat window keeps the width rules`() {
+        kitFoldLayout(DpSize(1280.dp, 800.dp), null) shouldBe KitLayout.TwoPane
+        kitFoldLayout(DpSize(412.dp, 892.dp), null) shouldBe KitLayout.Phone
     }
 }

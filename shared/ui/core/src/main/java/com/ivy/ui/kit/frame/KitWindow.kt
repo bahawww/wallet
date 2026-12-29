@@ -124,7 +124,7 @@ fun KitWindow(
     val pageBackdrop = rememberBackdrop()
     val isCovered = state.overlay.isCovered
     val screen = Kit.window.size
-    val isWide = kitLayout(screen) != KitLayout.Phone
+    val isWide = kitUsesRail()
     // A wide window has the rail in the place of the dock: nothing to keep free at the bottom
     val dock = if (state.isDockHidden || isWide) KitDock.None else floating.dock
     val rail = if (isWide && floating.tab != null) RailWidth else 0.dp

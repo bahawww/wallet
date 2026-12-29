@@ -102,7 +102,7 @@ internal fun ToastHost(state: KitOverlayState, hasDock: Boolean, modifier: Modif
             }
         }
     }
-    val isWide = kitLayout(kitScreenSize()) != KitLayout.Phone
+    val isWide = kitUsesRail()
     val raw = rawInsets().nav
     val nav = if (isWide) wideNav(raw) else raw
     val floor = LocalKitWindowState.current

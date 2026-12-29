@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
+import com.ivy.ui.kit.frame.LocalKitPane
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -118,6 +119,15 @@ private fun Pocket(left: PocketText?, right: PocketText?, m: CardMetrics, dark: 
     }
 }
 
+/** Pocket text on a pane sits this far lower than the phone, as the tablet pictures show. */
+private val PanePocketDrop = 3.dp
+
+@Composable
+private fun pocketFloor(short: Boolean): Dp {
+    val floor = if (short) 15.dp else 20.dp
+    return if (LocalKitPane.current == null) floor else floor - PanePocketDrop
+}
+
 @Composable
 private fun RowScope.PocketSide(t: PocketText?, tap: Boolean, at: Alignment, m: CardMetrics, font: FontFamily, amount: AmountText) {
     val src = remember { MutableInteractionSource() }
@@ -126,7 +136,7 @@ private fun RowScope.PocketSide(t: PocketText?, tap: Boolean, at: Alignment, m: 
     Box(
         Modifier.weight(1f).fillMaxHeight()
             .then(if (tap) Modifier.clickable(src, null, role = Role.Button, onClick = t!!.onClick!!) else Modifier)
-            .padding(horizontal = 24.dp).padding(bottom = if (m.short) 15.dp else 20.dp),
+            .padding(horizontal = 24.dp).padding(bottom = pocketFloor(m.short)),
         contentAlignment = at,
     ) {
         if (t != null) Column(Modifier.graphicsLayer { alpha = a }, horizontalAlignment = if (at == Alignment.BottomEnd) Alignment.End else Alignment.Start) {
