@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 21.04 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
+Keadaan 29 Desember 2026, 22.13 WIB. Cabang `cursor/fix-stage6-gagal-3966`, HEAD `433e09e9`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`, mergeable. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
 
 Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
 
@@ -44,12 +44,14 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 - Engsel tegak: dua panel dipisah di engsel. Separuh kiri − 80 < 360: dock di separuh kiri. Separuh < 320: satu panel.
 - Engsel mendatar: form penuh jendela, isi di atas, papan dan Simpan di bawah. Dialog dan lembar lain di separuh bawah.
 - Uji unit aturan engsel di `TabletLayoutTest` LULUS.
-- Simulasi Paparazzi: 599 dock, 600 dan 839 rel satu panel, 840 dua panel. Engsel buku memisah di engsel. Separuh kiri sempit: dock hanya di separuh kiri. Separuh di bawah 320: satu panel. Engsel meja: isian di atas, papan di bawah, lembar di separuh bawah.
+- Simulasi Paparazzi: 599 dock, 600 dan 839 rel satu panel, 840 dua panel. Huruf 1,3 di 840: angka `12.450.000` dan `28.000` utuh. Engsel buku memisah di engsel. Separuh di bawah 320: satu panel. Engsel meja: isian di atas, papan di bawah, lembar di separuh bawah.
+- Simulasi pertama separuh kiri sempit menaruh dock di seluruh jendela. Sesudah perbaikan, dock dan tombol + hanya di separuh kiri, berhenti sebelum engsel 400 dp. Gambar HP Beranda tetap LULUS.
 - Tiga ketuk kiri lalu satu Kembali, Buang isian, dan BCA 20 kali: uji tumpukan LULUS.
+- Room `bc-99f4e840-5686-4a09-9d2a-7efadde6a55a` tidak bisa dibuka dari sesi ini. Isinya tidak dipakai.
 
 ## Belum
 
-Gerbang RENCANA tahap 6: 22 gambar `tablet-*` LOLOS. `banding-semua.sh` tablet: 2 dari 22 LOLOS. `cek.py` tablet: LOLOS 2, HALUS 16, GAGAL 4.
+Gerbang RENCANA tahap 6: 22 gambar `tablet-*` LOLOS. Angka terakhir, sebelum perbaikan dock engsel: `banding-semua.sh` tablet 2 dari 22 LOLOS. `cek.py` tablet: LOLOS 2, HALUS 16, GAGAL 4. Gambar tablet datar tidak memakai engsel. Banding ulang sesudah perbaikan dock: BELUM DICEK.
 
 LOLOS: `tablet-form-d`, `tablet-lembar-l`.
 
@@ -65,10 +67,10 @@ Yang masih terukur:
 
 ## Uji
 
-- `assembleDebug` dan `detekt`: LULUS
-- uji unit `feature:main`, `shared:ui:navigation`, `shared:ui:core`: LULUS
-- `verifyPaparazziDebug` Beranda: LULUS
-- `verifyPaparazziDebug` `shared:ui:testing`: `kom-dasar-l` dan `kom-dasar-d` gagal. Kegagalan yang sama ada di HEAD sebelum ubahan ini.
+- `assembleDebug` dan `detekt`: LULUS, sesudah perbaikan dock engsel
+- uji unit `feature:main`, `shared:ui:navigation`, `shared:ui:core`: LULUS, sesudah perbaikan dock engsel
+- `verifyPaparazziDebug` Beranda: LULUS, sesudah perbaikan dock engsel
+- `verifyPaparazziDebug` `shared:ui:testing`: `kom-dasar-l` dan `kom-dasar-d` gagal. Kegagalan yang sama ada di HEAD sebelum ubahan ini. Cek ulang sesudah perbaikan dock: BELUM DICEK.
 
 ## BELUM DICEK
 
@@ -77,7 +79,8 @@ Yang masih terukur:
 - Gulir Akun setelah BCA 20 kali, di layar sungguhan.
 - Engsel dari `FoldingFeature` di perangkat lipat. Simulasi memberi `LocalKitFold` langsung.
 - Daftar HANDOVER "Belum pernah dicoba di HP".
-- Mesin ini tidak punya `/dev/kvm`, jadi tidak ada emulator.
+- Mesin ini tidak punya `/dev/kvm`, dicek lagi 22.13 WIB, jadi tidak ada emulator.
+- Isi room `bc-99f4e840-5686-4a09-9d2a-7efadde6a55a`.
 
 ## Menunggu izin
 
