@@ -51,14 +51,14 @@ Gerbang resmi tetap LOLOS. HALUS adalah kelonggaran sementara yang belum disetuj
 |0 sampai 3|Selesai|
 |4 Lainnya, App lock, Intro|Layar selesai. Uji penuh semua modul BELUM tuntas (terputus karena memori; 1.767 uji lewat tanpa gagal)|
 |5 Widget|Selesai|
-|5 Notifikasi, splash, shortcut|WIP `bd15487`: build lulus, uji belum dijalankan, 14 temuan detekt di `NotificationPicture`, `NotificationService`, `NotificationText`|
+|5 Notifikasi, splash, shortcut|Selesai, belum dilihat di HP|
 |6 langkah 1: rel, dialog, HP mendatar|WIP `57c10d5`: build lulus, uji dan gambar `tablet-*` belum diperiksa|
 |6 langkah 2: dua panel|Belum. `DayScreen` sudah di `Screens.kt`, cabangnya di `IvyNavGraph.kt` masih kosong|
 |6 langkah 3: engsel|Boleh ditunda|
 |7 bersih-bersih, versi, uji naik|Belum|
 
 ## Urutan berikutnya
-1. Tuntaskan Notifikasi: `layar/notifikasi-sistem.md`, uji legacy dan app, detekt. Id channel dan id notifikasi tidak berubah kecuali disebut spec.
+1. (Selesai) Notifikasi. Tinggal dilihat di HP.
 2. Tuntaskan tahap 6 langkah 1, lalu langkah 2. Layar HP (< 600 dp) tidak boleh berubah: `verifyPaparazziDebug` harus lulus tanpa merekam ulang.
 3. Samakan dengan gambar (keputusan 1). Mulai dari kit karena mengenai banyak layar: angka keterangan baris tanpa `tnum`, pudar bawah halaman tanpa dock 102 dp, toast galat. Lalu baris `TANYA.md` bertanda "ikut spec" yang soal rupa. Soal perilaku (kolom CSV ditebak, halaman tidak digulir kalau muat) tetap ikut spec.
 4. Sisa GAGAL per layar: tabel di `JURNAL.md`.
