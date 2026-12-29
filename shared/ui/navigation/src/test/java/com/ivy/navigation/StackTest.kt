@@ -178,21 +178,6 @@ class StackTest {
     }
 
     @Test
-    fun `a 2_0 modal keeps the app from being at its root`() {
-        navigation.navigateTo(MainScreen)
-        @Suppress("DEPRECATION")
-        val modal = Navigation.ModalBackHandler(UUID.randomUUID()) { true }
-
-        @Suppress("DEPRECATION")
-        navigation.modalBackHandling.add(modal)
-        navigation.isAtRoot shouldBe false
-
-        @Suppress("DEPRECATION")
-        navigation.modalBackHandling.remove(modal)
-        navigation.isAtRoot shouldBe true
-    }
-
-    @Test
     fun `the key that flies to a screen`() {
         val id = UUID.randomUUID()
 

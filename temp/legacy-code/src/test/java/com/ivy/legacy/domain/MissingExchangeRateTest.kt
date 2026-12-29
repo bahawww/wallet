@@ -3,29 +3,23 @@ package com.ivy.legacy.domain
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
-import com.ivy.base.time.TimeProvider
-import com.ivy.base.time.impl.StandardTimeConverter
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeSettingsDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.SettingsEntity
-import com.ivy.legacy.domain.pure.transaction.LegacyTrnDateDividers
-import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.sumInBaseCurrency
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
-import java.time.ZoneOffset
 import java.util.UUID
 
 class MissingExchangeRateTest {
@@ -67,18 +61,6 @@ class MissingExchangeRateTest {
             ExchangeRateEntity("USD", "IDR", 0.0)
 
         logic.amountBaseCurrency(160_000.0, amountCurrency = "IDR", baseCurrency = "USD") shouldBe 0.0
-    }
-
-    @Test
-    fun `the total of a day leaves out an amount without a rate`() = runTest {
-        val timeProvider = mockk<TimeProvider> { every { getZoneId() } returns ZoneOffset.UTC }
-
-        val history = with(LegacyTrnDateDividers) {
-            expenses.withDateDividers(logic, settingsDao, accountDao, StandardTimeConverter(timeProvider))
-        }
-
-        val day = history.filterIsInstance<TransactionHistoryDateDivider>().single()
-        day.expenses shouldBe (20.0 plusOrMinus 1e-9)
     }
 
     @Test

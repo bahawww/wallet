@@ -1,30 +1,15 @@
 package com.ivy.design.system
 
+import com.ivy.ui.kit.familyFor
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import com.ivy.ui.R
 
-private val Weights = listOf(400, 450, 500, 600, 700)
-
-@OptIn(ExperimentalTextApi::class)
-private val GoogleSansFlex = FontFamily(
-    Weights.map { weight ->
-        Font(
-            resId = R.font.google_sans_flex,
-            weight = FontWeight(weight),
-            variationSettings = FontVariation.Settings(FontVariation.weight(weight))
-        )
-    }
-)
+private const val OpticalSize = 14f
 
 private fun TextStyle.sans(weight: FontWeight = FontWeight.Normal) =
-    copy(fontFamily = GoogleSansFlex, fontWeight = weight)
+    copy(fontFamily = familyFor(OpticalSize), fontWeight = weight)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val WalletTypography: Typography = Typography().run {

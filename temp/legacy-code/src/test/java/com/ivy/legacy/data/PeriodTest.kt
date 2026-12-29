@@ -1,8 +1,6 @@
 package com.ivy.legacy.data
 
-import arrow.core.None
 import com.ivy.base.legacy.Transaction
-import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.appContext
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
@@ -15,21 +13,17 @@ import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.filterOverdueLegacy
 import com.ivy.legacy.data.model.filterUpcomingLegacy
-import com.ivy.legacy.domain.pure.transaction.LegacyTrnDateDividers
 import com.ivy.legacy.utils.dateNowLocal
-import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
-import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -125,22 +119,6 @@ class PeriodTest {
 
         due.filterUpcomingLegacy(timeProvider) shouldBe due
         due.filterOverdueLegacy(timeProvider) shouldBe emptyList()
-    }
-
-    @Test
-    fun `history more than 68 years long is sorted by newest first`() = runTest {
-        val history: List<TransactionHistoryItem> = LegacyTrnDateDividers.transactionsWithDateDividers(
-            transactions = listOf("2026-12-23T10:00", "1950-01-01T10:00").map {
-                transaction().copy(dateTime = local(it))
-            },
-            baseCurrencyCode = "USD",
-            timeConverter = timeConverter,
-            getAccount = { null },
-            exchange = { _, _ -> None }
-        )
-
-        history.filterIsInstance<TransactionHistoryDateDivider>().map { it.date } shouldBe
-            listOf(LocalDate.parse("2026-12-23"), LocalDate.parse("1950-01-01"))
     }
 
     private fun transaction() = Transaction(

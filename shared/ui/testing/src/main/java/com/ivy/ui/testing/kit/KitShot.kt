@@ -30,7 +30,6 @@ import com.android.resources.ScreenRatio
 import com.android.resources.ScreenSize
 import com.ivy.base.time.impl.StandardTimeConverter
 import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.ui.kit.frame.KitAdd
 import com.ivy.ui.kit.frame.KitDock
@@ -140,9 +139,8 @@ open class KitShot {
                 // Shows what moves in at the start in its final state. Outside of the theme, which reads it for Kit.calm
                 CompositionLocalProvider(LocalInspectionMode provides true) {
                     // 2.0 screens and Kit get the same dark. Dark is always #000.
-                    IvyMaterial3Theme(dark = frame.isDark, isTrueBlack = frame.isDark) {
+                    IvyMaterial3Theme(dark = frame.isDark) {
                         CompositionLocalProvider(
-                            LocalTimeProvider provides KitClock,
                             LocalTimeConverter provides StandardTimeConverter(KitClock),
                             LocalKitNow provides { KitFixture.Now },
                             LocalKitPreview provides KitPreview(open.scroll, open.held),

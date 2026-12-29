@@ -70,4 +70,4 @@ Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-Wallet is free software under the [GNU GPL v3.0](LICENSE). It is based on [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps and its contributors, and is not affiliated with them. The Google Sans Flex font is licensed under the [SIL Open Font License](docs/licenses/GoogleSansFlex-OFL.txt). The icons are [Phosphor Icons](https://phosphoricons.com), licensed under the [MIT License](docs/licenses/Phosphor-Icons-MIT.txt).
+Wallet is free software under the [GNU GPL v3.0](LICENSE). It is based on [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps and its contributors, and is not affiliated with them. The Inter font is licensed under the [SIL Open Font License](docs/licenses/inter.txt). The icons are [Phosphor Icons](https://phosphoricons.com), licensed under the [MIT License](docs/licenses/Phosphor-Icons-MIT.txt).

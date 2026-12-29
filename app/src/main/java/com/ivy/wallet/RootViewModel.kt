@@ -83,7 +83,6 @@ class RootViewModel @Inject constructor(
     private var started = false
 
     // Held here so a picker result still reaches its caller after the activity is recreated
-    var onFileCreated: ((Uri) -> Unit)? = null
     var onFileOpened: ((Uri) -> Unit)? = null
     var onDocumentCreated: ((Uri?) -> Unit)? = null
 

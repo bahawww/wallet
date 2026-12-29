@@ -8,7 +8,6 @@ import com.ivy.wallet.domain.action.account.AccTrnsAct
 import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
 import com.ivy.wallet.domain.action.exchange.ExchangeAct
 import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
-import com.ivy.wallet.domain.deprecated.logic.SmartTitleSuggestionsLogic
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
@@ -106,15 +105,5 @@ class OpeningBalanceActsTest {
 
         result.income.toDouble() shouldBe 0.0
         result.expense.toDouble() shouldBe 34.0
-    }
-
-    @Test
-    fun `the title of an opening balance is not suggested`() = runTest {
-        prepare()
-
-        val suggestions = SmartTitleSuggestionsLogic(fixture.transactionDao)
-            .suggest(null, null, fixture.bank.id)
-
-        suggestions shouldBe setOf("Food")
     }
 }

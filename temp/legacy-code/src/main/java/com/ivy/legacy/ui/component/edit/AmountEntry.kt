@@ -8,11 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ivy.legacy.utils.amountToDoubleOrNull
 import com.ivy.legacy.utils.formatForInput
+import com.ivy.legacy.utils.formatInt
 import com.ivy.legacy.utils.formatInputAmount
 import com.ivy.legacy.utils.localDecimalSeparator
 import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.wallet.ui.theme.modal.edit.formatNumber
 import java.util.Currency
+import kotlin.math.truncate
 
 /** Longer numbers lose their last digits in a [Double]. */
 private const val MaxDigits = 15
@@ -113,4 +114,26 @@ internal fun usesDecimals(currency: String): Boolean = when {
         // A currency of the user
         true
     }
+}
+
+internal fun formatNumber(number: String): String? {
+    val decimalPartString = number
+        .split(localDecimalSeparator())
+        .getOrNull(1)
+
+    val amountDouble = number.amountToDoubleOrNull()
+
+    if (amountDouble != null) {
+        val intPart = truncate(amountDouble).toLong()
+        val decimalFormatted = if (decimalPartString != null) {
+            "${localDecimalSeparator()}$decimalPartString"
+        } else {
+            ""
+        }
+
+        val sign = if (intPart == 0L && number.startsWith("-")) "-" else ""
+        return sign + formatInt(intPart) + decimalFormatted
+    }
+
+    return null
 }

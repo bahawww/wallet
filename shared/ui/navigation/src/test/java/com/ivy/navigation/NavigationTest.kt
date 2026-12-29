@@ -1,9 +1,7 @@
 package com.ivy.navigation
 
-import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import io.kotest.matchers.shouldBe
-import io.mockk.mockk
 import java.util.UUID
 import org.junit.Test
 
@@ -39,18 +37,6 @@ class NavigationTest {
         val ids = List(50) { Navigation().apply { navigateTo(MainScreen) }.change.to?.id }
 
         ids.distinct().size shouldBe ids.size
-    }
-
-    @Test
-    fun `a list that another screen picked does not get what is added there`() {
-        val id = UUID.randomUUID()
-        val picked = listOf(mockk<Transaction>())
-
-        TransactionsScreen(accountId = id).canAdd shouldBe true
-        TransactionsScreen(categoryId = id).canAdd shouldBe true
-        TransactionsScreen(categoryId = id, transactions = picked).canAdd shouldBe false
-        TransactionsScreen(categoryId = id, unspecifiedCategory = true).canAdd shouldBe false
-        TransactionsScreen(unspecifiedCategory = true).canAdd shouldBe false
     }
 
     @Test

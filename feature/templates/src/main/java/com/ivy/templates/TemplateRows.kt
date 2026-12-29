@@ -103,7 +103,7 @@ private fun templateWords(template: Template): AnnotatedString {
         from?.name?.value?.takeUnless { isTransfer }
     }
     val account = route ?: stringResource(R.string.k3_common_account_deleted)
-    val strong = SpanStyle(color = Kit.colors.on)
+    val strong = SpanStyle(color = Kit.colors.on, fontFeatureSettings = "tnum")
     return buildAnnotatedString {
         if (entity.amount != 0.0) {
             withStyle(strong) { append(amount) }

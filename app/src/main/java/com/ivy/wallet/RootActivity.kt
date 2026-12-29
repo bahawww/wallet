@@ -8,8 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.DocumentsContract
 import android.view.Display
 import android.view.WindowManager
 import android.widget.Toast
@@ -27,7 +25,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,16 +41,15 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivy.design.api.LocalTimeConverter
+import com.ivy.legacy.LocalWalletCtx
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.ivy.IvyNavGraph
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.TimeConverter
-import com.ivy.base.time.TimeProvider
-import com.ivy.design.api.IvyDesign
-import com.ivy.design.api.IvyUI
 import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.domain.RootScreen
 import com.ivy.legacy.IvyWalletCtx
-import com.ivy.legacy.appDesign
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.utils.activityForResultLauncher
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
@@ -71,8 +67,6 @@ import com.ivy.ui.kit.benda.PaperCache
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
 import com.ivy.ui.kit.kitFade
-import com.ivy.ui.time.TimeFormatter
-import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.ui.applocked.Cover
 import com.ivy.wallet.ui.applocked.LockLayer
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
@@ -97,17 +91,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     @Inject
     lateinit var timeConverter: TimeConverter
-
-    @Inject
-    lateinit var timeProvider: TimeProvider
-
-    @Inject
-    lateinit var timeFormatter: TimeFormatter
-
-    @Inject
-    lateinit var dateTimePicker: DateTimePicker
-
-    private lateinit var createFileLauncher: ActivityResultLauncher<String>
 
     private lateinit var openFileLauncher: ActivityResultLauncher<Unit>
 
@@ -149,17 +132,11 @@ class RootActivity : AppCompatActivity(), RootScreen {
             val statusBarGround = remember { StatusBarGround() }
             CompositionLocalProvider(LocalStatusBarGround provides statusBarGround) {
                 IvyMaterial3Theme(
-                    dark = isDarkThemeEnabled(
-                        ivyDesign = appDesign(ivyContext),
-                        systemDarkTheme = isSystemInDarkTheme
-                    ),
-                    isTrueBlack = ivyContext.amoledDark
+                    dark = isDarkThemeEnabled(systemDarkTheme = isSystemInDarkTheme),
                 ) {
                     SystemBarIcons(statusBarGround)
                     BackAtRest(isLocked = appLocked)
                     AppContent(appLocked, viewModel)
-                    // A dialog of its own window: not while the app is locked
-                    if (appLocked == false) dateTimePicker.Content()
                 }
             }
         }
@@ -175,11 +152,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Composable
     private fun AppContent(isLocked: Boolean?, viewModel: RootViewModel) {
         if (isLocked == null) return
-        IvyUI(
-            design = appDesign(ivyContext),
-            timeConverter = timeConverter,
-            timeProvider = timeProvider,
-            timeFormatter = timeFormatter,
+        CompositionLocalProvider(
+            LocalWalletCtx provides ivyContext,
+            LocalTimeConverter provides timeConverter,
         ) {
             val alpha by animateFloatAsState(
                 targetValue = if (isLocked) 0f else 1f,
@@ -193,9 +168,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                         PinChangedToast(viewModel.isPinChanged) { viewModel.isPinChanged = false }
                         NavigationRoot(navigation, place = { kitPlace(it, ivyContext) }) { screen ->
                             // Each screen covers the one below it
-                            Surface {
-                                Box(Modifier.fillMaxSize()) { this@IvyUI.IvyNavGraph(screen) }
-                            }
+                            BoxWithConstraints(Modifier.fillMaxSize().background(Kit.colors.bg)) { IvyNavGraph(screen) }
                         }
                     }
                 }
@@ -253,10 +226,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         watchPermissionRequests()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         requestHighestRefreshRate()
-        ivyContext.onShowDatePicker = { minDate, maxDate, initialDate, onDatePicked ->
-            dateTimePicker.pickLocalDate(initialDate, minDate, maxDate, onDatePicked)
-        }
-        ivyContext.onShowTimePicker = dateTimePicker::pickTime
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
@@ -276,8 +245,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
         onBackPressedDispatcher.addCallback(this, backCallback)
     }
 
-    private fun isDarkThemeEnabled(ivyDesign: IvyDesign, systemDarkTheme: Boolean): Boolean {
-        return when (ivyDesign.context().theme) {
+    private fun isDarkThemeEnabled(systemDarkTheme: Boolean): Boolean {
+        return when (ivyContext.theme) {
             Theme.LIGHT -> false
             Theme.DARK, Theme.AMOLED_DARK -> true
             else -> systemDarkTheme
@@ -285,8 +254,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     private fun setupActivityForResultLaunchers() {
-        createFileLauncher()
-
         openFileLauncher()
 
         createDocumentLauncher()
@@ -309,36 +276,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
     override fun createDocument(name: String, mime: String, onResult: (Uri?) -> Unit) {
         viewModel.onDocumentCreated = onResult
         createDocumentLauncher.launch(name to mime)
-    }
-
-    private fun createFileLauncher() {
-        createFileLauncher = activityForResultLauncher(
-            createIntent = { _, fileName ->
-                Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/csv"
-                    putExtra(Intent.EXTRA_TITLE, fileName)
-
-                    // Optionally, specify a URI for the directory that should be opened in
-                    // the system file picker before your app creates the document.
-                    putExtra(
-                        DocumentsContract.EXTRA_INITIAL_URI,
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                            .toURI()
-                    )
-                }
-            }
-        ) { _, intent ->
-            intent?.data?.also {
-                viewModel.onFileCreated?.invoke(it)
-            }
-        }
-
-        ivyContext.createNewFile = { fileName, onFileCreatedCallback ->
-            viewModel.onFileCreated = onFileCreatedCallback
-
-            createFileLauncher.launch(fileName)
-        }
     }
 
     private fun openFileLauncher() {
@@ -468,14 +405,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 )
             )
         }
-    }
-
-    override fun shareCSVFile(fileUri: Uri) {
-        shareFile(fileUri, "text/csv")
-    }
-
-    override fun shareZipFile(fileUri: Uri) {
-        shareFile(fileUri, "application/zip")
     }
 
     override fun shareFile(uri: Uri, mime: String) {

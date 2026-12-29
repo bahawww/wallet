@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.shared.domain)
     implementation(projects.shared.ui.core)
     implementation(projects.temp.legacyCode)
-    implementation(projects.temp.oldDesign)
 
     // for this module we need test deps as "implementation" and not only "testImplementation"
     // because it'll be added as "testImplementation"

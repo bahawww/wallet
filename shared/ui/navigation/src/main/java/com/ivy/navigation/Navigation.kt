@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Stack
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -21,11 +20,8 @@ class Navigation @Inject constructor() {
   val currentScreen: Screen?
     get() = change.to?.screen
 
-  /** Counts what changes in the stack and the modals without a new screen, so that [isAtRoot] is read again. */
+  /** Counts what changes in the stack without a new screen, so that [isAtRoot] is read again. */
   private var edits by mutableIntStateOf(0)
-
-  @Deprecated("Legacy code. Don't use it, please.")
-  val modalBackHandling: Stack<ModalBackHandler> = ObservedStack { edits++ }
 
   @Deprecated("Legacy code. Use Compose `BackHandler {}` instead.")
   val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableMapOf()
@@ -88,10 +84,9 @@ class Navigation @Inject constructor() {
   internal var defaultEntry: ScreenEntry? by mutableStateOf(null)
     private set
 
-  /** True when there is no screen to go back to and no 2.0 modal to close. Back is up to the screen then. */
-  @Suppress("DEPRECATION")
+  /** True when there is no screen to go back to. Back is up to the screen then. */
   val isAtRoot: Boolean
-    get() = previous == null && modalBackHandling.isEmpty()
+    get() = previous == null
 
   /** The screen that [back] would show. */
   internal val previous: ScreenEntry?
@@ -105,13 +100,7 @@ class Navigation @Inject constructor() {
   /** Back only leaves the screen: the back gesture can show where it goes. */
   @Suppress("DEPRECATION")
   internal val isPlainBack: Boolean
-    get() = previous != null && modalBackHandling.isEmpty() && currentScreen !in onBackPressed
-
-  @Deprecated("Legacy code. Don't use it, please.")
-  data class ModalBackHandler(
-    val id: UUID,
-    val onBackPressed: () -> Boolean
-  )
+    get() = previous != null && currentScreen !in onBackPressed
 
   fun navigateTo(screen: Screen) {
     if (screen == lastScreen) return
@@ -212,9 +201,6 @@ class Navigation @Inject constructor() {
 
   @Deprecated("Legacy code. Don't use it, please.")
   fun onBackPressed(): Boolean {
-    if (modalBackHandling.isNotEmpty()) {
-      return modalBackHandling.peek().onBackPressed()
-    }
     val specialHandling = onBackPressed.getOrDefault(currentScreen) { false }.invoke()
     return specialHandling || back()
   }

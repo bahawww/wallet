@@ -8,7 +8,6 @@ import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.LoanType
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
-import com.ivy.wallet.domain.deprecated.logic.LoanCreator
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanMapper
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LTLoanRecordMapper
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
@@ -74,17 +73,6 @@ class SaveLoanUseCaseTest {
             dueDay = 31,
         )
         entity.toLegacyDomain().toEntity() shouldBe entity
-
-        val creator = LoanCreator(world.loanDao, world.loanDao)
-        val id = creator.create(data(dueMonth = 24_323)) {}.shouldNotBeNull()
-        creator.edit(loan(id).toLegacyDomain().copy(name = "Mira")) {}
-
-        with(loan(id)) {
-            name shouldBe "Mira"
-            installments shouldBe 3
-            dueMonth shouldBe 24_323
-            dueDay shouldBe 31
-        }
     }
 
     @Test

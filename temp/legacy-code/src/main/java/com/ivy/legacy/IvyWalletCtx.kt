@@ -1,24 +1,36 @@
 package com.ivy.legacy
 
 import android.net.Uri
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Category
-import com.ivy.design.IvyContext
+import com.ivy.base.legacy.Theme
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.datamodel.Account
-import java.time.LocalDate
-import java.time.LocalTime
 import java.util.*
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Deprecated("Legacy code. Don't use it, please.")
 @Singleton
-class IvyWalletCtx @Inject constructor() : IvyContext() {
+class IvyWalletCtx @Inject constructor() {
+    var theme: Theme by mutableStateOf(Theme.LIGHT)
+        private set
+
+    fun switchTheme(theme: Theme) {
+        this.theme = theme
+    }
+
+    /** Whether dark means pure black. Dark is always pure black since 3.0; backups keep the value. */
+    var amoledDark: Boolean by mutableStateOf(false)
+        private set
+
+    fun switchAmoledDark(enabled: Boolean) {
+        amoledDark = enabled
+    }
+
     // ------------------------------------------ State ---------------------------------------------
     @Deprecated("Legacy code. Don't use it, please.")
     var startDayOfMonth = 1
@@ -93,15 +105,6 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
     }
 
     @Deprecated("Legacy code. Don't use it, please.")
-    var transactionsListState: LazyListState? = null
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    var categoriesListState: LazyListState? = null
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    var loanListState: LazyListState? = null
-
-    @Deprecated("Legacy code. Don't use it, please.")
     var mainTab by mutableStateOf(com.ivy.legacy.data.model.MainTab.HOME)
         private set
 
@@ -117,49 +120,6 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
     var trendSheet: Int? by mutableStateOf(null)
     // ------------------------------------------ State ---------------------------------------------
 
-    // Activity help -------------------------------------------------------------------------------
-    @Deprecated("Legacy code. Don't use it, please.")
-    lateinit var onShowDatePicker: (
-        minDate: LocalDate?,
-        maxDate: LocalDate?,
-        initialDate: LocalDate?,
-        onDatePicked: (LocalDate) -> Unit
-    ) -> Unit
-    lateinit var onShowTimePicker: (
-        initialTime: LocalTime?,
-        onDatePicked: (LocalTime) -> Unit
-    ) -> Unit
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun datePicker(
-        minDate: LocalDate? = null,
-        maxDate: LocalDate? = null,
-        initialDate: LocalDate?,
-        onDatePicked: (LocalDate) -> Unit
-    ) {
-        onShowDatePicker(minDate, maxDate, initialDate, onDatePicked)
-    }
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    fun timePicker(
-        initialTime: LocalTime?,
-        onTimePicked: (LocalTime) -> Unit
-    ) {
-        onShowTimePicker(initialTime, onTimePicked)
-    }
-    // Activity help -------------------------------------------------------------------------------
-
-    // Billing -------------------------------------------------------------------------------------
-    @Deprecated("Legacy code. Don't use it, please.")
-    var isPremium = true // if (BuildConfig.DEBUG) Constants.PREMIUM_INITIAL_VALUE_DEBUG else false
-    // Billing -------------------------------------------------------------------------------------
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    lateinit var googleSignIn: (idTokenResult: (String?) -> Unit) -> Unit
-
-    @Deprecated("Legacy code. Don't use it, please.")
-    lateinit var createNewFile: (fileName: String, onCreated: (Uri) -> Unit) -> Unit
-
     @Deprecated("Legacy code. Don't use it, please.")
     lateinit var openFile: (onOpened: (Uri) -> Unit) -> Unit
 
@@ -170,10 +130,6 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
         insightPage = com.ivy.legacy.data.model.InsightPage.Categories
         trendSheet = null
         startDayOfMonth = 1
-        isPremium = true
-        transactionsListState = null
-        categoriesListState = null
-        loanListState = null
         accountsData = emptyList()
         initSelectedPeriodInMemory(startDayOfMonth, forceReinitialize = true)
     }

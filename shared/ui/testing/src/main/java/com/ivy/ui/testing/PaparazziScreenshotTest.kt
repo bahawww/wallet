@@ -29,8 +29,7 @@ open class PaparazziScreenshotTest {
                 dark = when (theme) {
                     PaparazziTheme.Light -> false
                     PaparazziTheme.Dark -> true
-                },
-                isTrueBlack = false
+                }
             ) {
                 // Shows what moves in at the start in its final state
                 CompositionLocalProvider(LocalInspectionMode provides true, content = content)

@@ -20,10 +20,6 @@ interface RootScreen {
 
     fun openUrlInBrowser(url: String)
 
-    fun shareCSVFile(fileUri: Uri)
-
-    fun shareZipFile(fileUri: Uri)
-
     /** Lets the user pick where a new file goes. [onResult] gets null when nothing was picked. */
     fun createDocument(name: String, mime: String, onResult: (Uri?) -> Unit)
 

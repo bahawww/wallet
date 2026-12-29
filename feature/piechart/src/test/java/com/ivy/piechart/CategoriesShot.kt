@@ -159,7 +159,7 @@ class CategoriesShot : KitShot() {
     // The dark picture of the small phone: the theme is chosen here
     @Test
     fun manySmall(): Unit = shot("insight-banyak", KitFrame.K, floating = null) {
-        IvyMaterial3Theme(dark = true, isTrueBlack = true) {
+        IvyMaterial3Theme(dark = true) {
             KitWindow(floating = insight, state = rememberKitWindowState()) {
                 Insight(
                     CategoriesFixture.state(

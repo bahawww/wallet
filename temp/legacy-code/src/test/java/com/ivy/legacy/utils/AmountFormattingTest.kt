@@ -1,9 +1,8 @@
 package com.ivy.legacy.utils
 
 import com.ivy.wallet.ui.theme.modal.edit.calculate
-import com.ivy.wallet.ui.theme.modal.edit.confirmedAmount
 import com.ivy.wallet.ui.theme.modal.edit.formatExpression
-import com.ivy.wallet.ui.theme.modal.edit.formatNumber
+import com.ivy.legacy.ui.component.edit.formatNumber
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import java.util.Locale
@@ -68,14 +67,6 @@ class AmountFormattingTest {
         shortenAmount(-999_999_999.0, "IDR") shouldBe "-1 M"
         shortenAmount(999_999_999_999.0, "USD") shouldBe "1t"
         shortenAmount(999.0, "USD") shouldBe "999"
-    }
-
-    @Test
-    fun `only a sheet that allows it confirms an empty amount`() {
-        confirmedAmount("", isEmptyZero = true) shouldBe 0.0
-        confirmedAmount("", isEmptyZero = false) shouldBe null
-        confirmedAmount("2,500", isEmptyZero = true) shouldBe 2_500.0
-        confirmedAmount("-", isEmptyZero = true) shouldBe null
     }
 
     @Test

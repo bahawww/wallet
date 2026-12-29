@@ -14,7 +14,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** The clock of the kit, which can't see LocalTimeProvider of old-design. KitShot gives 24 December 2026, 17.20. */
+/** The clock of the kit. KitShot gives 24 December 2026, 17.20. */
 @SuppressLint("ComposeCompositionLocalUsage")
 val LocalKitNow = staticCompositionLocalOf<() -> LocalDateTime> { { LocalDateTime.now() } }
 
