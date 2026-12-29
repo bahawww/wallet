@@ -57,7 +57,7 @@ private val EmptyRadius = 20.dp
 private val EmptyLine = 1.5.dp
 private val EmptyDash = 3.dp
 private val EmptyDashGap = 2.dp
-private val EmptyIcon = 20.dp
+private val EmptyIcon = 24.dp
 private val EmptyIconGap = 8.dp
 
 /** How long a finger rests on a card before "Urutkan" opens, and how far it may move until then. */

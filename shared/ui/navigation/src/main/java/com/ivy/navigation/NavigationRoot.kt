@@ -56,6 +56,9 @@ import com.ivy.ui.kit.frame.KitLayout
 import com.ivy.ui.kit.frame.KitPaneBox
 import com.ivy.ui.kit.frame.KitSide
 import com.ivy.ui.kit.frame.kitIsLow
+import com.ivy.ui.kit.frame.LocalKitFold
+import com.ivy.ui.kit.frame.KitFoldAxis
+import com.ivy.ui.kit.frame.kitFoldLayout
 import com.ivy.ui.kit.frame.kitLayout
 import com.ivy.ui.kit.frame.kitScreenSize
 import com.ivy.ui.kit.Kit
@@ -125,7 +128,8 @@ fun NavigationRoot(
     val change = navigation.change
     // A wide window has its dialogs above the screen, which stays where it is
     val window = kitScreenSize()
-    val layout = kitLayout(window)
+    val fold = LocalKitFold.current
+    val layout = kitFoldLayout(window, fold)
     val isWide = layout != KitLayout.Phone
     val isTwoPane = layout == KitLayout.TwoPane
     SideEffect { navigation.twoPane = isTwoPane }
@@ -244,6 +248,7 @@ internal fun ScreenDialog(
     val swept by rememberUpdatedState(sweep)
     KitDialog(
         isTwoColumn = dialogHasTwoColumns(entry.screen, window),
+        tableForm = entry.screen.hasKeys && LocalKitFold.current?.axis == KitFoldAxis.Table,
         // Through the back handlers, so that a draft can ask first
         onDismiss = {
             @Suppress("DEPRECATION")

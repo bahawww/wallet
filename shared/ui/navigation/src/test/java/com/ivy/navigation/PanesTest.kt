@@ -116,6 +116,58 @@ class PanesTest {
     }
 
     @Test
+    fun `three taps on the left, then one back, return to the list`() {
+        val lunch = EditTransactionScreen(UUID(0, 4), TransactionType.EXPENSE)
+        val navigation = Navigation()
+        navigation.twoPane = true
+        navigation.navigateTo(MainScreen)
+        navigation.paneDefault = meal
+        navigation.rememberDefault(meal)
+        navigation.touchSide = PaneSide.Left
+        navigation.navigateTo(meal)
+        navigation.touchSide = PaneSide.Left
+        navigation.navigateTo(coffee)
+        navigation.touchSide = PaneSide.Left
+        navigation.navigateTo(lunch)
+
+        navigation.stack shouldBe listOf(MainScreen, lunch)
+        navigation.back() shouldBe true
+        navigation.currentScreen shouldBe MainScreen
+        navigation.stack shouldBe listOf(MainScreen)
+    }
+
+    @Test
+    fun `a discarded form leaves the detail on the right`() {
+        val navigation = Navigation()
+        navigation.twoPane = true
+        navigation.navigateTo(MainScreen)
+        navigation.touchSide = PaneSide.Left
+        navigation.navigateTo(meal)
+        navigation.navigateTo(form)
+
+        navigation.stack shouldBe listOf(MainScreen, meal, form)
+        navigation.back() shouldBe true
+        navigation.stack shouldBe listOf(MainScreen, meal)
+        panesOf(navigation.stack, twoPane = true).right shouldBe meal
+    }
+
+    @Test
+    fun `accounts, BCA, and back twenty times stay on accounts`() {
+        val navigation = Navigation()
+        navigation.twoPane = true
+        navigation.navigateTo(MainScreen)
+        navigation.touchSide = PaneSide.Right
+        navigation.navigateTo(AccountsScreen)
+        repeat(20) {
+            navigation.touchSide = PaneSide.Right
+            navigation.navigateTo(account)
+            navigation.back() shouldBe true
+            navigation.stack shouldBe listOf(MainScreen, AccountsScreen)
+        }
+        panesOf(navigation.stack, twoPane = true).right shouldBe AccountsScreen
+    }
+
+    @Test
     fun `a tap on the right stacks, and the default becomes the same opening`() {
         val navigation = Navigation()
         navigation.twoPane = true

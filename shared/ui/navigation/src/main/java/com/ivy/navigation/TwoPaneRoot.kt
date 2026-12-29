@@ -40,12 +40,12 @@ import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.frame.KitPaneBox
 import com.ivy.ui.kit.frame.KitSide
 import com.ivy.ui.kit.frame.LocalKitRightBack
-import com.ivy.ui.kit.frame.kitLeftPaneWidth
+import com.ivy.ui.kit.frame.LocalKitFold
+import com.ivy.ui.kit.frame.kitPaneLine
 import com.ivy.ui.motion.LocalScreenVisibilityScope
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-private val Rail = 80.dp
 private val Line = 1.dp
 private val EmptyIcon = 72.dp
 private val EmptyInkDark = Color(0xFF26262A) // kit-ok: empty pane icon, dark, 07-tablet
@@ -130,7 +130,7 @@ private fun PairPanes(
         }
         Box(
             Modifier
-                .padding(start = Rail + kitLeftPaneWidth(window.width))
+                .padding(start = kitPaneLine(window, LocalKitFold.current))
                 .width(Line)
                 .fillMaxHeight()
                 .background(Kit.colors.ln)

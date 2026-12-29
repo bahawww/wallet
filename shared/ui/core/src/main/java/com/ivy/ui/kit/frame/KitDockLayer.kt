@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -124,18 +125,28 @@ private val RailSwipeHigh = 60.dp
 /** Dock, add button, AddMenu, AddSwipe. [backdrop] is the page under them. */
 @Composable
 internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop: Backdrop) {
-    if (kitLayout(kitScreenSize()) != KitLayout.Phone) {
+    if (kitUsesRail()) {
         KitRailLayer(floating, state, backdrop)
         return
     }
     val nav = kitInsets().nav
     val dock = if (state.isDockHidden) KitDock.None else floating.dock
+    // A book hinge with a narrow left half keeps the dock on that half only (07)
+    val span = kitBook(kitScreenSize(), LocalKitFold.current)?.takeIf { it.usesDock }?.leftEnd
     // Glass only while nothing covers it: it would blur the page again on every frame
     val isSolid = state.overlay.isCovered || state.isMenuOpen || LocalKitInsets.current != null
     var plusPull by remember { mutableStateOf(Offset.Zero) }
-    Box(Modifier.fillMaxSize()) {
+    Box(if (span == null) Modifier.fillMaxSize() else Modifier.width(span).fillMaxHeight()) {
         MenuVeil(state, backdrop)
-        DockBar(floating, state, backdrop, isSolid, isShown = dock == KitDock.Tabs, isGone = dock == KitDock.None)
+        DockBar(
+            floating,
+            state,
+            backdrop,
+            isSolid,
+            isShown = dock == KitDock.Tabs,
+            isGone = dock == KitDock.None,
+            span = span ?: Kit.window.size.width,
+        )
         AddMenu(
             floating,
             state,
@@ -192,6 +203,7 @@ private fun androidx.compose.foundation.layout.BoxScope.DockBar(
     isSolid: Boolean,
     isShown: Boolean,
     isGone: Boolean,
+    span: Dp,
 ) {
     val shown by animateFloatAsState(if (isShown) 1f else 0f, kitFade(HideFade), label = "dock")
     val down by animateDpAsState(if (isGone) 40.dp else 0.dp, kitTween(KitTime.Page), label = "dockDown")
@@ -201,7 +213,7 @@ private fun androidx.compose.foundation.layout.BoxScope.DockBar(
     val selected = last[0]
     if (!isShown && shown == 0f) return
 
-    val width = (Kit.window.size.width - DockTaken) / DockItem.entries.size
+    val width = (span - DockTaken) / DockItem.entries.size
     val nav = kitInsets().nav
     val colors = Kit.colors
     val view = LocalView.current

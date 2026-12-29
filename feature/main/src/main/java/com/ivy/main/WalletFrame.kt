@@ -2,6 +2,7 @@ package com.ivy.main
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -21,7 +22,10 @@ import com.ivy.navigation.Screen
 import com.ivy.ui.component.LocalStatusBarGround // kit-ok: 2.0 screens paint the status bar, the menu covers it
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.frame.KitLayout
-import com.ivy.ui.kit.frame.kitLayout
+import com.ivy.ui.kit.frame.LocalKitFold
+import com.ivy.ui.kit.frame.kitBook
+import com.ivy.ui.kit.frame.kitFoldLayout
+import com.ivy.ui.kit.frame.rememberKitFold
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.benda.CoinPile
 import com.ivy.ui.kit.benda.preloadGrain
@@ -46,8 +50,9 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
     val ivyContext = ivyWalletCtx()
     val screen = navigation.currentScreen
     val tab = ivyContext.mainTab
-    val layout = kitLayout(Kit.window.size)
-    val isWide = layout != KitLayout.Phone
+    val fold = rememberKitFold()
+    val layout = kitFoldLayout(Kit.window.size, fold)
+    val isWide = layout != KitLayout.Phone && kitBook(Kit.window.size, fold)?.usesDock != true
     val floating = if (isWide) {
         floatingOnRail(navigation.stack, tab, twoPane = layout == KitLayout.TwoPane)
     } else {
@@ -79,6 +84,7 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
         }
     }
 
+    CompositionLocalProvider(LocalKitFold provides fold) {
     KitWindow(
         floating = KitFloating(
             dock = floating.dock,
@@ -107,6 +113,7 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
         isCalculatorOrder = isCalculatorOrder,
         page = screens,
     )
+    }
 }
 
 /** For NavigationRoot: where a screen is, so that it moves the right way. */

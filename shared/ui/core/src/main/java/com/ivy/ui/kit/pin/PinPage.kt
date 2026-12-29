@@ -57,8 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
-import com.ivy.ui.kit.frame.KitLayout
-import com.ivy.ui.kit.frame.kitLayout
+import com.ivy.ui.kit.frame.kitUsesRail
 import com.ivy.ui.kit.frame.kitScreenSize
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitCurve
@@ -128,7 +127,7 @@ fun PinPage(state: PinState, onEvent: (PinEvent) -> Unit, modifier: Modifier = M
     val screen = kitScreenSize()
     val short = screen.height < TallHeight.dp
     // A low and wide window has the keys beside the rest
-    val isAside = short && kitLayout(screen) != KitLayout.Phone
+    val isAside = short && kitUsesRail()
     Box(modifier.fillMaxSize().background(Kit.colors.bg), Alignment.TopCenter) {
         if (state.mode == PinMode.Upgrade) {
             Upgrade(onOpen = { onEvent(PinEvent.Open) })

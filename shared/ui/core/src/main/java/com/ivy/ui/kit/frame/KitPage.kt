@@ -69,9 +69,24 @@ private val BlurShort = 4.dp
 private val FadeOverDock = 102.dp
 private val FadeAlone = 102.dp
 
+/** 02: a page without the dock fades over the navigation inset plus 30. */
+private val FadeNone = 30.dp
+
 /** A pane has no dock: its content ends this far above the navigation inset. */
 private val PaneSpace = 32.dp
 private val FadeSplit = 36.dp
+
+/** The left half of a narrow book keeps the dock, so that half ends like a phone. */
+@Composable
+private fun clearsDock(pane: KitPane): Boolean {
+    val book = kitBook(kitScreenSize(), LocalKitFold.current)
+    return book?.usesDock == true && pane.side != KitSide.Right &&
+        pane.side != KitSide.Dialog && pane.side != KitSide.Full
+}
+
+@Composable
+private fun paneFloor(pane: KitPane?): Dp =
+    if (pane == null || clearsDock(pane)) DockSpace else PaneSpace
 
 /** In two columns the content starts 4 higher under the bar. */
 private val SplitLift = 4.dp
@@ -98,6 +113,15 @@ fun KitPage(
     content: LazyListScope.() -> Unit,
 ) {
     val pane = LocalKitPane.current
+    val table = kitTable(LocalKitFold.current)
+    if (LocalKitTableForm.current && table != null && bottom != null) {
+        TableForm(modifier, table, bottom) {
+            CompositionLocalProvider(LocalKitTableForm provides false) {
+                KitPage(bar, scroll = scroll, content = content)
+            }
+        }
+        return
+    }
     if (pane != null && pane.isTwoColumn && bottom != null) {
         TwoColumns(modifier, bottom) { KitPage(bar, scroll = scroll, content = content) }
         return
@@ -156,7 +180,7 @@ fun KitPage(
                                 bottom = if (hasBottom) {
                                     BottomGap
                                 } else {
-                                    maxOf(insets.nav + if (pane == null) DockSpace else PaneSpace, keyboard + BottomGap)
+                                    maxOf(insets.nav + paneFloor(pane), keyboard + BottomGap)
                                 },
                             ),
                             content = content,
@@ -220,6 +244,25 @@ fun KitPage(
     }
 }
 
+/** A form on a table hinge: the page above the hinge, [bottom] below it. */
+@Composable
+private fun TableForm(
+    modifier: Modifier,
+    table: KitFold,
+    bottom: @Composable () -> Unit,
+    page: @Composable () -> Unit,
+) {
+    Box(modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(table.start).clipToBounds()) { page() }
+        Box(
+            Modifier.fillMaxSize().padding(top = table.end).background(Kit.colors.sf),
+            Alignment.Center,
+        ) {
+            bottom()
+        }
+    }
+}
+
 /** A form of a wide window with keys: the page at the left, [bottom] at the right on a ground of its own. */
 @Composable
 private fun TwoColumns(modifier: Modifier, bottom: @Composable () -> Unit, page: @Composable () -> Unit) {
@@ -244,12 +287,15 @@ private fun BottomFade(hasBottom: Boolean, color: Color, modifier: Modifier = Mo
     if (hasBottom) return
     val nav = kitInsets().nav
     val pane = LocalKitPane.current
+    val dock = LocalKitDock.current
     val alone = when {
+        pane == null && dock == KitDock.None -> FadeNone
         pane == null -> FadeAlone
         pane.isTwoColumn -> FadeSplit - nav
+        clearsDock(pane) -> FadeAlone
         else -> PaneSpace
     }
-    val hasDock = LocalKitDock.current == KitDock.Tabs
+    val hasDock = dock == KitDock.Tabs
     val solidAt = if (!hasDock && nav > ThreeButtons) .42f else .82f
     Box(
         modifier
