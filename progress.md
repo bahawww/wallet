@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 22.13 WIB. Cabang `cursor/fix-stage6-gagal-3966`, kode terakhir `433e09e9`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`, mergeable. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
+Keadaan 29 Desember 2026, 22.49 WIB. Cabang `cursor/fix-stage6-gagal-3966`, kode terakhir `433e09e9`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`, mergeable. PR [#11](https://github.com/bahawww/wallet/pull/11) sudah di-merge ke `wallet-3` oleh Bahar, 22.48 WIB. `main` masih Wallet 2.0.
 
 Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
 
@@ -17,7 +17,7 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 | 6 langkah 1: rel, dialog, HP mendatar | Kode selesai |
 | 6 langkah 2: dua panel | Kode ada. Gerbang 22 gambar `tablet-*` LOLOS belum lulus |
 | 6 langkah 3: engsel | Kode ada. Disimulasikan di Paparazzi. Perangkat lipat belum |
-| 7 bersih-bersih, versi, uji naik | Belum, sesuai permintaan |
+| 7 bersih-bersih, versi, uji naik | Belum dikerjakan di sesi ini. Di `wallet-3` sudah ada commit `4bbed3cd` "Remove the interface of 2.0..." |
 
 ## Sudah di langkah 2
 
@@ -85,4 +85,5 @@ Yang masih terukur:
 ## Menunggu izin
 
 - Merge ke `main`, tag, rilis.
-- CI PR #11 dan PR #12: belum ada check yang terlapor.
+- CI PR #12: belum ada check yang terlapor.
+- `wallet-3` sekarang di `4bbed3cd`. Di atas commit cabang ini ada `0d58b0a5` (ketuk kiri mengganti daftar di kanan) dan `4bbed3cd` (buang antarmuka 2.0, versi 3.0).
