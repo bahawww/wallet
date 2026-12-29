@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 20.07 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
+Keadaan 29 Desember 2026, 20.08 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#12](https://github.com/bahawww/wallet/pull/12) terbuka, base `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
 
 Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
 
@@ -29,7 +29,7 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 - Form di bawah layar lain tidak mengambil tombol kembali layar itu.
 - Sel kategori Transaksi baru dua kolom 76 dp.
 - Amplop Budget di panel kiri memakai jarak kolom 18 dp.
-- Keterangan baris kit tanpa `tnum`. Pudar tanpa dock 102 dp.
+- Keterangan baris kit tanpa `tnum`. Pudar halaman tanpa dock: inset nav + 30. AddOnly tetap 102.
 - Tombol papan 40 dp kalau tinggi jendela di bawah 480 dp.
 - `EditAccountPage` dan `EditCategoryPage` memakai `kitInsets()`.
 - Ikon tagihan: `kitLogoOf`, kalau null ikon kategori (`06`). Arisan di `beranda-telat3-l` sekarang struk, HALUS.
@@ -45,7 +45,9 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 
 ## Belum
 
-Gerbang RENCANA tahap 6: 22 gambar `tablet-*` LOLOS. `cek.py` sekarang: LOLOS 1, HALUS 10, GAGAL 11.
+Gerbang RENCANA tahap 6: 22 gambar `tablet-*` LOLOS. `cek.py` tablet sekarang: LOLOS 1, HALUS 10, GAGAL 11.
+
+`cek.py` lain, 20.08 WIB: Beranda LOLOS 1, HALUS 25, GAGAL 4. Akun LOLOS 9, HALUS 34, GAGAL 0. Langganan LOLOS 6, HALUS 36, GAGAL 3.
 
 HALUS: `tablet-840-besar-l`, `tablet-kategori-l`, `tablet-lainnya-l`, `tablet-langganan-l`, `tablet-laporan-l`, `tablet-lipat-tambah-l`, `tablet-mendatar-l`, `tablet-setting-l`, `tablet-tambah-d`, `tablet-tegak-l`.
 
@@ -61,7 +63,8 @@ Yang masih terukur:
 - `beranda-kosong-k`: sisa kotak di teks saku, judul ajakan dekat gambar.
 - `beranda-minus-k` 7, `beranda-panjang-k` 1: geser kecil di -k.
 - `tombol3-beranda-l`: tombol navigasi sistem tidak tergambar di Paparazzi.
-- Folder akun: GAGAL 0. Folder langganan: `langganan-*` tidak lagi GAGAL. Sisa GAGAL `semua-jadwal-k`, `-hapus-l`, `-tahan-d`.
+- Folder akun: GAGAL 0, termasuk semua `saldo-*` dan `akun-kosong-l`.
+- Folder langganan: `langganan-*` tidak lagi GAGAL. Sisa GAGAL `semua-jadwal-k` 4, `semua-jadwal-hapus-l` 27, `semua-jadwal-tahan-d` 4.
 
 Baris `TANYA.md` bertanda "ikut spec" yang soal rupa belum semua dibalik ke gambar.
 
@@ -81,4 +84,4 @@ Baris `TANYA.md` bertanda "ikut spec" yang soal rupa belum semua dibalik ke gamb
 ## Menunggu izin
 
 - Merge ke `main`, tag, rilis.
-- CI PR #11: belum ada check yang terlapor.
+- CI PR #11 dan PR #12: belum ada check yang terlapor.
