@@ -153,7 +153,6 @@ class TabletShot : KitShot() {
         width = 1280,
         height = 800,
         frame = KitFrame.D,
-        selected = TransactionsScreen(accountId = TabletPages.bcaId),
     ) {
         Two { TransactionsUi(TabletPages.bca()) }
         KitDialog(isTwoColumn = false, onDismiss = {}) {

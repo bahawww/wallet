@@ -377,7 +377,8 @@ internal fun (@Composable () -> Unit).flying(key: String?): @Composable () -> Un
 
 /**
  * The layout of a row. With a large font (k >= 1.5) the value goes to its own line below the name, its second line
- * stands at the right of it, and the name may take three lines.
+ * stands at the right of it, and the name may take three lines. The opens arrow stays centered on the right.
+ * [end] stays centered too, unless that value line is shown: then [end] sits on the name line.
  */
 @Composable
 internal fun RowFrame(
@@ -389,6 +390,8 @@ internal fun RowFrame(
     end: (@Composable () -> Unit)?,
 ) {
     val isLarge = Kit.window.besar
+    val hasValueLine = words.value != null || words.subvalue != null
+    val endOnName = isLarge && end != null && hasValueLine
     Row(
         modifier = modifier.heightIn(min = minHeight).bothSides(RowPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -398,8 +401,12 @@ internal fun RowFrame(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Lead(tile)
                     Names(words, lines = 3, Modifier.weight(1f))
+                    if (endOnName) {
+                        Spacer(Modifier.width(KitSize.RowGap))
+                        end()
+                    }
                 }
-                if (words.value != null || words.subvalue != null) {
+                if (hasValueLine) {
                     val start = if (tile != null) KitSize.Tile + KitSize.RowGap else 0.dp
                     // Rounded down, because the names above are already rounded
                     val top = with(LocalDensity.current) { floor(NamesGap.toPx()).toDp() }
@@ -413,7 +420,7 @@ internal fun RowFrame(
         } else {
             Lead(tile)
             Names(words, lines = 2, Modifier.weight(1f))
-            if (words.value != null || words.subvalue != null) {
+            if (hasValueLine) {
                 Spacer(Modifier.width(KitSize.RowGap))
                 Column(horizontalAlignment = Alignment.End) {
                     words.value?.let { Value(it, words.valueStyle) }
@@ -421,7 +428,7 @@ internal fun RowFrame(
                 }
             }
         }
-        if (end != null) {
+        if (end != null && !endOnName) {
             Spacer(Modifier.width(KitSize.RowGap))
             end()
         }

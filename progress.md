@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026, 16.42 WIB. Cabang `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
+Keadaan 29 Desember 2026, 18.32 WIB. Cabang `cursor/fix-stage6-gagal-3966`, dari `wallet-3-grok`. PR [#11](https://github.com/bahawww/wallet/pull/11) terbuka, base `wallet-3`.
 
 Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan rilis menunggu izin.
 
@@ -32,26 +32,33 @@ Tujuan sesi: selesaikan tahap 1–6. Tahap 7 belum. Merge ke `main`, tag, dan ri
 - Keterangan baris kit tanpa `tnum`. Pudar tanpa dock 102 dp.
 - Tombol papan 40 dp kalau tinggi jendela di bawah 480 dp.
 - `EditAccountPage` dan `EditCategoryPage` memakai `kitInsets()`.
-- Ikon tagihan pemasukan memakai ikon kategori, sesuai gambar Gaji dan Freelance.
+- Ikon tagihan: `kitLogoOf`, kalau null ikon kategori (`06`). Arisan di `beranda-telat3-l` sekarang struk, HALUS.
 - Jarak judul hari pertama di layar pendek 4 dp. Di `tablet-beranda-l` jarak ubin Telat ke "Hari ini" sekarang 16 dp, sama dengan gambar. Sebelumnya 20 dp.
 - Gambar acuan lama dan `tablet-tambah` direkam ulang setelah izin.
 - `transaksi-baru-mendatar-l` dilihat: susunan sama, nama kategori utuh, tombol papan 40 dp.
+- `tablet-form-d` LOLOS. Kartu BCA di panel kiri tidak naik, sesuai gambar.
+- Mode besar: panah lipat Telat di baris nama. Panah `opens` tetap di tengah kanan. `beranda-huruf160-l` HALUS. `akun-besar-l` tetap HALUS.
+- Baris ajakan layar pendek min 58. Judul `tablet-kosong-l` dekat gambar. Sisa kotak di teks saku.
 
 ## Belum
 
-Gerbang RENCANA tahap 6: 22 gambar `tablet-*` LOLOS. `cek.py` sekarang: LOLOS 0, HALUS 10, GAGAL 12.
+Gerbang RENCANA tahap 6: 22 gambar `tablet-*` LOLOS. `cek.py` sekarang: LOLOS 1, HALUS 10, GAGAL 11.
 
 HALUS: `tablet-840-besar-l`, `tablet-kategori-l`, `tablet-lainnya-l`, `tablet-langganan-l`, `tablet-laporan-l`, `tablet-lipat-tambah-l`, `tablet-mendatar-l`, `tablet-setting-l`, `tablet-tambah-d`, `tablet-tegak-l`.
 
-GAGAL: `tablet-akun-l` 24, `tablet-beranda-l/d` 24, `tablet-budget-l/d` 4, `tablet-form-d` 64, `tablet-kosong-l` 39, `tablet-lembar-l` 13, `tablet-lipat-l` 24, `tablet-menu-l` 261, `tablet-tambah-l` 10, `tablet-tren-d` 52.
+LOLOS: `tablet-form-d`.
+
+GAGAL: `tablet-akun-l` 24, `tablet-beranda-l/d` 24, `tablet-budget-l/d` 4, `tablet-kosong-l` 8, `tablet-lembar-l` 13, `tablet-lipat-l` 24, `tablet-menu-l` 261, `tablet-tambah-l` 10, `tablet-tren-d` 52.
 
 Yang masih terukur:
-- `tablet-beranda-l`: teks saku snapshot 2 sampai 5 px lebih tinggi daripada gambar. Pintu 2 px lebih rendah.
-- `tablet-kosong-l`: "Isi saldo Tunai" snapshot 8 px lebih rendah. Gambar dan snapshot sama-sama tidak menampilkan "Catat transaksi pertama".
+- `tablet-beranda-l/d`, `tablet-akun-l`, `tablet-lipat-l`, `tablet-tambah-l`, `tablet-lembar-l`, `tablet-kosong-l`: teks saku snapshot sekitar 2 px lebih tinggi daripada gambar. Padding saku pendek 15 dp sama dengan paket desain. `beranda-l` HALUS dengan geser yang sama.
 - `tablet-budget-l/d`: angka "1.280.000" sama, beda di tepi raster angka.
 - `tablet-menu-l`: blur gambar tidak tergambar di Paparazzi.
-- `tablet-tren-d`: batang hari yang ditahan sejajar dalam 1 px. Sisa kotak di chart belum ditutup.
-- `beranda-kosong-k`: baris kedua snapshot masih lebih rendah daripada gambar.
+- `tablet-tren-d`: batang gambar berakhir sekitar y 743, snapshot y 751. Telepon `tren-d` batang snapshot y 751, gambar y 752. Menggeser `DailyBars` akan merusak gambar telepon.
+- `beranda-kosong-k`: sisa kotak di teks saku, judul ajakan dekat gambar.
+- `beranda-minus-k` 7, `beranda-panjang-k` 1: geser kecil di -k.
+- `tombol3-beranda-l`: tombol navigasi sistem tidak tergambar di Paparazzi.
+- `langganan-telat2-l` 9, `langganan-skipsemua-l` 8: Kas kelas di gambar gelembung `kit_chat`. Sekarang ikon kategori Tagihan.
 
 Baris `TANYA.md` bertanda "ikut spec" yang soal rupa belum semua dibalik ke gambar.
 
@@ -59,8 +66,8 @@ Baris `TANYA.md` bertanda "ikut spec" yang soal rupa belum semua dibalik ke gamb
 
 - `assembleDebug` dan `detekt`: LULUS
 - uji unit modul yang diubah: LULUS. `CategoriesViewModelTest` timeout saat mesin penuh, diulang sendiri, LULUS
-- `verifyPaparazziDebug`: snapshot cocok. Satu putaran penuh timeout di `CategoriesViewModelTest`; diulang sendiri, LULUS
-- `LoansShot` dan `SheetsPaparazziTest` lulus setelah rekam ulang
+- `verifyPaparazziDebug`: LULUS setelah `CategoriesViewModelTest` diulang sendiri
+- `cek-kit` berkas yang diubah: LOLOS
 
 ## BELUM DICEK
 

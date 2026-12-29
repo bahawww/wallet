@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
@@ -28,7 +27,6 @@ import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ui.component.edit.rememberAmountEntry
 import com.ivy.ui.R
-import com.ivy.ui.kit.KitIcon
 import com.ivy.ui.kit.benda.AccountFace
 import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.frame.ConfirmPopup
@@ -38,7 +36,6 @@ import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.kitBankOf
 import com.ivy.ui.kit.kitCardColor
-import com.ivy.ui.kit.kitIconFor
 import com.ivy.ui.kit.kitIconOf
 import com.ivy.ui.kit.model.AccountUi
 import com.ivy.ui.kit.model.BillUi
@@ -61,11 +58,9 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Currency
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 private const val DefaultCategoryIcon = "kit_cat_tag"
-private val IconsByName = ConcurrentHashMap<Pair<Locale, String>, KitIcon>()
 private const val CoffeeWord = "kopi"
 private const val Cent = .005
 private val PopupTileSize = 60.dp
@@ -185,7 +180,7 @@ fun Transaction.toBill(
         amount = value.amount.value,
         currency = value.asset.code,
         category = category?.name?.value,
-        icon = billIcon(name, category, income = this is Income),
+        icon = billIcon(name, category),
         account = accounts[account]?.name?.value,
         every = every,
         isIncome = this is Income,
@@ -193,23 +188,11 @@ fun Transaction.toBill(
     )
 }
 
-/** By the name, else the one of the category. Null = the first letter. Income pictures use the category icon. */
-private fun billIcon(name: String, category: Category?, income: Boolean): Int? {
-    // The search goes through the names of all icons, in the language of the app
-    @Suppress("DEPRECATION")
-    val byName = when {
-        name.isEmpty() || income -> null
-        else -> IconsByName.getOrPut(Locale.getDefault() to name) {
-            kitIconFor(name) { runCatching { stringRes(it) }.getOrDefault("") }
-        }
-    }
-    return when {
-        name.isEmpty() -> R.drawable.kit_cat_question
-        // Income pictures (Gaji, Freelance) show the category icon, not the name match
-        byName != null && byName.id != DefaultCategoryIcon -> byName.res
-        category != null -> iconRes(category.icon?.id ?: DefaultCategoryIcon)
-        else -> null
-    }
+/** The icon of the category. Null = the first letter. The tile asks `kitLogoOf` before this (06). */
+private fun billIcon(name: String, category: Category?): Int? = when {
+    name.isEmpty() -> R.drawable.kit_cat_question
+    category != null -> iconRes(category.icon?.id ?: DefaultCategoryIcon)
+    else -> null
 }
 
 /** Newest day first, the order within a day stays. Totals: DayHeader of 03, [value] = amount in the currency of the app with its sign, null = does not count. */

@@ -26,8 +26,8 @@
 - `layar/cari.md` "Langganan <bulan>": bulan jatuh temponya atau bulan dibayarnya? Sementara: jatuh tempo (`paidForDateTime`), kalau kosong tanggal transaksinya.
 - `layar/cari.md` pill "Hapus": di gambar padding samping 14, `03` 16/16. Sementara: ikut 03, jadi `cari-l/d/k` dan `-tidak-ada` GAGAL di tepi pill itu.
 - `layar/cari.md` "tanpa koreksi otomatis": SearchField di `04` tidak punya pilihan keyboard, jadi belum bisa diatur. Tambahkan di kit?
-- `layar/beranda.md`, gambar `beranda-kosong-k`: baris ajakan di layar pendek tergambar lebih rendah daripada 62 (`03` KitRow, tinggi min 62). Sementara: ikut 03, jadi `beranda-kosong-k` juga GAGAL di baris itu. Di layar pendek 56?
-- `beranda-telat3-l`: ikon Arisan di gambar = ikon kategorinya (struk), `KitMappers.billIcon` menebak dari nama (salaman). Sementara ikut tebakan nama; mana yang berlaku?
+- `layar/beranda.md`, gambar `beranda-kosong-k`: baris ajakan di layar pendek sekarang min 58, judulnya dekat gambar. Sisa GAGAL di teks saku. `03` KitRow tetap min 62.
+- `beranda-telat3-l`: ikon Arisan di gambar = ikon kategorinya (struk). Sekarang ikut gambar dan `06`: `kitLogoOf`, kalau null ikon kategori. `beranda-telat3-l` HALUS.
 - `layar/akun.md` "Belum ada akun": `kit_card` 20, di `akun-kosong-l` ikonnya 24. Sementara: ikut spec, gambar itu GAGAL di ikon dan teksnya. Mana yang dipakai?
 - `layar/akun.md` lembar Saldo cadangan: di `akun-cadangan-l/d` angka besarnya berjarak 14/28 (halaman), `03` BigNumber lembar 6/18. Sementara: ikut gambar. Benar?
 - `layar/akun-edit.md` popup hapus "Transfer terjadwal ... ikut dihitung": aturan jadwal tidak bisa berupa transfer. Sementara: transfer belum dibayar dari/ke akun itu dihitung sebagai "langganan". Benar?
@@ -35,7 +35,7 @@
 - `transaksi-baru-minus-k`: angka panjang yang mengecil bergeser 1 dp dari gambar. Dibiarkan.
 - `transaksi-baru-besar-l` (2x): nama kategori di deret di gambar sekitar 18, `layar/transaksi-baru.md` 13 maks 4% W. Sementara: ikut spec.
 - `beranda-k`, `-panjang-k`, `-minus-k` (360 dp, huruf 1,3): baris Telat di gambar sekitar 2 dp lebih pendek daripada hasil `03` KitRow (padding 9, isi dua baris), dan semua di bawahnya ikut bergeser 2 sampai 4 dp. Sementara: ikut 03, jadi ketiganya GAGAL.
-- `beranda-huruf160-l`: panah Telat di gambar sejajar nama, `03` "Mode besar" dan `layar/beranda.md` menulis tengah baris. Sementara: ikut spec.
+- `beranda-huruf160-l`: panah lipat Telat di gambar sejajar nama. Sekarang panah lipat (`end`) di baris nama saat mode besar dan ada baris nilai. Panah `opens` tetap di tengah kanan, sesuai `03`. `beranda-huruf160-l` HALUS.
 - `saldo-januari-l`, `saldo-huruf160-l`: angka tanggal di gambar tidak berlebar sama (tanpa `tnum`), gaya kit di `01` bertanda t. Sementara: ikut 01.
 - `lembar-periode-*` judul lembar dengan panah kembali mulai di 54, `filter-*` di 56. Sementara: masing-masing ikut gambarnya (`KitSheet(afterBack)`).
 - `cari-lagi-l`: blur bar atas belum tergambar pada satu bingkai uji sesudah digulir. Dilihat di emulator atau HP pada tahap 7.

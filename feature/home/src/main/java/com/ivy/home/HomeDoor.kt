@@ -80,6 +80,9 @@ private val CloseOut = 13.dp
 private val CloseIcon = 18.dp
 private val ArrowGap = 8.dp
 private val OverdueRowHeight = 56.dp
+
+/** Short screens draw the invitation rows shorter than KitSize.Row, as the pictures show. */
+private val InviteRowShort = 58.dp
 private val PillsStart = KitSize.Tile + KitSize.RowGap
 private val PillsTop = 2.dp
 private val PillsBottom = 8.dp
@@ -153,6 +156,7 @@ private fun FirstTransactionRow(list: HomeList, modifier: Modifier = Modifier) {
         title = stringResource(R.string.k3_frame_first_transaction),
         modifier = modifier,
         tile = { PlainTile(R.drawable.kit_plus) },
+        minHeight = if (list.isShort) InviteRowShort else KitSize.Row,
         onClick = {
             list.onEvent(HomeEvent.Open(EditTransactionScreen(null, TransactionType.EXPENSE)))
         },
@@ -166,6 +170,7 @@ private fun FillRow(account: AccountUi, list: HomeList, modifier: Modifier = Mod
         title = stringResource(R.string.k3_account_fill, account.name),
         modifier = modifier,
         tile = { PlainTile(icon) },
+        minHeight = if (list.isShort) InviteRowShort else KitSize.Row,
         onClick = { list.sheets.fill = account },
     )
 }
