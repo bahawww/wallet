@@ -12,7 +12,7 @@ import com.ivy.legacy.utils.normalizeExpression
 import com.ivy.ui.kit.model.KitEntry
 import com.ivy.ui.kit.model.KitKey
 import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.wallet.ui.theme.modal.edit.calculate
+import com.ivy.legacy.ui.component.edit.calculate
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat

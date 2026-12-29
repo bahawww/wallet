@@ -1,6 +1,7 @@
 package com.ivy.categories
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,21 +79,20 @@ class CategoriesViewModel @Inject constructor(
     )
     private var loading: Job? = null
 
-    init {
-        viewModelScope.launch {
+    @Composable
+    override fun uiState(): CategoriesScreenState {
+        LaunchedEffect(Unit) {
             dataObserver.writeEvents.collect { event ->
                 if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.CategoryChange) {
                     load()
                 }
             }
         }
+        return state.copy(
+            isCompact = features.compactCategoriesMode.asEnabledState(),
+            isSearchOn = features.showCategorySearchBar.asEnabledState(),
+        )
     }
-
-    @Composable
-    override fun uiState(): CategoriesScreenState = state.copy(
-        isCompact = features.compactCategoriesMode.asEnabledState(),
-        isSearchOn = features.showCategorySearchBar.asEnabledState(),
-    )
 
     override fun onEvent(event: CategoriesScreenEvent) {
         when (event) {

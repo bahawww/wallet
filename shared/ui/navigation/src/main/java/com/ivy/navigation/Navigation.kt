@@ -272,13 +272,6 @@ class Navigation @Inject constructor() {
   }
 }
 
-/** A stack that says when it changes: all that the 2.0 modals do with it is add and remove. */
-private class ObservedStack<T>(private val onChange: () -> Unit) : Stack<T>() {
-  override fun add(element: T): Boolean = super.add(element).also { onChange() }
-
-  override fun remove(element: T): Boolean = super.remove(element).also { onChange() }
-}
-
 /**
  * One opening of a screen and how deep it is. A deeper screen is always drawn above the others.
  * Not a data class: the same screen opened twice must not continue with the state of the first one.

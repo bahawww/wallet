@@ -1,4 +1,4 @@
-package com.ivy.wallet.ui.theme.modal.edit
+package com.ivy.legacy.ui.component.edit
 
 import com.ivy.legacy.utils.formatInputAmount
 import com.ivy.legacy.utils.normalizeExpression

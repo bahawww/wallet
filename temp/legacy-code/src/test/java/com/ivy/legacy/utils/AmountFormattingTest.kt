@@ -1,7 +1,7 @@
 package com.ivy.legacy.utils
 
-import com.ivy.wallet.ui.theme.modal.edit.calculate
-import com.ivy.wallet.ui.theme.modal.edit.formatExpression
+import com.ivy.legacy.ui.component.edit.calculate
+import com.ivy.legacy.ui.component.edit.formatExpression
 import com.ivy.legacy.ui.component.edit.formatNumber
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
