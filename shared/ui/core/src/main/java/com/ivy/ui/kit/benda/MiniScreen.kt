@@ -29,10 +29,11 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.ivy.ui.kit.frame.LocalKitPane
-import com.ivy.ui.kit.frame.LocalKitScreen
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitTheme
+import com.ivy.ui.kit.frame.LocalKitFly
+import com.ivy.ui.kit.frame.LocalKitPane
+import com.ivy.ui.kit.frame.LocalKitScreen
 import kotlin.math.roundToInt
 
 /** Heights of the system bars for a screen that is not on the real window. */
@@ -61,6 +62,8 @@ fun MiniScreen(dark: Boolean, clock: String, content: @Composable () -> Unit) {
         LocalKitInsets provides KitInsets(44.dp, 18.dp),
         LocalKitPane provides null,
         LocalKitScreen provides null,
+        // A picture: nothing flies between it and the page before
+        LocalKitFly provides null,
         // Kit.calm: everything starts in its final state
         LocalInspectionMode provides true,
     ) {
