@@ -60,34 +60,45 @@ fun kitMove(
     return if (shares && (move == KitMove.Push || move == KitMove.Pop)) KitMove.Melt else move
 }
 
+/** Total duration of this move, so a seekable transition does not snap before measure creates deferred specs. */
+fun KitMove.durationMillis(): Int = when (this) {
+    KitMove.None -> 0
+    KitMove.Push, KitMove.Pop, KitMove.Rise -> KitTime.Page
+    KitMove.Sink -> KitTime.PageDown
+    KitMove.TabNext, KitMove.TabPrevious, KitMove.Swap -> KitTime.TabIn + KitTime.TabInDelay
+    KitMove.Melt -> KitTime.Fly
+}
+
 /** [tabShift] = 20.dp in px. The incoming page is on top, except for Pop and Sink. */
-fun KitMove.transform(tabShift: Int): ContentTransform {
-    val page = tween<androidx.compose.ui.unit.IntOffset>(420, easing = KitCurve.Move)
-    val sink = tween<androidx.compose.ui.unit.IntOffset>(360, easing = KitCurve.Move)
+fun KitMove.transform(tabShift: Int, isRtl: Boolean = false): ContentTransform {
+    val page = tween<androidx.compose.ui.unit.IntOffset>(KitTime.Page, easing = KitCurve.Move)
+    val sink = tween<androidx.compose.ui.unit.IntOffset>(KitTime.PageDown, easing = KitCurve.Move)
+    val dir = if (isRtl) -1 else 1
     fun tab(sign: Int) = ContentTransform(
-        fadeIn(tween(320, 40, KitCurve.Move)) + slideInHorizontally(tween(320, 40, KitCurve.Move)) { sign * tabShift },
-        fadeOut(tween(110, 0, KitCurve.Out)) +
-            slideOutHorizontally(tween(110, 0, KitCurve.Out)) { -sign * tabShift },
+        fadeIn(tween(KitTime.TabIn, KitTime.TabInDelay, KitCurve.Move)) +
+            slideInHorizontally(tween(KitTime.TabIn, KitTime.TabInDelay, KitCurve.Move)) { sign * tabShift },
+        fadeOut(tween(KitTime.TabOut, 0, KitCurve.Out)) +
+            slideOutHorizontally(tween(KitTime.TabOut, 0, KitCurve.Out)) { -sign * tabShift },
         sizeTransform = null,
     )
     return when (this) {
         KitMove.None -> ContentTransform(fadeIn(tween(0)), fadeOut(tween(0)), sizeTransform = null)
         KitMove.Push -> ContentTransform(
-            slideInHorizontally(page) { it },
-            slideOutHorizontally(page) { -it * 24 / 100 },
+            slideInHorizontally(page) { dir * it },
+            slideOutHorizontally(page) { -dir * it * 24 / 100 },
             1f,
             null,
         )
         KitMove.Pop -> ContentTransform(
-            slideInHorizontally(page) { -it * 24 / 100 },
-            slideOutHorizontally(page) { it },
+            slideInHorizontally(page) { -dir * it * 24 / 100 },
+            slideOutHorizontally(page) { dir * it },
             -1f,
             null,
         )
         // The page below a rising page does not move: it only has to stay until the end
         KitMove.Rise -> ContentTransform(
             slideInVertically(page) { it },
-            fadeOut(tween(1, 419)),
+            fadeOut(tween(1, KitTime.Page - 1)),
             1f,
             null,
         )
@@ -101,8 +112,8 @@ fun KitMove.transform(tabShift: Int): ContentTransform {
         KitMove.TabPrevious -> tab(-1)
         KitMove.Swap -> tab(0)
         KitMove.Melt -> ContentTransform(
-            fadeIn(tween(300, 80, KitCurve.Out)),
-            fadeOut(tween(160, 0, KitCurve.Out)),
+            fadeIn(tween(KitTime.MeltIn, KitTime.MeltInDelay, KitCurve.Out)),
+            fadeOut(tween(KitTime.MeltOut, 0, KitCurve.Out)),
             sizeTransform = null,
         )
     }
@@ -121,9 +132,9 @@ fun Modifier.edgeBackPage(
     leaving: () -> Float = { 0f },
 ): Modifier = graphicsLayer {
     val p = progress().coerceIn(0f, 1f)
-    if (p == 0f) return@graphicsLayer
-    val g = 1f - (1f - p) * (1f - p)
     val out = leaving().coerceIn(0f, 1f)
+    if (p == 0f && out == 0f) return@graphicsLayer
+    val g = 1f - (1f - p) * (1f - p)
     val limit = 60.dp.toPx()
     val x = side() * (size.width * 0.05f - 8.dp.toPx()) * g
     val y = dragY().coerceIn(-limit, limit) * 0.14f * g

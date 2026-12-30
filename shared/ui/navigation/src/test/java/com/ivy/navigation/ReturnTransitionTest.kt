@@ -1,0 +1,92 @@
+package com.ivy.navigation
+
+import androidx.activity.BackEventCompat
+import androidx.compose.runtime.MonotonicFrameClock
+import com.ivy.ui.kit.KitMove
+import com.ivy.ui.kit.KitPlace
+import com.ivy.ui.kit.KitRoot
+import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.durationMillis
+import com.ivy.ui.kit.kitMove
+import com.ivy.ui.kit.transform
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import org.junit.Test
+
+class ReturnTransitionTest {
+
+    @Test
+    fun `returning from a More page uses full page duration and calm uses zero`() {
+        val more = KitPlace(root = KitRoot.More, dockTab = 2)
+        val budget = KitPlace(root = null, dockTab = 2)
+
+        val move = kitMove(from = budget, to = more, goingBack = true, shares = false, animate = true)
+        move shouldBe KitMove.Pop
+        move.durationMillis() shouldBe KitTime.Page
+
+        val calm = kitMove(from = budget, to = more, goingBack = true, shares = false, animate = false)
+        calm shouldBe KitMove.None
+        calm.durationMillis() shouldBe 0
+    }
+
+    @Test
+    fun `push and pop transforms mirror cleanly in RTL`() {
+        KitMove.Pop.transform(tabShift = 20, isRtl = false) shouldNotBe
+            KitMove.Pop.transform(tabShift = -20, isRtl = true)
+        KitMove.Push.transform(tabShift = 20, isRtl = false) shouldNotBe
+            KitMove.Push.transform(tabShift = -20, isRtl = true)
+    }
+
+    @Test
+    fun `edge back commit and cancel leave zero leftover offset`() = runTest {
+        val edge = EdgeBack()
+        val entry = ScreenEntry(BudgetScreen, depth = 2, id = 2)
+        val clock = StepFrameClock()
+
+        withContext(clock) {
+            edge.start(entry, BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_LEFT))
+            edge.move(BackEventCompat(80f, 120f, 0.4f, BackEventCompat.EDGE_LEFT))
+            edge.progress shouldBe 0.4f
+
+            edge.leave()
+            edge.isDone shouldBe true
+            edge.leaving.value shouldBe 1f
+
+            edge.end()
+            edge.isOn shouldBe false
+            edge.isDone shouldBe false
+            edge.progress shouldBe 0f
+
+            // Fast gesture committed before progress advances still animates leave cleanly
+            edge.start(entry, BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_LEFT))
+            edge.leave()
+            edge.leaving.value shouldBe 1f
+            edge.end()
+            edge.progress shouldBe 0f
+
+            // Canceled gesture returns progress to zero before ending
+            edge.start(entry, BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_LEFT))
+            edge.move(BackEventCompat(40f, 100f, 0.3f, BackEventCompat.EDGE_LEFT))
+            edge.cancel()
+            edge.progress shouldBe 0f
+            edge.end()
+            edge.isOn shouldBe false
+            edge.progress shouldBe 0f
+        }
+    }
+
+    private class StepFrameClock : MonotonicFrameClock {
+        private var timeNanos = 0L
+
+        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+            timeNanos += FrameStepNanos
+            return onFrame(timeNanos)
+        }
+    }
+
+    private companion object {
+        const val FrameStepNanos = 16_000_000L
+    }
+}

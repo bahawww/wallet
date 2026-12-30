@@ -27,6 +27,7 @@ import com.ivy.ui.kit.css
 import com.ivy.ui.kit.edgeBackPage
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitTween
+import kotlinx.coroutines.Job
 
 /** The back gesture of Android 14 while it shows the screen below ("EdgeBack" in 02-kerangka). */
 @Stable
@@ -38,6 +39,7 @@ internal class EdgeBack {
     private var side by mutableIntStateOf(1)
     private var startY = 0f
     private var dragY by mutableFloatStateOf(0f)
+    private var returning: Job? = null
     val leaving = Animatable(0f)
 
     /** The screen below is in place already: the step back that follows has no transition of its own. */
@@ -46,7 +48,18 @@ internal class EdgeBack {
 
     val isOn: Boolean get() = page != null
 
+    fun setReturn(job: Job) {
+        returning?.cancel()
+        returning = job
+    }
+
+    fun cancelReturn() {
+        returning?.cancel()
+        returning = null
+    }
+
     suspend fun start(screen: ScreenEntry, event: BackEventCompat) {
+        cancelReturn()
         leaving.snapTo(0f)
         side = if (event.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
         startY = event.touchY
@@ -74,8 +87,10 @@ internal class EdgeBack {
     }
 
     fun end() {
+        cancelReturn()
         page = null
         progress = 0f
+        dragY = 0f
         isDone = false
     }
 
@@ -90,12 +105,12 @@ internal class EdgeBack {
     @Suppress("MagicNumber")
     fun movingShadow(): Modifier = Modifier.graphicsLayer {
         val p = progress.coerceIn(0f, 1f)
-        if (p == 0f) {
+        val out = leaving.value.coerceIn(0f, 1f)
+        if (p == 0f && out == 0f) {
             alpha = 0f
             return@graphicsLayer
         }
         val g = 1f - (1f - p) * (1f - p)
-        val out = leaving.value
         val limit = 60.dp.toPx()
         val x = side * (size.width * 0.05f - 8.dp.toPx()) * g
         val y = dragY.coerceIn(-limit, limit) * 0.14f * g
@@ -133,7 +148,7 @@ internal fun BoxScope.EdgePage(edge: EdgeBack, content: @Composable () -> Unit) 
         edge.movingPage()
             .drawWithContent {
                 drawContent()
-                if (edge.progress > 0f) {
+                if (edge.progress > 0f || edge.leaving.value > 0f) {
                     drawRoundRect(line, cornerRadius = CornerRadius(36.dp.toPx()), style = Stroke(1.dp.toPx()))
                 }
             }

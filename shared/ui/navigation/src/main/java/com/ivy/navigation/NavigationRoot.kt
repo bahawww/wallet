@@ -11,8 +11,10 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -37,7 +39,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
@@ -66,6 +70,7 @@ import com.ivy.ui.kit.KitMove
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.KitRoot
 import com.ivy.ui.kit.doubleTapGuard
+import com.ivy.ui.kit.durationMillis
 import com.ivy.ui.kit.frame.KitFly
 import com.ivy.ui.kit.frame.KitFlyPage
 import com.ivy.ui.kit.frame.LocalKitFly
@@ -73,7 +78,6 @@ import com.ivy.ui.kit.kitMove
 import com.ivy.ui.kit.transform
 import com.ivy.ui.motion.LocalScreenVisibilityScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @SuppressLint("ComposeCompositionLocalUsage")
@@ -142,7 +146,9 @@ fun NavigationRoot(
     val dialog = change.to?.takeIf { it !== target }
     val state = remember { SeekableTransitionState(target) }
     val calm = Kit.calm
-    val tabShift = with(LocalDensity.current) { 20.dp.roundToPx() }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val tabShift = with(LocalDensity.current) { 20.dp.roundToPx() } * if (isRtl) -1 else 1
+    val latestPlace by rememberUpdatedState(place)
     var changedAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
 
     fun sweep() {
@@ -154,14 +160,7 @@ fun NavigationRoot(
 
     LaunchedEffect(change, isWide) {
         changedAt = SystemClock.uptimeMillis()
-        if (edge.isDone) {
-            state.snapTo(target)
-            edge.end()
-        } else {
-            // A step that came while the finger was still on the way
-            if (edge.isOn) edge.end()
-            state.animateTo(target) // kit-ok: each move takes its own time and curve from kitMove
-        }
+        moveToTarget(state, target, edge, latestPlace, pages, calm)
         sweep()
     }
 
@@ -184,7 +183,7 @@ fun NavigationRoot(
         ) {
             val transition = rememberTransition(state, label = "screen")
             transition.AnimatedContent(
-                transitionSpec = { screenTransform(place, pages, edge, calm, tabShift) }
+                transitionSpec = { screenTransform(place, pages, edge, calm, tabShift, isRtl) }
             ) { entry ->
                 val id = entry?.id ?: NoScreen
                 DisposableEffect(id) {
@@ -266,12 +265,65 @@ internal fun ScreenDialog(
     }
 }
 
+@Suppress("LongParameterList")
+private suspend fun moveToTarget(
+    state: SeekableTransitionState<ScreenEntry?>,
+    target: ScreenEntry?,
+    edge: EdgeBack,
+    place: (Screen) -> KitPlace,
+    pages: Pages,
+    calm: Boolean,
+) {
+    edge.cancelReturn()
+    if (edge.isDone) {
+        state.snapTo(target)
+        edge.end()
+        return
+    }
+    // A step that came while the finger was still on the way
+    if (edge.isOn) edge.end()
+    if (state.currentState === target && state.targetState === target) return
+    val from = if (state.currentState === target) state.targetState else state.currentState
+    val duration = moveBetween(from, target, place, pages, calm).durationMillis()
+    if (duration == 0) {
+        state.snapTo(target)
+    } else {
+        // SeekableTransitionState reads child durations before measure; drive it explicitly
+        val spec = tween<Float>(duration, easing = LinearEasing) // kit-ok: each move applies its own curve
+        state.animateTo(target, spec)
+    }
+}
+
+private fun moveBetween(
+    from: ScreenEntry?,
+    to: ScreenEntry?,
+    place: (Screen) -> KitPlace,
+    pages: Pages,
+    calm: Boolean,
+): KitMove {
+    if (from == null || to == null) return KitMove.None
+    val goingBack = from.depth > to.depth
+    return kitMove(
+        from = place(from.screen),
+        to = place(to.screen),
+        goingBack = goingBack,
+        shares = pages.sharesBetween(
+            below = if (goingBack) to else from,
+            deeper = if (goingBack) from else to,
+            goingBack = goingBack,
+        ),
+        animate = !calm,
+    )
+}
+
+@Suppress("LongParameterList")
 private fun AnimatedContentTransitionScope<ScreenEntry?>.screenTransform(
     place: (Screen) -> KitPlace,
     pages: Pages,
     edge: EdgeBack,
     calm: Boolean,
     tabShift: Int,
+    isRtl: Boolean,
 ): ContentTransform {
     val from = initialState
     val to = targetState
@@ -280,23 +332,7 @@ private fun AnimatedContentTransitionScope<ScreenEntry?>.screenTransform(
     if (edge.isOn) {
         return ContentTransform(EnterTransition.None, ExitTransition.KeepUntilTransitionsFinished, depth, null)
     }
-    val goingBack = from != null && to != null && from.depth > to.depth
-    val move = if (from == null || to == null) {
-        KitMove.None
-    } else {
-        kitMove(
-            from = place(from.screen),
-            to = place(to.screen),
-            goingBack = goingBack,
-            shares = pages.sharesBetween(
-                below = if (goingBack) to else from,
-                deeper = if (goingBack) from else to,
-                goingBack = goingBack,
-            ),
-            animate = !calm,
-        )
-    }
-    val transform = move.transform(tabShift)
+    val transform = moveBetween(from, to, place, pages, calm).transform(tabShift, isRtl)
     return ContentTransform(transform.targetContentEnter, transform.initialContentExit, depth, null)
 }
 
@@ -310,14 +346,15 @@ private fun EdgeBackHandler(
     isTwoPane: Boolean,
 ) {
     val scope = rememberCoroutineScope()
-    val returning = remember { arrayOfNulls<Job>(1) }
 
     fun stay() {
-        returning[0] = scope.launch {
-            edge.cancel()
-            state.snapTo(navigation.change.to)
-            edge.end()
-        }
+        edge.setReturn(
+            scope.launch {
+                edge.cancel()
+                state.snapTo(navigation.change.to)
+                edge.end()
+            }
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -331,11 +368,10 @@ private fun EdgeBackHandler(
             events.collect { event ->
                 if (shows && screen != null) {
                     if (edge.page !== screen) {
-                        returning[0]?.cancel()
                         edge.start(screen, event)
                         state.seekTo(0f, below)
                     }
-                    returning[0]?.cancel()
+                    edge.cancelReturn()
                     edge.move(event)
                 }
             }
