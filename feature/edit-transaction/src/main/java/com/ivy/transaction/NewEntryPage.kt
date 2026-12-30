@@ -1,6 +1,6 @@
 package com.ivy.transaction
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,15 +12,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -44,6 +40,8 @@ import com.ivy.navigation.EditPlannedScreen
 import com.ivy.ui.R
 import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitCurve
+import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.BigPlace
 import com.ivy.ui.kit.component.BigUnit
@@ -59,7 +57,7 @@ import com.ivy.ui.kit.frame.kitBleed
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.input.KeypadPanel
 import com.ivy.ui.kit.input.toggleCalculator
-import com.ivy.ui.kit.kitFade
+import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.KitEntry
 import com.ivy.ui.kit.model.KitKey
 import java.time.ZoneId
@@ -91,7 +89,7 @@ internal fun NewEntryPage(
     onSave: () -> Unit,
 ) {
     val form = actions.form
-    val alpha = rememberTypeFade(type)
+    val animateRows = !Kit.calm
     val rows = entryRows(state, type, actions.numbers, form.missing)
     val label = amountLabel(state, type, actions)
     val isLow = Kit.window.rendah
@@ -137,11 +135,10 @@ internal fun NewEntryPage(
                 modifier = Modifier
                     .kitBleed()
                     .padding(top = if (isLow) LowSlotTop else 0.dp)
-                    .graphicsLayer { this.alpha = alpha.value }
             )
         }
         item(key = "gap") { Spacer(Modifier.height(rowsTop)) }
-        entryRowItems(rows, actions, state, Modifier.graphicsLayer { this.alpha = alpha.value }, rowHeight)
+        entryRowItems(rows, actions, state, rowHeight, animate = animateRows)
     }
 }
 
@@ -164,14 +161,26 @@ private fun LazyListScope.entryRowItems(
     rows: ImmutableList<EntryRowUi>,
     actions: NewEntryActions,
     state: EditTransactionViewState?,
-    modifier: Modifier,
     height: Dp,
+    animate: Boolean,
 ) {
     items(rows, key = { it.field }) { row ->
         DetailRow(
             label = row.label,
             value = row.value,
-            modifier = modifier,
+            modifier = Modifier.animateItem(
+                fadeInSpec = if (animate) {
+                    tween(TypeFadeMillis, easing = KitCurve.Out) // kit-ok: ease-out of layar/transaksi-baru
+                } else {
+                    null
+                },
+                placementSpec = if (animate) kitTween(KitTime.Swap) else null,
+                fadeOutSpec = if (animate) {
+                    tween(KitTime.TabOut, easing = KitCurve.Out) // kit-ok: ease-out of layar/transaksi-baru
+                } else {
+                    null
+                },
+            ),
             isValueQuiet = row.value == null || row.isQuiet,
             isStrong = row.isStrong,
             isOneLine = true,
@@ -324,21 +333,6 @@ private fun Amount(
             isStrong = label.isStrong
         )
     }
-}
-
-/** A change of the type lets the new slot and rows come in. */
-@Composable
-private fun rememberTypeFade(type: TransactionType): Animatable<Float, *> {
-    val alpha = remember { Animatable(1f) }
-    var shown by remember { mutableStateOf(type) }
-    LaunchedEffect(type) {
-        if (shown != type) {
-            shown = type
-            alpha.snapTo(0f)
-            alpha.animateTo(1f, kitFade(TypeFadeMillis))
-        }
-    }
-    return alpha
 }
 
 /** Scrolling the content on by more than 14 lowers the keypad. */

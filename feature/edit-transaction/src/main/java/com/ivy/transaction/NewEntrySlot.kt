@@ -1,7 +1,10 @@
 package com.ivy.transaction
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -33,7 +37,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +54,7 @@ import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.zIndex
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.legacy.datamodel.Account
@@ -64,14 +74,17 @@ import com.ivy.navigation.EditCategoryScreen
 import com.ivy.ui.R
 import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitCurve
 import com.ivy.ui.kit.KitHaptic
 import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.ShadowLayerRoom
 import com.ivy.ui.kit.benda.CardMetrics
 import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.SkeletonBox
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitHaptic
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.AccountUi
 import java.util.UUID
@@ -95,6 +108,7 @@ private const val RestScale = .92f
 private const val SelectMillis = 280
 private const val ColorMillis = 200
 private const val SwapMillis = 360
+private const val SlotInMillis = 240
 private val SwapSize = 44.dp
 private val SwapIcon = 22.dp
 private const val SkeletonTiles = 5
@@ -125,28 +139,104 @@ internal fun NewEntrySlot(
 ) {
     val size = slotSize(rememberEntryCardMetrics())
     val isTransfer = type == TransactionType.TRANSFER
-    when {
-        state == null -> LoadingSlot(size, isTransfer, modifier)
-        isTransfer -> TransferSlot(state, size, actions, modifier)
-        else -> Column(modifier.fillMaxWidth()) {
-            key(type) {
-                CategoryStrip(
-                    categories = state.categories,
-                    selected = state.category?.id?.value,
-                    type = type,
-                    actions = actions,
-                    modifier = Modifier.height(size.strip)
-                )
+    // Keep each type's last strip so an exiting strip does not swap its icons mid-fade
+    val strips = remember { mutableStateMapOf<TransactionType, Pair<ImmutableList<Category>, UUID?>>() }
+    var lastStripType by remember { mutableStateOf(TransactionType.EXPENSE) }
+    if (state != null && state.transactionType != TransactionType.TRANSFER) {
+        strips[state.transactionType] = state.categories to state.category?.id?.value
+    }
+    if (!isTransfer) lastStripType = type
+
+    Box(modifier.fillMaxWidth().height(size.height)) {
+        if (state == null) {
+            LoadingSlot(size, isTransfer)
+            return@Box
+        }
+        TypeCrossfade(
+            target = isTransfer,
+            modifier = Modifier.fillMaxSize(),
+            shadowRoom = ShadowLayerRoom,
+        ) { transfer ->
+            if (transfer) {
+                TransferSlot(state, size, actions)
+            } else {
+                Column(Modifier.fillMaxWidth()) {
+                    TypeCrossfade(
+                        target = lastStripType,
+                        modifier = Modifier.fillMaxWidth().height(size.strip),
+                        shadowRoom = 0.dp,
+                    ) { stripType ->
+                        val (categories, selected) = strips[stripType]
+                            ?: (state.categories to state.category?.id?.value)
+                        CategoryStrip(
+                            categories = categories,
+                            selected = selected,
+                            type = stripType,
+                            actions = actions,
+                            modifier = Modifier.height(size.strip)
+                        )
+                    }
+                    Spacer(Modifier.height(size.gap))
+                    AccountSlot(
+                        state = state,
+                        account = state.account,
+                        side = AccountSide.Source,
+                        isTransfer = false,
+                        height = size.card,
+                        actions = actions,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
             }
-            Spacer(Modifier.height(size.gap))
-            AccountSlot(
-                state = state,
-                account = state.account,
-                side = AccountSide.Source,
-                height = size.card,
-                actions = actions,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
+        }
+    }
+}
+
+/** Crossfades slot content in the draw layer without recomposing the page per frame. */
+@Composable
+private fun <T> TypeCrossfade(
+    target: T,
+    modifier: Modifier = Modifier,
+    shadowRoom: Dp = 0.dp,
+    content: @Composable (T) -> Unit,
+) {
+    val calm = Kit.calm
+    if (calm) {
+        Box(modifier) { content(target) }
+        return
+    }
+    val transition = updateTransition(targetState = target, label = "typeSlot")
+    val items = remember { mutableStateListOf<T>() }
+    if (target !in items) items.add(target)
+    val current = transition.currentState
+    val next = transition.targetState
+    LaunchedEffect(current, next) {
+        if (current == next) items.removeAll { it != next }
+    }
+    Box(modifier) {
+        items.toList().forEach { item ->
+            key(item) {
+                val alpha = transition.animateFloat(
+                    transitionSpec = {
+                        if (targetState == item) {
+                            tween(SlotInMillis, easing = KitCurve.Out) // kit-ok: ease-out of layar/transaksi-baru
+                        } else {
+                            tween(KitTime.TabOut, easing = KitCurve.Out) // kit-ok: ease-out of layar/transaksi-baru
+                        }
+                    },
+                    label = "slotAlpha",
+                ) { shown -> if (shown == item) 1f else 0f }
+                val isTarget = item == next
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .zIndex(if (isTarget) 1f else 0f)
+                        .kitShadowLayer(shadowRoom) { this.alpha = alpha.value }
+                        .then(if (isTarget) Modifier else Modifier.clearAndSetSemantics { })
+                ) {
+                    content(item)
+                }
+            }
         }
     }
 }
@@ -157,6 +247,7 @@ private fun AccountSlot(
     state: EditTransactionViewState,
     account: Account?,
     side: AccountSide,
+    isTransfer: Boolean,
     height: Dp,
     actions: NewEntryActions,
     modifier: Modifier = Modifier,
@@ -165,7 +256,6 @@ private fun AccountSlot(
         NewAccountCard(height, modifier) { actions.addAccount(side) }
         return
     }
-    val isTransfer = state.transactionType == TransactionType.TRANSFER
     val face = rememberAccountFace(account.toKit(state))
     val lead = if (isTransfer) {
         stringResource(if (side == AccountSide.Source) R.string.k3_common_from else R.string.k3_common_to)
@@ -247,6 +337,7 @@ private fun TransferSlot(
             state = state,
             account = from,
             side = AccountSide.Source,
+            isTransfer = true,
             height = size.card,
             actions = actions,
             modifier = Modifier.graphicsLayer { translationY = shift.value * distance }
@@ -258,6 +349,7 @@ private fun TransferSlot(
             state = state,
             account = to,
             side = AccountSide.Destination,
+            isTransfer = true,
             height = size.card,
             actions = actions,
             modifier = Modifier.graphicsLayer { translationY = -shift.value * distance }
