@@ -34,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,7 +81,6 @@ import com.ivy.ui.motion.Backdrop
 import com.ivy.ui.motion.backdropBlur
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -109,56 +107,31 @@ internal fun isDockElementShown(isTargetShown: Boolean, progress: Float): Boolea
     isTargetShown || progress > 0f
 
 /**
- * Drives the dock bar and + button hide/show progress. When both move together
- * (e.g. Tabs <-> None) a single Animatable step updates both so fade and slide stay locked.
+ * Drives the dock bar and + button hide/show progress with the same duration and curve while
+ * keeping each element independent so changing one never restarts or nudges the other.
  */
 @Stable
 internal class DockMotion(initial: KitDock) {
-    private var barState by mutableFloatStateOf(if (initial == KitDock.Tabs) 1f else 0f)
-    private var addState by mutableFloatStateOf(if (initial != KitDock.None) 1f else 0f)
-    private val barAnim = Animatable(barState)
-    private val addAnim = Animatable(addState)
+    private val barAnim = Animatable(if (initial == KitDock.Tabs) 1f else 0f)
+    private val addAnim = Animatable(if (initial != KitDock.None) 1f else 0f)
 
-    val barProgress: Float get() = barState
-    val addProgress: Float get() = addState
+    val barProgress: Float get() = barAnim.value
+    val addProgress: Float get() = addAnim.value
 
-    suspend fun moveTo(dock: KitDock, calm: Boolean) {
-        val nextBar = if (dock == KitDock.Tabs) 1f else 0f
-        val nextAdd = if (dock != KitDock.None) 1f else 0f
+    suspend fun moveBarTo(isShown: Boolean, calm: Boolean) {
+        move(barAnim, if (isShown) 1f else 0f, calm)
+    }
+
+    suspend fun moveAddTo(isShown: Boolean, calm: Boolean) {
+        move(addAnim, if (isShown) 1f else 0f, calm)
+    }
+
+    private suspend fun move(anim: Animatable<Float, *>, target: Float, calm: Boolean) {
+        if (anim.value == target) return
         if (calm) {
-            barAnim.snapTo(nextBar)
-            addAnim.snapTo(nextAdd)
-            barState = nextBar
-            addState = nextAdd
-            return
-        }
-        val spec = kitTween<Float>(DockTransitionMillis)
-        val barMoves = barState != nextBar
-        val addMoves = addState != nextAdd
-        val sameTarget = nextBar == nextAdd && barState == addState
-        if (barMoves && addMoves && sameTarget) {
-            val driver = Animatable(barState)
-            driver.animateTo(nextBar, spec) {
-                barState = value
-                addState = value
-            }
-            barAnim.snapTo(nextBar)
-            addAnim.snapTo(nextAdd)
-            return
-        }
-        coroutineScope {
-            if (barMoves) {
-                launch {
-                    barAnim.snapTo(barState)
-                    barAnim.animateTo(nextBar, spec) { barState = value }
-                }
-            }
-            if (addMoves) {
-                launch {
-                    addAnim.snapTo(addState)
-                    addAnim.animateTo(nextAdd, spec) { addState = value }
-                }
-            }
+            anim.snapTo(target)
+        } else {
+            anim.animateTo(target, kitTween(DockTransitionMillis))
         }
     }
 }
@@ -205,13 +178,14 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
     val dock = if (state.isDockHidden) KitDock.None else floating.dock
     val motion = remember { DockMotion(dock) }
     val calm = Kit.calm
-    LaunchedEffect(dock, calm) { motion.moveTo(dock, calm) }
     val barTargetShown = dock == KitDock.Tabs
     val addTargetShown = dock != KitDock.None
-    val barVisible by remember(barTargetShown) {
+    LaunchedEffect(barTargetShown, calm) { motion.moveBarTo(barTargetShown, calm) }
+    LaunchedEffect(addTargetShown, calm) { motion.moveAddTo(addTargetShown, calm) }
+    val barVisible by remember(motion, barTargetShown) {
         derivedStateOf { isDockElementShown(barTargetShown, motion.barProgress) }
     }
-    val addVisible by remember(addTargetShown) {
+    val addVisible by remember(motion, addTargetShown) {
         derivedStateOf { isDockElementShown(addTargetShown, motion.addProgress) }
     }
     // A book hinge with a narrow left half keeps the dock on that half only (07)
