@@ -285,8 +285,8 @@ private suspend fun moveToTarget(
     // A step that came while the finger was still on the way or cancelling
     if (edge.isOn) {
         val page = edge.page
-        edge.end()
         if (page != null) state.snapTo(page)
+        edge.end()
     }
     if (state.currentState === target && state.targetState === target) return
     val from = transitionOrigin(state.currentState, state.targetState, target)
@@ -343,11 +343,14 @@ private fun AnimatedContentTransitionScope<ScreenEntry?>.screenTransform(
     // A deeper screen is drawn above the others
     val depth = to?.depth?.toFloat() ?: 0f
     if (edge.isOn) {
-        return ContentTransform(EnterTransition.None, ExitTransition.KeepUntilTransitionsFinished, depth, null)
+        return ContentTransform(edgeBackEnter(), ExitTransition.KeepUntilTransitionsFinished, depth, null)
     }
-    val transform = moveBetween(from, to, place, pages, calm).transform(tabShift, isRtl)
+    val transform = moveBetween(from, to, place, pages, calm)
+        .transform(tabShift, isRtl, slideBelow = { !edge.isOn })
     return ContentTransform(transform.targetContentEnter, transform.initialContentExit, depth, null)
 }
+
+internal fun edgeBackEnter(): EnterTransition = EnterTransition.None
 
 @Composable
 private fun EdgeBackHandler(
@@ -384,6 +387,10 @@ private fun EdgeBackHandler(
                     if (!started) {
                         started = true
                         edge.start(screen, event)
+                        // Settle any mid-flight Push/Pop while edge.isOn is already true so below stays at 0
+                        if (state.currentState !== screen || state.targetState !== screen) {
+                            state.snapTo(screen)
+                        }
                         state.seekTo(0f, below)
                     }
                     edge.cancelReturn()

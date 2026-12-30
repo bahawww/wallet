@@ -84,6 +84,7 @@ internal class EdgeBack {
     /** The finger let go to stay. */
     suspend fun cancel() {
         val from = progress
+        leaving.snapTo(0f)
         Animatable(from).animateTo(0f, kitTween(CancelMillis)) { progress = value }
     }
 

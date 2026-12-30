@@ -109,6 +109,40 @@ class ReturnTransitionTest {
     }
 
     @Test
+    fun `edge back keeps the page below at zero offset across drag, commit, and cancel in LTR and RTL`() = runTest {
+        val edge = EdgeBack()
+        val entry = ScreenEntry(BudgetScreen, depth = 2, id = 2)
+        val clock = StepFrameClock()
+        edgeBackEnter() shouldBe EnterTransition.None
+
+        withContext(clock) {
+            for (side in listOf(BackEventCompat.EDGE_LEFT, BackEventCompat.EDGE_RIGHT)) {
+                edge.start(entry, BackEventCompat(0f, 100f, 0f, side))
+                edge.isOn shouldBe true
+                for (p in listOf(0f, 0.2f, 0.5f, 0.8f, 1f)) {
+                    edge.move(BackEventCompat(100f * p, 100f, p, side))
+                    edge.isOn shouldBe true
+                }
+                // Commit
+                edge.leave()
+                edge.isOn shouldBe true
+                edge.isDone shouldBe true
+                edge.end()
+                edge.isOn shouldBe false
+
+                // Cancel after partial drag and leave reset
+                edge.start(entry, BackEventCompat(0f, 100f, 0f, side))
+                edge.move(BackEventCompat(50f, 100f, 0.5f, side))
+                edge.leaving.snapTo(0.4f)
+                edge.cancel()
+                edge.leaving.value shouldBe 0f
+                edge.progress shouldBe 0f
+                edge.end()
+            }
+        }
+    }
+
+    @Test
     fun `interrupted edge leave does not mark edge as done`() = runTest {
         val edge = EdgeBack()
         val entry = ScreenEntry(BudgetScreen, depth = 2, id = 2)

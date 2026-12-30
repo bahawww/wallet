@@ -74,8 +74,18 @@ fun KitMove.durationMillis(): Int = when (this) {
     KitMove.Melt, KitMove.MeltBack -> KitTime.Fly
 }
 
+/**
+ * [slideBelow] = false during the edge-back gesture so the page below stays strictly at offset 0.
+ */
+internal fun belowSlideOffset(width: Int, dir: Int, slideBelow: Boolean): Int =
+    if (slideBelow) -dir * width * 24 / 100 else 0
+
 /** [tabShift] = 20.dp in px. The incoming page is on top, except for Pop and Sink. */
-fun KitMove.transform(tabShift: Int, isRtl: Boolean = false): ContentTransform {
+fun KitMove.transform(
+    tabShift: Int,
+    isRtl: Boolean = false,
+    slideBelow: () -> Boolean = { true },
+): ContentTransform {
     val page = tween<androidx.compose.ui.unit.IntOffset>(KitTime.Page, easing = KitCurve.Move)
     val sink = tween<androidx.compose.ui.unit.IntOffset>(KitTime.PageDown, easing = KitCurve.Move)
     val dir = if (isRtl) -1 else 1
@@ -90,12 +100,12 @@ fun KitMove.transform(tabShift: Int, isRtl: Boolean = false): ContentTransform {
         KitMove.None -> ContentTransform(fadeIn(tween(0)), fadeOut(tween(0)), sizeTransform = null)
         KitMove.Push -> ContentTransform(
             slideInHorizontally(page) { dir * it },
-            slideOutHorizontally(page) { -dir * it * 24 / 100 },
+            slideOutHorizontally(page) { belowSlideOffset(it, dir, slideBelow()) },
             1f,
             null,
         )
         KitMove.Pop -> ContentTransform(
-            slideInHorizontally(page) { -dir * it * 24 / 100 },
+            slideInHorizontally(page) { belowSlideOffset(it, dir, slideBelow()) },
             slideOutHorizontally(page) { dir * it },
             -1f,
             null,
