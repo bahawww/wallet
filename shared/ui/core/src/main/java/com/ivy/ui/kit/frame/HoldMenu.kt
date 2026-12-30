@@ -62,9 +62,11 @@ import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSheetColors
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.MenuLayerRoom
 import com.ivy.ui.kit.benda.LocalKitInsets
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitHaptic
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.motion.backdropBlur
 
 /** [isApart] = below the line: Hapus. [isSpoken] = only an action of TalkBack, for a button of the row itself. */
@@ -238,7 +240,7 @@ private fun HeldRow(held: Held, actions: List<HoldAction>, onDone: () -> Unit, r
                 {
                     Box(
                         Modifier
-                            .graphicsLayer {
+                            .kitShadowLayer(MenuLayerRoom) {
                                 val there = motion.progress.value
                                 alpha = there
                                 val scale = if (motion.isLeaving) 1f else .975f + .025f * there
@@ -261,7 +263,7 @@ private fun HeldRow(held: Held, actions: List<HoldAction>, onDone: () -> Unit, r
                         held = held,
                         actions = actions,
                         onDone = onDone,
-                        modifier = Modifier.graphicsLayer {
+                        modifier = Modifier.kitShadowLayer(MenuLayerRoom) {
                             val there = motion.progress.value
                             alpha = there
                             val scale = if (motion.isLeaving) 1f else .8f + .2f * there

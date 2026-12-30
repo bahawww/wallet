@@ -1,17 +1,24 @@
 package com.ivy.ui.kit
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 
 object KitSize {
     /** Left and right of every page. */
@@ -154,3 +161,44 @@ fun Modifier.kitDrops(shadow: KitShadow, shape: Shape): Modifier =
 /** After the background. */
 fun Modifier.kitInners(shadow: KitShadow, shape: Shape): Modifier =
     shadow.inners.asReversed().fold(this) { all, one -> all.innerShadow(shape, one) }
+
+/** Extra room on every side of an alpha layer so shadows drawn outside the bounds are not clipped. */
+val ShadowLayerRoom = 48.dp
+val MenuLayerRoom = 64.dp
+val PopupLayerRoom = 72.dp
+
+/** Measures the content larger by [room] on every side and keeps its place and size for the page. */
+fun Modifier.roomAround(room: Dp): Modifier = layout { measurable, constraints ->
+    val extra = room.roundToPx()
+    val placeable = measurable.measure(constraints.offset(2 * extra, 2 * extra))
+    layout(placeable.width - 2 * extra, placeable.height - 2 * extra) { placeable.place(-extra, -extra) }
+}
+
+/**
+ * A [graphicsLayer] whose offscreen buffer is [room] larger on every side so shadows drawn outside the bounds
+ * are not cut while alpha is below 1. Position, size, tap area, and transform origin stay relative to the content.
+ */
+fun Modifier.kitShadowLayer(
+    room: Dp = ShadowLayerRoom,
+    block: GraphicsLayerScope.() -> Unit,
+): Modifier {
+    if (room == 0.dp) return graphicsLayer(block)
+    return roomAround(room)
+        .graphicsLayer {
+            block()
+            val extra = room.roundToPx().toFloat()
+            val width = size.width - 2f * extra
+            val height = size.height - 2f * extra
+            val origin = transformOrigin
+            val isMeasured = size.width > 0f && size.height > 0f
+            val hasContent = width >= 0f && height >= 0f
+            if (origin != TransformOrigin.Center && isMeasured && hasContent) {
+                transformOrigin = TransformOrigin(
+                    pivotFractionX = (extra + origin.pivotFractionX * width) / size.width,
+                    pivotFractionY = (extra + origin.pivotFractionY * height) / size.height,
+                )
+            }
+            if (alpha < 1f) compositingStrategy = CompositingStrategy.Offscreen
+        }
+        .padding(room)
+}

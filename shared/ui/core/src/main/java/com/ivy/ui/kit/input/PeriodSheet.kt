@@ -84,6 +84,7 @@ import com.ivy.ui.kit.kitDate
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitInners
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.kit.kitShort
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.KitInterval
@@ -212,7 +213,7 @@ fun PeriodSheet(
         Box(Modifier.fillMaxWidth()) {
             Column(
                 Modifier
-                    .graphicsLayer { alpha = 1f - away }
+                    .kitShadowLayer { alpha = 1f - away }
                     .then(if (shown != PeriodPart.Months) Modifier.clearAndSetSemantics { } else Modifier)
             ) {
                 MonthsPart(

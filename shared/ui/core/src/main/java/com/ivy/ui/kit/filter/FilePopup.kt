@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -42,6 +41,7 @@ import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSheetColors
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.PopupLayerRoom
 import com.ivy.ui.kit.benda.MiniPrinter
 import com.ivy.ui.kit.benda.PaperInk
 import com.ivy.ui.kit.component.KitButtonPair
@@ -49,6 +49,7 @@ import com.ivy.ui.kit.frame.KitLayer
 import com.ivy.ui.kit.frame.KitLayerKind
 import com.ivy.ui.kit.frame.LocalKitLayer
 import com.ivy.ui.kit.kitDrops
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.FileJob
 
@@ -118,7 +119,7 @@ private fun Card(title: String, content: @Composable () -> Unit) {
                     .padding(vertical = PopupSide)
                     .widthIn(max = KitSize.MaxPopup)
                     .fillMaxWidth()
-                    .graphicsLayer {
+                    .kitShadowLayer(PopupLayerRoom) {
                         val there = motion.progress.value
                         val scale = if (motion.isLeaving) .97f + .03f * there else .94f + .06f * there
                         scaleX = scale

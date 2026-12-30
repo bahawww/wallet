@@ -65,10 +65,12 @@ import com.ivy.ui.kit.KitHaptic
 import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.ShadowLayerRoom
 import com.ivy.ui.kit.benda.LocalKitInsets
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitHaptic
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.kit.kitTap
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.motion.Backdrop
@@ -237,7 +239,7 @@ private fun androidx.compose.foundation.layout.BoxScope.DockBar(
         Modifier
             .align(Alignment.BottomStart)
             .padding(start = KitSize.Side, bottom = nav + DockBottom)
-            .graphicsLayer {
+            .kitShadowLayer {
                 alpha = shown
                 translationY = down.toPx()
             }
@@ -334,7 +336,7 @@ internal fun AddMenu(
     val pill = RoundedCornerShape(27.dp)
     val hasTemplates = floating.hasTemplates && floating.dock == KitDock.Tabs
     Column(
-        modifier.graphicsLayer {
+        modifier.kitShadowLayer {
             alpha = shown
             translationY = (1f - shown) * 20.dp.toPx()
         },
@@ -391,7 +393,7 @@ internal fun AddButton(
     val add = { state.pageAdd?.invoke() ?: current.onAdd() }
     Box(
         modifier
-            .graphicsLayer {
+            .kitShadowLayer(if (isRail) 0.dp else ShadowLayerRoom) {
                 alpha = shown
                 translationY = down.toPx()
                 scaleX = scale
@@ -568,7 +570,7 @@ internal fun SwipePill(
     val rise = if (fromSide == 0.dp) 12.dp else 0.dp
     Row(
         modifier
-            .graphicsLayer {
+            .kitShadowLayer {
                 alpha = shown
                 translationY = (1f - shown) * rise.toPx()
                 translationX = (1f - shown) * fromSide.toPx()

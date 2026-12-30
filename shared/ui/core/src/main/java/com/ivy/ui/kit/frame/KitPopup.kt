@@ -66,12 +66,14 @@ import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSheetColors
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.PopupLayerRoom
 import com.ivy.ui.kit.component.KitButton
 import com.ivy.ui.kit.component.KitButtonKind
 import com.ivy.ui.kit.component.KitButtonPair
 import com.ivy.ui.kit.component.kitPressScale
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitHaptic
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.kit.kitTween
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -202,7 +204,7 @@ private fun PopupCard(
                     .padding(vertical = PopupSide)
                     .widthIn(max = width)
                     .fillMaxWidth()
-                    .graphicsLayer {
+                    .kitShadowLayer(PopupLayerRoom) {
                         val there = motion.progress.value
                         val scale = if (motion.isLeaving) .97f + .03f * there else .94f + .06f * there
                         scaleX = scale
