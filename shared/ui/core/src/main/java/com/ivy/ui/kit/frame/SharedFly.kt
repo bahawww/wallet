@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -73,6 +75,7 @@ class KitFly(
     val visibility: AnimatedVisibilityScope,
     val page: KitFlyPage,
     val isEnabled: () -> Boolean = { true },
+    val allows: (String) -> Boolean = { true },
 )
 
 /** NavigationRoot gives it. Null in a snapshot, in a layer and in two panes. */
@@ -111,7 +114,8 @@ fun Modifier.sharedFly(key: String?, above: Boolean = true, clipInOverlay: Boole
         val bounds = it.boundsInWindow()
         fly.page.place(key, bounds.width > 0f && bounds.height > 0f)
     }
-    if (!fly.isEnabled()) return placed
+    val isAllowed by remember(fly, key) { derivedStateOf { fly.isEnabled() && fly.allows(key) } }
+    if (!isAllowed) return placed
     return with(fly.transition) {
         val shared = rememberSharedContentState(key)
         val boundsTransform = BoundsTransform { _, _ -> tween(KitTime.Fly, easing = KitCurve.Move) }

@@ -188,4 +188,58 @@ class StackTest {
         matchesFlyKey(checkNotNull(flyKeyOf(AccountsScreen)))("cd-$id") shouldBe true
         matchesFlyKey("cal")("cal-1") shouldBe false
     }
+
+    @Test
+    fun `row fly keys only fly when one page is the detail of that exact item`() {
+        val accountId = UUID.randomUUID()
+        val txId = UUID.randomUUID()
+        val otherTxId = UUID.randomUUID()
+        val ruleId = UUID.randomUUID()
+        val otherRuleId = UUID.randomUUID()
+
+        val home = ScreenEntry(MainScreen, depth = 1, id = 1)
+        val account = ScreenEntry(TransactionsScreen(accountId = accountId), depth = 2, id = 2)
+        val search = ScreenEntry(SearchScreen, depth = 2, id = 3)
+        val category = ScreenEntry(TransactionsScreen(categoryId = UUID.randomUUID()), depth = 2, id = 4)
+        val subs = ScreenEntry(PlannedPaymentsScreen, depth = 2, id = 5)
+        val txDetail = ScreenEntry(EditTransactionScreen(txId, TransactionType.EXPENSE), depth = 3, id = 6)
+        val subDetail = ScreenEntry(EditPlannedScreen(ruleId, TransactionType.EXPENSE), depth = 3, id = 7)
+        val newTx = ScreenEntry(EditTransactionScreen(null, TransactionType.EXPENSE), depth = 3, id = 8)
+
+        // List -> list and list <- list: row keys never fly; card/hero/calendar/category keys stay allowed
+        for (deeper in listOf(account, search, category, subs, newTx)) {
+            val forwardKey = activeFlyKey(home, deeper, ScreenChange(home, deeper))
+            val backKey = activeFlyKey(deeper, home, ScreenChange(deeper, home))
+            backKey shouldBe forwardKey
+            isFlyKeyAllowed("tx-$txId", forwardKey) shouldBe false
+            isFlyKeyAllowed("sub-$ruleId", forwardKey) shouldBe false
+            isFlyKeyAllowed("cd-$accountId", forwardKey) shouldBe true
+            isFlyKeyAllowed("hd-Total-IDR-100.0", forwardKey) shouldBe true
+            isFlyKeyAllowed("cal", forwardKey) shouldBe true
+            isFlyKeyAllowed("kt-none", forwardKey) shouldBe true
+        }
+
+        // List -> tx detail and back: only that tx flies
+        val txForward = activeFlyKey(account, txDetail, ScreenChange(account, txDetail))
+        val txBack = activeFlyKey(txDetail, account, ScreenChange(txDetail, account))
+        txForward shouldBe "tx-$txId"
+        txBack shouldBe "tx-$txId"
+        isFlyKeyAllowed("tx-$txId", txForward) shouldBe true
+        isFlyKeyAllowed("tx-$otherTxId", txForward) shouldBe false
+        isFlyKeyAllowed("sub-$ruleId", txForward) shouldBe false
+
+        // List -> sub detail and back: only that sub flies
+        val subForward = activeFlyKey(subs, subDetail, ScreenChange(subs, subDetail))
+        val subBack = activeFlyKey(subDetail, subs, ScreenChange(subDetail, subs))
+        subForward shouldBe "sub-$ruleId"
+        subBack shouldBe "sub-$ruleId"
+        isFlyKeyAllowed("sub-$ruleId", subForward) shouldBe true
+        isFlyKeyAllowed("sub-$otherRuleId", subForward) shouldBe false
+        isFlyKeyAllowed("tx-$txId", subForward) shouldBe false
+
+        // Before SeekableTransitionState updates (current === target), falls back to navigation.change
+        activeFlyKey(account, account, ScreenChange(account, txDetail)) shouldBe "tx-$txId"
+        // Settled with no change: row keys stay disallowed
+        activeFlyKey(home, home, ScreenChange(null, home)) shouldBe null
+    }
 }

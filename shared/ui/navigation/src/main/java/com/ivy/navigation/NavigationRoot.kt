@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
@@ -182,6 +183,9 @@ fun NavigationRoot(
             )
         ) {
             val transition = rememberTransition(state, label = "screen")
+            val moveFlyKey = remember(state, navigation) {
+                derivedStateOf { activeFlyKey(state.currentState, state.targetState, navigation.change) }
+            }
             transition.AnimatedContent(
                 transitionSpec = { screenTransform(place, pages, edge, calm, tabShift, isRtl) }
             ) { entry ->
@@ -194,8 +198,14 @@ fun NavigationRoot(
                     }
                 }
                 val page = pages.flyOf(id)
-                val fly = remember(this, page, edge) {
-                    KitFly(this@SharedTransitionLayout, this, page, isEnabled = { !edge.isOn })
+                val fly = remember(this, page, edge, moveFlyKey) {
+                    KitFly(
+                        transition = this@SharedTransitionLayout,
+                        visibility = this,
+                        page = page,
+                        isEnabled = { !edge.isOn },
+                        allows = { key -> isFlyKeyAllowed(key, moveFlyKey.value) },
+                    )
                 }
                 CompositionLocalProvider(
                     LocalScreenVisibilityScope provides this,
