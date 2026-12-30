@@ -60,6 +60,7 @@ import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.kitNow
 import com.ivy.ui.kit.frame.kitCurrencyName
 import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.frame.sharedFlyOverlay
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitAmount
 import com.ivy.ui.kit.kitDrops
@@ -182,6 +183,7 @@ private fun BigTile(id: UUID?, @DrawableRes icon: Int, day: Int) {
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = LabelRight, y = LabelBottom)
+                    .sharedFlyOverlay(enabled = id != null)
                     .graphicsLayer {
                         val shown = label.value
                         alpha = shown

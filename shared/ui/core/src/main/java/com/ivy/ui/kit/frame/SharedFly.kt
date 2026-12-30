@@ -82,5 +82,20 @@ fun Modifier.sharedFly(key: String?, above: Boolean = true): Modifier {
     }
 }
 
+/** Keeps an element above flying siblings (which draw at zIndex 0) during a shared transition. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Suppress("ModifierComposable")
+@Composable
+fun Modifier.sharedFlyOverlay(enabled: Boolean = true, zIndex: Float = 1f): Modifier {
+    val fly = LocalKitFly.current
+    if (!enabled || fly == null) return this
+    return with(fly.transition) {
+        renderInSharedTransitionScopeOverlay(
+            zIndexInOverlay = zIndex,
+            renderInOverlay = { isTransitionActive },
+        )
+    }
+}
+
 /** The big number of Beranda and Akun: the same label and amount on both = it flies. For `BigNumber(flyKey)`. */
 fun heroKey(label: String, amount: Double, currency: String): String = "hd-$label-$currency-$amount"
