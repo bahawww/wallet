@@ -92,3 +92,4 @@
 - Kartu akun: kartu yang terbang (`cd-*`) sekarang tetap di urutannya di dompet dan di tumpukan Akun, tidak lagi di atas semua kartu; Bahar melaporkan kartu menutupi dompet sesudah kembali.
 - Laporan: pindah tab memuat baris struk yang muat di layar dulu, sisanya menyusul 3 baris per frame sesudah geser selesai. Bahar melaporkan tab Laporan berat.
 - Tren (`layar/tren.md`): spec meminta gulir halus ke atas saat baris lain dipilih ketika halaman tergulir > 60; Bahar minta tidak ada gulir otomatis; dikerjakan tanpa gulir ke atas saat baris dipilih.
+- Kembali dengan SharedFly (`02-kerangka.md` Melt): spec memudarkan halaman tujuan dari 0 setelah tunda 80 ms; Bahar melaporkan layar tampak kosong sesaat saat kembali, jadi kembali kini langsung menampilkan halaman bawah (`EnterTransition.None`) sementara halaman atas memudar keluar.

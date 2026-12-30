@@ -194,11 +194,13 @@ fun NavigationRoot(
                     }
                 }
                 val page = pages.flyOf(id)
-                val fly = remember(this, page) { KitFly(this@SharedTransitionLayout, this, page) }
+                val fly = remember(this, page, edge) {
+                    KitFly(this@SharedTransitionLayout, this, page, isEnabled = { !edge.isOn })
+                }
                 CompositionLocalProvider(
                     LocalScreenVisibilityScope provides this,
-                    // Under the finger the objects stay on their pages
-                    LocalKitFly provides fly.takeUnless { edge.isOn },
+                    // Keep LocalKitFly stable so predictive back does not recompose the whole returning page
+                    LocalKitFly provides fly,
                 ) {
                     ScreenContainer(entry = entry, isCurrent = entry === navigation.change.to, edge = edge) {
                         InPane(entry) { ScreenContent(entry, savedStates, stores, navGraph) }

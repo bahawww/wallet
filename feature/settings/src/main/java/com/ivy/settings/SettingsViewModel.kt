@@ -99,7 +99,7 @@ class SettingsViewModel @Inject constructor(
     @Composable
     override fun uiState(): SettingsState {
         LaunchedEffect(Unit) {
-            refresh()
+            viewModelScope.launch { refresh() }
         }
         val automatic = autoBackup.settings.collectAsState().value
         val export = exporter.job.collectAsState().value

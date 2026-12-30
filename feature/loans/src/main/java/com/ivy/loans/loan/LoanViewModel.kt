@@ -22,6 +22,7 @@ import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.loan.LoansAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.UUID
@@ -42,18 +43,24 @@ class LoanViewModel @Inject constructor(
     private var loans by mutableStateOf(emptyList<LoanItem>())
     private var currency by mutableStateOf("")
     private var isLoading by mutableStateOf(true)
+    private var loadJob: Job? = null
 
     @Composable
     override fun uiState(): LoanScreenState {
         LaunchedEffect(Unit) {
             // "Batalin" of a deleted loan happens while this screen is there
             dataObserver.writeEvents.collect { event ->
-                if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.AccountChange) load()
+                if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.AccountChange) refresh()
             }
         }
-        LaunchedEffect(Unit) { load() }
+        LaunchedEffect(Unit) { refresh() }
         val side by sideStore.side.collectAsState()
         return loanScreenState(loans, side, currency, isLoading)
+    }
+
+    private fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load() }
     }
 
     override fun onEvent(event: LoanScreenEvent) {

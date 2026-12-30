@@ -1,6 +1,7 @@
 package com.ivy.ui.kit
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,7 +23,7 @@ import androidx.compose.ui.unit.dp
 /** Pages in the order of the horizontal swipe. */
 enum class KitRoot(val dockTab: Int) { Home(0), Category(1), Trend(1), Report(1), More(2) }
 
-enum class KitMove { None, Push, Pop, Rise, Sink, TabNext, TabPrevious, Swap, Melt }
+enum class KitMove { None, Push, Pop, Rise, Sink, TabNext, TabPrevious, Swap, Melt, MeltBack }
 
 /** [root] is null for a page with a back button. [dockTab] is the tab that it belongs to. */
 @Suppress("DataClassDefaultValues")
@@ -57,7 +58,11 @@ fun kitMove(
             }
         }
     }
-    return if (shares && (move == KitMove.Push || move == KitMove.Pop)) KitMove.Melt else move
+    return when {
+        shares && move == KitMove.Push -> KitMove.Melt
+        shares && move == KitMove.Pop -> KitMove.MeltBack
+        else -> move
+    }
 }
 
 /** Total duration of this move, so a seekable transition does not snap before measure creates deferred specs. */
@@ -66,7 +71,7 @@ fun KitMove.durationMillis(): Int = when (this) {
     KitMove.Push, KitMove.Pop, KitMove.Rise -> KitTime.Page
     KitMove.Sink -> KitTime.PageDown
     KitMove.TabNext, KitMove.TabPrevious, KitMove.Swap -> KitTime.TabIn + KitTime.TabInDelay
-    KitMove.Melt -> KitTime.Fly
+    KitMove.Melt, KitMove.MeltBack -> KitTime.Fly
 }
 
 /** [tabShift] = 20.dp in px. The incoming page is on top, except for Pop and Sink. */
@@ -115,6 +120,13 @@ fun KitMove.transform(tabShift: Int, isRtl: Boolean = false): ContentTransform {
             fadeIn(tween(KitTime.MeltIn, KitTime.MeltInDelay, KitCurve.Out)),
             fadeOut(tween(KitTime.MeltOut, 0, KitCurve.Out)),
             sizeTransform = null,
+        )
+        // Return stays opaque immediately behind the exiting page so there is no blank gap.
+        KitMove.MeltBack -> ContentTransform(
+            EnterTransition.None,
+            fadeOut(tween(KitTime.MeltOut, 0, KitCurve.Out)),
+            -1f,
+            null,
         )
     }
 }

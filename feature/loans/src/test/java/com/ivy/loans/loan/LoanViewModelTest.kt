@@ -21,6 +21,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -106,6 +107,28 @@ class LoanViewModelTest {
             viewModel.onEvent(LoanScreenEvent.SetSide(LoanType.LEND))
 
             eventually(5.seconds) { state().side shouldBe LoanType.LEND }
+        }
+    }
+
+    @Test
+    fun `returning to Loans keeps loaded state on the first frame and refreshes silently`() {
+        coEvery { loansAct(Unit) } returns persistentListOf(loan("A", 10.0))
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) {
+                state().isLoading shouldBe false
+                state().open.single().loan.amount shouldBe 10.0
+            }
+        }
+
+        coEvery { loansAct(Unit) } coAnswers {
+            delay(200)
+            persistentListOf(loan("A", 25.0))
+        }
+        viewModel.runAsyncTest { state ->
+            state().isLoading shouldBe false
+            state().open.single().loan.amount shouldBe 10.0
+            eventually(5.seconds) { state().open.single().loan.amount shouldBe 25.0 }
+            state().isLoading shouldBe false
         }
     }
 }

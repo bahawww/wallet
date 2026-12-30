@@ -1,6 +1,7 @@
 package com.ivy.navigation
 
 import androidx.activity.BackEventCompat
+import androidx.compose.animation.EnterTransition
 import androidx.compose.runtime.MonotonicFrameClock
 import com.ivy.ui.kit.KitMove
 import com.ivy.ui.kit.KitPlace
@@ -29,6 +30,20 @@ class ReturnTransitionTest {
         val calm = kitMove(from = budget, to = more, goingBack = true, shares = false, animate = false)
         calm shouldBe KitMove.None
         calm.durationMillis() shouldBe 0
+    }
+
+    @Test
+    fun `returning with a shared fly keeps the page below visible from frame zero`() {
+        val home = KitPlace(root = KitRoot.Home, dockTab = 0)
+        val detail = KitPlace(root = null, dockTab = 0)
+
+        val forward = kitMove(from = home, to = detail, goingBack = false, shares = true, animate = true)
+        forward shouldBe KitMove.Melt
+
+        val back = kitMove(from = detail, to = home, goingBack = true, shares = true, animate = true)
+        back shouldBe KitMove.MeltBack
+        back.durationMillis() shouldBe KitTime.Fly
+        back.transform(tabShift = 20).targetContentEnter shouldBe EnterTransition.None
     }
 
     @Test

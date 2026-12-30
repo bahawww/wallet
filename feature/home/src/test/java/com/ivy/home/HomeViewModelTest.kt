@@ -392,6 +392,31 @@ class HomeViewModelTest {
         }
     }
 
+    @Test
+    fun `returning to Home keeps loaded state on the first frame and refreshes silently`() {
+        setTransactions(balance = 100.0)
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) {
+                state().isLoading shouldBe false
+                state().total shouldBe 100.0
+            }
+        }
+
+        // Edited while another screen was open; next visit reloads slowly
+        setTransactions(balance = 250.0)
+        coEvery { nextPlannedPayment() } coAnswers {
+            delay(300)
+            null
+        }
+
+        viewModel.runAsyncTest { state ->
+            state().isLoading shouldBe false
+            state().total shouldBe 100.0
+            eventually(5.seconds) { state().total shouldBe 250.0 }
+            state().isLoading shouldBe false
+        }
+    }
+
     private fun money(): MoneyContext = MoneyContext(
         today = today,
         base = AssetCode.unsafe("USD"),

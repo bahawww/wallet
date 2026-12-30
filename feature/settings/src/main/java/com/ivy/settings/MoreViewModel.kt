@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewModelScope
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
@@ -14,6 +15,8 @@ import com.ivy.domain.usecase.planned.NextPlannedPayment
 import com.ivy.ui.ComposeViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
@@ -46,18 +49,24 @@ class MoreViewModel @Inject constructor(
 
     private var isLoading by mutableStateOf(true)
     private var next by mutableStateOf<NextBill?>(null)
+    private var loadJob: Job? = null
 
     @Composable
     override fun uiState(): MoreState {
         LaunchedEffect(Unit) {
-            load()
-            dataObserver.writeEvents.collect { load() }
+            refresh()
+            dataObserver.writeEvents.collect { refresh() }
         }
         return MoreState(today = timeProvider.localDateNow(), isLoading = isLoading, next = next)
     }
 
     override fun onEvent(event: MoreEvent) {
         // The tab has no events: its buttons only open pages
+    }
+
+    private fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load() }
     }
 
     /** A failed read looks like no bill at all, without a message. */

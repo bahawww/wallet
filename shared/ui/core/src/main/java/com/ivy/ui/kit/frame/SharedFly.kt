@@ -48,7 +48,12 @@ class KitFlyPage {
 /** What [sharedFly] needs of the page around it. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Stable
-class KitFly(val transition: SharedTransitionScope, val visibility: AnimatedVisibilityScope, val page: KitFlyPage)
+class KitFly(
+    val transition: SharedTransitionScope,
+    val visibility: AnimatedVisibilityScope,
+    val page: KitFlyPage,
+    val isEnabled: () -> Boolean = { true },
+)
 
 /** NavigationRoot gives it. Null in a snapshot, in a layer and in two panes. */
 @SuppressLint("ComposeCompositionLocalUsage")
@@ -71,6 +76,7 @@ fun Modifier.sharedFly(key: String?, above: Boolean = true): Modifier {
         val bounds = it.boundsInWindow()
         fly.page.place(key, bounds.width > 0f && bounds.height > 0f)
     }
+    if (!fly.isEnabled()) return placed
     return with(fly.transition) {
         placed.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
@@ -92,7 +98,7 @@ fun Modifier.sharedFlyOverlay(enabled: Boolean = true, zIndex: Float = 1f): Modi
     return with(fly.transition) {
         renderInSharedTransitionScopeOverlay(
             zIndexInOverlay = zIndex,
-            renderInOverlay = { isTransitionActive },
+            renderInOverlay = { isTransitionActive && fly.isEnabled() },
         )
     }
 }
