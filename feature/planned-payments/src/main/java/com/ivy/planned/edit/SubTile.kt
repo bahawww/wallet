@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,13 +12,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight // kit-ok: for sizes made with Kit.type.style
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -28,7 +25,7 @@ import com.ivy.ui.kit.KitLogo
 import com.ivy.ui.kit.KitLogoTint
 import com.ivy.ui.kit.KitShadow
 import com.ivy.ui.kit.css
-import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.frame.KitFlyingTile
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitInners
 import com.ivy.ui.kit.kitLogoOf
@@ -62,11 +59,15 @@ internal fun BigTile(
     modifier: Modifier = Modifier,
     flyKey: String? = null,
 ) {
-    Box(modifier.size(BigTileSize).clearAndSetSemantics { }) {
-        TileFace(name, icon, Modifier.sharedFly(flyKey).rotate(Tilt))
-        if (day != null) {
-            DayBadge(day, Modifier.align(Alignment.BottomEnd).offset(x = BadgeOut, y = BadgeDown))
-        }
+    KitFlyingTile(
+        flyKey = flyKey,
+        size = BigTileSize,
+        tiltDegrees = Tilt,
+        badgeOffset = DpOffset(BadgeOut, BadgeDown),
+        modifier = modifier,
+        badge = day?.let { d -> { DayBadge(d) } },
+    ) { faceModifier ->
+        TileFace(name, icon, faceModifier)
     }
 }
 

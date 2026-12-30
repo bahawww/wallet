@@ -1,8 +1,6 @@
 package com.ivy.transaction
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,16 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -42,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight // kit-ok: for sizes made with Kit.type.style
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
 import com.ivy.legacy.ui.kit.categoryTile
@@ -49,29 +44,21 @@ import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitShadow
 import com.ivy.ui.kit.KitSign
-import com.ivy.ui.kit.KitTime
-import com.ivy.ui.kit.ShadowLayerRoom
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.BigUnit
 import com.ivy.ui.kit.component.kitPressScale
 import com.ivy.ui.kit.css
+import com.ivy.ui.kit.frame.KitFlyingTile
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.SkeletonBox
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.kitNow
 import com.ivy.ui.kit.frame.kitCurrencyName
-import com.ivy.ui.kit.frame.rememberKitFlyState
-import com.ivy.ui.kit.frame.sharedFly
-import com.ivy.ui.kit.frame.sharedFlyOverlay
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitAmount
 import com.ivy.ui.kit.kitDrops
-import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitInners
-import com.ivy.ui.kit.kitShadowLayer
-import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.TileUi
-import com.ivy.ui.motion.LocalScreenVisibilityScope
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -97,14 +84,12 @@ private val LabelHeight = 28.dp
 private val LabelShape = RoundedCornerShape(10.dp)
 private val LabelRight = 9.dp
 private val LabelBottom = 7.dp
-private const val LabelRest = .7f
 private const val DaySize = 14
 private const val NameSize = 17
 private const val TextHeight = 1.3f
 private const val DaySpacing = -.017f
 private const val NameSpacing = -.02f
 private const val DayFixedPart = .6f
-private const val LabelDelay = KitTime.Fly * 45 / 100
 
 private val NumberTop = 14.dp
 private val NumberSide = 30.dp
@@ -150,24 +135,6 @@ internal fun DetailHead(
 /** Upright while it flies from a list, tilted once it has landed. Neither is read aloud. */
 @Composable
 private fun BigTile(id: UUID?, @DrawableRes icon: Int, day: Int) {
-    val visibility = LocalScreenVisibilityScope.current
-    val rest = remember { mutableFloatStateOf(1f) }
-    val tilt: State<Float> = visibility?.transition?.animateFloat(
-        transitionSpec = { kitTween(KitTime.Fly) },
-        label = "tilt"
-    ) { if (it == EnterExitState.Visible) 1f else 0f } ?: rest
-    // The day comes after the tile has almost landed, and leaves first
-    val label: State<Float> = visibility?.transition?.animateFloat(
-        transitionSpec = {
-            if (targetState == EnterExitState.Visible) {
-                kitTween(KitTime.Fly - LabelDelay, LabelDelay)
-            } else {
-                kitFade(KitTime.TabOut)
-            }
-        },
-        label = "day"
-    ) { if (it == EnterExitState.Visible) 1f else 0f } ?: rest
-    val flyState = rememberKitFlyState()
     Box(
         Modifier
             .fillMaxWidth()
@@ -175,26 +142,14 @@ private fun BigTile(id: UUID?, @DrawableRes icon: Int, day: Int) {
             .clearAndSetSemantics { },
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(Big)) {
-            TileFace(
-                icon = icon,
-                modifier = Modifier
-                    .sharedFly(id?.let { "tx-$it" }, state = flyState)
-                    .graphicsLayer { rotationZ = Tilt * tilt.value }
-            )
-            DayLabel(
-                day = day,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = LabelRight, y = LabelBottom)
-                    .sharedFlyOverlay(state = flyState, enabled = id != null)
-                    .kitShadowLayer(ShadowLayerRoom) {
-                        val shown = label.value
-                        alpha = shown
-                        scaleX = LabelRest + (1f - LabelRest) * shown
-                        scaleY = LabelRest + (1f - LabelRest) * shown
-                    }
-            )
+        KitFlyingTile(
+            flyKey = id?.let { "tx-$it" },
+            size = Big,
+            tiltDegrees = Tilt,
+            badgeOffset = DpOffset(LabelRight, LabelBottom),
+            badge = { DayLabel(day = day) },
+        ) { faceModifier ->
+            TileFace(icon = icon, modifier = faceModifier)
         }
     }
 }
