@@ -88,3 +88,6 @@
 - Laporan: spec bilang kertas muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan tidak aneh; dikerjakan kertas muat ikut geser tab, tanpa tunda 250 ms.
 - Laporan: spec bilang angka muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan terasa halus; dikerjakan angka muat ikut geser tab, tanpa tunda 250 ms.
 - Laporan: spec bilang muat pertama; Bahar minta pindah ke Laporan terasa halus; dikerjakan tata letak muat tetap sampai geser tab selesai.
+- Tren: `05b-benda-kertas.md` "Gambar pertama" meminta batang dan garis digambar bertahap 1100 ms; Bahar bilang garisnya telat dan jelek; dikerjakan grafik utuh sejak awal, hanya memudar masuk sekali saat angka pertama selesai dimuat.
+- Kartu akun: kartu yang terbang (`cd-*`) sekarang tetap di urutannya di dompet dan di tumpukan Akun, tidak lagi di atas semua kartu; Bahar melaporkan kartu menutupi dompet sesudah kembali.
+- Laporan: pindah tab memuat baris struk yang muat di layar dulu, sisanya menyusul 3 baris per frame sesudah geser selesai. Bahar melaporkan tab Laporan berat.

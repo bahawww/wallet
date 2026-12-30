@@ -54,11 +54,14 @@ class KitFly(val transition: SharedTransitionScope, val visibility: AnimatedVisi
 @SuppressLint("ComposeCompositionLocalUsage")
 val LocalKitFly = staticCompositionLocalOf<KitFly?> { null }
 
-/** The object flies between two pages that have the same [key] ("Kunci SharedFly" in 02-peta). Null, a snapshot, two panes: nothing. */
+/**
+ * The object flies between two pages that have the same [key] ("Kunci SharedFly" in 02-peta). Null, a snapshot, two panes: nothing.
+ * [above] false: it flies inside its page, so what covers it at rest also covers it on the way (a card between cards).
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Suppress("ModifierComposable", "ReturnCount")
 @Composable
-fun Modifier.sharedFly(key: String?): Modifier {
+fun Modifier.sharedFly(key: String?, above: Boolean = true): Modifier {
     val fly = LocalKitFly.current
     if (key == null || fly == null) return this
     val owner = remember(fly.page, key) { Any() }
@@ -74,6 +77,7 @@ fun Modifier.sharedFly(key: String?): Modifier {
             animatedVisibilityScope = fly.visibility,
             boundsTransform = BoundsTransform { _, _ -> tween(KitTime.Fly, easing = KitCurve.Move) },
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
+            renderInOverlayDuringTransition = above,
         )
     }
 }

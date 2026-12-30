@@ -115,6 +115,7 @@ fun ReportUi(
         snapshotFlow { enter.progress.value }.first { it >= 1f }
         holdLoading = false
     }
+    val isFromTab = remember { enter != null && enter.progress.value < 1f }
     val shown = if (holdLoading) state.copy(loading = true) else state
     val words = reportWords(shown)
     val scroll = rememberKitScroll()
@@ -158,7 +159,7 @@ fun ReportUi(
                         )
                         .padding(top = if (words.chips.isEmpty() || shown.failed) 0.dp else UnderChips)
                 ) {
-                    ReportPaper(shown, turn, width, words.chips.isNotEmpty(), actions)
+                    ReportPaper(shown, turn, width, words.chips.isNotEmpty(), actions, grows = isFromTab)
                 }
             }
             if (isNeverRecorded) {

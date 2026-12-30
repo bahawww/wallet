@@ -11,13 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,15 +54,15 @@ internal fun AnalysisPages(
         animationSpec = kitTween(KitTime.Thumb),
         label = "marker",
     )
-    var opened by remember { mutableStateOf(false) }
-    val enter = remember(page, calm) { Animatable(if (!opened || calm) 1f else 0f) }
-    var previous by remember { mutableStateOf(page) }
-    var fromEnd by remember { mutableStateOf(true) }
-    if (page != previous) {
-        fromEnd = page.ordinal > previous.ordinal
-        previous = page
+    // The page before this one. Not a state: writing it must not draw the page twice
+    val last = remember { arrayOfNulls<InsightPage>(1) }
+    val coming = remember(page) {
+        val before = last[0]
+        last[0] = page
+        val enter = Animatable(if (before == null || calm) 1f else 0f)
+        enter to InsightEnter(enter.asState(), fromEnd = before == null || page > before)
     }
-    SideEffect { opened = true }
+    val enter = coming.first
     LaunchedEffect(enter) {
         enter.animateTo(1f, kitTween(KitTime.TabIn))
     }
@@ -76,7 +73,7 @@ internal fun AnalysisPages(
             .pageSwipe(canSwipe = { next(it) != null }) { toLeft -> next(toLeft)?.let(onSelect) },
     ) {
         CompositionLocalProvider(
-            LocalInsightEnter provides InsightEnter(enter.asState(), fromEnd),
+            LocalInsightEnter provides coming.second,
         ) {
             key(page) {
                 content(page) {

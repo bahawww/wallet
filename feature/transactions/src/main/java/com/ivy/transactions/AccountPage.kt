@@ -211,7 +211,7 @@ private fun Card(
     }
     val next = stringResource(R.string.k3_input_date_next_month)
     val previous = stringResource(R.string.k3_input_date_prev_month)
-    var modifier = Modifier.sharedFly("cd-${account.id}")
+    var modifier = Modifier.sharedFly("cd-${account.id}", above = false)
     if (isMonth) {
         modifier = modifier
             .pointerInput(account.id) {

@@ -101,7 +101,7 @@ private fun Stack(
         font = Kit.type.font,
         onCard = { onAccount(UUID.fromString(it.key)) },
         cardModifier = { face ->
-            val fly = Modifier.sharedFly("cd-${face.key}")
+            val fly = Modifier.sharedFly("cd-${face.key}", above = false)
             val lifted = isPaneSelected {
                 it is TransactionsScreen && it.accountId?.toString() == face.key
             }
