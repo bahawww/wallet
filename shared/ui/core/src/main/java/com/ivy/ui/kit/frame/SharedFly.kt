@@ -10,6 +10,8 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -120,10 +122,14 @@ fun Modifier.sharedFly(key: String?, above: Boolean = true, clipInOverlay: Boole
         val shared = rememberSharedContentState(key)
         val boundsTransform = BoundsTransform { _, _ -> tween(KitTime.Fly, easing = KitCurve.Move) }
         val resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart)
+        val enter = fadeIn(tween(KitTime.MeltOut, easing = KitCurve.Out))
+        val exit = fadeOut(tween(KitTime.MeltOut, easing = KitCurve.Out))
         if (clipInOverlay) {
             placed.sharedBounds(
                 sharedContentState = shared,
                 animatedVisibilityScope = fly.visibility,
+                enter = enter,
+                exit = exit,
                 boundsTransform = boundsTransform,
                 resizeMode = resizeMode,
                 renderInOverlayDuringTransition = above,
@@ -132,6 +138,8 @@ fun Modifier.sharedFly(key: String?, above: Boolean = true, clipInOverlay: Boole
             placed.sharedBounds(
                 sharedContentState = shared,
                 animatedVisibilityScope = fly.visibility,
+                enter = enter,
+                exit = exit,
                 boundsTransform = boundsTransform,
                 resizeMode = resizeMode,
                 renderInOverlayDuringTransition = above,
@@ -184,8 +192,8 @@ fun KitFlyingTile(
     }
     Box(
         modifier
-            .size(size)
             .sharedFly(flyKey, clipInOverlay = false)
+            .size(size)
             .clearAndSetSemantics { }
     ) {
         face(Modifier.graphicsLayer { rotationZ = tiltDegrees * tilt.value })
