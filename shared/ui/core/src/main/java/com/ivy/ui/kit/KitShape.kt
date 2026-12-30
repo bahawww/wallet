@@ -163,9 +163,9 @@ fun Modifier.kitInners(shadow: KitShadow, shape: Shape): Modifier =
     shadow.inners.asReversed().fold(this) { all, one -> all.innerShadow(shape, one) }
 
 /** Extra room on every side of an alpha layer so shadows drawn outside the bounds are not clipped. */
-val ShadowLayerRoom = 48.dp
-val MenuLayerRoom = 64.dp
-val PopupLayerRoom = 72.dp
+val ShadowLayerRoom = 60.dp
+val MenuLayerRoom = 76.dp
+val PopupLayerRoom = 96.dp
 
 /** Measures the content larger by [room] on every side and keeps its place and size for the page. */
 fun Modifier.roomAround(room: Dp): Modifier = layout { measurable, constraints ->
