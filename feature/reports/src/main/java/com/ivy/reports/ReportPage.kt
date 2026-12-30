@@ -10,9 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -28,6 +30,7 @@ import com.ivy.navigation.PaneDefault
 import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.kit.LocalInsightEnter
 import com.ivy.ui.kit.insightEnter
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.kitTween
@@ -53,6 +56,7 @@ import com.ivy.ui.kit.input.periodName
 import com.ivy.ui.kit.model.KitPeriod
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.first
 
 private const val ShiftMillis = 420
 private val UnderChips = 22.dp
@@ -101,28 +105,39 @@ fun ReportUi(
     modifier: Modifier = Modifier,
 ) {
     val sheets = remember { ReportSheetState() }
-    val words = reportWords(state)
+    // A tab change is still moving this page. The loaded report waits until that move ends.
+    val enter = LocalInsightEnter.current
+    var holdLoading by remember {
+        mutableStateOf(state.loading && enter != null && enter.progress.value < 1f)
+    }
+    LaunchedEffect(enter) {
+        if (!holdLoading || enter == null) return@LaunchedEffect
+        snapshotFlow { enter.progress.value }.first { it >= 1f }
+        holdLoading = false
+    }
+    val shown = if (holdLoading) state.copy(loading = true) else state
+    val words = reportWords(shown)
     val scroll = rememberKitScroll()
-    ScrollToNewReceipt(state.receipt, scroll)
-    val turn = rememberPaperTurn(state)
+    ScrollToNewReceipt(shown.receipt, scroll)
+    val turn = rememberPaperTurn(shown)
     val actions = PaperActions(
         onEvent = onEvent,
         onRow = { onOpen(it.screen()) },
         onSkipAll = { sheets.isSkippingAll = true },
     )
-    val isNeverRecorded = !state.hasTransactions && !state.loading && !state.failed
+    val isNeverRecorded = !shown.hasTransactions && !shown.loading && !shown.failed
 
     BoxWithConstraints(modifier) {
         val width = maxWidth.value
         KitPage(
-            bar = { ReportBar(state, words.period, onEvent, sheets) },
+            bar = { ReportBar(shown, words.period, onEvent, sheets) },
             scroll = scroll,
         ) {
             item(key = "pages") { pages() }
             item(key = "number") {
-                Box(Modifier.fillMaxWidth().insightEnter()) { ReportNumber(state) }
+                Box(Modifier.fillMaxWidth().insightEnter()) { ReportNumber(shown) }
             }
-            if (words.chips.isNotEmpty() && !state.failed) {
+            if (words.chips.isNotEmpty() && !shown.failed && !shown.loading) {
                 item(key = "chips") {
                     FilterChips(
                         words.chips,
@@ -141,9 +156,9 @@ fun ReportUi(
                             placementSpec = kitTween(ShiftMillis),
                             fadeOutSpec = null,
                         )
-                        .padding(top = if (words.chips.isEmpty() || state.failed) 0.dp else UnderChips)
+                        .padding(top = if (words.chips.isEmpty() || shown.failed) 0.dp else UnderChips)
                 ) {
-                    ReportPaper(state, turn, width, words.chips.isNotEmpty(), actions)
+                    ReportPaper(shown, turn, width, words.chips.isNotEmpty(), actions)
                 }
             }
             if (isNeverRecorded) {
@@ -277,6 +292,7 @@ private fun ReportNumber(state: ReportScreenState) {
         isIncome = state.total.isIncome(),
         place = BigPlace.UnderSegment,
         loadingText = LoadingNumber,
+        loadingWaits = LocalInsightEnter.current == null,
     )
 }
 

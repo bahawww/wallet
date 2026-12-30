@@ -86,3 +86,5 @@
 - Backup, Restore, dan Export CSV: di perangkat tanpa aplikasi Files bawaan (DocumentsUI) app mogok karena pemilih berkas tidak ada. HP biasa punya aplikasi itu. Perlu toast galat? Teksnya belum ada di spec.
 - Insight Kategori, Tren, Laporan: spec Gerak tidak mengatur pindah tab, kode lama memudarkan seluruh halaman; Bahar minta bar dan pemilih diam, penanda 340 ms, isi 320 ms; dikerjakan begitu.
 - Laporan: spec bilang kertas muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan tidak aneh; dikerjakan kertas muat ikut geser tab, tanpa tunda 250 ms.
+- Laporan: spec bilang angka muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan terasa halus; dikerjakan angka muat ikut geser tab, tanpa tunda 250 ms.
+- Laporan: spec bilang muat pertama; Bahar minta pindah ke Laporan terasa halus; dikerjakan tata letak muat tetap sampai geser tab selesai.

@@ -130,6 +130,7 @@ fun BigNumber(
     rises: Boolean = false,
     flyKey: String? = null,
     end: (@Composable () -> Unit)? = null,
+    loadingWaits: Boolean = true,
 ) {
     val isHidden = typed == null && (LocalAmountsHidden.current || isIncome && LocalIncomeHidden.current)
     val symbol = when (unit) {
@@ -173,7 +174,7 @@ fun BigNumber(
         ) {
             when {
                 isFailed -> FailedLine(boxHeight)
-                amount == null -> LoadingBlock(loadingText, boxHeight)
+                amount == null -> LoadingBlock(loadingText, boxHeight, loadingWaits)
                 else -> Number(
                     text = amount,
                     symbol = symbol,
@@ -384,13 +385,13 @@ private fun FailedLine(boxHeight: Dp) {
 }
 
 @Composable
-private fun LoadingBlock(loadingText: String?, boxHeight: Dp) {
+private fun LoadingBlock(loadingText: String?, boxHeight: Dp, loadingWaits: Boolean) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val hero = Kit.type.hero
     val em = with(density) { hero.fontSize.toDp() }
     Box(Modifier.height(boxHeight), contentAlignment = Alignment.TopCenter) {
-        Skeleton {
+        Skeleton(wait = loadingWaits) {
             if (loadingText != null) {
                 val width = with(density) { measurer.measure(loadingText, hero, maxLines = 1).size.width.toDp() }
                 SkeletonBox(width, boxHeight, radius = 14.dp)
