@@ -37,6 +37,7 @@ import com.ivy.base.time.TimeConverter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.MathContext
@@ -103,16 +104,22 @@ internal class LoanDetailsViewModel @Inject constructor(
     private var isGone by mutableStateOf(false)
     private var loanId: UUID? = null
     private var isBusy = false
+    private var loadJob: Job? = null
 
     @Composable
     override fun uiState(): LoanPageState {
         LaunchedEffect(Unit) {
             // The record form and "Batalin" write while this page is there
             dataObserver.writeEvents.collect { event ->
-                if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.AccountChange) load()
+                if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.AccountChange) refresh()
             }
         }
         return LoanPageState(page = page, ask = ask, isMoving = isMoving, isGone = isGone)
+    }
+
+    private fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load() }
     }
 
     @Suppress("CyclomaticComplexMethod")
@@ -120,7 +127,7 @@ internal class LoanDetailsViewModel @Inject constructor(
         when (event) {
             is LoanPageEvent.Load -> {
                 loanId = event.loanId
-                viewModelScope.launch { load() }
+                refresh()
             }
 
             is LoanPageEvent.Rename -> edit(event.onFailed) { it.copy(name = event.name) }

@@ -41,13 +41,19 @@ class ExchangeRatesViewModel @Inject constructor(
     private var date by mutableStateOf<LocalDate?>(null)
     private var hasFailed by mutableStateOf(false)
     private var isSyncing by mutableStateOf(true)
+    private var loadJob: Job? = null
     private var syncJob: Job? = null
 
     @Composable
     override fun uiState(): RatesState {
-        LaunchedEffect(Unit) { load() }
+        LaunchedEffect(Unit) { refresh() }
         LaunchedEffect(Unit) { exchangeRatesRepo.findAll().collect { rates = it } }
         return state()
+    }
+
+    private fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load() }
     }
 
     private suspend fun load() {

@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.viewModelScope
 import com.ivy.data.model.IntervalType
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
@@ -31,6 +32,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import javax.inject.Inject
@@ -55,6 +58,8 @@ class BudgetDetailsViewModel @Inject constructor(
     private val categories = mutableStateOf<ImmutableList<CategoryUi>>(persistentListOf())
     private val days = mutableStateOf<ImmutableList<DayUi>?>(null)
     private val toRupiah = mutableDoubleStateOf(1.0)
+    private var categoriesJob: Job? = null
+    private var historyJob: Job? = null
 
     fun start(id: UUID) {
         budgetId.value = id
@@ -62,21 +67,33 @@ class BudgetDetailsViewModel @Inject constructor(
 
     @Composable
     override fun uiState(): BudgetDetailsState {
-        LaunchedEffect(Unit) {
+        LaunchedEffect(Unit) { refreshCategories() }
+        val current by store.current.collectAsState()
+        val id = budgetId.value
+        LaunchedEffect(current, id) {
+            val all = current ?: return@LaunchedEffect
+            refreshHistory(all, id)
+        }
+        return stateOf(current, id)
+    }
+
+    private fun refreshCategories() {
+        categoriesJob?.cancel()
+        categoriesJob = viewModelScope.launch {
             // Also after a new category was made
             val types = categoryTypes()
             categories.value = categoryRepository.findAll()
                 .map { it.toUi(types[it.id] ?: TransactionType.EXPENSE) }
                 .toImmutableList()
         }
-        val current by store.current.collectAsState()
-        val id = budgetId.value
-        LaunchedEffect(current, id) {
-            val all = current ?: return@LaunchedEffect
+    }
+
+    private fun refreshHistory(all: CurrentBudgets, id: UUID?) {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
             toRupiah.doubleValue = store.rupiahRate(all.baseCurrency)
             all.budgets.find { it.budget.id == id }?.let { days.value = history(it) }
         }
-        return stateOf(current, id)
     }
 
     private fun stateOf(current: CurrentBudgets?, id: UUID?): BudgetDetailsState {

@@ -18,6 +18,7 @@ import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.account.AccountsAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -40,12 +41,18 @@ class EditLoanViewModel @Inject constructor(
         NewLoanState(isLoading = true, accounts = persistentListOf(), defaultAccountId = null, currency = "")
     )
     private var isSaving = false
+    private var loadJob: Job? = null
 
     @Composable
     override fun uiState(): NewLoanState {
         // Again after the form of an account
-        LaunchedEffect(Unit) { load() }
+        LaunchedEffect(Unit) { refresh() }
         return state
+    }
+
+    private fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load() }
     }
 
     override fun onEvent(event: EditLoanEvent) {

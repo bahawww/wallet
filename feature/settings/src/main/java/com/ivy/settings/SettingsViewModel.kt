@@ -46,6 +46,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -93,14 +94,13 @@ class SettingsViewModel @Inject constructor(
     private var lastBackupAt by mutableStateOf<Long?>(null)
     private var deletion by mutableStateOf<DeletePrompt?>(null)
     private var isDeleting by mutableStateOf(false)
+    private var refreshJob: Job? = null
 
     private val exporter by lazy { FileExporter(viewModelScope, context.contentResolver) }
 
     @Composable
     override fun uiState(): SettingsState {
-        LaunchedEffect(Unit) {
-            viewModelScope.launch { refresh() }
-        }
+        LaunchedEffect(Unit) { reload() }
         val automatic = autoBackup.settings.collectAsState().value
         val export = exporter.job.collectAsState().value
 
@@ -123,7 +123,7 @@ class SettingsViewModel @Inject constructor(
 
     override fun onEvent(event: SettingsEvent) {
         when (event) {
-            SettingsEvent.Refresh -> viewModelScope.launch { refresh() }
+            SettingsEvent.Refresh -> reload()
             is SettingsEvent.SetCurrency -> setCurrency(event.newCurrency)
             is SettingsEvent.SetName -> saveName(event.newName)
             is SettingsEvent.SetTheme -> saveTheme(event.theme)
@@ -147,6 +147,11 @@ class SettingsViewModel @Inject constructor(
             SettingsEvent.CancelDelete -> deletion = null
             is SettingsEvent.DeleteAllUserData -> deleteAllUserData(event.onDone)
         }
+    }
+
+    private fun reload() {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch { refresh() }
     }
 
     private suspend fun refresh() {
