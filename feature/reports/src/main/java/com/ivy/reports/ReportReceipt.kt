@@ -57,6 +57,7 @@ import com.ivy.ui.R
 import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitCurve
+import com.ivy.ui.kit.LocalInsightEnter
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.benda.PaperInk
@@ -611,8 +612,11 @@ private fun DottedLine(name: String, amount: String, ink: PaperInk, text: Receip
 @Composable
 private fun LoadingPaper(ink: PaperInk, screenWidth: Float) {
     val calm = Kit.calm
-    var isShown by remember { mutableStateOf(calm) }
+    // A tab change already moves this paper. Waiting 250 ms would show it after that move.
+    val withTab = LocalInsightEnter.current != null
+    var isShown by remember { mutableStateOf(calm || withTab) }
     LaunchedEffect(Unit) {
+        if (isShown) return@LaunchedEffect
         delay(LoadingWait)
         isShown = true
     }

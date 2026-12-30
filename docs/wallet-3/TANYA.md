@@ -85,3 +85,4 @@
 - 07-tablet, dua panel: panah kembali panel kanan disembunyikan kit kecuali navigasi (langkah 2) memberi `LocalKitRightBack provides true`.
 - Backup, Restore, dan Export CSV: di perangkat tanpa aplikasi Files bawaan (DocumentsUI) app mogok karena pemilih berkas tidak ada. HP biasa punya aplikasi itu. Perlu toast galat? Teksnya belum ada di spec.
 - Insight Kategori, Tren, Laporan: spec Gerak tidak mengatur pindah tab, kode lama memudarkan seluruh halaman; Bahar minta bar dan pemilih diam, penanda 340 ms, isi 320 ms; dikerjakan begitu.
+- Laporan: spec bilang kertas muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan tidak aneh; dikerjakan kertas muat ikut geser tab, tanpa tunda 250 ms.

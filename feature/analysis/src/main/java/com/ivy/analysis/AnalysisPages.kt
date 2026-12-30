@@ -60,11 +60,12 @@ internal fun AnalysisPages(
     var opened by remember { mutableStateOf(false) }
     val enter = remember(page, calm) { Animatable(if (!opened || calm) 1f else 0f) }
     var previous by remember { mutableStateOf(page) }
-    val fromEnd = page.ordinal >= previous.ordinal
-    SideEffect {
-        opened = true
+    var fromEnd by remember { mutableStateOf(true) }
+    if (page != previous) {
+        fromEnd = page.ordinal > previous.ordinal
         previous = page
     }
+    SideEffect { opened = true }
     LaunchedEffect(enter) {
         enter.animateTo(1f, kitTween(KitTime.TabIn))
     }
