@@ -1,6 +1,6 @@
 # Progress Wallet 3.0
 
-Keadaan 29 Desember 2026. Cabang `wallet-3` memuat semuanya, termasuk isi PR #11 dan #12. Merge ke `main`, tag, dan rilis menunggu izin Bahar.
+Keadaan 30 Desember 2026. Cabang `wallet-3` memuat tahap 0 sampai 7. Gerak Insight ada di cabang `wallet-3-animasi`, PR #13, belum digabung. Merge ke `main`, tag, dan rilis menunggu izin Bahar.
 
 | Tahap | Keadaan |
 |---|---|
@@ -9,6 +9,47 @@ Keadaan 29 Desember 2026. Cabang `wallet-3` memuat semuanya, termasuk isi PR #11
 | 7 uji naik 2.0 ke 3.0 | LULUS di emulator Android 11, lihat `docs/wallet-3/JURNAL.md` |
 | 7 backup dan pulihkan lewat layar | Belum: emulator tanpa aplikasi Files. Bahar mencobanya di HP |
 | 7 daftar "Cek Bahar di HP" (`RENCANA.md`) | Belum |
+| Gerak Insight: Kategori, Tren, Laporan | Kode di `wallet-3-animasi`. Gerak di HP BELUM DICEK |
+
+## Gerak Insight
+
+POIN 1. Bar judul dan pemilih tab diam. Penanda putih meluncur 340 ms. Isi di bawah pemilih masuk 20 dp, 320 ms, `KitCurve.Move`. Arah mengikuti tab tujuan, termasuk ke kiri. Gulir halaman baru mulai dari atas. `MainScreen` Beranda, Insight, Lainnya tidak diubah. Halaman kategori satu akun tidak memakai gerak ini.
+
+Commit di `wallet-3-animasi`:
+- `05d4bb41` bar dan pemilih diam, isi di bawahnya bergerak
+- `e98b92c8` arah geser mengikuti tab tujuan
+- `92d0f676` tata letak muat Laporan ditahan sampai geser tab selesai
+
+Yang dikerjakan:
+- `AnalysisPages` tidak lagi memudarkan seluruh halaman. Penanda `Segmented` hidup di luar halaman yang berganti.
+- Isi Kategori, Tren, dan Laporan masuk lewat `insightEnter`.
+- Pindah ke Laporan: kertas muat dan balok angka tampil tanpa tunda 250 ms, supaya ikut geser.
+- Kalau data Laporan datang di tengah geser, tata letak muat tetap sampai geser 320 ms selesai.
+- Beda dengan spec dicatat di `docs/wallet-3/TANYA.md`.
+
+## Uji gerak
+
+- `cek-kit.sh feature`: 0 temuan
+- uji unit, `verifyPaparazziDebug`, dan `detekt` modul yang berubah: LULUS
+- sesudah ubahan kit: semua modul `testDebugUnitTest verifyPaparazziDebug detekt --continue`: LULUS
+- `assembleDemo`: LULUS
+- Uji gambar hanya keadaan akhir. Gambar tidak direkam ulang.
+- Rekaman Paparazzi dipakai untuk melihat arah geser dan muat Laporan. Itu layoutlib, bukan HP.
+
+## BELUM DICEK
+
+- Gerak pindah Kategori, Tren, Laporan di HP. Bahar yang menilai.
+- Buka Laporan pertama kali di HP: balok angka dan kertas ikut masuk, lalu isi siap sesudah penanda selesai.
+- Kunjungan berikutnya ke Laporan di HP.
+- Mesin ini tidak punya `/dev/kvm`, jadi tidak ada emulator.
+- Daftar "Cek Bahar di HP" di `RENCANA.md`.
+- Backup dan pulihkan lewat layar di HP.
+
+## Menunggu izin
+
+- Merge PR #13 ke `wallet-3`.
+- Merge ke `main`, tag, rilis.
+- CI PR #13: belum ada check yang terlapor.
 
 Bagian di bawah ini catatan agent sebelumnya untuk tahap 6.
 
@@ -58,24 +99,9 @@ Yang masih terukur:
 - `tablet-tren-d`: batang gambar berakhir sekitar y 743, snapshot y 751. Telepon `tren-d` batang snapshot dan gambar sama. Menggeser `DailyBars` akan merusak gambar telepon.
 - 16 gambar HALUS lolos cek halus, gagal banding ketat karena raster huruf. `KitType` dan `banding.py` tidak diubah.
 
-## Uji
+## Uji tahap 6
 
 - `assembleDebug` dan `detekt`: LULUS, sesudah perbaikan dock engsel
 - uji unit `feature:main`, `shared:ui:navigation`, `shared:ui:core`: LULUS, sesudah perbaikan dock engsel
 - `verifyPaparazziDebug` Beranda: LULUS, sesudah perbaikan dock engsel
 - `verifyPaparazziDebug` `shared:ui:testing`: `kom-dasar-l` dan `kom-dasar-d` gagal. Kegagalan yang sama ada di HEAD sebelum ubahan ini. Cek ulang sesudah perbaikan dock: BELUM DICEK.
-
-## BELUM DICEK
-
-- Putar layar di activity sungguhan: pilihan, gulir, dan isian.
-- Buang di Transaksi baru: angka transaksi di panel kanan, di luar tumpukan.
-- Gulir Akun setelah BCA 20 kali, di layar sungguhan.
-- Engsel dari `FoldingFeature` di perangkat lipat. Simulasi memberi `LocalKitFold` langsung.
-- Daftar HANDOVER "Belum pernah dicoba di HP".
-- Mesin ini tidak punya `/dev/kvm`, dicek lagi 22.13 WIB, jadi tidak ada emulator.
-- Isi room `bc-99f4e840-5686-4a09-9d2a-7efadde6a55a`.
-
-## Menunggu izin
-
-- Merge ke `main`, tag, rilis.
-- CI PR #11 dan PR #12: belum ada check yang terlapor.
