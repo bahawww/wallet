@@ -1,6 +1,8 @@
 package com.ivy.piechart
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +21,7 @@ import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.kit.filter.InsightActions
+import com.ivy.ui.kit.insightEnter
 import com.ivy.ui.kit.frame.BarIcon
 import com.ivy.ui.kit.frame.KitBar
 import com.ivy.ui.kit.frame.KitPage
@@ -103,7 +106,9 @@ fun CategoriesUi(
         modifier = modifier,
     ) {
         if (pages != null) item(key = "pages") { pages() }
-        item(key = "content") { CategoriesContent(state, content) }
+        item(key = "content") {
+            Box(Modifier.fillMaxWidth().insightEnter()) { CategoriesContent(state, content) }
+        }
     }
 
     if (isPickingPeriod) {

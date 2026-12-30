@@ -52,6 +52,7 @@ import com.ivy.ui.kit.component.chartScrub
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.SkeletonRows
 import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.insightEnter
 import com.ivy.ui.kit.kitFade
 
 private val RowsTop = 30.dp
@@ -80,15 +81,21 @@ internal fun LazyListScope.charts(
     scroll: LazyListState,
     onEvent: (TrendsEvent) -> Unit,
 ) {
-    item(key = "paper") { TrendsPaper(state, view, scrub, onEvent) }
-    item(key = "rows") { TrendsRows(view, rememberPickSheet(view.sheet, scroll, onEvent)) }
+    item(key = "paper") {
+        Box(Modifier.fillMaxWidth().insightEnter()) { TrendsPaper(state, view, scrub, onEvent) }
+    }
+    item(key = "rows") {
+        Box(Modifier.fillMaxWidth().insightEnter()) {
+            TrendsRows(view, rememberPickSheet(view.sheet, scroll, onEvent))
+        }
+    }
     val window = view.window
     val average = window?.averageExpense
     if (average != null) {
         item(key = "average") {
             KitRow(
                 title = stringResource(R.string.k3_trend_average_expense),
-                modifier = Modifier.padding(top = AverageTop),
+                modifier = Modifier.insightEnter().padding(top = AverageTop),
                 subtitle = pluralStringResource(
                     R.plurals.k3_input_period_last_months,
                     window.averagedMonths,
@@ -227,14 +234,15 @@ private fun BlankPaper(content: @Composable () -> Unit = {}) {
 }
 
 internal fun LazyListScope.loading() {
-    item(key = "paper") { BlankPaper() }
+    item(key = "paper") { Box(Modifier.fillMaxWidth().insightEnter()) { BlankPaper() } }
     item(key = "rows") {
-        Skeleton(Modifier.padding(top = RowsTop)) { SkeletonRows(count = TrendsSheet.entries.size) }
+        Skeleton(Modifier.insightEnter().padding(top = RowsTop)) { SkeletonRows(count = TrendsSheet.entries.size) }
     }
 }
 
 internal fun LazyListScope.failed(isOutOfMemory: Boolean, onRetry: () -> Unit) {
     item(key = "paper") {
+        Box(Modifier.fillMaxWidth().insightEnter()) {
         BlankPaper {
             Column(
                 Modifier
@@ -261,16 +269,17 @@ internal fun LazyListScope.failed(isOutOfMemory: Boolean, onRetry: () -> Unit) {
                 )
             }
         }
+        }
     }
 }
 
 /** Nothing was ever recorded. */
 internal fun LazyListScope.empty(onAdd: () -> Unit) {
-    item(key = "paper") { BlankPaper() }
+    item(key = "paper") { Box(Modifier.fillMaxWidth().insightEnter()) { BlankPaper() } }
     item(key = "first") {
         KitRow(
             title = stringResource(R.string.k3_frame_first_transaction),
-            modifier = Modifier.padding(top = EmptyTop),
+            modifier = Modifier.insightEnter().padding(top = EmptyTop),
             tile = { PlainTile(R.drawable.kit_plus) },
             minHeight = RowHeight,
             onClick = onAdd,

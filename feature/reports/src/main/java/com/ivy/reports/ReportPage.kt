@@ -3,6 +3,7 @@ package com.ivy.reports
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import com.ivy.navigation.PaneDefault
 import com.ivy.navigation.Screen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.kit.insightEnter
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.component.BigNumber
@@ -117,15 +119,22 @@ fun ReportUi(
             scroll = scroll,
         ) {
             item(key = "pages") { pages() }
-            item(key = "number") { ReportNumber(state) }
+            item(key = "number") {
+                Box(Modifier.fillMaxWidth().insightEnter()) { ReportNumber(state) }
+            }
             if (words.chips.isNotEmpty() && !state.failed) {
                 item(key = "chips") {
-                    FilterChips(words.chips, { onEvent(ReportScreenEvent.OnRemoveChip(it.key)) })
+                    FilterChips(
+                        words.chips,
+                        { onEvent(ReportScreenEvent.OnRemoveChip(it.key)) },
+                        Modifier.insightEnter(),
+                    )
                 }
             }
             item(key = "paper") {
                 Box(
                     Modifier
+                        .insightEnter()
                         // Chips that come or go move the printer, they don't make it jump
                         .animateItem(
                             fadeInSpec = null,
@@ -141,7 +150,7 @@ fun ReportUi(
                 item(key = "first") {
                     KitRow(
                         title = stringResource(R.string.k3_frame_first_transaction),
-                        modifier = Modifier.padding(top = UnderPaper),
+                        modifier = Modifier.insightEnter().padding(top = UnderPaper),
                         tile = { PlainTile(R.drawable.kit_plus) },
                         onClick = {
                             onOpen(EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE))
