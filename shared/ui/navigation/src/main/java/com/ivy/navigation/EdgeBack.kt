@@ -35,12 +35,20 @@ internal class EdgeBack {
     /** The screen under the finger, null = no gesture. */
     var page: ScreenEntry? by mutableStateOf(null)
         private set
+
+    /** The screen revealed behind [page] during the gesture. */
+    var below: ScreenEntry? = null
+        private set
     var progress by mutableFloatStateOf(0f)
     private var side by mutableIntStateOf(1)
     private var startY = 0f
     private var dragY by mutableFloatStateOf(0f)
     private var returning: Job? = null
     val leaving = Animatable(0f)
+
+    /** True once the finger let go to commit; [page] is fading out over [below]. */
+    var isLeaving by mutableStateOf(false)
+        private set
 
     /** The screen below is in place already: the step back that follows has no transition of its own. */
     var isDone = false
@@ -58,14 +66,16 @@ internal class EdgeBack {
         returning = null
     }
 
-    suspend fun start(screen: ScreenEntry, event: BackEventCompat) {
+    suspend fun start(screen: ScreenEntry, event: BackEventCompat, below: ScreenEntry? = null) {
         cancelReturn()
         leaving.snapTo(0f)
         side = if (event.swipeEdge == BackEventCompat.EDGE_LEFT) 1 else -1
         startY = event.touchY
         dragY = 0f
         progress = 0f
+        isLeaving = false
         isDone = false
+        this.below = below
         page = screen
     }
 
@@ -74,9 +84,15 @@ internal class EdgeBack {
         dragY = event.touchY - startY
     }
 
+    /** Marks the gesture committed so the exiting page stops taking input while fading out. */
+    fun commit() {
+        if (page != null) isLeaving = true
+    }
+
     /** The finger let go to go back. */
     suspend fun leave() {
         val started = page ?: return
+        isLeaving = true
         leaving.animateTo(1f, kitTween(CommitMillis))
         if (page === started) isDone = true
     }
@@ -84,6 +100,8 @@ internal class EdgeBack {
     /** The finger let go to stay. */
     suspend fun cancel() {
         val from = progress
+        isLeaving = false
+        isDone = false
         leaving.snapTo(0f)
         Animatable(from).animateTo(0f, kitTween(CancelMillis)) { progress = value }
     }
@@ -91,8 +109,10 @@ internal class EdgeBack {
     fun end() {
         cancelReturn()
         page = null
+        below = null
         progress = 0f
         dragY = 0f
+        isLeaving = false
         isDone = false
     }
 

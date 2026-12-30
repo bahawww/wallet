@@ -157,6 +157,36 @@ class ReturnTransitionTest {
         }
     }
 
+    @Test
+    fun `committed edge back settles to below on tap during return and hands over on a second gesture`() = runTest {
+        val edge = EdgeBack()
+        val more = ScreenEntry(MainScreen, depth = 1, id = 1)
+        val budget = ScreenEntry(BudgetScreen, depth = 2, id = 2)
+        val loans = ScreenEntry(LoansScreen, depth = 3, id = 3)
+        val clock = StepFrameClock()
+
+        withContext(clock) {
+            // While dragging (not committed), an interrupting step settles back to the dragged page
+            edge.start(budget, BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_RIGHT), below = more)
+            edge.isLeaving shouldBe false
+            settledEdgeEntry(edge) shouldBe budget
+
+            // Once committed, a tap on another item settles to the revealed page below instead of snapping back
+            edge.commit()
+            edge.isLeaving shouldBe true
+            settledEdgeEntry(edge) shouldBe more
+
+            // A second gesture starting immediately takes over cleanly for the next page
+            edge.start(loans, BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_RIGHT), below = budget)
+            edge.isLeaving shouldBe false
+            edge.isDone shouldBe false
+            edge.leaving.value shouldBe 0f
+            edge.page shouldBe loans
+            edge.below shouldBe budget
+            edge.end()
+        }
+    }
+
     private class StepFrameClock : MonotonicFrameClock {
         private var timeNanos = 0L
 

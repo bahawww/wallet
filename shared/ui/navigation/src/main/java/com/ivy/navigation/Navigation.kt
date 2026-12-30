@@ -84,10 +84,6 @@ class Navigation @Inject constructor() {
   internal var defaultEntry: ScreenEntry? by mutableStateOf(null)
     private set
 
-  /** The screen an edge-back commit is leaving toward, so the dock starts moving in the same frame. */
-  var backTarget: Screen? by mutableStateOf(null)
-    internal set
-
   /** True when there is no screen to go back to. Back is up to the screen then. */
   val isAtRoot: Boolean
     get() = previous == null

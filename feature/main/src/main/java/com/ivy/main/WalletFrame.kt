@@ -53,11 +53,10 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
     val fold = rememberKitFold()
     val layout = kitFoldLayout(Kit.window.size, fold)
     val isWide = layout != KitLayout.Phone && kitBook(Kit.window.size, fold)?.usesDock != true
-    val floatingScreen = navigation.backTarget ?: screen
     val floating = if (isWide) {
         floatingOnRail(navigation.stack, tab, twoPane = layout == KitLayout.TwoPane)
     } else {
-        floatingOn(floatingScreen, tab)
+        floatingOn(screen, tab)
     }
     val actions = rememberAddActions(
         navigation = navigation,

@@ -161,7 +161,7 @@ fun NavigationRoot(
 
     LaunchedEffect(change, isWide) {
         changedAt = SystemClock.uptimeMillis()
-        moveToTarget(state, target, edge, navigation, latestPlace, pages, calm)
+        moveToTarget(state, target, edge, latestPlace, pages, calm)
         sweep()
     }
 
@@ -282,24 +282,30 @@ private suspend fun moveToTarget(
     state: SeekableTransitionState<ScreenEntry?>,
     target: ScreenEntry?,
     edge: EdgeBack,
-    navigation: Navigation,
     place: (Screen) -> KitPlace,
     pages: Pages,
     calm: Boolean,
 ) {
     edge.cancelReturn()
+    val leavingPage = edge.page
+    if (edge.isLeaving && leavingPage != null && target === edge.below) {
+        edge.leave()
+        if (edge.isLeaving && edge.page === leavingPage && edge.below === target) {
+            state.snapTo(target)
+            edge.end()
+        }
+        return
+    }
     if (edge.isDone) {
         state.snapTo(target)
         edge.end()
-        navigation.backTarget = null
         return
     }
-    // A step that came while the finger was still on the way or cancelling
+    // A step that came while the finger was still on the way, cancelling, or leaving toward another target
     if (edge.isOn) {
-        val page = edge.page
-        if (page != null) state.snapTo(page)
+        val settled = settledEdgeEntry(edge)
+        if (settled != null) state.snapTo(settled)
         edge.end()
-        navigation.backTarget = null
     }
     if (state.currentState === target && state.targetState === target) return
     val from = transitionOrigin(state.currentState, state.targetState, target)
@@ -312,6 +318,10 @@ private suspend fun moveToTarget(
         state.animateTo(target, spec)
     }
 }
+
+/** Where to settle the transition when a new navigation interrupts an active edge gesture. */
+internal fun settledEdgeEntry(edge: EdgeBack): ScreenEntry? =
+    if (edge.isLeaving && edge.below != null) edge.below else edge.page
 
 /** The screen that SeekableTransitionState will transition from when animating to [next]. */
 internal fun transitionOrigin(
@@ -377,7 +387,6 @@ private fun EdgeBackHandler(
     val scope = rememberCoroutineScope()
 
     fun stay() {
-        navigation.backTarget = null
         edge.setReturn(
             scope.launch {
                 edge.cancel()
@@ -400,7 +409,7 @@ private fun EdgeBackHandler(
                 if (shows && screen != null) {
                     if (!started) {
                         started = true
-                        edge.start(screen, event)
+                        edge.start(screen, event, below)
                         // Settle any mid-flight Push/Pop while edge.isOn is already true so below stays at 0
                         if (state.currentState !== screen || state.targetState !== screen) {
                             state.snapTo(screen)
@@ -412,15 +421,11 @@ private fun EdgeBackHandler(
                 }
             }
         } catch (e: CancellationException) {
-            if (edge.isOn) stay()
+            if (edge.isOn && !edge.isLeaving) stay()
             throw e
         }
-        if (edge.page === screen) {
-            navigation.backTarget = below?.screen
-            edge.leave()
-        }
+        if (edge.page === screen) edge.commit()
         if (navigation.change.to === screen) navigation.onBackPressed()
-        if (navigation.backTarget === below?.screen) navigation.backTarget = null
         // Something else took the step back, so this screen stays
         if (edge.isOn && navigation.change.to === screen) stay()
     }
@@ -436,7 +441,7 @@ private fun ScreenContainer(
     val focusManager = LocalFocusManager.current
     LaunchedEffect(isCurrent) {
         // Hides the keyboard now and not when the transition ends
-        if (!isCurrent && !edge.isOn) focusManager.clearFocus()
+        if (!isCurrent && (!edge.isOn || edge.isLeaving)) focusManager.clearFocus()
     }
     // Back must not reach the back handlers of a screen that is not the current one
     val lifecycleOwner = rememberLifecycleOwner(
