@@ -92,6 +92,37 @@ class ReturnTransitionTest {
         }
     }
 
+    @Test
+    fun `transition origin matches SeekableTransitionState on mid-flight and same-target moves`() {
+        val more = ScreenEntry(MainScreen, depth = 1, id = 1)
+        val budget = ScreenEntry(BudgetScreen, depth = 2, id = 2)
+        val detail = ScreenEntry(LoansScreen, depth = 3, id = 3)
+
+        // Settled at detail -> moving back to budget
+        transitionOrigin(current = detail, target = detail, next = budget) shouldBe detail
+        // Fast repeated back: mid-flight detail -> budget, next is more -> Seekable transitions budget -> more
+        transitionOrigin(current = detail, target = budget, next = more) shouldBe budget
+        // Mid-flight budget -> detail, reversing back to budget -> Seekable transitions detail -> budget
+        transitionOrigin(current = budget, target = detail, next = budget) shouldBe detail
+        // Mid-flight budget -> detail re-entered with same target (e.g. wide dialog) -> keep budget -> detail
+        transitionOrigin(current = budget, target = detail, next = detail) shouldBe budget
+    }
+
+    @Test
+    fun `interrupted edge leave does not mark edge as done`() = runTest {
+        val edge = EdgeBack()
+        val entry = ScreenEntry(BudgetScreen, depth = 2, id = 2)
+        val clock = StepFrameClock()
+
+        withContext(clock) {
+            edge.start(entry, BackEventCompat(0f, 100f, 0f, BackEventCompat.EDGE_LEFT))
+            edge.end()
+            edge.leave()
+            edge.isDone shouldBe false
+            edge.isOn shouldBe false
+        }
+    }
+
     private class StepFrameClock : MonotonicFrameClock {
         private var timeNanos = 0L
 

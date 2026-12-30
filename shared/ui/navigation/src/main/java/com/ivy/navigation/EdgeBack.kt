@@ -76,8 +76,9 @@ internal class EdgeBack {
 
     /** The finger let go to go back. */
     suspend fun leave() {
+        val started = page ?: return
         leaving.animateTo(1f, kitTween(CommitMillis))
-        isDone = true
+        if (page === started) isDone = true
     }
 
     /** The finger let go to stay. */

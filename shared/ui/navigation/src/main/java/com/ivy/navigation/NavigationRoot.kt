@@ -282,10 +282,14 @@ private suspend fun moveToTarget(
         edge.end()
         return
     }
-    // A step that came while the finger was still on the way
-    if (edge.isOn) edge.end()
+    // A step that came while the finger was still on the way or cancelling
+    if (edge.isOn) {
+        val page = edge.page
+        edge.end()
+        if (page != null) state.snapTo(page)
+    }
     if (state.currentState === target && state.targetState === target) return
-    val from = if (state.currentState === target) state.targetState else state.currentState
+    val from = transitionOrigin(state.currentState, state.targetState, target)
     val duration = moveBetween(from, target, place, pages, calm).durationMillis()
     if (duration == 0) {
         state.snapTo(target)
@@ -295,6 +299,13 @@ private suspend fun moveToTarget(
         state.animateTo(target, spec)
     }
 }
+
+/** The screen that SeekableTransitionState will transition from when animating to [next]. */
+internal fun transitionOrigin(
+    current: ScreenEntry?,
+    target: ScreenEntry?,
+    next: ScreenEntry?,
+): ScreenEntry? = if (target === next) current else target
 
 private fun moveBetween(
     from: ScreenEntry?,
@@ -366,10 +377,12 @@ private fun EdgeBackHandler(
         // A dialog of a wide window is not a page that the finger can move
         val hasDialog = isWide && listOfNotNull(screen, below).any { it.screen.pane == PaneRole.Dialog }
         val shows = !calm && navigation.isPlainBack && !hasDialog && !isTwoPane
+        var started = false
         try {
             events.collect { event ->
                 if (shows && screen != null) {
-                    if (edge.page !== screen) {
+                    if (!started) {
+                        started = true
                         edge.start(screen, event)
                         state.seekTo(0f, below)
                     }
@@ -381,8 +394,8 @@ private fun EdgeBackHandler(
             if (edge.isOn) stay()
             throw e
         }
-        if (edge.isOn) edge.leave()
-        navigation.onBackPressed()
+        if (edge.page === screen) edge.leave()
+        if (navigation.change.to === screen) navigation.onBackPressed()
         // Something else took the step back, so this screen stays
         if (edge.isOn && navigation.change.to === screen) stay()
     }
