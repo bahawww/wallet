@@ -38,15 +38,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -140,12 +139,13 @@ internal fun NewEntrySlot(
     val size = slotSize(rememberEntryCardMetrics())
     val isTransfer = type == TransactionType.TRANSFER
     // Keep each type's last strip so an exiting strip does not swap its icons mid-fade
-    val strips = remember { mutableStateMapOf<TransactionType, Pair<ImmutableList<Category>, UUID?>>() }
-    var lastStripType by remember { mutableStateOf(TransactionType.EXPENSE) }
+    val strips = remember { HashMap<TransactionType, Pair<ImmutableList<Category>, UUID?>>() }
+    val lastStrip = remember { arrayOf(if (isTransfer) TransactionType.EXPENSE else type) }
     if (state != null && state.transactionType != TransactionType.TRANSFER) {
         strips[state.transactionType] = state.categories to state.category?.id?.value
     }
-    if (!isTransfer) lastStripType = type
+    if (!isTransfer) lastStrip[0] = type
+    val lastStripType = lastStrip[0]
 
     Box(modifier.fillMaxWidth().height(size.height)) {
         if (state == null) {
@@ -232,7 +232,23 @@ private fun <T> TypeCrossfade(
                         .fillMaxSize()
                         .zIndex(if (isTarget) 1f else 0f)
                         .kitShadowLayer(shadowRoom) { this.alpha = alpha.value }
-                        .then(if (isTarget) Modifier else Modifier.clearAndSetSemantics { })
+                        .then(
+                            if (isTarget) {
+                                Modifier
+                            } else {
+                                Modifier
+                                    .clearAndSetSemantics { }
+                                    .pointerInput(Unit) {
+                                        awaitPointerEventScope {
+                                            while (true) {
+                                                awaitPointerEvent(PointerEventPass.Initial)
+                                                    .changes
+                                                    .forEach { it.consume() }
+                                            }
+                                        }
+                                    }
+                            }
+                        )
                 ) {
                     content(item)
                 }
