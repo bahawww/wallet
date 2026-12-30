@@ -59,6 +59,15 @@ class KitFly(
 @SuppressLint("ComposeCompositionLocalUsage")
 val LocalKitFly = staticCompositionLocalOf<KitFly?> { null }
 
+/** Tracks whether a [sharedFly] element currently has a match in the active shared transition. */
+@Stable
+class KitFlyState {
+    internal var isMatched: () -> Boolean = { false }
+}
+
+@Composable
+fun rememberKitFlyState(): KitFlyState = remember { KitFlyState() }
+
 /**
  * The object flies between two pages that have the same [key] ("Kunci SharedFly" in 02-peta). Null, a snapshot, two panes: nothing.
  * [above] false: it flies inside its page, so what covers it at rest also covers it on the way (a card between cards).
@@ -66,20 +75,31 @@ val LocalKitFly = staticCompositionLocalOf<KitFly?> { null }
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Suppress("ModifierComposable", "ReturnCount")
 @Composable
-fun Modifier.sharedFly(key: String?, above: Boolean = true): Modifier {
+fun Modifier.sharedFly(key: String?, above: Boolean = true, state: KitFlyState? = null): Modifier {
     val fly = LocalKitFly.current
-    if (key == null || fly == null) return this
+    if (key == null || fly == null) {
+        state?.isMatched = { false }
+        return this
+    }
     val owner = remember(fly.page, key) { Any() }
     DisposableEffect(fly.page, key) { onDispose { fly.page.leave(key, owner) } }
-    if (!fly.page.claim(key, owner)) return this
+    if (!fly.page.claim(key, owner)) {
+        state?.isMatched = { false }
+        return this
+    }
     val placed = onGloballyPositioned {
         val bounds = it.boundsInWindow()
         fly.page.place(key, bounds.width > 0f && bounds.height > 0f)
     }
-    if (!fly.isEnabled()) return placed
+    if (!fly.isEnabled()) {
+        state?.isMatched = { false }
+        return placed
+    }
     return with(fly.transition) {
+        val shared = rememberSharedContentState(key)
+        state?.isMatched = { shared.isMatchFound }
         placed.sharedBounds(
-            sharedContentState = rememberSharedContentState(key),
+            sharedContentState = shared,
             animatedVisibilityScope = fly.visibility,
             boundsTransform = BoundsTransform { _, _ -> tween(KitTime.Fly, easing = KitCurve.Move) },
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart),
@@ -88,17 +108,21 @@ fun Modifier.sharedFly(key: String?, above: Boolean = true): Modifier {
     }
 }
 
-/** Keeps an element above flying siblings (which draw at zIndex 0) during a shared transition. */
+/** Keeps an element above flying siblings (which draw at zIndex 0) while its shared transition is active. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Suppress("ModifierComposable")
 @Composable
-fun Modifier.sharedFlyOverlay(enabled: Boolean = true, zIndex: Float = 1f): Modifier {
+fun Modifier.sharedFlyOverlay(
+    state: KitFlyState? = null,
+    enabled: Boolean = true,
+    zIndex: Float = 1f,
+): Modifier {
     val fly = LocalKitFly.current
     if (!enabled || fly == null) return this
     return with(fly.transition) {
         renderInSharedTransitionScopeOverlay(
             zIndexInOverlay = zIndex,
-            renderInOverlay = { isTransitionActive && fly.isEnabled() },
+            renderInOverlay = { isTransitionActive && fly.isEnabled() && (state == null || state.isMatched()) },
         )
     }
 }

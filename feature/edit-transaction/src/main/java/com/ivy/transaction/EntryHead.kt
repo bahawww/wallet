@@ -50,6 +50,7 @@ import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitShadow
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.ShadowLayerRoom
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.BigUnit
 import com.ivy.ui.kit.component.kitPressScale
@@ -59,6 +60,7 @@ import com.ivy.ui.kit.frame.SkeletonBox
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.kitNow
 import com.ivy.ui.kit.frame.kitCurrencyName
+import com.ivy.ui.kit.frame.rememberKitFlyState
 import com.ivy.ui.kit.frame.sharedFly
 import com.ivy.ui.kit.frame.sharedFlyOverlay
 import com.ivy.ui.kit.frame.spokenMoney
@@ -66,6 +68,7 @@ import com.ivy.ui.kit.kitAmount
 import com.ivy.ui.kit.kitDrops
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitInners
+import com.ivy.ui.kit.kitShadowLayer
 import com.ivy.ui.kit.kitTween
 import com.ivy.ui.kit.model.TileUi
 import com.ivy.ui.motion.LocalScreenVisibilityScope
@@ -164,6 +167,7 @@ private fun BigTile(id: UUID?, @DrawableRes icon: Int, day: Int) {
         },
         label = "day"
     ) { if (it == EnterExitState.Visible) 1f else 0f } ?: rest
+    val flyState = rememberKitFlyState()
     Box(
         Modifier
             .fillMaxWidth()
@@ -175,7 +179,7 @@ private fun BigTile(id: UUID?, @DrawableRes icon: Int, day: Int) {
             TileFace(
                 icon = icon,
                 modifier = Modifier
-                    .sharedFly(id?.let { "tx-$it" })
+                    .sharedFly(id?.let { "tx-$it" }, state = flyState)
                     .graphicsLayer { rotationZ = Tilt * tilt.value }
             )
             DayLabel(
@@ -183,8 +187,8 @@ private fun BigTile(id: UUID?, @DrawableRes icon: Int, day: Int) {
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = LabelRight, y = LabelBottom)
-                    .sharedFlyOverlay(enabled = id != null)
-                    .graphicsLayer {
+                    .sharedFlyOverlay(state = flyState, enabled = id != null)
+                    .kitShadowLayer(ShadowLayerRoom) {
                         val shown = label.value
                         alpha = shown
                         scaleX = LabelRest + (1f - LabelRest) * shown
