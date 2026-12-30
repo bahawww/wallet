@@ -3,6 +3,7 @@ package com.ivy.ui.kit.frame
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
@@ -29,7 +30,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,6 +82,7 @@ import com.ivy.ui.motion.Backdrop
 import com.ivy.ui.motion.backdropBlur
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -91,7 +97,71 @@ private const val DockSaturation = 1.6f
 
 /** Width of the window less the margins, the add button and the padding of the dock. */
 private val DockTaken = 122.dp
-private const val HideFade = 220
+
+/** Shared duration and slide distance for the dock bar and + button. */
+internal const val DockTransitionMillis: Int = KitTime.Page
+internal val DockSlideOffset: Dp = 40.dp
+
+internal fun dockTranslationY(progress: Float, distancePx: Float): Float =
+    (1f - progress.coerceIn(0f, 1f)) * distancePx
+
+internal fun isDockElementShown(isTargetShown: Boolean, progress: Float): Boolean =
+    isTargetShown || progress > 0f
+
+/**
+ * Drives the dock bar and + button hide/show progress. When both move together
+ * (e.g. Tabs <-> None) a single Animatable step updates both so fade and slide stay locked.
+ */
+@Stable
+internal class DockMotion(initial: KitDock) {
+    private var barState by mutableFloatStateOf(if (initial == KitDock.Tabs) 1f else 0f)
+    private var addState by mutableFloatStateOf(if (initial != KitDock.None) 1f else 0f)
+    private val barAnim = Animatable(barState)
+    private val addAnim = Animatable(addState)
+
+    val barProgress: Float get() = barState
+    val addProgress: Float get() = addState
+
+    suspend fun moveTo(dock: KitDock, calm: Boolean) {
+        val nextBar = if (dock == KitDock.Tabs) 1f else 0f
+        val nextAdd = if (dock != KitDock.None) 1f else 0f
+        if (calm) {
+            barAnim.snapTo(nextBar)
+            addAnim.snapTo(nextAdd)
+            barState = nextBar
+            addState = nextAdd
+            return
+        }
+        val spec = kitTween<Float>(DockTransitionMillis)
+        val barMoves = barState != nextBar
+        val addMoves = addState != nextAdd
+        val sameTarget = nextBar == nextAdd && barState == addState
+        if (barMoves && addMoves && sameTarget) {
+            val driver = Animatable(barState)
+            driver.animateTo(nextBar, spec) {
+                barState = value
+                addState = value
+            }
+            barAnim.snapTo(nextBar)
+            addAnim.snapTo(nextAdd)
+            return
+        }
+        coroutineScope {
+            if (barMoves) {
+                launch {
+                    barAnim.snapTo(barState)
+                    barAnim.animateTo(nextBar, spec) { barState = value }
+                }
+            }
+            if (addMoves) {
+                launch {
+                    addAnim.snapTo(addState)
+                    addAnim.animateTo(nextAdd, spec) { addState = value }
+                }
+            }
+        }
+    }
+}
 
 internal enum class DockItem(
     val tab: KitTab,
@@ -133,6 +203,17 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
     }
     val nav = kitInsets().nav
     val dock = if (state.isDockHidden) KitDock.None else floating.dock
+    val motion = remember { DockMotion(dock) }
+    val calm = Kit.calm
+    LaunchedEffect(dock, calm) { motion.moveTo(dock, calm) }
+    val barTargetShown = dock == KitDock.Tabs
+    val addTargetShown = dock != KitDock.None
+    val barVisible by remember(barTargetShown) {
+        derivedStateOf { isDockElementShown(barTargetShown, motion.barProgress) }
+    }
+    val addVisible by remember(addTargetShown) {
+        derivedStateOf { isDockElementShown(addTargetShown, motion.addProgress) }
+    }
     // A book hinge with a narrow left half keeps the dock on that half only (07)
     val span = kitBook(kitScreenSize(), LocalKitFold.current)?.takeIf { it.usesDock }?.leftEnd
     // Glass only while nothing covers it: it would blur the page again on every frame
@@ -140,15 +221,17 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
     var plusPull by remember { mutableStateOf(Offset.Zero) }
     Box(if (span == null) Modifier.fillMaxSize() else Modifier.width(span).fillMaxHeight()) {
         MenuVeil(state, backdrop)
-        DockBar(
-            floating,
-            state,
-            backdrop,
-            isSolid,
-            isShown = dock == KitDock.Tabs,
-            isGone = dock == KitDock.None,
-            span = span ?: Kit.window.size.width,
-        )
+        if (barVisible) {
+            DockBar(
+                floating = floating,
+                state = state,
+                backdrop = backdrop,
+                isSolid = isSolid,
+                isShown = barTargetShown,
+                progress = { motion.barProgress },
+                span = span ?: Kit.window.size.width,
+            )
+        }
         AddMenu(
             floating,
             state,
@@ -160,17 +243,20 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
             SwipeItems,
             Modifier.align(Alignment.BottomEnd).padding(end = KitSize.Side, bottom = nav + 90.dp),
         )
-        AddButton(
-            floating = floating,
-            state = state,
-            isShown = dock != KitDock.None,
-            isRail = false,
-            pull = { plusPull },
-            onPull = { plusPull = it },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = KitSize.Side, bottom = nav + DockBottom)
-        )
+        if (addVisible) {
+            AddButton(
+                floating = floating,
+                state = state,
+                isShown = addTargetShown,
+                isRail = false,
+                progress = { motion.addProgress },
+                pull = { plusPull },
+                onPull = { plusPull = it },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = KitSize.Side, bottom = nav + DockBottom)
+            )
+        }
     }
     if (state.isMenuOpen && LocalKitInsets.current == null) {
         BackHandler { state.isMenuOpen = false }
@@ -204,16 +290,13 @@ private fun androidx.compose.foundation.layout.BoxScope.DockBar(
     backdrop: Backdrop,
     isSolid: Boolean,
     isShown: Boolean,
-    isGone: Boolean,
+    progress: () -> Float,
     span: Dp,
 ) {
-    val shown by animateFloatAsState(if (isShown) 1f else 0f, kitFade(HideFade), label = "dock")
-    val down by animateDpAsState(if (isGone) 40.dp else 0.dp, kitTween(KitTime.Page), label = "dockDown")
     // The page that hides the dock has no tab: the marker stays where it was while the dock fades
     val last = remember { arrayOf(floating.tab ?: KitTab.Home) }
     floating.tab?.let { last[0] = it }
     val selected = last[0]
-    if (!isShown && shown == 0f) return
 
     val width = (span - DockTaken) / DockItem.entries.size
     val nav = kitInsets().nav
@@ -239,9 +322,10 @@ private fun androidx.compose.foundation.layout.BoxScope.DockBar(
         Modifier
             .align(Alignment.BottomStart)
             .padding(start = KitSize.Side, bottom = nav + DockBottom)
-            .kitShadowLayer {
-                alpha = shown
-                translationY = down.toPx()
+            .kitShadowLayer(ShadowLayerRoom) {
+                val p = progress()
+                alpha = p
+                translationY = dockTranslationY(p, DockSlideOffset.toPx())
             }
             .kitDrops(Kit.shadow.soft, KitRadius.Dock)
             .then(glass)
@@ -379,10 +463,8 @@ internal fun AddButton(
     pull: () -> Offset,
     onPull: (Offset) -> Unit,
     modifier: Modifier = Modifier,
+    progress: () -> Float = { if (isShown) 1f else 0f },
 ) {
-    val shown by animateFloatAsState(if (isShown) 1f else 0f, kitFade(HideFade), label = "add")
-    val down by animateDpAsState(if (isShown) 0.dp else 40.dp, kitTween(KitTime.Page), label = "addDown")
-    if (!isShown && shown == 0f) return
     val colors = Kit.colors
     val view = LocalView.current
     var isPressed by remember { mutableStateOf(false) }
@@ -394,8 +476,9 @@ internal fun AddButton(
     Box(
         modifier
             .kitShadowLayer(if (isRail) 0.dp else ShadowLayerRoom) {
-                alpha = shown
-                translationY = down.toPx()
+                val p = progress()
+                alpha = p
+                translationY = dockTranslationY(p, DockSlideOffset.toPx())
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = TransformOrigin.Center

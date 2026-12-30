@@ -161,7 +161,7 @@ fun NavigationRoot(
 
     LaunchedEffect(change, isWide) {
         changedAt = SystemClock.uptimeMillis()
-        moveToTarget(state, target, edge, latestPlace, pages, calm)
+        moveToTarget(state, target, edge, navigation, latestPlace, pages, calm)
         sweep()
     }
 
@@ -282,6 +282,7 @@ private suspend fun moveToTarget(
     state: SeekableTransitionState<ScreenEntry?>,
     target: ScreenEntry?,
     edge: EdgeBack,
+    navigation: Navigation,
     place: (Screen) -> KitPlace,
     pages: Pages,
     calm: Boolean,
@@ -290,6 +291,7 @@ private suspend fun moveToTarget(
     if (edge.isDone) {
         state.snapTo(target)
         edge.end()
+        navigation.backTarget = null
         return
     }
     // A step that came while the finger was still on the way or cancelling
@@ -297,6 +299,7 @@ private suspend fun moveToTarget(
         val page = edge.page
         if (page != null) state.snapTo(page)
         edge.end()
+        navigation.backTarget = null
     }
     if (state.currentState === target && state.targetState === target) return
     val from = transitionOrigin(state.currentState, state.targetState, target)
@@ -374,6 +377,7 @@ private fun EdgeBackHandler(
     val scope = rememberCoroutineScope()
 
     fun stay() {
+        navigation.backTarget = null
         edge.setReturn(
             scope.launch {
                 edge.cancel()
@@ -411,8 +415,12 @@ private fun EdgeBackHandler(
             if (edge.isOn) stay()
             throw e
         }
-        if (edge.page === screen) edge.leave()
+        if (edge.page === screen) {
+            navigation.backTarget = below?.screen
+            edge.leave()
+        }
         if (navigation.change.to === screen) navigation.onBackPressed()
+        if (navigation.backTarget === below?.screen) navigation.backTarget = null
         // Something else took the step back, so this screen stays
         if (edge.isOn && navigation.change.to === screen) stay()
     }
