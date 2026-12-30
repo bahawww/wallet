@@ -4,19 +4,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
@@ -55,10 +52,6 @@ import com.ivy.ui.kit.input.periodName
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.model.KitPeriod
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
-/** A page that is scrolled further than this goes back to the top when another sheet is chosen. */
-private val ScrolledFar = 60.dp
 
 private const val Dimmed = .2f
 private const val NumberFade = 260
@@ -150,7 +143,7 @@ fun TrendsUi(
             is TrendsContent.Shown -> if (view.sheets.isEmpty()) {
                 empty(onAdd)
             } else {
-                charts(state, view, scrub, scroll, onEvent)
+                charts(state, view, scrub, onEvent)
             }
         }
     }
@@ -289,22 +282,13 @@ private fun TrendsNumber(state: TrendsState, view: TrendsView, scrub: ChartScrub
     )
 }
 
-/** Brings the chosen sheet to the top, and the page back up when it is far down. */
-@Composable
-internal fun rememberPickSheet(
+/** Brings the chosen sheet to the top without scrolling the page. */
+internal fun pickSheet(
     current: TrendsSheet,
-    scroll: LazyListState,
     onEvent: (TrendsEvent) -> Unit,
-): (TrendsSheet) -> Unit {
-    val scope = rememberCoroutineScope()
-    val far = with(LocalDensity.current) { ScrolledFar.toPx() }
-    return { sheet ->
-        if (sheet != current) {
-            onEvent(TrendsEvent.SelectSheet(sheet))
-            if (scroll.firstVisibleItemIndex > 0 || scroll.firstVisibleItemScrollOffset > far) {
-                scope.launch { scroll.animateScrollToItem(0) }
-            }
-        }
+): (TrendsSheet) -> Unit = { sheet ->
+    if (sheet != current) {
+        onEvent(TrendsEvent.SelectSheet(sheet))
     }
 }
 

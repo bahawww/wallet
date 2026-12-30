@@ -91,3 +91,4 @@
 - Tren: `05b-benda-kertas.md` "Gambar pertama" meminta batang dan garis digambar bertahap 1100 ms; Bahar bilang garisnya telat dan jelek; dikerjakan grafik utuh sejak awal, hanya memudar masuk sekali saat angka pertama selesai dimuat.
 - Kartu akun: kartu yang terbang (`cd-*`) sekarang tetap di urutannya di dompet dan di tumpukan Akun, tidak lagi di atas semua kartu; Bahar melaporkan kartu menutupi dompet sesudah kembali.
 - Laporan: pindah tab memuat baris struk yang muat di layar dulu, sisanya menyusul 3 baris per frame sesudah geser selesai. Bahar melaporkan tab Laporan berat.
+- Tren (`layar/tren.md`): spec meminta gulir halus ke atas saat baris lain dipilih ketika halaman tergulir > 60; Bahar minta tidak ada gulir otomatis; dikerjakan tanpa gulir ke atas saat baris dipilih.

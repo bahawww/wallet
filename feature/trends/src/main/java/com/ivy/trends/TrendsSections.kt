@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,7 +75,6 @@ internal fun LazyListScope.charts(
     state: TrendsState,
     view: TrendsView,
     scrub: ChartScrubState,
-    scroll: LazyListState,
     onEvent: (TrendsEvent) -> Unit,
 ) {
     item(key = "paper") {
@@ -84,7 +82,7 @@ internal fun LazyListScope.charts(
     }
     item(key = "rows") {
         Box(Modifier.fillMaxWidth().insightEnter()) {
-            TrendsRows(view, rememberPickSheet(view.sheet, scroll, onEvent))
+            TrendsRows(view, pickSheet(view.sheet, onEvent))
         }
     }
     val window = view.window
