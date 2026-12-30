@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -118,10 +119,14 @@ private fun Modifier.fromSlot(ink: PaperInk) = drawWithContent {
     drawRect(vGrad(0f, 20f * density, 0f to c.copy(a), .35f to c.copy(b), 1f to c.copy(0f)), size = Size(size.width, 20f * density))
 }
 
+private const val DotStep = 5.01f
+
 /** Dots between name and amount: 1.5 dp round, 5 dp apart, last one 2.5 dp before the amount gap, sitting on the text baseline. */
 fun Modifier.receiptDots(ink: PaperInk): Modifier = drawWithCache {
-    val fx = PathEffect.dashPathEffect(floatArrayOf(.01f, 5f))
-    onDrawBehind { val w = size.width / density; dpSpace { if (w > 14) drawLine(ink.on3, Offset(w - 2.5f, size.height / density / 2), Offset(0f, size.height / density / 2), 1.8f, StrokeCap.Round, fx) } }
+    val w = size.width / density
+    // Points and not a dashed line: a page has dozens of these, and dashes are slow to draw
+    val dots = if (w > 14) List(((w - 2.5f) / DotStep).toInt() + 1) { Offset(w - 2.5f - DotStep * it, size.height / density / 2) } else emptyList()
+    onDrawBehind { dpSpace { drawPoints(dots, PointMode.Points, ink.on3, 1.8f, StrokeCap.Round) } }
 }
 
 /** Dashed line above the totals (5 on, 4 off, 1 dp). */

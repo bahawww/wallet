@@ -167,7 +167,7 @@ internal fun HomeWallet(
                 it is TransactionsScreen && it.accountId?.toString() == face.key
             }
             Modifier
-                .sharedFly("cd-${face.key}")
+                .sharedFly("cd-${face.key}", above = false)
                 .then(if (lifted) Modifier.offset(y = (-4).dp) else Modifier)
         },
     )

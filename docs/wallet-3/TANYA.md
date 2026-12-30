@@ -84,3 +84,10 @@
 - Teks saku panel: gambar `tablet-beranda-l` menaruh label di y 636, snapshot di y 631. Di panel, teks saku turun 3 dp. Gambar HP tidak memakai panel, jadi tidak ikut turun.
 - 07-tablet, dua panel: panah kembali panel kanan disembunyikan kit kecuali navigasi (langkah 2) memberi `LocalKitRightBack provides true`.
 - Backup, Restore, dan Export CSV: di perangkat tanpa aplikasi Files bawaan (DocumentsUI) app mogok karena pemilih berkas tidak ada. HP biasa punya aplikasi itu. Perlu toast galat? Teksnya belum ada di spec.
+- Insight Kategori, Tren, Laporan: spec Gerak tidak mengatur pindah tab, kode lama memudarkan seluruh halaman; Bahar minta bar dan pemilih diam, penanda 340 ms, isi 320 ms; dikerjakan begitu.
+- Laporan: spec bilang kertas muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan tidak aneh; dikerjakan kertas muat ikut geser tab, tanpa tunda 250 ms.
+- Laporan: spec bilang angka muat tampak sesudah 250 ms; Bahar minta pindah ke Laporan terasa halus; dikerjakan angka muat ikut geser tab, tanpa tunda 250 ms.
+- Laporan: spec bilang muat pertama; Bahar minta pindah ke Laporan terasa halus; dikerjakan tata letak muat tetap sampai geser tab selesai.
+- Tren: `05b-benda-kertas.md` "Gambar pertama" meminta batang dan garis digambar bertahap 1100 ms; Bahar bilang garisnya telat dan jelek; dikerjakan grafik utuh sejak awal, hanya memudar masuk sekali saat angka pertama selesai dimuat.
+- Kartu akun: kartu yang terbang (`cd-*`) sekarang tetap di urutannya di dompet dan di tumpukan Akun, tidak lagi di atas semua kartu; Bahar melaporkan kartu menutupi dompet sesudah kembali.
+- Laporan: pindah tab memuat baris struk yang muat di layar dulu, sisanya menyusul 3 baris per frame sesudah geser selesai. Bahar melaporkan tab Laporan berat.

@@ -57,14 +57,22 @@ private class SkeletonOrder {
 
 private val LocalSkeletonOrder = compositionLocalOf<SkeletonOrder?> { null }
 
-/** Shows [content] after 250 ms and lets it pulse, read once as "Memuat". In a snapshot at once and still. */
+/**
+ * Shows [content] after 250 ms and lets it pulse, read once as "Memuat". In a snapshot at once and still.
+ * [wait] false shows it at once: a tab change already moves this block.
+ */
 @Composable
-fun Skeleton(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Skeleton(
+    modifier: Modifier = Modifier,
+    wait: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val calm = Kit.calm
-    val appear = remember { Animatable(if (calm) 1f else 0f) }
+    val appear = remember { Animatable(if (calm || !wait) 1f else 0f) }
     var alive: Modifier = Modifier
     if (!calm) {
-        LaunchedEffect(Unit) {
+        LaunchedEffect(wait) {
+            if (!wait) return@LaunchedEffect
             delay(Wait)
             appear.animateTo(1f, tween(Appear, easing = KitCurve.Out))
         }

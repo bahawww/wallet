@@ -1,6 +1,7 @@
 package com.ivy.analysis
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -8,22 +9,27 @@ import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ivy.legacy.data.model.InsightPage
 import com.ivy.ui.R
+import com.ivy.ui.kit.InsightEnter
 import com.ivy.ui.kit.Kit
-import com.ivy.ui.kit.KitMove
+import com.ivy.ui.kit.KitTime
+import com.ivy.ui.kit.LocalInsightEnter
 import com.ivy.ui.kit.component.Segmented
-import com.ivy.ui.kit.transform
+import com.ivy.ui.kit.kitTween
 import kotlin.math.abs
 
 /**
@@ -39,37 +45,49 @@ internal fun AnalysisPages(
     content: @Composable (InsightPage, pages: @Composable () -> Unit) -> Unit,
 ) {
     val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    val shift = with(LocalDensity.current) { PageShift.roundToPx() } * towardsEnd
     val calm = Kit.calm
     fun next(toLeft: Boolean): InsightPage? =
         InsightPage.entries.getOrNull(page.ordinal + if (toLeft) towardsEnd else -towardsEnd)
 
-    AnimatedContent(
-        modifier = modifier
+    val marker = animateFloatAsState(
+        targetValue = page.ordinal.toFloat(),
+        animationSpec = kitTween(KitTime.Thumb),
+        label = "marker",
+    )
+    // The page before this one. Not a state: writing it must not draw the page twice
+    val last = remember { arrayOfNulls<InsightPage>(1) }
+    val coming = remember(page) {
+        val before = last[0]
+        last[0] = page
+        val enter = Animatable(if (before == null || calm) 1f else 0f)
+        enter to InsightEnter(enter.asState(), fromEnd = before == null || page > before)
+    }
+    val enter = coming.first
+    LaunchedEffect(enter) {
+        enter.animateTo(1f, kitTween(KitTime.TabIn))
+    }
+
+    Box(
+        modifier
             .fillMaxSize()
             .pageSwipe(canSwipe = { next(it) != null }) { toLeft -> next(toLeft)?.let(onSelect) },
-        targetState = page,
-        transitionSpec = {
-            val move = when {
-                calm -> KitMove.None
-                targetState > initialState -> KitMove.TabNext
-                else -> KitMove.TabPrevious
-            }
-            move.transform(shift)
-        },
-        label = "insight"
-    ) { shown ->
-        Box(Modifier.fillMaxSize()) {
-            content(shown) {
-                Segmented(
-                    items = listOf(
-                        stringResource(R.string.k3_common_category),
-                        stringResource(R.string.k3_common_trend),
-                        stringResource(R.string.k3_common_report),
-                    ),
-                    selected = shown.ordinal,
-                    onSelect = { onSelect(InsightPage.entries[it]) },
-                )
+    ) {
+        CompositionLocalProvider(
+            LocalInsightEnter provides coming.second,
+        ) {
+            key(page) {
+                content(page) {
+                    Segmented(
+                        items = listOf(
+                            stringResource(R.string.k3_common_category),
+                            stringResource(R.string.k3_common_trend),
+                            stringResource(R.string.k3_common_report),
+                        ),
+                        selected = page.ordinal,
+                        onSelect = { onSelect(InsightPage.entries[it]) },
+                        marker = marker,
+                    )
+                }
             }
         }
     }
@@ -104,6 +122,5 @@ private fun Modifier.pageSwipe(
     }
 }
 
-private val PageShift = 20.dp
 private val SwipeWay = 56.dp
 private const val SwipeFlatness = 1.6f

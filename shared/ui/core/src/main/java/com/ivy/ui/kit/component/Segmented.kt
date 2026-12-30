@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ fun Segmented(
     enabled: Boolean = true,
     description: String? = null,
     cap: Float = 5f,
+    marker: State<Float>? = null,
 ) {
     val colors = Kit.colors
     val type = Kit.type
@@ -63,13 +65,16 @@ fun Segmented(
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
     ) {
         if (enabled && selected in items.indices) {
-            val at by animateFloatAsState(selected.toFloat(), kitTween<Float>(KitTime.Thumb), label = "marker")
+            val animated = animateFloatAsState(selected.toFloat(), kitTween<Float>(KitTime.Thumb), label = "marker")
             val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
             Box(
                 Modifier
                     .fillMaxWidth(1f / items.size)
                     .fillMaxHeight()
-                    .graphicsLayer { translationX = direction * at * size.width }
+                    .graphicsLayer {
+                        val at = marker?.value ?: animated.value
+                        translationX = direction * at * size.width
+                    }
                     .kitDrops(Kit.shadow.thumb, Marker)
                     .background(colors.thumb, Marker),
             )

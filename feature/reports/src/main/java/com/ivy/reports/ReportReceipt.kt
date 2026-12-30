@@ -28,9 +28,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -54,11 +57,10 @@ import androidx.compose.ui.unit.dp
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.isPaneSelected
 import com.ivy.ui.R
-import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitCurve
 import com.ivy.ui.kit.KitSign
-import com.ivy.ui.kit.kitTween
+import com.ivy.ui.kit.LocalInsightEnter
 import com.ivy.ui.kit.benda.PaperInk
 import com.ivy.ui.kit.benda.PrinterReceipt
 import com.ivy.ui.kit.benda.ReceiptDayTotal
@@ -73,21 +75,25 @@ import com.ivy.ui.kit.benda.receiptPaper
 import com.ivy.ui.kit.component.KitPill
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.LocalBaseCurrency
+import com.ivy.ui.kit.frame.kitCurrencyName
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.kitNow
 import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.frame.kitScreenSize
+import com.ivy.ui.kit.frame.paneMark
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitAmount
 import com.ivy.ui.kit.kitBillDay
-import com.ivy.ui.kit.frame.kitCurrencyName
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.ivy.ui.kit.kitTween
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle as MonthStyle
 import kotlin.math.abs
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 // The new receipt comes out over the old one, 05b
 private const val OutMillis = 560
@@ -158,6 +164,7 @@ internal fun ReportPaper(
     screenWidth: Float,
     isFiltered: Boolean,
     actions: PaperActions,
+    grows: Boolean = false,
 ) {
     val ink = PaperInk.of(Kit.colors.isDark)
     if (state.loading) {
@@ -172,9 +179,14 @@ internal fun ReportPaper(
         old = old?.let { shown -> { Paper(shown, ink, screenWidth, isFiltered, actions) } },
         oldAlpha = { turn.oldAlpha.value },
     ) {
-        Paper(state, ink, screenWidth, isFiltered, actions)
+        Paper(state, ink, screenWidth, isFiltered, actions, grows && old == null)
     }
 }
+
+/** Of the window: what is above the first row, and the lowest row there is. */
+private val AboveRows = 300.dp
+private val LowestRow = 44.dp
+private const val RowsPerFrame = 3
 
 /** The blocks of paper of one report: the receipt or what it says instead, and the slips. */
 @Composable
@@ -184,6 +196,7 @@ private fun ColumnScope.Paper(
     screenWidth: Float,
     isFiltered: Boolean,
     actions: PaperActions,
+    grows: Boolean = false,
 ) {
     val text = ReceiptText(Kit.type.paint, ink, LocalDensity.current)
     val side = receiptPadding(screenWidth).dp
@@ -197,7 +210,7 @@ private fun ColumnScope.Paper(
             onAction = { actions.onEvent(ReportScreenEvent.OnRetry) },
         )
 
-        state.lines.isNotEmpty() -> Receipt(state, ink, text, side, actions)
+        state.lines.isNotEmpty() -> Receipt(state, ink, text, side, actions, grows)
         hasSlips -> Unit
         isFiltered && state.hasTransactions -> Message(
             words = stringResource(R.string.k3_common_not_found),
@@ -249,14 +262,16 @@ private fun Receipt(
     text: ReceiptText,
     side: Dp,
     actions: PaperActions,
+    grows: Boolean,
 ) {
+    val room = rememberRows(grows, state.shownRows)
     Column(
         Modifier
             .fillMaxWidth()
             .receiptPaper(ink)
             .padding(start = side, end = side, top = PaperTop, bottom = PaperBottom),
     ) {
-        val shown = state.lines.first(state.shownRows)
+        val shown = state.lines.first(minOf(state.shownRows, room))
         Lines(shown, ink, text) { actions.onRow(it) }
         if (shown.size < state.lines.size) {
             KitPill(
@@ -270,6 +285,27 @@ private fun Receipt(
         }
         ReceiptTotals(totals(state), ink, text)
     }
+}
+
+/**
+ * How many rows there may be. A page that [grows] comes in with the rows that fit the window, and the
+ * rest is added below it a few for each frame, after the page has stopped.
+ */
+@Composable
+private fun rememberRows(grows: Boolean, all: Int): Int {
+    val fitting = ((kitScreenSize().height - AboveRows) / LowestRow).toInt().coerceAtLeast(1)
+    var rows by remember { mutableIntStateOf(if (grows) fitting else Int.MAX_VALUE) }
+    val enter = LocalInsightEnter.current
+    LaunchedEffect(Unit) {
+        if (rows == Int.MAX_VALUE) return@LaunchedEffect
+        if (enter != null) snapshotFlow { enter.progress.value }.first { it >= 1f }
+        while (rows < all) {
+            withFrameNanos { }
+            rows += RowsPerFrame
+        }
+        rows = Int.MAX_VALUE
+    }
+    return rows
 }
 
 /** Always of all rows, not only of the ones shown. */
@@ -611,8 +647,11 @@ private fun DottedLine(name: String, amount: String, ink: PaperInk, text: Receip
 @Composable
 private fun LoadingPaper(ink: PaperInk, screenWidth: Float) {
     val calm = Kit.calm
-    var isShown by remember { mutableStateOf(calm) }
+    // A tab change already moves this paper. Waiting 250 ms would show it after that move.
+    val withTab = LocalInsightEnter.current != null
+    var isShown by remember { mutableStateOf(calm || withTab) }
     LaunchedEffect(Unit) {
+        if (isShown) return@LaunchedEffect
         delay(LoadingWait)
         isShown = true
     }

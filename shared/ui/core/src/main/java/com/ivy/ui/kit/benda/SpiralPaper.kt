@@ -13,7 +13,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.delay
 
 internal val PaperEase = CubicBezierEasing(.32f, .72f, 0f, 1f) // Kit.ease
 
@@ -93,6 +96,10 @@ fun Modifier.punchHoles(ink: PaperInk, count: Int = 16): Modifier = drawWithCach
  */
 @Composable
 fun SpiralPaper(ink: PaperInk, pages: Int, current: Int, modifier: Modifier = Modifier, still: Boolean = LocalInspectionMode.current, page: @Composable BoxScope.(Int) -> Unit) {
+    // What is under the top sheet cannot be seen: it is filled one by one after the page has come in
+    var filled by remember { mutableIntStateOf(if (still) pages else current + 1) }
+    if (filled <= current) filled = current + 1
+    LaunchedEffect(pages) { delay(FillWait); while (filled < pages) { filled++; delay(FillStep) } }
     Box(modifier.fillMaxWidth().height(262.dp).punchHoles(ink).paperPad(ink)) {
         for (i in 0 until pages) key(i) {
             val up = remember { Animatable(if (i < current) 1f else 0f) }
@@ -106,11 +113,14 @@ fun SpiralPaper(ink: PaperInk, pages: Int, current: Int, modifier: Modifier = Mo
                         alpha = ((.955f - up.value) / .155f).coerceIn(0f, 1f) // fades while nearly upright
                     }
                     .flatSheet(ink) { up.value },
-                content = { page(i) },
+                content = { if (i < filled) page(i) },
             )
         }
     }
 }
+
+private const val FillWait = 600L
+private const val FillStep = 100L
 
 private fun Modifier.flatSheet(ink: PaperInk, up: () -> Float) = drawWithCache {
     val r = CornerRadius(22f * density)

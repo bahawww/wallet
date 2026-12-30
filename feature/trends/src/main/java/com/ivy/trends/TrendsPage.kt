@@ -1,6 +1,8 @@
 package com.ivy.trends
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import com.ivy.ui.kit.frame.KitLayout
 import com.ivy.ui.kit.frame.KitSide
 import com.ivy.ui.kit.frame.LocalKitPane
 import com.ivy.ui.kit.frame.kitPaneLayout
+import com.ivy.ui.kit.insightEnter
 import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.component.BigNumber
@@ -131,9 +134,15 @@ fun TrendsUi(
         scroll = scroll,
     ) {
         item(key = "pages") { pages() }
-        item(key = "number") { TrendsNumber(state, view, scrub) }
+        item(key = "number") {
+            Box(Modifier.fillMaxWidth().insightEnter()) { TrendsNumber(state, view, scrub) }
+        }
         item(key = "chips") {
-            FilterChips(actions.chips, actions.onRemoveChip, Modifier.padding(bottom = ChipsBottom))
+            FilterChips(
+                actions.chips,
+                actions.onRemoveChip,
+                Modifier.insightEnter().padding(bottom = ChipsBottom),
+            )
         }
         when (val content = state.content) {
             TrendsContent.Loading -> loading()

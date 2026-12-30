@@ -40,10 +40,8 @@ import com.ivy.ui.kit.KitCurve
 import com.ivy.ui.kit.benda.DailyBars
 import com.ivy.ui.kit.benda.PaperInk
 import com.ivy.ui.kit.benda.SpiralPaper
-import com.ivy.ui.kit.benda.TREND_DRAW_MS
 import com.ivy.ui.kit.benda.indexAt
 import com.ivy.ui.kit.benda.paperGrid
-import com.ivy.ui.kit.benda.rememberObjectClock
 import com.ivy.ui.kit.component.ChartScrubState
 import com.ivy.ui.kit.component.KitPill
 import com.ivy.ui.kit.component.KitRow
@@ -52,6 +50,7 @@ import com.ivy.ui.kit.component.chartScrub
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.SkeletonRows
 import com.ivy.ui.kit.frame.money
+import com.ivy.ui.kit.insightEnter
 import com.ivy.ui.kit.kitFade
 
 private val RowsTop = 30.dp
@@ -80,15 +79,21 @@ internal fun LazyListScope.charts(
     scroll: LazyListState,
     onEvent: (TrendsEvent) -> Unit,
 ) {
-    item(key = "paper") { TrendsPaper(state, view, scrub, onEvent) }
-    item(key = "rows") { TrendsRows(view, rememberPickSheet(view.sheet, scroll, onEvent)) }
+    item(key = "paper") {
+        Box(Modifier.fillMaxWidth().insightEnter()) { TrendsPaper(state, view, scrub, onEvent) }
+    }
+    item(key = "rows") {
+        Box(Modifier.fillMaxWidth().insightEnter()) {
+            TrendsRows(view, rememberPickSheet(view.sheet, scroll, onEvent))
+        }
+    }
     val window = view.window
     val average = window?.averageExpense
     if (average != null) {
         item(key = "average") {
             KitRow(
                 title = stringResource(R.string.k3_trend_average_expense),
-                modifier = Modifier.padding(top = AverageTop),
+                modifier = Modifier.insightEnter().padding(top = AverageTop),
                 subtitle = pluralStringResource(
                     R.plurals.k3_input_period_last_months,
                     window.averagedMonths,
@@ -111,9 +116,10 @@ private fun TrendsPaper(
 ) {
     val ink = PaperInk.of(Kit.colors.isDark)
     val hold = animateFloatAsState(if (scrub.index >= 0) 1f else 0f, kitFade(HoldFade), label = "hold")
-    // The lines are drawn once, on the sheet that is on top at that time
-    val drawnSheet = remember { view.sheet }
-    val draw = rememberObjectClock(Unit, TREND_DRAW_MS, play = !state.isDrawn)
+    // The amounts of the first load come after the paper: the chart appears on it as a whole
+    val calm = Kit.calm
+    val appear = remember { Animatable(if (state.isDrawn || calm) 1f else 0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, kitFade()) }
     val send by rememberUpdatedState(onEvent)
     LaunchedEffect(Unit) { send(TrendsEvent.Drawn) }
 
@@ -142,7 +148,7 @@ private fun TrendsPaper(
                 ink = ink,
                 text = Kit.type.paint,
                 modifier = Modifier
-                    .graphicsLayer { alpha = if (isByMonths) rangeFade.value else 1f }
+                    .graphicsLayer { alpha = appear.value * if (isByMonths) rangeFade.value else 1f }
                     .chartScrub(
                         state = scrub,
                         points = sheet.points,
@@ -151,7 +157,6 @@ private fun TrendsPaper(
                     ),
                 hold = { if (isOnTop) scrub.index else -1 },
                 holdFade = { if (isOnTop) hold.value else 0f },
-                draw = if (sheet.sheet == drawnSheet) draw else ({ Float.MAX_VALUE }),
             )
             if (isByMonths) {
                 RangePill(
@@ -227,14 +232,15 @@ private fun BlankPaper(content: @Composable () -> Unit = {}) {
 }
 
 internal fun LazyListScope.loading() {
-    item(key = "paper") { BlankPaper() }
+    item(key = "paper") { Box(Modifier.fillMaxWidth().insightEnter()) { BlankPaper() } }
     item(key = "rows") {
-        Skeleton(Modifier.padding(top = RowsTop)) { SkeletonRows(count = TrendsSheet.entries.size) }
+        Skeleton(Modifier.insightEnter().padding(top = RowsTop)) { SkeletonRows(count = TrendsSheet.entries.size) }
     }
 }
 
 internal fun LazyListScope.failed(isOutOfMemory: Boolean, onRetry: () -> Unit) {
     item(key = "paper") {
+        Box(Modifier.fillMaxWidth().insightEnter()) {
         BlankPaper {
             Column(
                 Modifier
@@ -261,16 +267,17 @@ internal fun LazyListScope.failed(isOutOfMemory: Boolean, onRetry: () -> Unit) {
                 )
             }
         }
+        }
     }
 }
 
 /** Nothing was ever recorded. */
 internal fun LazyListScope.empty(onAdd: () -> Unit) {
-    item(key = "paper") { BlankPaper() }
+    item(key = "paper") { Box(Modifier.fillMaxWidth().insightEnter()) { BlankPaper() } }
     item(key = "first") {
         KitRow(
             title = stringResource(R.string.k3_frame_first_transaction),
-            modifier = Modifier.padding(top = EmptyTop),
+            modifier = Modifier.insightEnter().padding(top = EmptyTop),
             tile = { PlainTile(R.drawable.kit_plus) },
             minHeight = RowHeight,
             onClick = onAdd,
