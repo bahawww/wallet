@@ -287,20 +287,7 @@ private suspend fun moveToTarget(
     calm: Boolean,
 ) {
     edge.cancelReturn()
-    val leavingPage = edge.page
-    if (edge.isLeaving && leavingPage != null && target === edge.below) {
-        edge.leave()
-        if (edge.isLeaving && edge.page === leavingPage && edge.below === target) {
-            state.snapTo(target)
-            edge.end()
-        }
-        return
-    }
-    if (edge.isDone) {
-        state.snapTo(target)
-        edge.end()
-        return
-    }
+    if (finishCommittedEdge(state, target, edge)) return
     // A step that came while the finger was still on the way, cancelling, or leaving toward another target
     if (edge.isOn) {
         val settled = settledEdgeEntry(edge)
@@ -316,6 +303,30 @@ private suspend fun moveToTarget(
         // SeekableTransitionState reads child durations before measure; drive it explicitly
         val spec = tween<Float>(duration, easing = LinearEasing) // kit-ok: each move applies its own curve
         state.animateTo(target, spec)
+    }
+}
+
+private suspend fun finishCommittedEdge(
+    state: SeekableTransitionState<ScreenEntry?>,
+    target: ScreenEntry?,
+    edge: EdgeBack,
+): Boolean {
+    val leavingPage = edge.page
+    return when {
+        edge.isLeaving && leavingPage != null && target === edge.below -> {
+            edge.leave()
+            if (edge.isLeaving && edge.page === leavingPage && edge.below === target) {
+                state.snapTo(target)
+                edge.end()
+            }
+            true
+        }
+        edge.isDone -> {
+            state.snapTo(target)
+            edge.end()
+            true
+        }
+        else -> false
     }
 }
 
