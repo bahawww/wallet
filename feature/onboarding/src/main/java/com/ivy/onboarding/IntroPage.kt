@@ -225,7 +225,7 @@ internal fun titleClearAt(
     textTop: Float,
     titleDrop: Float,
 ): Float {
-    val travel = splash - iconTop - titleDrop
+    val travel = splash - iconTop
     if (travel <= 0f) return 0f
     return ((splash + iconSize - textTop - titleDrop) / travel).coerceIn(0f, MaxClearAt)
 }
@@ -259,10 +259,12 @@ private fun Header(
             val line = with(LocalDensity.current) { (NameSize * Kit.type.kb * NameLine).sp.toDp() }
             val textTop = nameTop + (place.titleHeight - line) / 2
             val iconTop = textTop - IconGap - IconSize
+            val actualLine = (NameSize * Kit.type.kb * NameLine).dp
+            val clearTextTop = minOf(textTop.value, (nameTop + (place.titleHeight - actualLine) / 2).value)
             val clearAt = if (place.isShort) {
                 0f
             } else {
-                titleClearAt(splash.value, iconTop.value, IconSize.value, textTop.value, TitleDrop.toFloat())
+                titleClearAt(splash.value, iconTop.value, IconSize.value, clearTextTop, TitleDrop.toFloat())
             }
             if (!place.isShort) {
                 AppIcon(Modifier.fillMaxWidth().offset(y = iconTop).fromSplash(iconTop))
