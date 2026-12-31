@@ -299,13 +299,7 @@ private fun buildSideGeometry(
     val q = g.q
     val rows = max(1, (hh / 8.4f).roundToInt())
     val qv = if (hasCoupons) hh / rows else 0f
-    val body = Path().apply {
-        if (!hasCoupons) {
-            addRoundRect(rrect(0f, 0f, w, h, r))
-        } else {
-            buildHeaderBodyPath(this, w, a, r, g.total, q)
-        }
-    }
+    val body = Path().apply { buildHeaderBodyPath(this, w, a, r, g.total, q) }
     val parts = List(n) { i ->
         if (i < paid || !hasCoupons) null else Path().apply {
             val l = x[i]; val e = x[i + 1]; moveTo(l, a)
@@ -374,8 +368,12 @@ private fun Modifier.drawSharedTicket(
     val softShade = if (d.small) PaperShade(6f, 16f, 0f, Color(0xFF151719).copy(.07f))
     else PaperShade(11f, 26f, 0f, Color(0xFF151719).copy(.09f))
     val soft = if (ink.dark) null else softShadow(w, refH, r, listOf(softShade), "karcis${d.small}")
+    val lendSoft = if (ink.dark) null else softShadow(w, lH, r, listOf(softShade), "karcis${d.small}")
+    val borrowSoft = if (ink.dark) null else softShadow(w, bH, r, listOf(softShade), "karcis${d.small}")
     val lendGeo = buildSideGeometry(d.lendCoupons, d.lendPaid, d.small, lendA, d.lendExtra.floatValue, w, k, ink, text, m, this)
     val borrowGeo = buildSideGeometry(d.borrowCoupons, d.borrowPaid, d.small, borrowA, d.borrowExtra.floatValue, w, k, ink, text, m, this)
+    val emptyHoles = max(1, (w / 8.4f).roundToInt())
+    val emptyQ = w / emptyHoles
     val shadowPad = softShade.blur * 1.5f + kotlin.math.abs(softShade.dy) + softShade.spread.coerceAtLeast(0f) + 1f
     val sameShape = d.lendCoupons.size == d.borrowCoupons.size &&
         d.lendPaid == d.borrowPaid &&
@@ -388,15 +386,17 @@ private fun Modifier.drawSharedTicket(
         val curH = lH + (bH - lH) * p
         val outA = sharedOutAlpha(p)
         val inA = sharedInAlpha(p)
-        // One shadow at full rest alpha (scaled smoothly only when the two sides differ in height)
-        soft?.let {
-            val scaleY = if (refH > 0f && refH != curH) (curH + 2f * shadowPad) / (refH + 2f * shadowPad) else 1f
-            if (scaleY == 1f) {
-                with(it) { draw(w, curH) }
-            } else {
+        // Same shadow drawing as resting LoanTicket at rest and across 9-patch heights
+        when {
+            ink.dark -> Unit
+            curH == lH && lendSoft != null -> with(lendSoft) { draw(w, lH) }
+            curH == bH && borrowSoft != null -> with(borrowSoft) { draw(w, bH) }
+            soft != null && soft.canDrawAt(w, curH) -> with(soft) { draw(w, curH) }
+            soft != null -> {
+                val scaleY = if (refH > 0f) (curH + 2f * shadowPad) / (refH + 2f * shadowPad) else 1f
                 val pivotY = -shadowPad * this@onDrawBehind.density
                 withTransform({ scale(1f, scaleY, pivot = Offset(0f, pivotY)) }) {
-                    with(it) { draw(w, refH) }
+                    with(soft) { draw(w, refH) }
                 }
             }
         }
@@ -411,38 +411,61 @@ private fun Modifier.drawSharedTicket(
             if (curA == couponGeo.a) couponGeo.body
             else buildHeaderBodyPath(curBody, w, curA, r, couponGeo.holeCount, couponGeo.q)
         } else {
-            curBody.set(rrect(0f, 0f, w, curH, r))
+            when {
+                !lendGeo.hasCoupons && curH == lendA -> lendGeo.body
+                !borrowGeo.hasCoupons && curH == borrowA -> borrowGeo.body
+                else -> buildHeaderBodyPath(curBody, w, curH, r, emptyHoles, emptyQ)
+            }
         }
         if (showCoupons) {
-            // Tuck the coupon strip behind the body when height shrinks so rounded bottom corners never clip flat
+            // Tuck the coupon strip behind the body when height shrinks, clipping only above the header
             val shiftDp = curH - (couponGeo.a + couponGeo.hh)
-            val clipTopPx = (curA - r).coerceAtLeast(0f) * density
-            clipRect(top = clipTopPx) {
-                withTransform({ translate(top = shiftDp * this@onDrawBehind.density) }) {
-                    dpSpace {
-                        couponGeo.tray?.let {
-                            drawPath(it, if (ink.dark) Color(0xFF0E0E10) else Color(0xFFF0F0F2))
-                            if (ink.dark) drawPath(it, Color.White.copy(.12f), style = Stroke(1f))
-                        }
-                        couponGeo.parts.forEach { it?.let { part -> halo(part, sg, shadeColor, dy) } }
-                        couponGeo.parts.forEach { it?.let { part -> drawPath(part, ink.paper) } }
+            val needsTopClip = shiftDp < 0f
+            val clipTopPx = (curA - r).coerceAtLeast(r) * density
+            val outerPadPx = 60f * density
+            fun DrawScope.inCouponBand(block: DrawScope.() -> Unit) {
+                if (needsTopClip) {
+                    clipRect(
+                        left = -outerPadPx,
+                        top = clipTopPx,
+                        right = size.width + outerPadPx,
+                        bottom = size.height + outerPadPx,
+                    ) {
+                        withTransform({ translate(top = shiftDp * this@onDrawBehind.density) }, block)
                     }
-                    if (sameShape) {
-                        lendGeo.lines.forEachIndexed { i, list ->
-                            list.forEach { l -> textBase(l.layout, (lendGeo.x[i] + lendGeo.x[i + 1]) / 2, couponGeo.a + l.y, alpha = outA) }
-                        }
-                        borrowGeo.lines.forEachIndexed { i, list ->
-                            list.forEach { l -> textBase(l.layout, (borrowGeo.x[i] + borrowGeo.x[i + 1]) / 2, couponGeo.a + l.y, alpha = inA) }
-                        }
-                    } else {
-                        val textAlpha = if (couponGeo === lendGeo) outA else inA
-                        couponGeo.lines.forEachIndexed { i, list ->
-                            list.forEach { l -> textBase(l.layout, (couponGeo.x[i] + couponGeo.x[i + 1]) / 2, couponGeo.a + l.y, alpha = textAlpha) }
-                        }
+                } else {
+                    withTransform({ translate(top = shiftDp * this@onDrawBehind.density) }, block)
+                }
+            }
+            // Exact resting LoanTicket order: tray -> ALL halos (coupons then body) -> coupon paper & text -> body paper
+            inCouponBand {
+                dpSpace {
+                    couponGeo.tray?.let {
+                        drawPath(it, if (ink.dark) Color(0xFF0E0E10) else Color(0xFFF0F0F2))
+                        if (ink.dark) drawPath(it, Color.White.copy(.12f), style = Stroke(1f))
                     }
+                    couponGeo.parts.forEach { it?.let { part -> halo(part, sg, shadeColor, dy) } }
                 }
             }
             dpSpace { halo(activeBody, sg, shadeColor, dy) }
+            inCouponBand {
+                dpSpace {
+                    couponGeo.parts.forEach { it?.let { part -> drawPath(part, ink.paper) } }
+                }
+                if (sameShape) {
+                    lendGeo.lines.forEachIndexed { i, list ->
+                        list.forEach { l -> textBase(l.layout, (lendGeo.x[i] + lendGeo.x[i + 1]) / 2, couponGeo.a + l.y, alpha = outA) }
+                    }
+                    borrowGeo.lines.forEachIndexed { i, list ->
+                        list.forEach { l -> textBase(l.layout, (borrowGeo.x[i] + borrowGeo.x[i + 1]) / 2, couponGeo.a + l.y, alpha = inA) }
+                    }
+                } else {
+                    val textAlpha = if (couponGeo === lendGeo) outA else inA
+                    couponGeo.lines.forEachIndexed { i, list ->
+                        list.forEach { l -> textBase(l.layout, (couponGeo.x[i] + couponGeo.x[i + 1]) / 2, couponGeo.a + l.y, alpha = textAlpha) }
+                    }
+                }
+            }
         } else {
             dpSpace { halo(activeBody, sg, shadeColor, dy) }
         }

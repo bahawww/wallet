@@ -162,6 +162,9 @@ internal fun Density.softShadow(w: Float, h: Float, radius: Float, shades: List<
 }
 
 internal class SoftShadow(private val img: ImageBitmap, private val m: Float, private val half: Float, private val patch: Boolean) {
+    internal fun canDrawAt(w: Float, h: Float): Boolean =
+        patch && w >= 2 * (half - m) + 2 && h >= 2 * (half - m) + 2
+
     /** Call in px space. x, y, w, h in dp. */
     fun DrawScope.draw(w: Float, h: Float, x: Float = 0f, y: Float = 0f, alpha: Float = 1f) {
         val d = density
