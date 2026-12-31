@@ -71,6 +71,10 @@ internal data class AccountForm(
     val balance: Double?,
     val isBalanceTyped: Boolean,
     val isInTotal: Boolean,
+    /** Saved custom name/color/type before a bank template pill was chosen, so tapping it again goes back. */
+    val previousName: String?,
+    val previousPicked: Int?,
+    val previousType: AccountType?,
 )
 
 /** What "Simpan" saves. */
@@ -98,11 +102,20 @@ internal fun formOf(stored: StoredAccount?, baseCurrency: String): AccountForm =
     balance = if (stored == null) 0.0 else stored.balance,
     isBalanceTyped = false,
     isInTotal = stored?.isInTotal ?: true,
+    previousName = null,
+    previousPicked = null,
+    previousType = null,
 )
 
 /** True when "Kembali" would lose something. */
 internal fun AccountForm.isChanged(start: AccountForm): Boolean =
-    copy(wasBranded = start.wasBranded, isBalanceTyped = start.isBalanceTyped) != start
+    copy(
+        wasBranded = start.wasBranded,
+        isBalanceTyped = start.isBalanceTyped,
+        previousName = start.previousName,
+        previousPicked = start.previousPicked,
+        previousType = start.previousType,
+    ) != start
 
 private fun paletteIndex(color: Int): Int? =
     KitCardColors.indexOfFirst { it.card.toArgb() == color }.takeIf { it >= 0 }
@@ -114,6 +127,31 @@ internal fun AccountForm.named(new: String): AccountForm {
         name = new.take(NameMax),
         picked = if (brand != null && brand != kitBankOf(name)) null else picked,
         wasBranded = wasBranded || brand != null,
+    )
+}
+
+/**
+ * Picks a bank template pill, or removes the template when the currently selected pill is tapped again.
+ * Restores the previous non-brand name/color/type when returning from a template chosen in this session.
+ */
+internal fun AccountForm.toggleTemplate(template: String): AccountForm {
+    val current = kitBankOf(name)
+    val chosen = kitBankOf(template)
+    if (current != null && chosen != null && current.name.equals(chosen.name, ignoreCase = true)) {
+        return copy(
+            name = previousName.orEmpty(),
+            picked = if (previousName != null) previousPicked else Purple,
+            wasBranded = previousName == null,
+            pickedType = if (previousName != null) previousType else pickedType,
+            previousName = null,
+            previousPicked = null,
+            previousType = null,
+        )
+    }
+    return named(template).copy(
+        previousName = if (current == null) name else previousName,
+        previousPicked = if (current == null) picked else previousPicked,
+        previousType = if (current == null) pickedType else previousType,
     )
 }
 

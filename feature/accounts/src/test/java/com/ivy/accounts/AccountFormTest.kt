@@ -134,4 +134,59 @@ class AccountFormTest {
         val old = stored()
         formOf(old, "IDR").inCurrency("EUR", old, "IDR", rates).balance shouldBe old.balance
     }
+
+    @Test
+    fun `existing account named Blu matches blu by BCA brand and keeps unchanged save intact`() {
+        val blu = kitBankOf("Blu")!!
+        blu.name shouldBe "blu by BCA"
+        blu.showsLogo("Blu") shouldBe true
+        blu.showsLogo("Blu 2") shouldBe false
+
+        val old = stored(name = "Blu", color = KitCardColors[3].card.toArgb(), currency = "IDR", balance = 250_000.0)
+        val start = formOf(old, "IDR")
+        val draft = start.draft(old, emptyList())
+        start.isChanged(start) shouldBe false
+        draft.name shouldBe "Blu"
+        draft.color shouldBe old.color
+        draft.icon shouldBe old.icon
+        draft.currency shouldBe old.currency
+        draft.balance shouldBe old.balance
+        draft.isInTotal shouldBe old.isInTotal
+    }
+
+    @Test
+    fun `picking and removing a bank template on edit account preserves other fields and reverts cleanly`() {
+        val old = stored(name = "Tabungan", color = KitCardColors[3].card.toArgb(), currency = "USD", balance = 123.45)
+        val start = formOf(old, "IDR")
+
+        val chosen = start.toggleTemplate("Jago")
+        chosen.name shouldBe "Jago"
+        chosen.cardColor(old, emptyList()).brand shouldBe true
+        chosen.cardColor(old, emptyList()).card shouldBe kitBankOf("Jago")!!.card
+        chosen.currency shouldBe "USD"
+        chosen.balance shouldBe 123.45
+        chosen.isInTotal shouldBe true
+
+        val removed = chosen.toggleTemplate("Jago")
+        removed.name shouldBe "Tabungan"
+        removed.picked shouldBe 3
+        removed.isChanged(start) shouldBe false
+        removed.currency shouldBe "USD"
+        removed.balance shouldBe 123.45
+        removed.isInTotal shouldBe true
+    }
+
+    @Test
+    fun `removing the template from an existing branded account clears brand and falls back to plain purple`() {
+        val old = stored(name = "BCA", color = kitBankOf("BCA")!!.card.toArgb())
+        val start = formOf(old, "IDR")
+
+        val removed = start.toggleTemplate("BCA")
+        removed.name shouldBe ""
+        removed.cardColor(old, emptyList()).brand shouldBe false
+        removed.cardColor(old, emptyList()) shouldBe KitCardColors[Purple]
+        removed.balance shouldBe old.balance
+        removed.currency shouldBe old.currency
+        removed.isInTotal shouldBe old.isInTotal
+    }
 }

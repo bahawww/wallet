@@ -111,8 +111,16 @@ data class KitBank(
     val ratio: Float = 1f,
 ) {
     /** True: the logo stands in the place of the icon and the name. False ("BCA 2", Tunai): the own icon of the account and its name. */
-    fun showsLogo(account: String): Boolean = logo != null && account.trim().equals(name, ignoreCase = true)
+    fun showsLogo(account: String): Boolean {
+        if (logo == null) return false
+        val trimmed = account.trim()
+        return trimmed.equals(name, ignoreCase = true) ||
+            name == BluName && trimmed.equals(BluAlias, ignoreCase = true)
+    }
 }
+
+private const val BluName = "blu by BCA"
+private const val BluAlias = "Blu"
 
 val KitBanks: List<KitBank> = listOf(
     KitBank("BCA", Color(0xFF0060AF), LogoR.drawable.kit_bank_bca, 20.6f, 3.077f),
@@ -123,7 +131,7 @@ val KitBanks: List<KitBank> = listOf(
     KitBank("Jago", Color(0xFFD97000), LogoR.drawable.kit_bank_jago, 18.9f, 3.077f),
     KitBank("SeaBank", Color(0xFFEA5F00), LogoR.drawable.kit_bank_seabank, 18.9f, 3.077f),
     KitBank("Jenius", Color(0xFF00A4DE), LogoR.drawable.kit_bank_jenius, 17.2f, 4.444f),
-    KitBank("blu by BCA", Color(0xFF0F9CA3), LogoR.drawable.kit_bank_blu, 22.4f, 2.222f),
+    KitBank(BluName, Color(0xFF0F9CA3), LogoR.drawable.kit_bank_blu, 22.4f, 2.222f),
     KitBank("GoPay", Color(0xFF00AED6), LogoR.drawable.kit_bank_gopay, 17.2f, 4.444f),
     KitBank("OVO", Color(0xFF5726D7), LogoR.drawable.kit_bank_ovo, 15.5f, 3.077f),
     KitBank("DANA", Color(0xFF008CEB), LogoR.drawable.kit_bank_dana, 18.1f, 3.478f),
@@ -133,9 +141,15 @@ val KitBanks: List<KitBank> = listOf(
 
 private val CopyNumber = Regex(" \\d+$")
 
-/** The brand that gives the color: "BCA 2" is still BCA, "Cash" is Tunai. */
+/** The brand that gives the color: "BCA 2" is still BCA, "Cash" is Tunai, "Blu" is blu by BCA. */
 fun kitBankOf(name: String): KitBank? {
-    val s = name.trim().replace(CopyNumber, "").let { if (it.equals("Cash", ignoreCase = true)) "Tunai" else it }
+    val s = name.trim().replace(CopyNumber, "").let {
+        when {
+            it.equals("Cash", ignoreCase = true) -> "Tunai"
+            it.equals(BluAlias, ignoreCase = true) -> BluName
+            else -> it
+        }
+    }
     return KitBanks.firstOrNull { it.name.equals(s, ignoreCase = true) }
 }
 

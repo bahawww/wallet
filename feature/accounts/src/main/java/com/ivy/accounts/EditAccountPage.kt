@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -69,8 +70,10 @@ import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.frame.rememberKitScroll
+import com.ivy.ui.kit.input.ClearFocusOnKeyboardHide
 import com.ivy.ui.kit.input.QuickNames
 import com.ivy.ui.kit.input.rememberMissingField
+import com.ivy.ui.kit.kitBankOf
 import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitIconOf
 import com.ivy.ui.kit.model.AccountUi
@@ -108,6 +111,9 @@ private val FormSaver = listSaver<AccountForm, Any?>(
             it.balance,
             it.isBalanceTyped,
             it.isInTotal,
+            it.previousName,
+            it.previousPicked,
+            it.previousType?.name,
         )
     },
     restore = {
@@ -121,6 +127,9 @@ private val FormSaver = listSaver<AccountForm, Any?>(
             balance = it[6] as Double?,
             isBalanceTyped = it[7] as Boolean,
             isInTotal = it[8] as Boolean,
+            previousName = it[9] as String?,
+            previousPicked = it[10] as Int?,
+            previousType = (it[11] as String?)?.let(AccountType::valueOf),
         )
     },
 )
@@ -163,6 +172,7 @@ private fun FormPage(
     var popup by rememberSaveable { mutableStateOf(opened) }
     val missing = rememberMissingField()
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val overlay = LocalKitOverlay.current
     val scroll = rememberKitScroll()
     val nameFocus = remember { FocusRequester() }
@@ -233,16 +243,15 @@ private fun FormPage(
         item(key = "colors") {
             ColorDots(selected = ringOf(card), onPick = { form = form.tapColor(it) })
         }
-        if (stored == null) {
-            item(key = "quick") {
-                QuickAccounts(
-                    used = state.others.map { it.first }.toImmutableList(),
-                    onPick = {
-                        missing.clear()
-                        form = form.named(it)
-                    },
-                )
-            }
+        item(key = "quick") {
+            QuickAccounts(
+                used = state.others.map { it.first }.toImmutableList(),
+                selected = kitBankOf(form.name)?.name,
+                onPick = {
+                    missing.clear()
+                    form = form.toggleTemplate(it)
+                },
+            )
         }
         item(key = "name") {
             KitRow(
@@ -268,6 +277,7 @@ private fun FormPage(
                 form = form,
                 stored = stored,
                 onOpen = {
+                    keyboard?.hide()
                     focus.clearFocus()
                     popup = it
                 },
@@ -343,11 +353,15 @@ private fun PreviewCard(face: AccountFace) {
 }
 
 @Composable
-private fun QuickAccounts(used: ImmutableList<String>, onPick: (String) -> Unit) {
+private fun QuickAccounts(
+    used: ImmutableList<String>,
+    selected: String?,
+    onPick: (String) -> Unit,
+) {
     val names = stringArrayResource(R.array.k3_input_quick_account)
         .filter { name -> used.none { it.equals(name, ignoreCase = true) } }
     if (names.isNotEmpty()) {
-        QuickNames(names = names, onPick = onPick)
+        QuickNames(names = names, onPick = onPick, selected = selected)
         Spacer(Modifier.height(QuickBottom))
     }
 }
@@ -362,7 +376,9 @@ private fun NameField(
 ) {
     val colors = Kit.colors
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var hasFocus by remember { mutableStateOf(false) }
+    ClearFocusOnKeyboardHide(hasFocus)
     val style = Kit.type.body.copy(color = colors.on, textAlign = TextAlign.End)
     val name = stringResource(R.string.k3_common_name)
     BasicTextField(
@@ -383,7 +399,12 @@ private fun NameField(
             capitalization = KeyboardCapitalization.Words,
             imeAction = ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        keyboardActions = KeyboardActions(
+            onDone = {
+                keyboard?.hide()
+                focus.clearFocus(force = true)
+            },
+        ),
         decorationBox = { input ->
             Box(contentAlignment = Alignment.CenterEnd) {
                 if (value.isEmpty()) {
