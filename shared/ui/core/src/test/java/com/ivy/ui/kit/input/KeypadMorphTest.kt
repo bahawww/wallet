@@ -115,4 +115,29 @@ class KeypadMorphTest {
         // Subsequent idle frames stay false
         tracker.onImeChanged(isImeVisible = false, isFocused = false) shouldBe false
     }
+
+    @Test
+    fun `ime focus tracker is not armed by dialog or sheet keyboard while unfocused`() {
+        val tracker = ImeFocusTracker()
+        // Keyboard opens for a sheet/dialog while underlying field is unfocused
+        tracker.onImeChanged(isImeVisible = true, isFocused = false) shouldBe false
+        // User focuses underlying field right as sheet closes and IME hides -> must not clear focus
+        tracker.onImeChanged(isImeVisible = false, isFocused = true) shouldBe false
+        // Hardware / floating keyboard never insets bottom -> never clears focus
+        repeat(5) {
+            tracker.onImeChanged(isImeVisible = false, isFocused = true) shouldBe false
+        }
+    }
+
+    @Test
+    fun `two-column keypad keeps action button height locked between digits and calculator`() {
+        val keyH = 56f
+        val calcH = keyH * .8f
+        val gap = 16f
+        val start = morphAreaHeight(keyH, calcH, gap, gap, 0f)
+        val mid = morphAreaHeight(keyH, calcH, gap, gap, .5f)
+        val end = morphAreaHeight(keyH, calcH, gap, gap, 1f)
+        start shouldBe mid
+        mid shouldBe end
+    }
 }

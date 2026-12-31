@@ -371,6 +371,7 @@ internal fun KeypadBody(
     onSave: () -> Unit = {},
     saveEnabled: Boolean = true,
     saveGap: Dp = KeyGap,
+    calcGap: Dp = UseGap,
 ) {
     val calcKeyHeight = calculatorKeyHeight(keyHeight, twoColumn, Kit.window.rendah)
     val progress = animateFloatAsState(
@@ -388,7 +389,7 @@ internal fun KeypadBody(
                 calcKeyHeight = calcKeyHeight,
                 isCalculatorOrder = isCalculatorOrder,
                 bottomGap = if (hasButton) saveGap else 0.dp,
-                calcBottomGap = if (hasUseButton) UseGap else 0.dp,
+                calcBottomGap = if (hasUseButton) calcGap else 0.dp,
                 progress = { progress.value },
             )
             if (hasButton) {
@@ -877,6 +878,10 @@ fun KeypadPanel(
         }
         onDispose { state.onRaise = null }
     }
+    if (LocalKitPane.current?.isTwoColumn == true) {
+        KeypadColumn(entry, button, onSave, modifier.kitFlush(), enabled, isCalculatorOrder)
+        return
+    }
     val wasUp = remember { mutableStateOf(isUp) }
     LaunchedEffect(isUp) {
         if (isUp && !wasUp.value) {
@@ -892,10 +897,6 @@ fun KeypadPanel(
         animationSpec = if (calm) snap() else kitTween(SwapMillis),
         label = "keypadMorph",
     )
-    if (LocalKitPane.current?.isTwoColumn == true) {
-        KeypadColumn(entry, state, button, onSave, modifier.kitFlush(), enabled, isCalculatorOrder)
-        return
-    }
     val hasButton = button != null
     val keyH = keyHeight(isInSheet = false)
     val calcH = calculatorKeyHeight(keyH, twoColumn = false, isLow = Kit.window.rendah)
@@ -956,14 +957,12 @@ fun KeypadPanel(
 @Composable
 private fun KeypadColumn(
     entry: KitEntry,
-    state: KeypadState,
     button: String?,
     onSave: () -> Unit,
     modifier: Modifier,
     enabled: Boolean,
     isCalculatorOrder: Boolean,
 ) {
-    SideEffect { state.isUp = true }
     val height = if (Kit.window.size.height < SidewaysWindow) {
         ColumnKeyMin
     } else {
@@ -981,6 +980,7 @@ private fun KeypadColumn(
         onSave = onSave,
         saveEnabled = enabled,
         saveGap = ColumnGap,
+        calcGap = ColumnGap,
         buttonModifier = Modifier.widthIn(max = KitSize.MaxButton),
     )
 }

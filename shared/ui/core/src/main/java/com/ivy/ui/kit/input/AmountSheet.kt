@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -95,6 +97,12 @@ fun AmountSheet(
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     val view = LocalView.current
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        keyboard?.hide()
+        focusManager.clearFocus(force = true)
+    }
     var missing by remember {
         mutableStateOf(if (isMissing) Missing(R.string.k3_input_need_number, entry.text) else null)
     }

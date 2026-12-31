@@ -382,17 +382,17 @@ internal class ImeFocusTracker {
 
     fun onImeChanged(isImeVisible: Boolean, isFocused: Boolean): Boolean {
         return when {
+            !isFocused -> {
+                wasImeVisible = false
+                false
+            }
             isImeVisible -> {
                 wasImeVisible = true
                 false
             }
-            wasImeVisible && isFocused -> {
+            wasImeVisible -> {
                 wasImeVisible = false
                 true
-            }
-            !isFocused -> {
-                wasImeVisible = false
-                false
             }
             else -> false
         }
