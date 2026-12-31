@@ -303,6 +303,80 @@ class ReturnTransitionTest {
         }
     }
 
+    @Test
+    fun `calendar flight activates only for shared Melt or MeltBack outside Insight, calm, and edge back`() {
+        val main = ScreenEntry(MainScreen, depth = 1, id = 1)
+        val subs = ScreenEntry(PlannedPaymentsScreen, depth = 2, id = 2)
+        val pages = Pages()
+        val morePlace: (Screen) -> KitPlace = { screen ->
+            if (screen == MainScreen) KitPlace(KitRoot.More, dockTab = 2) else KitPlace(null, dockTab = 2)
+        }
+        val insightPlace: (Screen) -> KitPlace = { screen ->
+            if (screen == MainScreen) KitPlace(KitRoot.Category, dockTab = 1) else KitPlace(null, dockTab = 2)
+        }
+
+        // Without visible "cal" on More, move is Push (not Melt) so calendar flight must stay off
+        isCalendarFlyActive(false, false, "cal", main, subs, morePlace, pages) shouldBe false
+
+        // Once the flight was shared, back MeltBack activates only outside calm, edge back, settled, and Insight
+        val sharedPages = Pages().apply { shares[subs.id] = true }
+        isCalendarFlyActive(false, false, "cal", subs, main, morePlace, sharedPages) shouldBe true
+        isCalendarFlyActive(true, false, "cal", subs, main, morePlace, sharedPages) shouldBe false
+        isCalendarFlyActive(false, true, "cal", subs, main, morePlace, sharedPages) shouldBe false
+        isCalendarFlyActive(false, false, "cal", main, main, morePlace, sharedPages) shouldBe false
+        isCalendarFlyActive(false, false, "cd-1", subs, main, morePlace, sharedPages) shouldBe false
+        isCalendarFlyActive(false, false, "cal", subs, main, insightPlace, sharedPages) shouldBe false
+    }
+
+    @Test
+    fun `interrupting calendar flight mid-way reverses fraction smoothly back to source and settles`() = runTest {
+        val main = ScreenEntry(MainScreen, depth = 1, id = 1)
+        val subs = ScreenEntry(PlannedPaymentsScreen, depth = 2, id = 2)
+        val place: (Screen) -> KitPlace = { screen ->
+            if (screen == MainScreen) KitPlace(KitRoot.More, dockTab = 2) else KitPlace(null, dockTab = 2)
+        }
+        val pages = Pages().apply { shares[subs.id] = true }
+        val state = SeekableTransitionState<ScreenEntry?>(main)
+        val edge = EdgeBack()
+        val clock = ManualFrameClock()
+        val recomposer = Recomposer(coroutineContext + clock)
+        val recomposerJob = launch(clock) { recomposer.runRecomposeAndApplyChanges() }
+        val composition = Composition(NoOpApplier, recomposer)
+        composition.setContent { rememberTransition(state, label = "screen") }
+        Snapshot.sendApplyNotifications()
+        clock.advanceFrame(FrameStepNanos)
+
+        // Start forward flight More -> Subs and advance to ~40%
+        val forwardJob = launch(clock) { moveToTarget(state, subs, edge, place, pages, calm = false) }
+        repeat(12) { clock.advanceFrame(FrameStepNanos) }
+        val midFraction = state.fraction
+        (midFraction > 0.2f && midFraction < 0.8f) shouldBe true
+        state.currentState shouldBe main
+        state.targetState shouldBe subs
+
+        // Interrupt mid-flight with Back to More
+        forwardJob.cancel()
+        val reverseJob = launch(clock) { moveToTarget(state, main, edge, place, pages, calm = false) }
+        clock.advanceFrame(FrameStepNanos)
+        clock.advanceFrame(FrameStepNanos)
+        // Reversal must keep current=main, target=subs while fraction decreases smoothly (no instant snap)
+        state.currentState shouldBe main
+        state.targetState shouldBe subs
+        (state.fraction < midFraction && state.fraction > 0f) shouldBe true
+
+        repeat(40) {
+            if (reverseJob.isCompleted) return@repeat
+            clock.advanceFrame(FrameStepNanos)
+        }
+        reverseJob.join()
+        state.currentState shouldBe main
+        state.targetState shouldBe main
+
+        composition.dispose()
+        recomposer.cancel()
+        recomposerJob.cancel()
+    }
+
     private object NoOpApplier : AbstractApplier<Unit>(Unit) {
         override fun insertBottomUp(index: Int, instance: Unit) = Unit
         override fun insertTopDown(index: Int, instance: Unit) = Unit

@@ -101,7 +101,7 @@ internal class Pages {
     private val flying = HashMap<Int, KitFlyPage>()
 
     /** By the id of the deeper screen: something flew to it, so it flies back too. */
-    private val shares = HashMap<Int, Boolean>()
+    internal val shares = HashMap<Int, Boolean>()
 
     fun flyOf(id: Int): KitFlyPage = flying.getOrPut(id, ::KitFlyPage)
 
@@ -158,6 +158,7 @@ fun NavigationRoot(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val tabShift = with(LocalDensity.current) { 20.dp.roundToPx() } * if (isRtl) -1 else 1
     val latestPlace by rememberUpdatedState(place)
+    val latestCalm by rememberUpdatedState(calm)
     var changedAt by remember { mutableLongStateOf(Long.MIN_VALUE) }
 
     fun sweep() {
@@ -194,7 +195,26 @@ fun NavigationRoot(
             val moveFlyKey = remember(state, navigation) {
                 derivedStateOf { activeFlyKey(state.currentState, state.targetState, navigation.change) }
             }
-            val calFlight = remember { CalendarFlightState() }
+            val calFlight = remember(state, navigation, edge, pages, moveFlyKey) {
+                CalendarFlightState().apply {
+                    bind(
+                        fromId = { state.currentState?.id ?: NoScreen },
+                        toId = { state.targetState?.id ?: NoScreen },
+                        isActive = {
+                            isCalendarFlyActive(
+                                calm = latestCalm,
+                                isEdgeBack = edge.isOn,
+                                flyKey = moveFlyKey.value,
+                                current = state.currentState,
+                                target = state.targetState,
+                                place = latestPlace,
+                                pages = pages,
+                            )
+                        },
+                        progress = { state.fraction },
+                    )
+                }
+            }
             transition.AnimatedContent(
                 transitionSpec = { screenTransform(place, pages, edge, calm, tabShift, isRtl) }
             ) { entry ->
@@ -239,6 +259,8 @@ fun NavigationRoot(
                         flyKey = moveFlyKey.value,
                         current = state.currentState,
                         target = state.targetState,
+                        place = latestPlace,
+                        pages = pages,
                     )
                 },
                 progress = { state.fraction },
@@ -254,13 +276,31 @@ fun NavigationRoot(
     }
 }
 
-private fun isCalendarFlyActive(
+@Suppress("LongParameterList")
+internal fun isCalendarFlyActive(
     calm: Boolean,
     isEdgeBack: Boolean,
     flyKey: String?,
     current: ScreenEntry?,
     target: ScreenEntry?,
-): Boolean = !calm && !isEdgeBack && flyKey == "cal" && current != null && target != null && current !== target
+    place: (Screen) -> KitPlace,
+    pages: Pages,
+): Boolean {
+    val canFly = !calm && !isEdgeBack && flyKey == "cal"
+    val hasDistinctScreens = current != null && target != null && current !== target
+    val isInsight = if (hasDistinctScreens) {
+        val insightTab = KitRoot.Category.dockTab
+        place(current.screen).root?.dockTab == insightTab || place(target.screen).root?.dockTab == insightTab
+    } else {
+        false
+    }
+    val move = if (canFly && hasDistinctScreens && !isInsight) {
+        moveBetween(current, target, place, pages, calm)
+    } else {
+        KitMove.None
+    }
+    return move == KitMove.Melt || move == KitMove.MeltBack
+}
 
 /** A screen of a wide window: beside the rail, or over the whole of it. */
 @Composable
@@ -363,9 +403,37 @@ private suspend fun animateToTarget(
         state.snapTo(target)
         return
     }
+    // Reverse a running seek cleanly back to currentState without snapping currentState === targetState
+    if (state.currentState === target && state.targetState !== target) {
+        reverseSeekToCurrent(state, target, durationMillis)
+        return
+    }
     // Mid-flight interruption: let SeekableTransitionState preserve running child initial values
     val spec = tween<Float>(durationMillis, easing = LinearEasing) // kit-ok: each move applies its own curve
     state.animateTo(target, spec)
+}
+
+private suspend fun reverseSeekToCurrent(
+    state: SeekableTransitionState<ScreenEntry?>,
+    target: ScreenEntry?,
+    durationMillis: Int,
+) {
+    val startFraction = state.fraction.coerceIn(0f, 1f)
+    val reverseTarget = state.targetState
+    val remainingNanos = (durationMillis * startFraction * NanosPerMilli).roundToLong()
+    var elapsedNanos = 0L
+    var lastNanos = if (remainingNanos > 0L) withFrameNanos { it } else 0L
+    while (elapsedNanos < remainingNanos) {
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        if (scale <= 0f || scale.isNaN()) break
+        val now = withFrameNanos { it }
+        val rawDelta = (now - lastNanos).coerceAtLeast(0L)
+        lastNanos = now
+        elapsedNanos += (rawDelta / scale).roundToLong()
+        val f = (startFraction * (1f - elapsedNanos.toFloat() / remainingNanos)).coerceIn(0f, 1f)
+        state.seekTo(f, reverseTarget)
+    }
+    state.snapTo(target)
 }
 
 private suspend fun finishCommittedEdge(

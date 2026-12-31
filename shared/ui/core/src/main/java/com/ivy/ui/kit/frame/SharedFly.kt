@@ -50,9 +50,11 @@ import com.ivy.ui.motion.LocalScreenVisibilityScope
 class KitFlyPage {
     private val owners = HashMap<String, Any>()
     private val shown = HashSet<String>()
+    private val calOwners = LinkedHashMap<Any, Boolean>()
 
     /** Is an object with a key that [matches] in the window right now? */
-    fun shows(matches: (String) -> Boolean): Boolean = shown.any(matches)
+    fun shows(matches: (String) -> Boolean): Boolean =
+        shown.any(matches) || (calOwners.values.any { it } && matches("cal"))
 
     /** Only the first object of a key flies. */
     internal fun claim(key: String, owner: Any): Boolean = owners.getOrPut(key) { owner } === owner
@@ -66,6 +68,14 @@ class KitFlyPage {
             owners -= key
             shown -= key
         }
+    }
+
+    internal fun placeCal(owner: Any, isShown: Boolean) {
+        calOwners[owner] = isShown
+    }
+
+    internal fun leaveCal(owner: Any) {
+        calOwners -= owner
     }
 }
 

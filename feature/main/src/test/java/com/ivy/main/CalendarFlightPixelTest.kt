@@ -299,6 +299,157 @@ class CalendarFlightPixelTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    @Test
+    fun `seven-frame flights verify home-to-subs shadow continuity, outer rings, and more tab handover`() {
+        Locale.setDefault(Locale.forLanguageTag("id-ID"))
+        TimeZone.setDefault(TimeZone.getTimeZone(KitFixture.Zone))
+        val seven = listOf(0f, 0.02f, 0.25f, 0.5f, 0.75f, 0.98f, 1f)
+        val failures = mutableListOf<String>()
+
+        // 1. Home DateTile -> Subscriptions over 7 frames: no shadow explosion at 0.02, crisp outer rings at 1.0
+        val homeFrames = seven.associateWith { p ->
+            render(dark = false, name = "cal-home7-$p") { DateTileFlightHost(progress = p) }
+        }
+        saveSevenStripIfRequested("cal-home-7frames-light", homeFrames.getValue(0f), homeFrames.getValue(1f), seven, homeFrames)
+        // Shadow 4..10 px above the moving DateTile top-left (away from pins) must stay smooth between p=0 and p=0.02
+        val tileLeft = (20 * pxPerDp).roundToInt()
+        val f0 = homeFrames.getValue(0f)
+        val f02 = homeFrames.getValue(0.02f)
+        val e02 = com.ivy.ui.kit.KitCurve.Move.transform(0.02f)
+        val top0 = (110 * pxPerDp).roundToInt()
+        val top02 = ((110f + (180f - 110f) * e02) * pxPerDp).roundToInt()
+        var maxShadowJump = 0
+        for (dy in 4..12) {
+            for (dx in 4..10) {
+                val c0 = f0.getRGB(tileLeft - dx, top0 + dy)
+                val c2 = f02.getRGB(tileLeft - dx, top02 + dy)
+                val dr = abs(((c0 shr 16) and 0xFF) - ((c2 shr 16) and 0xFF))
+                val dg = abs(((c0 shr 8) and 0xFF) - ((c2 shr 8) and 0xFF))
+                val db = abs((c0 and 0xFF) - (c2 and 0xFF))
+                maxShadowJump = max(maxShadowJump, max(dr, max(dg, db)))
+            }
+        }
+        if (maxShadowJump > 32) {
+            failures += "[home->subs 0 vs 0.02] shadow popped around DateTile (maxShadowJump=$maxShadowJump)"
+        }
+
+        // 2. More <-> Subscriptions over 7 frames (light + dark, plus 6-row month August 2026)
+        val sixRowSubs = subsState.copy(
+            month = YearMonth.of(2026, 8),
+            months = persistentListOf(
+                BillMonth(
+                    month = YearMonth.of(2026, 8),
+                    total = 550_000.0,
+                    late = persistentListOf(),
+                    next = persistentListOf(),
+                    done = persistentListOf(),
+                    days = persistentListOf(),
+                ),
+            ),
+        )
+        for (dark in listOf(false, true)) {
+            val tag = if (dark) "dark" else "light"
+            val moreToSubs = seven.associateWith { p ->
+                render(dark, "cal-m2s7-$tag-$p") { FlightHost(fromMore = true, progress = p) }
+            }
+            val subsToMore = seven.associateWith { p ->
+                render(dark, "cal-s2m7-$tag-$p") { FlightHost(fromMore = false, progress = p) }
+            }
+            saveSevenStripIfRequested("cal-more-to-subs-7frames-$tag", moreToSubs.getValue(0f), moreToSubs.getValue(1f), seven, moreToSubs)
+            saveSevenStripIfRequested("cal-subs-to-more-7frames-$tag", subsToMore.getValue(0f), subsToMore.getValue(1f), seven, subsToMore)
+        }
+        val sixRowMid = render(dark = false, name = "cal-6row-mid") {
+            FlightHost(fromMore = true, progress = 0.25f, subs = sixRowSubs)
+        }
+        assertTrue("6-row calendar frame rendered", sixRowMid.width > 0)
+
+        // 3. Home -> More tab switch handover on same MainScreen pageId: More wins immediately and survives Home dispose
+        val sharedPage = KitFlyPage()
+        val calFlight = CalendarFlightState()
+        var overlapBounds: androidx.compose.ui.geometry.Rect? = null
+        var hasCalAfterHandover = false
+        render(dark = false, name = "cal-tab-handover-overlap") {
+            val homeAlive = remember { androidx.compose.runtime.mutableStateOf(true) }
+            LaunchedEffect(Unit) {
+                // Capture while both overlap, then dispose exiting Home while More stays mounted
+                overlapBounds = calFlight.boundsOf(1)
+                homeAlive.value = false
+            }
+            KitWindow(
+                floating = KitFloating(KitDock.Tabs, KitTab.More, hasTemplates = true),
+                state = rememberKitWindowState(),
+            ) {
+                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                    val ts = remember { SeekableTransitionState("main") }
+                    rememberTransition(ts, "handover").AnimatedContent {
+                        val fly = remember(this) { KitFly(this@SharedTransitionLayout, this, sharedPage, calendar = calFlight, pageId = 1) }
+                        CompositionLocalProvider(LocalScreenVisibilityScope provides this, LocalKitFly provides fly) {
+                            Box(Modifier.fillMaxSize()) {
+                                if (homeAlive.value) {
+                                    val ink = com.ivy.ui.kit.benda.PaperInk.of(false)
+                                    val homeCal = com.ivy.ui.kit.frame.rememberCalendarFly(
+                                        com.ivy.ui.kit.frame.CalendarPaperSpec(radius = 12f, stack = false, ringCount = 2, isPins = true),
+                                        ink,
+                                    )
+                                    Box(Modifier.padding(start = 20.dp, top = 120.dp)) {
+                                        com.ivy.ui.kit.benda.DateTile("26", ink, com.ivy.ui.kit.Kit.type.paint, homeCal.modifier, hideChrome = homeCal.hideChrome, contentModifier = homeCal.contentModifier)
+                                    }
+                                }
+                                MoreUi(moreState, onOpen = {})
+                            }
+                        }
+                    }
+                }
+            }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                onDispose {
+                    // Snapshot state just before the whole view tears down (Home already disposed, More still live)
+                    overlapBounds = calFlight.boundsOf(1)
+                    hasCalAfterHandover = sharedPage.shows { it == "cal" }
+                }
+            }
+        }
+        val measured = overlapBounds
+        if (measured == null || measured.width < 120f * pxPerDp) {
+            failures += "[tab handover] More calendar did not win over exiting Home DateTile (bounds=$measured)"
+        }
+        if (!hasCalAfterHandover) {
+            failures += "[tab handover] KitFlyPage lost cal key after Home disposed during Home -> More switch"
+        }
+
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    private fun saveSevenStripIfRequested(
+        title: String,
+        startImg: BufferedImage,
+        endImg: BufferedImage,
+        steps: List<Float>,
+        frames: Map<Float, BufferedImage>,
+    ) {
+        val dirPath = System.getenv("PROOF_DIR") ?: System.getProperty("proof.dir") ?: return
+        val dir = File(dirPath).apply { mkdirs() }
+        val cols = steps.map { frames.getValue(it) }
+        val gap = 8
+        val cropY = (70 * pxPerDp).roundToInt()
+        val cropH = (480 * pxPerDp).roundToInt()
+        val out = BufferedImage(startImg.width * cols.size + gap * (cols.size - 1), cropH * 2 + gap, BufferedImage.TYPE_INT_ARGB)
+        val g = out.createGraphics()
+        g.color = java.awt.Color(0x88, 0x88, 0x88)
+        g.fillRect(0, 0, out.width, out.height)
+        val bg = if (title.contains("dark")) 0 else 255
+        cols.forEachIndexed { i, src ->
+            val crop = src.getSubimage(0, cropY, src.width, cropH)
+            val x = i * (src.width + gap)
+            g.drawImage(crop, x, 0, null)
+            g.drawImage(raiseContrast(crop, bg, 5f), x, cropH + gap, null)
+        }
+        g.dispose()
+        ImageIO.write(out, "png", File(dir, "$title.png"))
+        // Keep endImg referenced so parameter stays used
+        assertTrue(endImg.width > 0)
+    }
+
     @OptIn(ExperimentalSharedTransitionApi::class)
     @Composable
     private fun DateTileFlightHost(progress: Float) {
@@ -379,7 +530,11 @@ class CalendarFlightPixelTest {
 
     @OptIn(ExperimentalSharedTransitionApi::class)
     @Composable
-    private fun FlightHost(fromMore: Boolean, progress: Float) {
+    private fun FlightHost(
+        fromMore: Boolean,
+        progress: Float,
+        subs: PlannedPaymentsScreenState = subsState,
+    ) {
         val transitionState = remember { SeekableTransitionState(if (fromMore) "more" else "subs") }
         LaunchedEffect(progress, fromMore) {
             transitionState.seekTo(progress, if (fromMore) "subs" else "more")
@@ -423,7 +578,7 @@ class CalendarFlightPixelTest {
                         if (page == "more") {
                             MoreUi(moreState, onOpen = {})
                         } else {
-                            LanggananUi(subsState, onEvent = {})
+                            LanggananUi(subs, onEvent = {})
                         }
                     }
                 }

@@ -224,7 +224,7 @@ private fun AddSubscriptionRow(list: HomeList, modifier: Modifier = Modifier) {
         KitRow(
             title = title,
             modifier = it,
-            tile = { DayTile(list.shown.today.dayOfMonth.toString(), flyAsCalendar = true) },
+            tile = { DayTile(list.shown.today.dayOfMonth.toString()) },
             onClick = {
                 list.onEvent(HomeEvent.Open(EditPlannedScreen(null, TransactionType.EXPENSE)))
             },

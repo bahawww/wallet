@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,11 +32,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.ivy.ui.kit.KitCurve
+import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.benda.PaperCache
 import com.ivy.ui.kit.benda.PaperInk
 import com.ivy.ui.kit.benda.PaperShade
+import com.ivy.ui.kit.benda.SoftShadow
 import com.ivy.ui.kit.benda.bake
 import com.ivy.ui.kit.benda.blurred
 import com.ivy.ui.kit.benda.dpSpace
@@ -62,60 +66,124 @@ data class CalendarPaperSpec(
 )
 
 @Stable
-internal class CalendarSlot(val spec: CalendarPaperSpec, val ink: PaperInk) {
+internal class CalendarSlot(spec: CalendarPaperSpec, ink: PaperInk) {
+    var spec: CalendarPaperSpec by mutableStateOf(spec)
+    var ink: PaperInk by mutableStateOf(ink)
     val boundsInRoot = mutableStateOf(Rect.Zero)
+    val isVisible = mutableStateOf(false)
 }
 
 /** Shared state inside [NavigationRoot]'s [SharedTransitionLayout] for one unclipped flying calendar paper. */
 @Stable
 class CalendarFlightState {
     internal val originInRoot = mutableStateOf(Offset.Zero)
-    private val slots = mutableStateMapOf<Int, CalendarSlot>()
-    private val owners = HashMap<Int, Any>()
+    private val pageOwners = HashMap<Int, LinkedHashMap<Any, CalendarSlot>>()
+    private var ownerVersion by mutableIntStateOf(0)
 
-    internal var fromId: Int by mutableIntStateOf(-1)
-    internal var toId: Int by mutableIntStateOf(-1)
-    internal var isActive: () -> Boolean by mutableStateOf({ false })
-    internal var progress: () -> Float by mutableStateOf({ 0f })
+    private var bound = false
+    private var fromIdState by mutableIntStateOf(-1)
+    private var toIdState by mutableIntStateOf(-1)
+    private var fromIdProvider: () -> Int = { fromIdState }
+    private var toIdProvider: () -> Int = { toIdState }
+    private var isActiveProvider: () -> Boolean = { false }
+    private var progressProvider: () -> Float = { 0f }
 
-    internal fun claim(pageId: Int, owner: Any, slot: CalendarSlot): Boolean {
-        val current = owners.getOrPut(pageId) { owner }
-        if (current !== owner) return false
-        slots[pageId] = slot
-        return true
+    /**
+     * Binds live transition readers once (before sibling pages compose) so Frame 0 never reads
+     * stale ids and [CalendarFlightOverlay] does not mutate state during composition.
+     */
+    fun bind(
+        fromId: () -> Int,
+        toId: () -> Int,
+        isActive: () -> Boolean,
+        progress: () -> Float,
+    ) {
+        bound = true
+        fromIdProvider = fromId
+        toIdProvider = toId
+        isActiveProvider = isActive
+        progressProvider = progress
+    }
+
+    internal fun updateUnbound(
+        fromId: Int,
+        toId: Int,
+        isActive: () -> Boolean,
+        progress: () -> Float,
+    ) {
+        if (bound) return
+        if (fromIdState != fromId) fromIdState = fromId
+        if (toIdState != toId) toIdState = toId
+        isActiveProvider = isActive
+        progressProvider = progress
+    }
+
+    internal fun currentFromId(): Int = fromIdProvider()
+    internal fun currentToId(): Int = toIdProvider()
+    internal fun currentProgress(): Float = progressProvider()
+
+    internal fun register(pageId: Int, owner: Any, slot: CalendarSlot) {
+        val map = pageOwners.getOrPut(pageId) { LinkedHashMap() }
+        // Move/add at the end so the newest mounted tab (e.g. More entering over exiting Home) wins
+        map.remove(owner)
+        map[owner] = slot
+        ownerVersion++
     }
 
     internal fun leave(pageId: Int, owner: Any) {
-        if (owners[pageId] === owner) {
-            owners -= pageId
-            slots -= pageId
+        val map = pageOwners[pageId] ?: return
+        if (map.remove(owner) != null) {
+            if (map.isEmpty()) pageOwners -= pageId
+            ownerVersion++
         }
     }
 
-    /** Returns the recorded root bounds for [pageId], if currently registered. */
-    fun boundsOf(pageId: Int): Rect? = slots[pageId]?.boundsInRoot?.value
-
-    internal fun slotOf(pageId: Int): CalendarSlot? = slots[pageId]
-
-    internal fun isReady(): Boolean {
-        val from = slots[fromId]?.boundsInRoot?.value
-        val to = slots[toId]?.boundsInRoot?.value
-        return isActive() && fromId != toId &&
-            from != null && to != null &&
-            from.width > 0f && from.height > 0f &&
-            to.width > 0f && to.height > 0f
+    private fun activeEntry(pageId: Int): Map.Entry<Any, CalendarSlot>? {
+        ownerVersion // subscribe snapshot readers to registration changes
+        val map = pageOwners[pageId]
+        var fallback: Map.Entry<Any, CalendarSlot>? = null
+        var newestVisible: Map.Entry<Any, CalendarSlot>? = null
+        if (map != null) {
+            for (entry in map.entries) {
+                fallback = entry
+                if (entry.value.isVisible.value) newestVisible = entry
+            }
+        }
+        return newestVisible ?: fallback
     }
 
-    internal fun isFlyingPage(pageId: Int): Boolean = isReady() && (pageId == fromId || pageId == toId)
+    /** Returns the recorded root bounds for [pageId], if currently registered. */
+    fun boundsOf(pageId: Int): Rect? = activeEntry(pageId)?.value?.boundsInRoot?.value
+
+    internal fun slotOf(pageId: Int): CalendarSlot? = activeEntry(pageId)?.value
+
+    internal fun isReady(): Boolean {
+        val fId = currentFromId()
+        val tId = currentToId()
+        val from = if (isActiveProvider() && fId != tId) activeEntry(fId)?.value else null
+        val to = if (from != null) activeEntry(tId)?.value else null
+        return from != null && to != null &&
+            from.isVisible.value && to.isVisible.value &&
+            from.boundsInRoot.value.let { it.width > 0f && it.height > 0f } &&
+            to.boundsInRoot.value.let { it.width > 0f && it.height > 0f }
+    }
+
+    internal fun isFlyingOwner(pageId: Int, owner: Any): Boolean {
+        if (!isReady()) return false
+        val fId = currentFromId()
+        val tId = currentToId()
+        return (pageId == fId && activeEntry(fId)?.key === owner) ||
+            (pageId == tId && activeEntry(tId)?.key === owner)
+    }
 
     internal fun currentRectInOverlay(): Rect? {
-        val from = slots[fromId]?.boundsInRoot?.value
-        val to = slots[toId]?.boundsInRoot?.value
+        val from = slotOf(currentFromId())?.boundsInRoot?.value
+        val to = slotOf(currentToId())?.boundsInRoot?.value
         return if (from == null || to == null) {
             null
         } else {
             val origin = originInRoot.value
-            val eased = KitCurve.Move.transform(progress().coerceIn(0f, 1f))
+            val eased = KitCurve.Move.transform(currentProgress().coerceIn(0f, 1f))
             Rect(
                 left = lerp(from.left, to.left, eased) - origin.x,
                 top = lerp(from.top, to.top, eased) - origin.y,
@@ -126,12 +194,12 @@ class CalendarFlightState {
     }
 
     internal fun currentRadiusDp(): Float {
-        val from = slots[fromId]?.spec?.radius
-        val to = slots[toId]?.spec?.radius
+        val from = slotOf(currentFromId())?.spec?.radius
+        val to = slotOf(currentToId())?.spec?.radius
         return if (from == null || to == null) {
             22f
         } else {
-            lerp(from, to, KitCurve.Move.transform(progress().coerceIn(0f, 1f)))
+            lerp(from, to, KitCurve.Move.transform(currentProgress().coerceIn(0f, 1f)))
         }
     }
 }
@@ -148,7 +216,23 @@ private const val CalPaperZIndex = 10f
 private const val CalExitContentZIndex = 11f
 private const val CalEnterContentZIndex = 12f
 private const val CalKey = "cal"
+private const val HeaderGuardMarginDp = 4f
 private val Lift = Color(0xFF151719)
+private val PeekStroke = Stroke(1f)
+private val LightLiftShades = listOf(
+    PaperShade(14f, 30f, -10f, Lift.copy(.14f)),
+    PaperShade(1f, 2f, 0f, Lift.copy(.05f)),
+)
+private val DarkLiftShades = listOf(
+    PaperShade(18f, 34f, -10f, Color.Black.copy(.7f)),
+)
+private val LightDateShades = listOf(
+    PaperShade(8f, 24f, -6f, Lift.copy(.12f)),
+    PaperShade(1f, 2f, 0f, Lift.copy(.04f)),
+)
+private val DarkDateShades = listOf(
+    PaperShade(10f, 26f, -6f, Color.Black.copy(.6f)),
+)
 
 /**
  * Registers a calendar (`MoreTab`, `HomeDoor`, or `BillCalendar`) for the single unclipped opaque
@@ -165,76 +249,103 @@ fun rememberCalendarFly(spec: CalendarPaperSpec, ink: PaperInk): CalendarFlyBind
         return if (fly == null) fallback else CalendarFlyBinding(Modifier.sharedFly(CalKey), Modifier) { false }
     }
     val pageId = fly.pageId
-    val owner = remember(fly.page, pageId) { Any() }
-    val slot = remember(pageId, spec, ink) { CalendarSlot(spec, ink) }
-    val claimed = flight.claim(pageId, owner, slot) && fly.page.claim(CalKey, owner)
+    val owner = remember(fly.page, flight, pageId) { Any() }
+    val slot = remember(fly.page, flight, pageId, owner) {
+        CalendarSlot(spec, ink).also { flight.register(pageId, owner, it) }
+    }
+    SideEffect {
+        if (slot.spec != spec) slot.spec = spec
+        if (slot.ink != ink) slot.ink = ink
+    }
     DisposableEffect(fly.page, flight, pageId, owner) {
         onDispose {
             flight.leave(pageId, owner)
-            fly.page.leave(CalKey, owner)
+            fly.page.leaveCal(owner)
         }
     }
-    if (!claimed) {
-        return remember { CalendarFlyBinding(Modifier, Modifier) { false } }
-    }
+    val hero = LocalKitHero.current
+    val insets = kitInsets()
+    val localDensity = LocalDensity.current
+    val headerBottomOffset = with(localDensity) { (insets.status + KitSize.BarSpace - HeaderGuardMarginDp.dp).toPx() }
     val rootModifier = Modifier.onGloballyPositioned { coords ->
-        val b = coords.boundsInRoot()
-        slot.boundsInRoot.value = b
-        fly.page.place(CalKey, b.width > 0f && b.height > 0f)
+        val tl = coords.localToRoot(Offset.Zero)
+        val br = coords.localToRoot(Offset(coords.size.width.toFloat(), coords.size.height.toFloat()))
+        val unclipped = Rect(
+            left = minOf(tl.x, br.x),
+            top = minOf(tl.y, br.y),
+            right = maxOf(tl.x, br.x),
+            bottom = maxOf(tl.y, br.y),
+        )
+        val clipped = coords.boundsInRoot()
+        val safeTop = if (hero != null) hero.pageTop + headerBottomOffset else Float.NEGATIVE_INFINITY
+        val visible = unclipped.width > 0f &&
+            unclipped.height > 0f &&
+            clipped.width >= unclipped.width - 1f &&
+            clipped.height >= unclipped.height - 1f &&
+            unclipped.top >= safeTop
+        slot.boundsInRoot.value = unclipped
+        slot.isVisible.value = visible
+        fly.page.placeCal(owner, visible)
     }
-    val hideChrome: () -> Boolean = remember(flight, pageId) { { flight.isFlyingPage(pageId) } }
+    val hideChrome: () -> Boolean = remember(flight, pageId, owner) { { flight.isFlyingOwner(pageId, owner) } }
     val clipPath = remember { Path() }
-    val contentModifier = with(fly.transition) {
-        Modifier
-            .renderInSharedTransitionScopeOverlay(
-                renderInOverlay = { flight.isFlyingPage(pageId) },
-                zIndexInOverlay = if (flight.toId == pageId) CalEnterContentZIndex else CalExitContentZIndex,
-            )
-            .graphicsLayer {
-                if (!flight.isFlyingPage(pageId)) return@graphicsLayer
-                val cur = flight.currentRectInOverlay() ?: return@graphicsLayer
-                val my = slot.boundsInRoot.value.translate(-flight.originInRoot.value)
-                val raw = flight.progress().coerceIn(0f, 1f)
-                val elapsedMs = raw * KitTime.Fly
-                val isEntering = flight.toId == pageId
-                val a = if (isEntering) {
-                    KitCurve.Out.transform(((elapsedMs - KitTime.MeltInDelay) / KitTime.MeltIn).coerceIn(0f, 1f))
-                } else {
-                    1f - KitCurve.Out.transform((elapsedMs / KitTime.MeltOut).coerceIn(0f, 1f))
-                }
-                alpha = a
-                translationX = cur.center.x - my.center.x
-                translationY = if (spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
-            }
-            .drawWithContent {
-                if (!flight.isFlyingPage(pageId)) {
-                    drawContent()
-                    return@drawWithContent
-                }
-                val cur = flight.currentRectInOverlay() ?: return@drawWithContent
-                val my = slot.boundsInRoot.value.translate(-flight.originInRoot.value)
-                val tx = cur.center.x - my.center.x
-                val ty = if (spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
-                val localLeft = cur.left - (my.left + tx)
-                val localTop = cur.top - (my.top + ty)
-                val radiusPx = flight.currentRadiusDp() * density
-                clipPath.reset()
-                clipPath.addRoundRect(
-                    RoundRect(
-                        left = localLeft,
-                        top = localTop,
-                        right = localLeft + cur.width,
-                        bottom = localTop + cur.height,
-                        cornerRadius = CornerRadius(radiusPx),
-                    )
-                )
-                clipPath(clipPath) { this@drawWithContent.drawContent() }
-            }
-    }
+    val contentModifier = fly.transition.calendarContentModifier(flight, pageId, owner, slot, clipPath)
     return remember(rootModifier, contentModifier, hideChrome) {
         CalendarFlyBinding(rootModifier, contentModifier, hideChrome)
     }
 }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private fun SharedTransitionScope.calendarContentModifier(
+    flight: CalendarFlightState,
+    pageId: Int,
+    owner: Any,
+    slot: CalendarSlot,
+    clipPath: Path,
+): Modifier = Modifier
+    .renderInSharedTransitionScopeOverlay(
+        renderInOverlay = { flight.isFlyingOwner(pageId, owner) },
+        zIndexInOverlay = if (flight.currentToId() == pageId) CalEnterContentZIndex else CalExitContentZIndex,
+    )
+    .graphicsLayer {
+        if (!flight.isFlyingOwner(pageId, owner)) return@graphicsLayer
+        val cur = flight.currentRectInOverlay() ?: return@graphicsLayer
+        val my = slot.boundsInRoot.value.translate(-flight.originInRoot.value)
+        val raw = flight.currentProgress().coerceIn(0f, 1f)
+        val elapsedMs = raw * KitTime.Fly
+        val isEntering = flight.currentToId() == pageId
+        alpha = if (isEntering) {
+            KitCurve.Out.transform(((elapsedMs - KitTime.MeltInDelay) / KitTime.MeltIn).coerceIn(0f, 1f))
+        } else {
+            1f - KitCurve.Out.transform((elapsedMs / KitTime.MeltOut).coerceIn(0f, 1f))
+        }
+        translationX = cur.center.x - my.center.x
+        translationY = if (slot.spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
+    }
+    .drawWithContent {
+        if (!flight.isFlyingOwner(pageId, owner)) {
+            drawContent()
+            return@drawWithContent
+        }
+        val cur = flight.currentRectInOverlay() ?: return@drawWithContent
+        val my = slot.boundsInRoot.value.translate(-flight.originInRoot.value)
+        val tx = cur.center.x - my.center.x
+        val ty = if (slot.spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
+        val localLeft = cur.left - (my.left + tx)
+        val localTop = cur.top - (my.top + ty)
+        val radiusPx = flight.currentRadiusDp() * density
+        clipPath.reset()
+        clipPath.addRoundRect(
+            RoundRect(
+                left = localLeft,
+                top = localTop,
+                right = localLeft + cur.width,
+                bottom = localTop + cur.height,
+                cornerRadius = CornerRadius(radiusPx),
+            )
+        )
+        clipPath(clipPath) { this@drawWithContent.drawContent() }
+    }
 
 /**
  * Draws the single opaque flying calendar paper, shadow, bottom peek sheets, continuous 1 dp
@@ -250,10 +361,7 @@ fun SharedTransitionScope.CalendarFlightOverlay(
     progress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    state.fromId = fromId
-    state.toId = toId
-    state.isActive = isActive
-    state.progress = progress
+    state.updateUnbound(fromId, toId, isActive, progress)
     val backA = remember { Path() }
     val backB = remember { Path() }
     val ringA = remember { Path() }
@@ -268,75 +376,64 @@ fun SharedTransitionScope.CalendarFlightOverlay(
             )
             .drawBehind {
                 if (!state.isReady()) return@drawBehind
-                val from = state.slotOf(state.fromId) ?: return@drawBehind
-                val to = state.slotOf(state.toId) ?: return@drawBehind
+                val from = state.slotOf(state.currentFromId()) ?: return@drawBehind
+                val to = state.slotOf(state.currentToId()) ?: return@drawBehind
                 val cur = state.currentRectInOverlay() ?: return@drawBehind
-                val raw = state.progress().coerceIn(0f, 1f)
+                val raw = state.currentProgress().coerceIn(0f, 1f)
                 val e = KitCurve.Move.transform(raw)
                 val ink = to.ink
                 val w = cur.width / density
                 val h = cur.height / density
                 val x = cur.left / density
                 val y = cur.top / density
+                val fromBounds = from.boundsInRoot.value
+                val toBounds = to.boundsInRoot.value
+                val fromW = fromBounds.width / density
+                val fromH = fromBounds.height / density
+                val toW = toBounds.width / density
+                val toH = toBounds.height / density
                 val radius = lerp(from.spec.radius, to.spec.radius, e)
-
-                // Exact resting DateTile bitmap at endpoint so frame 0 / 1 matches pixel-for-pixel
-                if (from.spec.isPins && e == 0f) {
-                    drawDateTileBase(ink, x, y)
-                    return@drawBehind
+                val isPinFlight = from.spec.isPins || to.spec.isPins
+                val wallT = when {
+                    from.spec.isPins -> e
+                    to.spec.isPins -> 1f - e
+                    else -> 1f
                 }
-                if (to.spec.isPins && e == 1f) {
-                    drawDateTileBase(ink, x, y)
-                    return@drawBehind
-                }
-
-                val stackAlpha = lerp(if (from.spec.stack) 1f else 0f, if (to.spec.stack) 1f else 0f, e)
-                val liftShades = if (ink.dark) {
-                    listOf(PaperShade(18f, 34f, -10f, Color.Black.copy(.7f)))
-                } else {
-                    listOf(
-                        PaperShade(14f, 30f, -10f, Lift.copy(.14f)),
-                        PaperShade(1f, 2f, 0f, Lift.copy(.05f)),
-                    )
-                }
-                val liftTag = if (ink.dark) "liftD" else "lift"
-                val shadowPad = liftShades.maxOf {
-                    it.blur * 1.5f + kotlin.math.abs(it.dy) + it.spread.coerceAtLeast(0f)
-                } + 1f
-                val shadowRefW = maxOf(w, 148f)
-                val shadowRefH = maxOf(h, 130f)
-                val shadow = softShadow(shadowRefW, shadowRefH, radius, liftShades, liftTag)
-                val px = density
 
                 // 1. Bottom peek sheets (drawn outside bounds, unclipped)
-                dpSpace {
-                    if (stackAlpha > 0.001f) {
-                        val line = Stroke(1f)
+                val stackAlpha = lerp(if (from.spec.stack) 1f else 0f, if (to.spec.stack) 1f else 0f, e)
+                if (stackAlpha > 0.001f) {
+                    dpSpace {
                         backA.set(rrect(x + 9f, y + h - 30f, x + w - 9f, y + h + 10f, 0f, 21f))
                         backB.set(rrect(x + 4f, y + h - 35f, x + w - 4f, y + h + 5f, 0f, 21f))
                         ringA.set(rrect(x + 8.5f, y + h - 30.5f, x + w - 8.5f, y + h + 10.5f, 0f, 21.5f))
                         ringB.set(rrect(x + 3.5f, y + h - 35.5f, x + w - 3.5f, y + h + 5.5f, 0f, 21.5f))
                         drawPath(backA, ink.paper2, alpha = stackAlpha)
-                        drawPath(ringA, ink.edge, alpha = stackAlpha, style = line)
+                        drawPath(ringA, ink.edge, alpha = stackAlpha, style = PeekStroke)
                         drawPath(backB, ink.paper2, alpha = stackAlpha)
-                        drawPath(ringB, ink.edge, alpha = stackAlpha, style = line)
+                        drawPath(ringB, ink.edge, alpha = stackAlpha, style = PeekStroke)
                     }
                 }
 
-                // 2. Soft lift shadow (drawn outside bounds, unclipped)
-                if (shadow.canDrawAt(w, h)) {
-                    with(shadow) { draw(w, h, x, y) }
-                } else {
-                    val sx = (w + 2f * shadowPad) / (shadowRefW + 2f * shadowPad)
-                    val sy = (h + 2f * shadowPad) / (shadowRefH + 2f * shadowPad)
-                    val pivot = Offset((x - shadowPad) * px, (y - shadowPad) * px)
-                    withTransform({ scale(sx, sy, pivot = pivot) }) {
-                        with(shadow) { draw(shadowRefW, shadowRefH, x, y) }
-                    }
-                }
+                // 2. Soft lift shadow using ONLY endpoint cached shadows (zero per-frame bitmap bakes)
+                drawFlightShadow(
+                    ink = ink,
+                    isPinFlight = isPinFlight,
+                    wallT = wallT,
+                    fromW = fromW,
+                    fromH = fromH,
+                    toW = toW,
+                    toH = toH,
+                    fromIsPins = from.spec.isPins,
+                    x = x,
+                    y = y,
+                    w = w,
+                    h = h,
+                )
 
                 // 3. Continuous 1 dp outline on ALL 4 sides + 100% OPAQUE paper body
-                val ringColor = if (ink.dark) Color.White.copy(.11f) else Lift.copy(.07f)
+                val lightRingAlpha = if (isPinFlight) lerp(.06f, .07f, wallT) else .07f
+                val ringColor = if (ink.dark) Color.White.copy(.11f) else Lift.copy(lightRingAlpha)
                 dpSpace {
                     ring(x, y, x + w, y + h, radius, ringColor)
                     drawRoundRect(ink.paper, Offset(x, y), Size(w, h), CornerRadius(radius))
@@ -348,46 +445,97 @@ fun SharedTransitionScope.CalendarFlightOverlay(
     )
 }
 
-private fun DrawScope.drawDateTileBase(ink: PaperInk, xDp: Float, yDp: Float) {
-    val base = PaperCache.get("tgl${ink.dark}$density") {
-        bake(82f, 82f) {
-            withOrigin(20f, 20f) {
-                val r = rrect(0f, 0f, 42f, 42f, 12f)
-                if (ink.dark) {
-                    blurred(r, PaperShade(10f, 26f, -6f, Color.Black.copy(.6f)))
-                    ring(0f, 0f, 42f, 42f, 12f, Color.White.copy(.11f))
-                } else {
-                    val c = Color(0xFF151719)
-                    blurred(r, PaperShade(8f, 24f, -6f, c.copy(.12f)))
-                    blurred(r, PaperShade(1f, 2f, 0f, c.copy(.04f)))
-                    ring(0f, 0f, 42f, 42f, 12f, c.copy(.06f))
-                }
-                drawRoundRect(ink.paper, size = Size(42f, 42f), cornerRadius = CornerRadius(12f))
-                for (px in floatArrayOf(11f, 27f)) {
-                    drawRoundRect(
-                        Color(0xFF2A2A2D).copy(.82f),
-                        Offset(px - 1, 2.5f),
-                        Size(6f, 5f),
-                        CornerRadius(3f, 2.5f),
-                    )
-                    blurred(rrect(px, -3f, px + 4, 6f, 2f), PaperShade(1f, 1f, 0f, Color.Black.copy(.25f)))
-                    drawRoundRect(
-                        hGrad(
-                            px,
-                            px + 4,
-                            0f to Color(0xFF77777C),
-                            .46f to Color.White,
-                            1f to Color(0xFF6D6D72),
-                        ),
-                        Offset(px, -3f),
-                        Size(4f, 9f),
-                        CornerRadius(2f),
-                    )
-                }
-            }
-        }
+@Suppress("LongParameterList")
+private fun DrawScope.drawFlightShadow(
+    ink: PaperInk,
+    isPinFlight: Boolean,
+    wallT: Float,
+    fromW: Float,
+    fromH: Float,
+    toW: Float,
+    toH: Float,
+    fromIsPins: Boolean,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+) {
+    val liftShades = if (ink.dark) DarkLiftShades else LightLiftShades
+    val liftTag = if (ink.dark) "liftD" else "lift"
+    if (isPinFlight) {
+        drawPinFlightShadow(
+            ink = ink,
+            liftShades = liftShades,
+            liftTag = liftTag,
+            wallT = wallT,
+            wallW = if (fromIsPins) toW else fromW,
+            wallH = if (fromIsPins) toH else fromH,
+            x = x,
+            y = y,
+            w = w,
+            h = h,
+        )
+        return
     }
-    drawImage(base, Offset((xDp - 20f) * density, (yDp - 20f) * density))
+    val bigShadow = softShadow(maxOf(fromW, toW), maxOf(fromH, toH), 22f, liftShades, liftTag)
+    if (bigShadow.canDrawAt(w, h)) {
+        with(bigShadow) { draw(w, h, x, y) }
+    } else {
+        val smallW = minOf(fromW, toW)
+        val smallH = minOf(fromH, toH)
+        val smallShadow = softShadow(smallW, smallH, 22f, liftShades, liftTag)
+        drawScaledAroundCenter(smallShadow, smallW, smallH, x, y, w, h, alpha = 1f)
+    }
+}
+
+@Suppress("LongParameterList")
+private fun DrawScope.drawPinFlightShadow(
+    ink: PaperInk,
+    liftShades: List<PaperShade>,
+    liftTag: String,
+    wallT: Float,
+    wallW: Float,
+    wallH: Float,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+) {
+    val dateShades = if (ink.dark) DarkDateShades else LightDateShades
+    val dateTag = if (ink.dark) "dateTileD" else "dateTile"
+    val dateShadow = softShadow(42f, 42f, 12f, dateShades, dateTag)
+    val wallShadow = softShadow(wallW, wallH, 22f, liftShades, liftTag)
+    val wallMinPatch = if (ink.dark) 204f else 184f
+    if (wallT < 0.999f) {
+        drawScaledAroundCenter(dateShadow, 42f, 42f, x, y, w, h, alpha = 1f - wallT)
+    }
+    if (wallT <= 0.001f) return
+    if (wallShadow.canDrawAt(w, h)) {
+        with(wallShadow) { draw(w, h, x, y, alpha = wallT) }
+    } else {
+        drawScaledAroundCenter(wallShadow, wallMinPatch, wallMinPatch, x, y, w, h, alpha = wallT)
+    }
+}
+
+@Suppress("LongParameterList")
+private fun DrawScope.drawScaledAroundCenter(
+    shadow: SoftShadow,
+    refW: Float,
+    refH: Float,
+    x: Float,
+    y: Float,
+    w: Float,
+    h: Float,
+    alpha: Float,
+) {
+    val sx = if (refW > 0f) w / refW else 1f
+    val sy = if (refH > 0f) h / refH else 1f
+    val drawX = x + (w - refW) * 0.5f
+    val drawY = y + (h - refH) * 0.5f
+    val pivot = Offset((x + w * 0.5f) * density, (y + h * 0.5f) * density)
+    withTransform({ scale(sx, sy, pivot = pivot) }) {
+        with(shadow) { draw(refW, refH, drawX, drawY, alpha = alpha) }
+    }
 }
 
 private fun DrawScope.drawFlyingRings(
@@ -433,52 +581,7 @@ private fun DrawScope.drawFlyingRings(
     }
 
     if (from.isPins || to.isPins) {
-        val t = if (from.isPins) e else 1f - e
-        val wallSpec = if (from.isPins) to else from
-        val count = wallSpec.ringCount
-        val extraAlpha = if (from.isPins) {
-            KitCurve.Out.transform(((e - 0.2f) / 0.55f).coerceIn(0f, 1f))
-        } else {
-            1f - KitCurve.Out.transform((e / 0.5f).coerceIn(0f, 1f))
-        }
-        // Inner rings fade calmly in place
-        if (extraAlpha > 0.001f) {
-            for (i in 1 until count - 1) {
-                val rx = ringX(i, count, w, wallSpec.ringSide)
-                drawImage(ringImg, Offset((x + rx) * density, (y - 12f) * density), alpha = extraAlpha)
-            }
-        }
-        // Outer 2 anchor pins morph continuously into the outer 2 wire rings
-        val rw = lerp(4f, 9f, t)
-        val rh = lerp(9f, 22f, t)
-        val rr = lerp(2f, 4.5f, t)
-        val ry = lerp(-3f, -9f, t)
-        val leftX = lerp(11f, ringX(0, count, w, wallSpec.ringSide) + 4f, t)
-        val rightX = lerp(w - 15f, ringX(count - 1, count, w, wallSpec.ringSide) + 4f, t)
-        dpSpace {
-            for (rx in floatArrayOf(leftX, rightX)) {
-                drawRoundRect(
-                    Color(0xFF2A2A2D).copy(.82f),
-                    Offset(x + rx - lerp(1f, 2f, t), y + lerp(2.5f, 5f, t)),
-                    Size(rw + lerp(2f, 4f, t), lerp(5f, 11f, t)),
-                    CornerRadius(lerp(2.5f, 5.5f, t)),
-                )
-                drawRoundRect(
-                    hGrad(
-                        x + rx,
-                        x + rx + rw,
-                        0f to Color(0xFF77777C),
-                        .28f to Color(0xFFD9D9DD),
-                        .46f to Color.White,
-                        .66f to Color(0xFFB9B9BE),
-                        1f to Color(0xFF6D6D72),
-                    ),
-                    Offset(x + rx, y + ry),
-                    Size(rw, rh),
-                    CornerRadius(rr),
-                )
-            }
-        }
+        drawPinToRingTransition(from, to, ringImg, x, y, w, e)
         return
     }
 
@@ -488,10 +591,8 @@ private fun DrawScope.drawFlyingRings(
     val side = lerp(from.ringSide, to.ringSide, e)
     val anchorCount = small.ringCount.coerceAtLeast(2)
     val bigCount = big.ringCount.coerceAtLeast(2)
-    val anchorSet = HashSet<Int>(anchorCount)
     for (j in 0 until anchorCount) {
-        val targetIdx = (j * (bigCount - 1f) / (anchorCount - 1f)).roundToInt()
-        anchorSet += targetIdx
+        val targetIdx = anchorIndex(j, anchorCount, bigCount)
         val smallX = ringX(j, anchorCount, w, side)
         val bigX = ringX(targetIdx, bigCount, w, side)
         val rx = if (growing) lerp(smallX, bigX, e) else lerp(bigX, smallX, e)
@@ -504,11 +605,159 @@ private fun DrawScope.drawFlyingRings(
     }
     if (extraAlpha > 0.001f) {
         for (i in 0 until bigCount) {
-            if (i in anchorSet) continue
+            if (isAnchorIndex(i, anchorCount, bigCount)) continue
             val rx = ringX(i, bigCount, w, side)
             drawImage(ringImg, Offset((x + rx) * density, (y - 12f) * density), alpha = extraAlpha)
         }
     }
+}
+
+private fun DrawScope.drawPinToRingTransition(
+    from: CalendarPaperSpec,
+    to: CalendarPaperSpec,
+    ringImg: androidx.compose.ui.graphics.ImageBitmap,
+    x: Float,
+    y: Float,
+    w: Float,
+    e: Float,
+) {
+    val t = if (from.isPins) e else 1f - e
+    val wallSpec = if (from.isPins) to else from
+    val count = wallSpec.ringCount
+    if (t <= 0.001f) {
+        val pinImg = PaperCache.get("pin$density") {
+            bake(12f, 18f) {
+                withOrigin(4f, 5f) {
+                    drawRoundRect(
+                        Color(0xFF2A2A2D).copy(.82f),
+                        Offset(-1f, 5.5f),
+                        Size(6f, 5f),
+                        CornerRadius(3f, 2.5f),
+                    )
+                    blurred(rrect(0f, 0f, 4f, 9f, 2f), PaperShade(1f, 1f, 0f, Color.Black.copy(.25f)))
+                    drawRoundRect(
+                        hGrad(
+                            0f,
+                            4f,
+                            0f to Color(0xFF77777C),
+                            .46f to Color.White,
+                            1f to Color(0xFF6D6D72),
+                        ),
+                        size = Size(4f, 9f),
+                        cornerRadius = CornerRadius(2f),
+                    )
+                }
+            }
+        }
+        drawImage(pinImg, Offset((x + 11f - 4f) * density, (y - 3f - 5f) * density))
+        drawImage(pinImg, Offset((x + w - 15f - 4f) * density, (y - 3f - 5f) * density))
+        return
+    }
+    if (t >= 0.999f) {
+        for (i in 0 until count) {
+            val rx = ringX(i, count, w, wallSpec.ringSide)
+            drawImage(ringImg, Offset((x + rx) * density, (y - 12f) * density))
+        }
+        return
+    }
+    val extraAlpha = if (from.isPins) {
+        KitCurve.Out.transform(((e - 0.2f) / 0.55f).coerceIn(0f, 1f))
+    } else {
+        1f - KitCurve.Out.transform((e / 0.5f).coerceIn(0f, 1f))
+    }
+    if (extraAlpha > 0.001f) {
+        for (i in 1 until count - 1) {
+            val rx = ringX(i, count, w, wallSpec.ringSide)
+            drawImage(ringImg, Offset((x + rx) * density, (y - 12f) * density), alpha = extraAlpha)
+        }
+    }
+    // Outer 2 anchor pins morph continuously into outer 2 wire rings with matching vertical shading
+    val rw = lerp(4f, 9f, t)
+    val rh = lerp(9f, 22f, t)
+    val rr = lerp(2f, 4.5f, t)
+    val ry = lerp(-3f, -9f, t)
+    val leftX = lerp(11f, ringX(0, count, w, wallSpec.ringSide) + 4f, t)
+    val rightX = lerp(w - 15f, ringX(count - 1, count, w, wallSpec.ringSide) + 4f, t)
+    val holeOffset = lerp(1f, 2f, t)
+    val holeTop = lerp(2.5f, 5f, t)
+    val holeW = rw + 2f * holeOffset
+    val holeH = lerp(5f, 11f, t)
+    val holeRx = lerp(3f, 5.5f, t)
+    val holeRy = lerp(2.5f, 5.5f, t)
+    dpSpace {
+        drawMorphedAnchorRing(x + leftX, y, ry, rw, rh, rr, holeOffset, holeTop, holeW, holeH, holeRx, holeRy, t)
+        drawMorphedAnchorRing(x + rightX, y, ry, rw, rh, rr, holeOffset, holeTop, holeW, holeH, holeRx, holeRy, t)
+    }
+}
+
+@Suppress("LongParameterList")
+private fun DrawScope.drawMorphedAnchorRing(
+    rx: Float,
+    y: Float,
+    ry: Float,
+    rw: Float,
+    rh: Float,
+    rr: Float,
+    holeOffset: Float,
+    holeTop: Float,
+    holeW: Float,
+    holeH: Float,
+    holeRx: Float,
+    holeRy: Float,
+    t: Float,
+) {
+    drawRoundRect(
+        Color(0xFF2A2A2D).copy(.82f),
+        Offset(rx - holeOffset, y + holeTop),
+        Size(holeW, holeH),
+        CornerRadius(holeRx, holeRy),
+    )
+    // Subtle drop shadow matching pin/ring bake without allocating a bitmap per frame
+    drawRoundRect(
+        Color.Black.copy(lerp(.12f, .16f, t)),
+        Offset(rx - 0.5f, y + ry + 1f),
+        Size(rw + 1f, rh + 0.5f),
+        CornerRadius(rr + 0.5f),
+    )
+    drawRoundRect(
+        hGrad(
+            rx,
+            rx + rw,
+            0f to Color(0xFF77777C),
+            .28f to Color(0xFFD9D9DD),
+            .46f to Color.White,
+            .66f to Color(0xFFB9B9BE),
+            1f to Color(0xFF6D6D72),
+        ),
+        Offset(rx, y + ry),
+        Size(rw, rh),
+        CornerRadius(rr),
+    )
+    if (t > 0.01f) {
+        drawRoundRect(
+            vGrad(
+                y + ry,
+                y + ry + rh,
+                0f to Color.White.copy(.55f * t),
+                .3f to Color.White.copy(0f),
+                .62f to Color.Black.copy(0f),
+                1f to Color.Black.copy(.42f * t),
+            ),
+            Offset(rx, y + ry),
+            Size(rw, rh),
+            CornerRadius(rr),
+        )
+    }
+}
+
+private fun anchorIndex(j: Int, anchorCount: Int, bigCount: Int): Int =
+    (j * (bigCount - 1f) / (anchorCount - 1f)).roundToInt()
+
+private fun isAnchorIndex(i: Int, anchorCount: Int, bigCount: Int): Boolean {
+    for (j in 0 until anchorCount) {
+        if (anchorIndex(j, anchorCount, bigCount) == i) return true
+    }
+    return false
 }
 
 private fun ringX(index: Int, count: Int, widthDp: Float, sideDp: Float): Float =
