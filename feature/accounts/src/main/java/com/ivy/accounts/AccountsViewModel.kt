@@ -31,6 +31,7 @@ import com.ivy.domain.money.expense
 import com.ivy.domain.usecase.account.AccountOrder
 import com.ivy.domain.usecase.account.OpeningBalanceUseCase
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.WalletSnapshot
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
@@ -101,6 +102,8 @@ class AccountsViewModel @Inject constructor(
         )
     )
     private var loadJob: Job? = null
+    private var lastByBalanceIds: List<UUID>? = null
+    private var lastSnapshot: WalletSnapshot? = null
 
     @Composable
     override fun uiState(): AccountsState {
@@ -157,12 +160,28 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun reorder(event: AccountsEvent.Reorder) {
+        val previousSnapshot = ivyContext.walletSnapshot
         val known = state.accounts.associateBy { it.id }
+        val reordered = event.ids.mapNotNull(known::get).toImmutableList()
         state = state.copy(
-            accounts = event.ids.mapNotNull(known::get).toImmutableList(),
+            accounts = reordered,
             isOwnOrder = true,
         )
-        save(event) {
+        publishSnapshot(
+            WalletSnapshot(
+                orderedIds = event.ids,
+                isOwnOrder = true,
+                accounts = lastSnapshot?.accounts?.let { old ->
+                    val byId = old.associateBy { it.id }
+                    event.ids.mapNotNull(byId::get)
+                },
+                baseCurrency = lastSnapshot?.baseCurrency,
+                unfilled = lastSnapshot?.unfilled.orEmpty(),
+                isNewApp = lastSnapshot?.isNewApp ?: state.isNewApp,
+                ratedIds = lastSnapshot?.ratedIds,
+            )
+        )
+        save(event, onFailure = { ivyContext.updateWalletSnapshot(previousSnapshot) }) {
             val wasOwn = sharedPrefs.getBoolean(SharedPrefs.ACCOUNTS_OWN_ORDER, false)
             // Before the accounts: their write reloads the screen, which has to read it
             sharedPrefs.putBoolean(SharedPrefs.ACCOUNTS_OWN_ORDER, true)
@@ -182,18 +201,53 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun orderByBalance() {
-        state = state.copy(isOwnOrder = false)
-        save(AccountsEvent.OrderByBalance) {
+        val previousSnapshot = ivyContext.walletSnapshot
+        val nextIds = lastByBalanceIds ?: state.accounts.map { it.id }
+        val known = state.accounts.associateBy { it.id }
+        state = state.copy(
+            accounts = nextIds.mapNotNull(known::get).toImmutableList(),
+            isOwnOrder = false,
+        )
+        publishSnapshot(
+            WalletSnapshot(
+                orderedIds = nextIds,
+                isOwnOrder = false,
+                accounts = lastSnapshot?.accounts?.let { old ->
+                    val byId = old.associateBy { it.id }
+                    nextIds.mapNotNull(byId::get)
+                },
+                baseCurrency = lastSnapshot?.baseCurrency,
+                unfilled = lastSnapshot?.unfilled.orEmpty(),
+                isNewApp = lastSnapshot?.isNewApp ?: state.isNewApp,
+                ratedIds = lastSnapshot?.ratedIds,
+            )
+        )
+        save(
+            AccountsEvent.OrderByBalance,
+            onFailure = { ivyContext.updateWalletSnapshot(previousSnapshot) },
+        ) {
             sharedPrefs.putBoolean(SharedPrefs.ACCOUNTS_OWN_ORDER, false)
             dataObserver.post(DataWriteEvent.TransactionsChange)
         }
     }
 
+    private fun publishSnapshot(snapshot: WalletSnapshot) {
+        lastSnapshot = snapshot
+        ivyContext.updateWalletSnapshot(snapshot)
+    }
+
     /** A save that fails leaves what was there before, which the next load shows again. */
-    private fun save(event: AccountsEvent, write: suspend () -> Unit) {
+    private fun save(
+        event: AccountsEvent,
+        onFailure: () -> Unit = {},
+        write: suspend () -> Unit,
+    ) {
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.Default) { write() } }
-                .onFailure { state = state.copy(failed = event) }
+                .onFailure {
+                    onFailure()
+                    state = state.copy(failed = event)
+                }
             // A load that began before the save has the old values
             onStart()
         }
@@ -254,6 +308,10 @@ class AccountsViewModel @Inject constructor(
             }
             balance?.let { id to it }
         }.toMap()
+        val byBalance = basics.accounts.sortedWith(
+            compareByDescending<Account> { inBase[it.id] ?: 0.0 }
+                .thenBy { it.orderNum }
+        )
         val sorted = accountOrder.sorted(
             accounts = basics.accounts,
             balances = inBase.mapValues { it.value.toBigDecimal() },
@@ -266,16 +324,29 @@ class AccountsViewModel @Inject constructor(
         val dueOut = money.sum(due.filter { it.type == TransactionType.EXPENSE })
         val dueIn = money.sum(due.filter { it.type == TransactionType.INCOME })
         val nothingFilled = sorted.isNotEmpty() && sorted.all { it.id in basics.unfilled }
+        val accountUis = sorted.map { account ->
+            val loaded = data[account.id]?.takeIf { account.id !in basics.unfilled }
+            account.toUi(
+                balance = loaded?.balance,
+                converted = loaded?.balanceBaseCurrency,
+            )
+        }.toImmutableList()
+        lastByBalanceIds = byBalance.map { it.id.value }
+        publishSnapshot(
+            WalletSnapshot(
+                orderedIds = sorted.map { it.id.value },
+                isOwnOrder = isOwnOrder(),
+                accounts = accountUis,
+                baseCurrency = money.base.code,
+                unfilled = basics.unfilled.map { it.value }.toSet(),
+                isNewApp = basics.isNewApp,
+                ratedIds = inBase.keys.map { it.value }.toSet(),
+            )
+        )
 
         return basics.cards().copy(
             isLoading = false,
-            accounts = sorted.map { account ->
-                val loaded = data[account.id]?.takeIf { account.id !in basics.unfilled }
-                account.toUi(
-                    balance = loaded?.balance,
-                    converted = loaded?.balanceBaseCurrency,
-                )
-            }.toImmutableList(),
+            accounts = accountUis,
             total = total,
             spent = if (nothingFilled) spentInPeriod(money) else null,
             monthEnd = total + dueIn - dueOut,

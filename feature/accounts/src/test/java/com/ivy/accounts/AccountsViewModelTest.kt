@@ -81,6 +81,7 @@ class AccountsViewModelTest {
     }
     private val openingBalance = mockk<OpeningBalanceUseCase>(relaxed = true)
     private var hasTransactions = true
+    private lateinit var ivyContext: IvyWalletCtx
     private lateinit var viewModel: AccountsViewModel
 
     @Before
@@ -88,6 +89,7 @@ class AccountsViewModelTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         // The default names of the months come from the resources
         appContext = mockk(relaxed = true)
+        ivyContext = IvyWalletCtx()
         val accountDataAct = mockk<AccountDataAct>()
         coEvery { accountDataAct(any()) } answers {
             accounts.map {
@@ -108,7 +110,7 @@ class AccountsViewModelTest {
         coEvery { writeSettingsDao.save(any()) } answers { settings = firstArg() }
         viewModel = AccountsViewModel(
             context = mockk { every { getString(any()) } returns "Saldo awal" },
-            ivyContext = IvyWalletCtx(),
+            ivyContext = ivyContext,
             accountRepository = accountRepository,
             transactionRepository = mockk { coEvery { findAll() } returns emptyList() },
             accountDataAct = accountDataAct,
@@ -223,6 +225,10 @@ class AccountsViewModelTest {
                 AccountsEvent.Reorder(persistentListOf(cash.id.value, bank.id.value, away.id.value))
             )
 
+            // Available synchronously for Home's return frame before the DB save finishes
+            ivyContext.walletSnapshot?.orderedIds shouldBe listOf(cash.id.value, bank.id.value, away.id.value)
+            ivyContext.walletSnapshot?.isOwnOrder shouldBe true
+
             eventually(5.seconds) {
                 accounts.map { it.orderNum } shouldBe listOf(0.0, 1.0, 2.0)
                 state().names() shouldBe listOf("Cash", "BCA", "Away")
@@ -230,6 +236,9 @@ class AccountsViewModelTest {
             }
 
             viewModel.onEvent(AccountsEvent.OrderByBalance)
+
+            ivyContext.walletSnapshot?.orderedIds shouldBe listOf(bank.id.value, away.id.value, cash.id.value)
+            ivyContext.walletSnapshot?.isOwnOrder shouldBe false
 
             eventually(5.seconds) {
                 state().names() shouldBe listOf("BCA", "Away", "Cash")
@@ -254,6 +263,7 @@ class AccountsViewModelTest {
                 state().failed shouldBe event
                 state().isOwnOrder shouldBe false
                 state().names() shouldBe listOf("BCA", "Away", "Cash")
+                ivyContext.walletSnapshot?.orderedIds shouldBe listOf(bank.id.value, away.id.value, cash.id.value)
             }
         }
     }

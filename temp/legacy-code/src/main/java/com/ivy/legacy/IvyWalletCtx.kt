@@ -9,9 +9,24 @@ import com.ivy.data.model.Category
 import com.ivy.base.legacy.Theme
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.datamodel.Account
+import com.ivy.ui.kit.model.AccountUi
 import java.util.*
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * Latest account order (and optional full membership for a current period) published by Accounts,
+ * front to back. Backed by Compose state so Home draws the new order on frame 0 of a return.
+ */
+data class WalletSnapshot(
+    val orderedIds: List<UUID>,
+    val isOwnOrder: Boolean,
+    val accounts: List<AccountUi>?,
+    val baseCurrency: String?,
+    val unfilled: Set<UUID>,
+    val isNewApp: Boolean,
+    val ratedIds: Set<UUID>?,
+)
 
 @Deprecated("Legacy code. Don't use it, please.")
 @Singleton
@@ -121,6 +136,14 @@ class IvyWalletCtx @Inject constructor() {
 
     /** True once the first full Home frame has its data, so the system splash can hand over. */
     var isHomeReady: Boolean by mutableStateOf(false)
+
+    /** Live account order published by Accounts for zero-lag return transitions to Home. */
+    var walletSnapshot: WalletSnapshot? by mutableStateOf(null)
+        private set
+
+    fun updateWalletSnapshot(snapshot: WalletSnapshot?) {
+        walletSnapshot = snapshot
+    }
     // ------------------------------------------ State ---------------------------------------------
 
     @Deprecated("Legacy code. Don't use it, please.")
@@ -135,6 +158,7 @@ class IvyWalletCtx @Inject constructor() {
         startDayOfMonth = 1
         accountsData = emptyList()
         isHomeReady = false
+        walletSnapshot = null
         initSelectedPeriodInMemory(startDayOfMonth, forceReinitialize = true)
     }
 }
