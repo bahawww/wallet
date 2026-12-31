@@ -61,5 +61,8 @@ class SplashExitPlanTest {
         SplashExitPlan.remainingIconAnimationMillis(500L, 400L, 1_000L, 1_000L) shouldBe 0L
         SplashExitPlan.remainingIconAnimationMillis(800L, 500L, 1_000L, 1_000L) shouldBe 300L
         SplashExitPlan.remainingIconAnimationMillis(1_000L, 9_000L, 1_000L, 1_000L) shouldBe 1_000L
+        // Once the 1 s cold-start budget is spent, icon wait is clamped to 0 ms
+        SplashExitPlan.remainingIconAnimationMillis(1_000L, 500L, 1_000L, 0L) shouldBe 0L
+        SplashExitPlan.remainingIconAnimationMillis(1_000L, 500L, 1_000L, 120L) shouldBe 120L
     }
 }

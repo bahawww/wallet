@@ -94,6 +94,7 @@ private const val RevealMillis = 300
 private const val RevealDelay = 80
 private const val SplashTimeoutMillis = 1_000L
 private const val SplashReadyPollMillis = 16L
+private const val SplashNoExitFallbackMillis = 150L
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -122,6 +123,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     private var splashAnimator: ValueAnimator? = null
     private var splashListener: ViewTreeObserver.OnPreDrawListener? = null
     private var splashRelease: Runnable? = null
+    private var splashNoExitFallback: Runnable? = null
+    private var splashStartRunnable: Runnable? = null
+    private var pendingSplashView: View? = null
     private val splashReveal = mutableFloatStateOf(1f)
 
     /** Off on a clean Beranda, so that the system shows where back goes before the finger lets go. */
@@ -338,13 +342,15 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val listener = splashListener ?: return
         splashListener = null
         if (content.viewTreeObserver.isAlive) content.viewTreeObserver.removeOnPreDrawListener(listener)
-        // HyperOS may skip SplashScreenView altogether: release LockLayer after two frames if no exit arrived
-        if (splashReveal.floatValue < 1f) {
-            content.post {
-                content.post {
-                    if (!splashExitListenerCalled) splashReveal.floatValue = 1f
-                }
+        // HyperOS may skip SplashScreenView altogether: release LockLayer only if no exit callback arrives
+        if (splashReveal.floatValue < 1f && !splashExitListenerCalled) {
+            splashNoExitFallback?.let(content::removeCallbacks)
+            val fallback = Runnable {
+                splashNoExitFallback = null
+                if (!splashExitListenerCalled) splashReveal.floatValue = 1f
             }
+            splashNoExitFallback = fallback
+            content.postDelayed(fallback, SplashNoExitFallbackMillis)
         }
     }
 
@@ -352,35 +358,45 @@ class RootActivity : AppCompatActivity(), RootScreen {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         splashScreen.setOnExitAnimationListener { splashView ->
             splashExitListenerCalled = true
-            if (isSpecialStart || calm) {
+            cancelSplashNoExitFallback()
+            if (isSpecialStart || calm || isDestroyed) {
                 splashReveal.floatValue = 1f
                 splashView.remove()
                 return@setOnExitAnimationListener
             }
+            pendingSplashView = splashView
             var started = false
             fun startAfterReady() {
+                splashStartRunnable = null
                 if (started || isDestroyed) {
+                    pendingSplashView = null
                     splashReveal.floatValue = 1f
                     splashView.remove()
                     return
                 }
-                if (SystemClock.uptimeMillis() < splashDeadline && !isColdStartReady(isSpecialStart)) {
-                    splashView.postDelayed(::startAfterReady, SplashReadyPollMillis)
+                val remainingBudget = (splashDeadline - SystemClock.uptimeMillis()).coerceAtLeast(0L)
+                if (remainingBudget > 0L && !isColdStartReady(isSpecialStart)) {
+                    val poll = Runnable(::startAfterReady)
+                    splashStartRunnable = poll
+                    splashView.postDelayed(poll, SplashReadyPollMillis)
                     return
                 }
                 val waitMillis = SplashExitPlan.remainingIconAnimationMillis(
                     startMillis = splashView.iconAnimationStart?.toEpochMilli(),
                     durationMillis = splashView.iconAnimationDuration?.toMillis(),
                     nowMillis = System.currentTimeMillis(),
-                    maxWaitMillis = SplashTimeoutMillis,
+                    maxWaitMillis = remainingBudget,
                 )
                 if (waitMillis > 0L) {
-                    splashView.postDelayed({
+                    val delayedStart = Runnable {
+                        splashStartRunnable = null
                         if (!started) {
                             started = true
                             playSplashExit(splashView)
                         }
-                    }, waitMillis)
+                    }
+                    splashStartRunnable = delayedStart
+                    splashView.postDelayed(delayedStart, waitMillis)
                 } else {
                     started = true
                     playSplashExit(splashView)
@@ -390,23 +406,29 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
+    private fun cancelSplashNoExitFallback() {
+        val fallback = splashNoExitFallback ?: return
+        splashNoExitFallback = null
+        findViewById<View>(android.R.id.content)?.removeCallbacks(fallback)
+    }
+
     private fun playSplashExit(splashView: android.window.SplashScreenView) {
         if (isDestroyed) {
+            pendingSplashView = null
             splashReveal.floatValue = 1f
             splashView.remove()
             return
         }
+        cancelSplashNoExitFallback()
+        splashView.isClickable = false
+        splashView.isFocusable = false
         val iconView = splashView.iconView
         val hasIcon = iconView != null
-        val locked = viewModel.isAppLocked()
+        val lockedAtStart = viewModel.appLocked.value == true
         if (iconView != null) {
             iconView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         }
-        if (locked) {
-            splashReveal.floatValue = 0f
-        } else {
-            splashReveal.floatValue = 1f
-        }
+        splashReveal.floatValue = if (lockedAtStart) 0f else 1f
         var finished = false
         val finish = {
             if (!finished) {
@@ -414,6 +436,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 iconView?.setLayerType(View.LAYER_TYPE_NONE, null)
                 splashReveal.floatValue = 1f
                 splashAnimator = null
+                if (pendingSplashView === splashView) pendingSplashView = null
                 splashView.remove()
             }
         }
@@ -429,11 +452,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     iconView.scaleY = frame.iconScale
                     if (frame.iconAlpha <= 0f) iconView.visibility = View.INVISIBLE
                 }
-                if (locked) {
+                if (viewModel.appLocked.value == true) {
                     splashView.alpha = 1f
                     splashReveal.floatValue = frame.pageAlpha
                 } else {
                     splashView.alpha = frame.bgAlpha
+                    splashReveal.floatValue = 1f
                 }
             }
             addListener(
@@ -549,6 +573,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
     override fun onDestroy() {
         splashAnimator?.cancel()
         splashAnimator = null
+        cancelSplashNoExitFallback()
+        val pending = pendingSplashView
+        pendingSplashView = null
+        splashStartRunnable?.let { pending?.removeCallbacks(it) }
+        splashStartRunnable = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (pending as? android.window.SplashScreenView)?.remove()
+        }
         splashReveal.floatValue = 1f
         findViewById<View>(android.R.id.content)?.let(::clearSplashHold)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.clearOnExitAnimationListener()
