@@ -303,6 +303,29 @@ class RootViewModelTest {
         verify { transactionReminderLogic.scheduleReminder() }
     }
 
+    @Test
+    fun `hasSpecialStart matches widget, tile, shortcut and notification intents only`() {
+        viewModel.hasSpecialStart(notificationIntent()) shouldBe false
+
+        val widget = notificationIntent()
+        every { widget.getSerializableExtra(any()) } returns TransactionType.EXPENSE
+        viewModel.hasSpecialStart(widget) shouldBe true
+
+        val txNotification = notificationIntent(transactionId = UUID.randomUUID().toString())
+        viewModel.hasSpecialStart(txNotification) shouldBe true
+
+        listOf(
+            RootViewModel.EXTRA_OPEN_BUDGETS,
+            RootViewModel.EXTRA_OPEN_TEMPLATES,
+            RootViewModel.EXTRA_OPEN_AUTO_BACKUP,
+            RootViewModel.EXTRA_OPEN_PLANNED,
+        ).forEach { extra ->
+            val intent = notificationIntent()
+            every { intent.getBooleanExtra(extra, false) } returns true
+            viewModel.hasSpecialStart(intent) shouldBe true
+        }
+    }
+
     @After
     fun tearDown() = Dispatchers.resetMain()
 

@@ -148,7 +148,20 @@ class RootViewModel @Inject constructor(
         )
 
         ivyContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
+        ivyContext.initSelectedPeriodInMemory(startDayOfMonth = ivyContext.startDayOfMonth)
     }
+
+    /** True when launched from a widget, tile, shortcut or notification rather than the launcher icon. */
+    fun hasSpecialStart(intent: Intent): Boolean =
+        intent.readExtra { getSerializableExtra(EXTRA_ADD_TRANSACTION_TYPE) } != null ||
+            intent.readExtra { getStringExtra(EXTRA_ADD_TRANSACTION_TYPE) } != null ||
+            intent.readExtra { getStringExtra(EXTRA_TRANSACTION_ID) } != null ||
+            listOf(
+                EXTRA_OPEN_BUDGETS,
+                EXTRA_OPEN_TEMPLATES,
+                EXTRA_OPEN_AUTO_BACKUP,
+                EXTRA_OPEN_PLANNED,
+            ).any { extra -> intent.readExtra { getBooleanExtra(extra, false) } == true }
 
     private suspend fun openFirstScreen(intent: Intent) {
         // A widget starts the activity anew, but the navigation of the old one is still in memory

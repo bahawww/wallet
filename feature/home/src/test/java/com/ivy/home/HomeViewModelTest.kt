@@ -276,7 +276,9 @@ class HomeViewModelTest {
             others = listOf(expense(wallet, 40.0, today), expense(outside, 1_000.0, today)),
         )
         viewModel.runAsyncTest { state ->
+            ivyContext.isHomeReady shouldBe false
             eventually(5.seconds) { state().isLoading shouldBe false }
+            ivyContext.isHomeReady shouldBe true
 
             state().total shouldBe 60.0
             state().spent shouldBe 1_040.0

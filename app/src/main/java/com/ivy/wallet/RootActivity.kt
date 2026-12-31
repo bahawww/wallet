@@ -1,15 +1,23 @@
 package com.ivy.wallet
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
 import android.view.Display
+import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import android.widget.Toast // kit-ok: outside of the composition
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -40,6 +48,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.legacy.LocalWalletCtx
@@ -63,6 +72,7 @@ import com.ivy.ui.component.LocalStatusBarGround // kit-ok: the frame around the
 import com.ivy.ui.component.StatusBarGround // kit-ok: the frame around the kit
 import com.ivy.ui.component.SystemBarIcons // kit-ok: the frame around the kit
 import com.ivy.ui.kit.Kit
+import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.benda.PaperCache
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
@@ -74,11 +84,18 @@ import com.ivy.widget.templates.TemplatesWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
 private const val RevealMillis = 300
 private const val RevealDelay = 80
+private const val SplashTimeoutMillis = 1_000L
+private const val OutX1 = 0f
+private const val OutY1 = 0f
+private const val OutX2 = 0.58f
+private const val OutY2 = 1f
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -98,6 +115,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
     private lateinit var createDocumentLauncher: ActivityResultLauncher<Pair<String, String>>
 
     private val viewModel: RootViewModel by viewModels()
+
+    @Volatile
+    private var isLockReady = false
+    private var isSplashHeld = false
+    private var splashListener: ViewTreeObserver.OnPreDrawListener? = null
+    private var splashRelease: Runnable? = null
 
     /** Off on a clean Beranda, so that the system shows where back goes before the finger lets go. */
     private val backCallback = object : OnBackPressedCallback(true) {
@@ -121,7 +144,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
         if (finishIfLauncherStartAboveAnother()) return
-        setupApp(isRecreated = savedInstanceState != null)
+        val isRecreated = savedInstanceState != null
+        setupApp(isRecreated = isRecreated)
+        val isSpecialStart = viewModel.hasSpecialStart(intent)
+        val initialSystemDark =
+            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        viewModel.start(initialSystemDark, intent)
+        if (!isRecreated) holdSplash(isSpecialStart)
         setContent {
             val viewModel: RootViewModel = viewModel()
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -175,7 +204,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
             } else {
                 Box(Modifier.fillMaxSize().background(Kit.colors.bg))
             }
-            LockLayer(viewModel, isLocked = isLocked, onLeave = { moveTaskToBack(true) })
+            LockLayer(
+                root = viewModel,
+                isLocked = isLocked,
+                onLeave = { moveTaskToBack(true) },
+                onReady = { isLockReady = true },
+            )
             if (viewModel.isCovered) Cover()
         }
     }
@@ -226,10 +260,90 @@ class RootActivity : AppCompatActivity(), RootScreen {
         watchPermissionRequests()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         requestHighestRefreshRate()
-        AddTransactionWidget.updateBroadcast(this)
-        AddTransactionWidgetCompact.updateBroadcast(this)
-        WalletBalanceWidgetReceiver.updateBroadcast(this)
-        TemplatesWidgetReceiver.updateBroadcast(this)
+        window.decorView.post {
+            lifecycleScope.launch(Dispatchers.Default) {
+                AddTransactionWidget.updateBroadcast(this@RootActivity)
+                AddTransactionWidgetCompact.updateBroadcast(this@RootActivity)
+                WalletBalanceWidgetReceiver.updateBroadcast(this@RootActivity)
+                TemplatesWidgetReceiver.updateBroadcast(this@RootActivity)
+            }
+        }
+    }
+
+    /** Keeps the system splash until the first themed screen (with Home data when opening Home) is ready. */
+    private fun holdSplash(isSpecialStart: Boolean) {
+        val content = findViewById<View>(android.R.id.content) ?: return
+        val deadline = SystemClock.uptimeMillis() + SplashTimeoutMillis
+        var timedOut = false
+        isSplashHeld = true
+        val release = Runnable {
+            timedOut = true
+            clearSplashHold(content)
+            content.invalidate()
+        }
+        splashRelease = release
+        val listener = object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!timedOut && SystemClock.uptimeMillis() < deadline && !isColdStartReady(isSpecialStart)) {
+                    return false
+                }
+                clearSplashHold(content)
+                return true
+            }
+        }
+        splashListener = listener
+        content.viewTreeObserver.addOnPreDrawListener(listener)
+        content.postDelayed(release, SplashTimeoutMillis)
+        installSplashExit(isSpecialStart)
+    }
+
+    private fun isColdStartReady(isSpecialStart: Boolean): Boolean {
+        val locked = viewModel.appLocked.value
+        return when {
+            locked == null -> false
+            locked -> isLockReady
+            isSpecialStart -> true
+            else ->
+                navigation.currentScreen != MainScreen ||
+                    ivyContext.mainTab != MainTab.HOME ||
+                    ivyContext.isHomeReady
+        }
+    }
+
+    private fun clearSplashHold(content: View) {
+        if (!isSplashHeld) return
+        isSplashHeld = false
+        splashRelease?.let(content::removeCallbacks)
+        splashRelease = null
+        val listener = splashListener ?: return
+        splashListener = null
+        if (content.viewTreeObserver.isAlive) content.viewTreeObserver.removeOnPreDrawListener(listener)
+    }
+
+    private fun installSplashExit(isSpecialStart: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        splashScreen.setOnExitAnimationListener { splashView ->
+            val calm = Settings.Global.getFloat(
+                contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+            if (isSpecialStart || calm || viewModel.isAppLocked()) {
+                splashView.remove()
+                return@setOnExitAnimationListener
+            }
+            splashView.animate()
+                .alpha(0f)
+                .setDuration(KitTime.Fade.toLong())
+                .setInterpolator(PathInterpolator(OutX1, OutY1, OutX2, OutY2))
+                .setListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator): Unit = splashView.remove()
+                        override fun onAnimationCancel(animation: Animator): Unit = splashView.remove()
+                    }
+                )
+                .start()
+        }
     }
 
     /** Many phones run an app at 60 Hz until its window asks for more. */
@@ -332,6 +446,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     override fun onDestroy() {
+        findViewById<View>(android.R.id.content)?.let(::clearSplashHold)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.clearOnExitAnimationListener()
         ActivityCompat.setPermissionCompatDelegate(null)
         super.onDestroy()
     }

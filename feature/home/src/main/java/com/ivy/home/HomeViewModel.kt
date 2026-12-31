@@ -259,7 +259,10 @@ class HomeViewModel @Inject constructor(
         val budgetLeft = if (isCurrent) currentBudgets().totals().first?.left?.toDouble() else null
         val nextBill = nextPlannedPayment()?.let(loaded::bill)
         val card = customerJourneyLogic.loadCard()?.takeIf(::canShow)
-        updateKnownBalances(loaded)
+        val firstYear = withContext(dispatchers.default) {
+            updateKnownBalances(loaded)
+            loaded.firstYear()
+        }
         // As late as possible: the eye can be tapped while this loads
         val hide = shouldHideBalanceAct(Unit)
 
@@ -289,19 +292,22 @@ class HomeViewModel @Inject constructor(
             canPickSetup = sharedPrefs.getBoolean(SharedPrefs.INTRO_PICK_PENDING, false),
             customerJourneyCard = card,
             accounts = wallet.accounts,
-            firstYear = loaded.firstYear(),
+            firstYear = firstYear,
         )
+        ivyContext.isHomeReady = true
     }
 
     /** The first load shows the names before the numbers are there. */
-    private fun showFrame(
+    private suspend fun showFrame(
         frame: HomeData,
         period: KitPeriod,
         startDay: Int,
         unfilled: Set<UUID>,
         isNewApp: Boolean,
     ) {
-        val wallet = frame.wallet(accountOrder, unfilled, isNewApp, frame.money.today, balances = false)
+        val wallet = withContext(dispatchers.default) {
+            frame.wallet(accountOrder, unfilled, isNewApp, frame.money.today, balances = false)
+        }
         state = state.copy(
             period = period,
             startDay = startDay,

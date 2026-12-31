@@ -161,7 +161,7 @@ private class LastPeriod(var state: HomeState, var shown: HomeShown)
 private fun rememberPeriodEnter(state: HomeState, shown: HomeShown, toTop: suspend () -> Unit): PeriodEnter {
     val last = remember { LastPeriod(state, shown) }
     var direction by remember { mutableFloatStateOf(1f) }
-    val isNew = last.state.period != state.period
+    val isNew = !last.state.isLoading && last.state.period != state.period
     if (isNew) direction = if (shown.days.from < last.shown.days.from) -1f else 1f
     // At rest at first, so a tab that comes back does not move
     val fade = remember(state.period) { Animatable(if (isNew) 0f else 1f, Float.VectorConverter) }

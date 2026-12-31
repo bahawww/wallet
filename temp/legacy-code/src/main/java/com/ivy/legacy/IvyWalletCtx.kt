@@ -118,6 +118,9 @@ class IvyWalletCtx @Inject constructor() {
 
     /** The sheet of Tren that another page asks for (number in tren.md). Tren reads it and sets null. */
     var trendSheet: Int? by mutableStateOf(null)
+
+    /** True once the first full Home frame has its data, so the system splash can hand over. */
+    var isHomeReady: Boolean by mutableStateOf(false)
     // ------------------------------------------ State ---------------------------------------------
 
     @Deprecated("Legacy code. Don't use it, please.")
@@ -131,6 +134,7 @@ class IvyWalletCtx @Inject constructor() {
         trendSheet = null
         startDayOfMonth = 1
         accountsData = emptyList()
+        isHomeReady = false
         initSelectedPeriodInMemory(startDayOfMonth, forceReinitialize = true)
     }
 }

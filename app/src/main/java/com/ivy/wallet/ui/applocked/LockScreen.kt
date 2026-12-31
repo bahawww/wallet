@@ -59,6 +59,7 @@ fun LockLayer(
     root: RootViewModel,
     isLocked: Boolean,
     onLeave: () -> Unit,
+    onReady: () -> Unit = {},
     model: LockViewModel = viewModel(),
 ) {
     val session = root.lockSession
@@ -69,8 +70,8 @@ fun LockLayer(
         if (isLocked) {
             model.begin(session, context.finger() == Finger.Ready, context.hasPhoneLock())
             fade.snapTo(1f)
-            // One frame later, so that it lands above the windows that are already there
-            withFrameNanos {}
+            // Wait a frame only when another app window may already be open below
+            if (root.wasUnlocked) withFrameNanos {}
             isShown = true
         } else if (isShown) {
             fade.animateTo(0f, tween(FadeMillis, easing = KitCurve.Out)) // kit-ok: app-lock.md
@@ -79,6 +80,7 @@ fun LockLayer(
     }
     val flow = model.flow
     if (isShown && flow != null) {
+        SideEffect { onReady() }
         Dialog(
             onDismissRequest = { if (!flow.back()) onLeave() },
             properties = DialogProperties(
