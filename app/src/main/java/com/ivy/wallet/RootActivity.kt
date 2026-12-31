@@ -2,6 +2,7 @@ package com.ivy.wallet
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
@@ -17,7 +18,7 @@ import android.view.Display
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
-import android.view.animation.PathInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.Toast // kit-ok: outside of the composition
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -39,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -72,7 +74,6 @@ import com.ivy.ui.component.LocalStatusBarGround // kit-ok: the frame around the
 import com.ivy.ui.component.StatusBarGround // kit-ok: the frame around the kit
 import com.ivy.ui.component.SystemBarIcons // kit-ok: the frame around the kit
 import com.ivy.ui.kit.Kit
-import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.benda.PaperCache
 import com.ivy.ui.kit.frame.KitToast
 import com.ivy.ui.kit.frame.LocalKitOverlay
@@ -92,10 +93,7 @@ import javax.inject.Inject
 private const val RevealMillis = 300
 private const val RevealDelay = 80
 private const val SplashTimeoutMillis = 1_000L
-private const val OutX1 = 0f
-private const val OutY1 = 0f
-private const val OutX2 = 0.58f
-private const val OutY2 = 1f
+private const val SplashReadyPollMillis = 16L
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -119,8 +117,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Volatile
     private var isLockReady = false
     private var isSplashHeld = false
+    private var splashDeadline = 0L
+    private var splashExitListenerCalled = false
+    private var splashAnimator: ValueAnimator? = null
     private var splashListener: ViewTreeObserver.OnPreDrawListener? = null
     private var splashRelease: Runnable? = null
+    private val splashReveal = mutableFloatStateOf(1f)
 
     /** Off on a clean Beranda, so that the system shows where back goes before the finger lets go. */
     private val backCallback = object : OnBackPressedCallback(true) {
@@ -215,6 +217,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     isLockReady = true
                     if (isSplashHeld) findViewById<View>(android.R.id.content)?.invalidate()
                 },
+                revealAlpha = { splashReveal.floatValue },
             )
             if (viewModel.isCovered) Cover()
         }
@@ -279,7 +282,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
     /** Keeps the system splash until the first themed screen (with Home data when opening Home) is ready. */
     private fun holdSplash(isSpecialStart: Boolean) {
         val content = findViewById<View>(android.R.id.content) ?: return
-        val deadline = SystemClock.uptimeMillis() + SplashTimeoutMillis
+        val calm = isSystemCalm()
+        splashDeadline = SystemClock.uptimeMillis() + SplashTimeoutMillis
+        splashExitListenerCalled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isSpecialStart && !calm) {
+            splashReveal.floatValue = 0f
+        }
         var timedOut = false
         isSplashHeld = true
         val release = Runnable {
@@ -290,7 +298,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         splashRelease = release
         val listener = object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!timedOut && SystemClock.uptimeMillis() < deadline && !isColdStartReady(isSpecialStart)) {
+                if (!timedOut && SystemClock.uptimeMillis() < splashDeadline && !isColdStartReady(isSpecialStart)) {
                     return false
                 }
                 clearSplashHold(content)
@@ -300,8 +308,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
         splashListener = listener
         content.viewTreeObserver.addOnPreDrawListener(listener)
         content.postDelayed(release, SplashTimeoutMillis)
-        installSplashExit(isSpecialStart)
+        installSplashExit(isSpecialStart, calm)
     }
+
+    private fun isSystemCalm(): Boolean = Settings.Global.getFloat(
+        contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
 
     private fun isColdStartReady(isSpecialStart: Boolean): Boolean {
         val locked = viewModel.appLocked.value
@@ -324,32 +338,113 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val listener = splashListener ?: return
         splashListener = null
         if (content.viewTreeObserver.isAlive) content.viewTreeObserver.removeOnPreDrawListener(listener)
+        // HyperOS may skip SplashScreenView altogether: release LockLayer after two frames if no exit arrived
+        if (splashReveal.floatValue < 1f) {
+            content.post {
+                content.post {
+                    if (!splashExitListenerCalled) splashReveal.floatValue = 1f
+                }
+            }
+        }
     }
 
-    private fun installSplashExit(isSpecialStart: Boolean) {
+    private fun installSplashExit(isSpecialStart: Boolean, calm: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         splashScreen.setOnExitAnimationListener { splashView ->
-            val calm = Settings.Global.getFloat(
-                contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-            if (isSpecialStart || calm || viewModel.isAppLocked()) {
+            splashExitListenerCalled = true
+            if (isSpecialStart || calm) {
+                splashReveal.floatValue = 1f
                 splashView.remove()
                 return@setOnExitAnimationListener
             }
-            splashView.animate()
-                .alpha(0f)
-                .setDuration(KitTime.Fade.toLong())
-                .setInterpolator(PathInterpolator(OutX1, OutY1, OutX2, OutY2))
-                .setListener(
-                    object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator): Unit = splashView.remove()
-                        override fun onAnimationCancel(animation: Animator): Unit = splashView.remove()
-                    }
+            var started = false
+            fun startAfterReady() {
+                if (started || isDestroyed) {
+                    splashReveal.floatValue = 1f
+                    splashView.remove()
+                    return
+                }
+                if (SystemClock.uptimeMillis() < splashDeadline && !isColdStartReady(isSpecialStart)) {
+                    splashView.postDelayed(::startAfterReady, SplashReadyPollMillis)
+                    return
+                }
+                val waitMillis = SplashExitPlan.remainingIconAnimationMillis(
+                    startMillis = splashView.iconAnimationStart?.toEpochMilli(),
+                    durationMillis = splashView.iconAnimationDuration?.toMillis(),
+                    nowMillis = System.currentTimeMillis(),
+                    maxWaitMillis = SplashTimeoutMillis,
                 )
-                .start()
+                if (waitMillis > 0L) {
+                    splashView.postDelayed({
+                        if (!started) {
+                            started = true
+                            playSplashExit(splashView)
+                        }
+                    }, waitMillis)
+                } else {
+                    started = true
+                    playSplashExit(splashView)
+                }
+            }
+            startAfterReady()
         }
+    }
+
+    private fun playSplashExit(splashView: android.window.SplashScreenView) {
+        if (isDestroyed) {
+            splashReveal.floatValue = 1f
+            splashView.remove()
+            return
+        }
+        val iconView = splashView.iconView
+        val hasIcon = iconView != null
+        val locked = viewModel.isAppLocked()
+        if (iconView != null) {
+            iconView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        }
+        if (locked) {
+            splashReveal.floatValue = 0f
+        } else {
+            splashReveal.floatValue = 1f
+        }
+        var finished = false
+        val finish = {
+            if (!finished) {
+                finished = true
+                iconView?.setLayerType(View.LAYER_TYPE_NONE, null)
+                splashReveal.floatValue = 1f
+                splashAnimator = null
+                splashView.remove()
+            }
+        }
+        splashAnimator?.cancel()
+        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SplashExitPlan.TotalMillis.toLong()
+            interpolator = LinearInterpolator()
+            addUpdateListener { value ->
+                val frame = SplashExitPlan.frameAt(value.animatedValue as Float, hasIcon = hasIcon)
+                if (iconView != null) {
+                    iconView.alpha = frame.iconAlpha
+                    iconView.scaleX = frame.iconScale
+                    iconView.scaleY = frame.iconScale
+                    if (frame.iconAlpha <= 0f) iconView.visibility = View.INVISIBLE
+                }
+                if (locked) {
+                    splashView.alpha = 1f
+                    splashReveal.floatValue = frame.pageAlpha
+                } else {
+                    splashView.alpha = frame.bgAlpha
+                }
+            }
+            addListener(
+                object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator): Unit = finish()
+                    override fun onAnimationCancel(animation: Animator): Unit = finish()
+                }
+            )
+        }
+        splashAnimator = animator
+        animator.start()
     }
 
     /** Many phones run an app at 60 Hz until its window asks for more. */
@@ -452,6 +547,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     override fun onDestroy() {
+        splashAnimator?.cancel()
+        splashAnimator = null
+        splashReveal.floatValue = 1f
         findViewById<View>(android.R.id.content)?.let(::clearSplashHold)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.clearOnExitAnimationListener()
         ActivityCompat.setPermissionCompatDelegate(null)

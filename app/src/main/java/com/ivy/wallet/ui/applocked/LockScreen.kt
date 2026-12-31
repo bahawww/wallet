@@ -61,6 +61,7 @@ fun LockLayer(
     isLocked: Boolean,
     onLeave: () -> Unit,
     onReady: () -> Unit = {},
+    revealAlpha: () -> Float = { 1f },
     model: LockViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -83,7 +84,7 @@ fun LockLayer(
             ),
         ) {
             FullWindow()
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade() }) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade() * revealAlpha() }) {
                 LockPage(root, model, flow, isLocked, onLeave)
                 if (root.isCovered) Cover()
             }
