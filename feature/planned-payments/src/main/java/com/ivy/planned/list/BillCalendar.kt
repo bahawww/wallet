@@ -134,7 +134,13 @@ internal fun BillCalendar(
         val width = maxWidth
         val ink = PaperInk.of(Kit.colors.isDark)
         val calFly = rememberCalendarFly(
-            spec = CalendarPaperSpec(radius = 22f, stack = true, ringCount = 11, alignTop = true),
+            spec = CalendarPaperSpec(
+                radius = 22f,
+                stack = true,
+                ringCount = 11,
+                alignTop = true,
+                scaleToWidth = true,
+            ),
             ink = ink,
         )
         Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true)) {

@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -63,6 +64,7 @@ data class CalendarPaperSpec(
     val ringSide: Float = 0f,
     val isPins: Boolean = false,
     val alignTop: Boolean = false,
+    val scaleToWidth: Boolean = false,
 )
 
 @Stable
@@ -71,12 +73,16 @@ internal class CalendarSlot(spec: CalendarPaperSpec, ink: PaperInk) {
     var ink: PaperInk by mutableStateOf(ink)
     val boundsInRoot = mutableStateOf(Rect.Zero)
     val isVisible = mutableStateOf(false)
+
+    /** True once this slot's [renderInSharedTransitionScopeOverlay] node has been promoted in placement. */
+    val inOverlay = mutableStateOf(false)
 }
 
 /** Shared state inside [NavigationRoot]'s [SharedTransitionLayout] for one unclipped flying calendar paper. */
 @Stable
 class CalendarFlightState {
     internal val originInRoot = mutableStateOf(Offset.Zero)
+    internal val paperInOverlay = mutableStateOf(false)
     private val pageOwners = HashMap<Int, LinkedHashMap<Any, CalendarSlot>>()
     private var ownerVersion by mutableIntStateOf(0)
 
@@ -175,6 +181,21 @@ class CalendarFlightState {
         return (pageId == fId && activeEntry(fId)?.key === owner) ||
             (pageId == tId && activeEntry(tId)?.key === owner)
     }
+
+    /**
+     * True only after the paper AND both endpoint content nodes have been promoted into the
+     * SharedTransitionLayout overlay during placement. Prevents Frame 0 from drawing an opaque
+     * flying paper over resting contents that have not been promoted to the overlay yet.
+     */
+    internal fun isOverlayArmed(): Boolean {
+        val ready = isReady() && paperInOverlay.value
+        val from = if (ready) activeEntry(currentFromId())?.value else null
+        val to = if (from != null) activeEntry(currentToId())?.value else null
+        return from != null && to != null && from.inOverlay.value && to.inOverlay.value
+    }
+
+    internal fun isArmedOwner(pageId: Int, owner: Any): Boolean =
+        isOverlayArmed() && isFlyingOwner(pageId, owner)
 
     internal fun currentRectInOverlay(): Rect? {
         val from = slotOf(currentFromId())?.boundsInRoot?.value
@@ -287,7 +308,7 @@ fun rememberCalendarFly(spec: CalendarPaperSpec, ink: PaperInk): CalendarFlyBind
         slot.isVisible.value = visible
         fly.page.placeCal(owner, visible)
     }
-    val hideChrome: () -> Boolean = remember(flight, pageId, owner) { { flight.isFlyingOwner(pageId, owner) } }
+    val hideChrome: () -> Boolean = remember(flight, pageId, owner) { { flight.isArmedOwner(pageId, owner) } }
     val clipPath = remember { Path() }
     val contentModifier = fly.transition.calendarContentModifier(flight, pageId, owner, slot, clipPath)
     return remember(rootModifier, contentModifier, hideChrome) {
@@ -304,11 +325,15 @@ private fun SharedTransitionScope.calendarContentModifier(
     clipPath: Path,
 ): Modifier = Modifier
     .renderInSharedTransitionScopeOverlay(
-        renderInOverlay = { flight.isFlyingOwner(pageId, owner) },
+        renderInOverlay = {
+            val promote = flight.isFlyingOwner(pageId, owner)
+            if (slot.inOverlay.value != promote) slot.inOverlay.value = promote
+            promote
+        },
         zIndexInOverlay = if (flight.currentToId() == pageId) CalEnterContentZIndex else CalExitContentZIndex,
     )
     .graphicsLayer {
-        if (!flight.isFlyingOwner(pageId, owner)) return@graphicsLayer
+        if (!flight.isArmedOwner(pageId, owner)) return@graphicsLayer
         val cur = flight.currentRectInOverlay() ?: return@graphicsLayer
         val my = slot.boundsInRoot.value.translate(-flight.originInRoot.value)
         val raw = flight.currentProgress().coerceIn(0f, 1f)
@@ -319,28 +344,53 @@ private fun SharedTransitionScope.calendarContentModifier(
         } else {
             1f - KitCurve.Out.transform((elapsedMs / KitTime.MeltOut).coerceIn(0f, 1f))
         }
-        translationX = cur.center.x - my.center.x
-        translationY = if (slot.spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
+        if (slot.spec.scaleToWidth && my.width > 0f) {
+            val s = cur.width / my.width
+            transformOrigin = TransformOrigin(0f, 0f)
+            scaleX = s
+            scaleY = s
+            translationX = cur.left - my.left
+            translationY = cur.top - my.top
+        } else {
+            translationX = cur.center.x - my.center.x
+            translationY = if (slot.spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
+        }
     }
     .drawWithContent {
-        if (!flight.isFlyingOwner(pageId, owner)) {
+        if (!flight.isArmedOwner(pageId, owner)) {
             drawContent()
             return@drawWithContent
         }
         val cur = flight.currentRectInOverlay() ?: return@drawWithContent
         val my = slot.boundsInRoot.value.translate(-flight.originInRoot.value)
-        val tx = cur.center.x - my.center.x
-        val ty = if (slot.spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
-        val localLeft = cur.left - (my.left + tx)
-        val localTop = cur.top - (my.top + ty)
-        val radiusPx = flight.currentRadiusDp() * density
+        val localLeft: Float
+        val localTop: Float
+        val localW: Float
+        val localH: Float
+        val radiusPx: Float
+        if (slot.spec.scaleToWidth && my.width > 0f) {
+            val s = cur.width / my.width
+            localLeft = 0f
+            localTop = 0f
+            localW = cur.width / s
+            localH = cur.height / s
+            radiusPx = (flight.currentRadiusDp() * density) / s
+        } else {
+            val tx = cur.center.x - my.center.x
+            val ty = if (slot.spec.alignTop) cur.top - my.top else cur.center.y - my.center.y
+            localLeft = cur.left - (my.left + tx)
+            localTop = cur.top - (my.top + ty)
+            localW = cur.width
+            localH = cur.height
+            radiusPx = flight.currentRadiusDp() * density
+        }
         clipPath.reset()
         clipPath.addRoundRect(
             RoundRect(
                 left = localLeft,
                 top = localTop,
-                right = localLeft + cur.width,
-                bottom = localTop + cur.height,
+                right = localLeft + localW,
+                bottom = localTop + localH,
                 cornerRadius = CornerRadius(radiusPx),
             )
         )
@@ -371,11 +421,15 @@ fun SharedTransitionScope.CalendarFlightOverlay(
             .fillMaxSize()
             .onGloballyPositioned { state.originInRoot.value = it.positionInRoot() }
             .renderInSharedTransitionScopeOverlay(
-                renderInOverlay = { state.isReady() },
+                renderInOverlay = {
+                    val promote = state.isReady()
+                    if (state.paperInOverlay.value != promote) state.paperInOverlay.value = promote
+                    promote
+                },
                 zIndexInOverlay = CalPaperZIndex,
             )
             .drawBehind {
-                if (!state.isReady()) return@drawBehind
+                if (!state.isOverlayArmed()) return@drawBehind
                 val from = state.slotOf(state.currentFromId()) ?: return@drawBehind
                 val to = state.slotOf(state.currentToId()) ?: return@drawBehind
                 val cur = state.currentRectInOverlay() ?: return@drawBehind

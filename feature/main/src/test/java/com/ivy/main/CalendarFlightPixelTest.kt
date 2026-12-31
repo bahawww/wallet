@@ -1,6 +1,7 @@
 @file:Suppress(
     "MagicNumber",
     "LongMethod",
+    "LargeClass",
     "CyclomaticComplexMethod",
     "NestedBlockDepth",
     "MaxLineLength",
@@ -420,6 +421,231 @@ class CalendarFlightPixelTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    @Test
+    fun `first frame after tap, back, and cancel never blinks empty and month grid scales without cropping`() {
+        Locale.setDefault(Locale.forLanguageTag("id-ID"))
+        TimeZone.setDefault(TimeZone.getTimeZone(KitFixture.Zone))
+        val failures = mutableListOf<String>()
+
+        // 1. Sequence proof for Fault A: More -> Subs (rest -> frame 0 after tap -> flight -> handover)
+        val m2sFrames = renderSequence("cal-seq-m2s", fromMore = true, cancelMidway = false)
+        // 2. Sequence proof for Fault A: Subs -> More (rest -> frame 0 after back -> flight -> handover)
+        val s2mFrames = renderSequence("cal-seq-s2m", fromMore = false, cancelMidway = false)
+        // 3. Sequence proof for Fault A: More -> Subs cancelled midway back to More
+        val cancelFrames = renderSequence("cal-seq-cancel", fromMore = true, cancelMidway = true)
+
+        saveSequenceStripIfRequested("cal-faultA-seq-m2s", m2sFrames)
+        saveSequenceStripIfRequested("cal-faultA-seq-s2m", s2mFrames)
+        saveSequenceStripIfRequested("cal-faultA-seq-cancel", cancelFrames)
+
+        val sequences = listOf(
+            "more->subs" to m2sFrames,
+            "subs->more" to s2mFrames,
+            "more->subs-cancel" to cancelFrames,
+        )
+        for ((label, seq) in sequences) {
+            if (seq.size < 8) {
+                failures += "[$label] expected >= 8 sequence frames, got ${seq.size}"
+                continue
+            }
+            seq.forEachIndexed { idx, img ->
+                // Central band covering both More (132..280, 84..214 dp) and Subs (20..392, 180..518 dp)
+                val x0 = (150 * pxPerDp).roundToInt()
+                val x1 = (262 * pxPerDp).roundToInt()
+                val y0 = (105 * pxPerDp).roundToInt()
+                val y1 = (460 * pxPerDp).roundToInt()
+                var inkPixels = 0
+                for (y in y0..y1) {
+                    for (x in x0..x1) {
+                        if (maxDiffFrom(img.getRGB(x, y), 255) > 35) inkPixels++
+                    }
+                }
+                if (inkPixels < 150) {
+                    failures += "[$label frame=$idx] calendar paper blinked empty (inkPixels=$inkPixels)"
+                }
+            }
+        }
+
+        // 4. Fault B proof: at p=0.25 on Subs -> More (small paper while month grid is still visible),
+        //    scaling the month grid to paper width leaves a clean inner margin on the left & right edges.
+        val moreBounds = measureRestBounds(dark = false, isMore = true)
+        val subsBounds = measureRestBounds(dark = false, isMore = false)
+        val e25 = com.ivy.ui.kit.KitCurve.Move.transform(0.25f)
+        val paper25 = lerpRect(subsBounds, moreBounds, e25)
+        val s2m25 = render(dark = false, name = "cal-faultB-s2m-025") {
+            FlightHost(fromMore = false, progress = 0.25f)
+        }
+        var leftEdgeCropPixels = 0
+        for (y in (paper25.top + (20 * pxPerDp).roundToInt())..(paper25.bottom - (20 * pxPerDp).roundToInt())) {
+            for (dx in 2..4) {
+                val x = (paper25.left + dx).coerceIn(0, s2m25.width - 1)
+                if (maxDiffFrom(s2m25.getRGB(x, y), 255) > 8) leftEdgeCropPixels++
+            }
+        }
+        if (leftEdgeCropPixels > 0) {
+            failures += "[faultB s2m p=0.25] month grid cropped at left paper edge ($leftEdgeCropPixels dark pixels at left+2..4, paper=$paper25)"
+        }
+        var rightEdgeCropPixels = 0
+        for (y in (paper25.top + (20 * pxPerDp).roundToInt())..(paper25.bottom - (20 * pxPerDp).roundToInt())) {
+            for (dx in 2..4) {
+                val x = (paper25.right - dx).coerceIn(0, s2m25.width - 1)
+                if (maxDiffFrom(s2m25.getRGB(x, y), 255) > 8) rightEdgeCropPixels++
+            }
+        }
+        if (rightEdgeCropPixels > 0) {
+            failures += "[faultB s2m p=0.25] month grid cropped at right paper edge ($rightEdgeCropPixels dark pixels at right-4..2, paper=$paper25)"
+        }
+
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    private fun measureRestBounds(dark: Boolean, isMore: Boolean): RectI {
+        val page = KitFlyPage()
+        val calFlight = CalendarFlightState()
+        var rect = RectI(0, 0, 0, 0)
+        render(dark, "cal-measure-${if (isMore) "more" else "subs"}") {
+            KitWindow(
+                floating = KitFloating(KitDock.Tabs, KitTab.More, hasTemplates = true),
+                state = rememberKitWindowState(),
+            ) {
+                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                    val ts = remember { SeekableTransitionState(if (isMore) "more" else "subs") }
+                    rememberTransition(ts, "m").AnimatedContent {
+                        val fly = remember(this) { KitFly(this@SharedTransitionLayout, this, page, calendar = calFlight, pageId = 1) }
+                        CompositionLocalProvider(LocalScreenVisibilityScope provides this, LocalKitFly provides fly) {
+                            if (isMore) MoreUi(moreState, onOpen = {}) else LanggananUi(subsState, onEvent = {})
+                        }
+                    }
+                }
+            }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                onDispose {
+                    calFlight.boundsOf(1)?.let {
+                        rect = RectI(it.left.roundToInt(), it.top.roundToInt(), it.right.roundToInt(), it.bottom.roundToInt())
+                    }
+                }
+            }
+        }
+        return rect
+    }
+
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    private fun renderSequence(name: String, fromMore: Boolean, cancelMidway: Boolean): List<BufferedImage> {
+        paparazzi.unsafeUpdateConfig(deviceConfig = device(dark = false))
+        val view = ComposeView(paparazzi.context).apply {
+            setContent {
+                CompositionLocalProvider(LocalInspectionMode provides false) {
+                    IvyMaterial3Theme(dark = false) {
+                        CompositionLocalProvider(
+                            LocalTimeConverter provides StandardTimeConverter(KitClock),
+                            LocalKitNow provides { KitFixture.Now },
+                        ) {
+                            val start = if (fromMore) "more" else "subs"
+                            val dest = if (fromMore) "subs" else "more"
+                            val transitionState = remember { SeekableTransitionState(start) }
+                            val morePage = remember { KitFlyPage() }
+                            val subsPage = remember { KitFlyPage() }
+                            val calFlight = remember {
+                                CalendarFlightState().apply {
+                                    bind(
+                                        fromId = { if (transitionState.currentState == "more") 1 else 2 },
+                                        toId = { if (transitionState.targetState == "more") 1 else 2 },
+                                        isActive = { transitionState.currentState != transitionState.targetState },
+                                        progress = { transitionState.fraction },
+                                    )
+                                }
+                            }
+                            LaunchedEffect(Unit) {
+                                // 2 resting frames, then trigger transition at fraction 0 (just like NavigationRoot)
+                                repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+                                transitionState.seekTo(0f, dest)
+                                androidx.compose.runtime.withFrameNanos { }
+                                val steps = if (cancelMidway) {
+                                    listOf(0.02f, 0.12f, 0.25f, 0.35f, 0.25f, 0.12f, 0.02f, 0f)
+                                } else {
+                                    listOf(0.02f, 0.12f, 0.25f, 0.5f, 0.75f, 0.98f, 1f)
+                                }
+                                for (f in steps) {
+                                    transitionState.seekTo(f, dest)
+                                    androidx.compose.runtime.withFrameNanos { }
+                                }
+                                transitionState.snapTo(if (cancelMidway) start else dest)
+                                androidx.compose.runtime.withFrameNanos { }
+                            }
+                            val tabShift = with(LocalDensity.current) { 20.dp.roundToPx() }
+                            KitWindow(
+                                floating = KitFloating(KitDock.Tabs, KitTab.More, hasTemplates = true),
+                                state = rememberKitWindowState(),
+                            ) {
+                                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                                    val transition = rememberTransition(transitionState, label = "seq")
+                                    transition.AnimatedContent(
+                                        transitionSpec = {
+                                            val move = if (targetState == "subs") KitMove.Melt else KitMove.MeltBack
+                                            val t = move.transform(tabShift, isRtl = false)
+                                            ContentTransform(t.targetContentEnter, t.initialContentExit, t.targetContentZIndex, null)
+                                        },
+                                    ) { page ->
+                                        val pageId = if (page == "more") 1 else 2
+                                        val fly = remember(this, page, calFlight, pageId) {
+                                            KitFly(
+                                                transition = this@SharedTransitionLayout,
+                                                visibility = this,
+                                                page = if (page == "more") morePage else subsPage,
+                                                calendar = calFlight,
+                                                pageId = pageId,
+                                            )
+                                        }
+                                        CompositionLocalProvider(
+                                            LocalScreenVisibilityScope provides this,
+                                            LocalKitFly provides fly,
+                                        ) {
+                                            if (page == "more") {
+                                                MoreUi(moreState, onOpen = {})
+                                            } else {
+                                                LanggananUi(subsState, onEvent = {})
+                                            }
+                                        }
+                                    }
+                                    CalendarFlightOverlay(
+                                        state = calFlight,
+                                        fromId = if (transitionState.currentState == "more") 1 else 2,
+                                        toId = if (transitionState.targetState == "more") 1 else 2,
+                                        isActive = { transitionState.currentState != transitionState.targetState },
+                                        progress = { transitionState.fraction },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        paparazzi.gif(view = view, name = name, start = 0L, end = 240L, fps = 60)
+        return capture.allImages()
+    }
+
+    private fun saveSequenceStripIfRequested(title: String, frames: List<BufferedImage>) {
+        val dirPath = System.getenv("PROOF_DIR") ?: System.getProperty("proof.dir") ?: return
+        if (frames.isEmpty()) return
+        val dir = File(dirPath).apply { mkdirs() }
+        val picks = frames.take(12)
+        val gap = 6
+        val cropY = (70 * pxPerDp).roundToInt()
+        val cropH = (480 * pxPerDp).roundToInt()
+        val w = picks.first().width
+        val out = BufferedImage(w * picks.size + gap * (picks.size - 1), cropH, BufferedImage.TYPE_INT_ARGB)
+        val g = out.createGraphics()
+        g.color = java.awt.Color(0x88, 0x88, 0x88)
+        g.fillRect(0, 0, out.width, out.height)
+        picks.forEachIndexed { i, src ->
+            g.drawImage(src.getSubimage(0, cropY, w, cropH), i * (w + gap), 0, null)
+        }
+        g.dispose()
+        ImageIO.write(out, "png", File(dir, "$title.png"))
+    }
+
     private fun saveSevenStripIfRequested(
         title: String,
         startImg: BufferedImage,
@@ -720,18 +946,23 @@ class CalendarFlightPixelTest {
 
     private class CaptureHandler : SnapshotHandler {
         private var last: BufferedImage? = null
+        private val frames = mutableListOf<BufferedImage>()
         fun lastImage(): BufferedImage = checkNotNull(last) { "No frame captured" }
-        override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler =
-            object : SnapshotHandler.FrameHandler {
+        fun allImages(): List<BufferedImage> = frames.toList()
+        override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int): SnapshotHandler.FrameHandler {
+            frames.clear()
+            return object : SnapshotHandler.FrameHandler {
                 override fun handle(image: BufferedImage) {
                     val copy = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
                     val g = copy.createGraphics()
                     g.drawImage(image, 0, 0, null)
                     g.dispose()
                     last = copy
+                    frames += copy
                 }
                 override fun close(): Unit = Unit
             }
+        }
         override fun close(): Unit = Unit
     }
 }
