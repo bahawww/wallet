@@ -35,7 +35,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -82,6 +84,8 @@ import com.ivy.ui.kit.transform
 import com.ivy.ui.motion.LocalScreenVisibilityScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlin.coroutines.coroutineContext
+import kotlin.math.roundToLong
 
 @SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalNavigation = compositionLocalOf<Navigation> { error("No LocalNavigation") }
@@ -91,7 +95,7 @@ private fun placeOf(screen: Screen): KitPlace =
     KitPlace(root = KitRoot.Home.takeIf { screen == MainScreen }, dockTab = 0, rises = screen.rises)
 
 /** What NavigationRoot remembers of the screens for the movement between them. */
-private class Pages {
+internal class Pages {
     private val flying = HashMap<Int, KitFlyPage>()
 
     /** By the id of the deeper screen: something flew to it, so it flies back too. */
@@ -280,7 +284,7 @@ internal fun ScreenDialog(
 }
 
 @Suppress("LongParameterList")
-private suspend fun moveToTarget(
+internal suspend fun moveToTarget(
     state: SeekableTransitionState<ScreenEntry?>,
     target: ScreenEntry?,
     edge: EdgeBack,
@@ -302,10 +306,38 @@ private suspend fun moveToTarget(
     if (duration == 0) {
         state.snapTo(target)
     } else {
-        // SeekableTransitionState reads child durations before measure; drive it explicitly
-        val spec = tween<Float>(duration, easing = LinearEasing) // kit-ok: each move applies its own curve
-        state.animateTo(target, spec)
+        animateToTarget(state, target, duration)
     }
+}
+
+private suspend fun animateToTarget(
+    state: SeekableTransitionState<ScreenEntry?>,
+    target: ScreenEntry?,
+    durationMillis: Int,
+) {
+    // Compose and draw the target at fraction 0 before starting the clock so a heavy first frame
+    // (e.g. Home returning under a closing popup) never eats the exit animation.
+    if (state.currentState === state.targetState && state.targetState !== target) {
+        state.seekTo(0f, target)
+        val startNanos = withFrameNanos { it }
+        val durationNanos = durationMillis * NanosPerMilli
+        var elapsedNanos = 0L
+        var lastNanos = startNanos
+        while (elapsedNanos < durationNanos) {
+            val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+            if (scale <= 0f || scale.isNaN()) break
+            val now = withFrameNanos { it }
+            val rawDelta = (now - lastNanos).coerceAtLeast(0L)
+            lastNanos = now
+            elapsedNanos += (rawDelta / scale).roundToLong()
+            state.seekTo((elapsedNanos.toFloat() / durationNanos).coerceIn(0f, 1f), target)
+        }
+        state.snapTo(target)
+        return
+    }
+    // Mid-flight interruption: let SeekableTransitionState preserve running child initial values
+    val spec = tween<Float>(durationMillis, easing = LinearEasing) // kit-ok: each move applies its own curve
+    state.animateTo(target, spec)
 }
 
 private suspend fun finishCommittedEdge(
@@ -504,6 +536,7 @@ private fun Modifier.ignoreTouches(): Modifier = pointerInput(Unit) {
 }
 
 private const val NoScreen = -1
+private const val NanosPerMilli = 1_000_000L
 
 @Composable
 internal fun ScreenContent(

@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -180,8 +181,15 @@ internal fun KitDockLayer(floating: KitFloating, state: KitWindowState, backdrop
     val calm = Kit.calm
     val barTargetShown = dock == KitDock.Tabs
     val addTargetShown = dock != KitDock.None
-    LaunchedEffect(barTargetShown, calm) { motion.moveBarTo(barTargetShown, calm) }
-    LaunchedEffect(addTargetShown, calm) { motion.moveAddTo(addTargetShown, calm) }
+    LaunchedEffect(barTargetShown, calm) {
+        // Start after the destination page composes so bar, +, and page transitions move in step
+        if (!calm) withFrameNanos { }
+        motion.moveBarTo(barTargetShown, calm)
+    }
+    LaunchedEffect(addTargetShown, calm) {
+        if (!calm) withFrameNanos { }
+        motion.moveAddTo(addTargetShown, calm)
+    }
     val barVisible by remember(motion, barTargetShown) {
         derivedStateOf { isDockElementShown(barTargetShown, motion.barProgress) }
     }

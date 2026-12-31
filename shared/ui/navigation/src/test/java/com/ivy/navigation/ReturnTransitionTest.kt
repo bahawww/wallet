@@ -2,7 +2,16 @@ package com.ivy.navigation
 
 import androidx.activity.BackEventCompat
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.runtime.AbstractApplier
+import androidx.compose.runtime.Composition
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.MotionDurationScale
+import com.ivy.base.model.TransactionType
+import com.ivy.ui.kit.KitCurve
 import com.ivy.ui.kit.KitMove
 import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.KitRoot
@@ -10,8 +19,11 @@ import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.durationMillis
 import com.ivy.ui.kit.kitMove
 import com.ivy.ui.kit.transform
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Test
@@ -213,5 +225,111 @@ class ReturnTransitionTest {
         }
         screenTargetZIndex(home, newTx, KitMove.Rise) shouldBe 2f
         screenTargetZIndex(home, newTx, KitMove.Push) shouldBe 2f
+    }
+
+    @Test
+    fun `discarding new transaction over home starts sink after heavy target frame at scale 1 and 10`() = runTest {
+        for (scale in listOf(1f, 10f)) {
+            val home = ScreenEntry(MainScreen, depth = 1, id = 1)
+            val newTx = ScreenEntry(
+                EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE),
+                depth = 2,
+                id = 2,
+            )
+            val place: (Screen) -> KitPlace = { screen ->
+                if (screen == MainScreen) {
+                    KitPlace(root = KitRoot.Home, dockTab = 0)
+                } else {
+                    KitPlace(root = null, dockTab = 0, rises = screen.rises)
+                }
+            }
+            val state = SeekableTransitionState<ScreenEntry?>(newTx)
+            val edge = EdgeBack()
+            val pages = Pages()
+            val clock = ManualFrameClock()
+            val durationScale = object : MotionDurationScale {
+                override val scaleFactor: Float = scale
+            }
+            val recomposer = Recomposer(coroutineContext + clock + durationScale)
+            val recomposerJob = launch(clock + durationScale) {
+                recomposer.runRecomposeAndApplyChanges()
+            }
+            val composition = Composition(NoOpApplier, recomposer)
+            var composedTarget: ScreenEntry? = null
+            composition.setContent {
+                val transition = rememberTransition(state, label = "screen")
+                composedTarget = transition.targetState
+            }
+            // Initial composition settles at newTx
+            Snapshot.sendApplyNotifications()
+            clock.advanceFrame(FrameStepNanos)
+            composedTarget shouldBe newTx
+
+            // Tap Discard -> moveToTarget(newTx -> home)
+            val moveJob = launch(clock + durationScale) {
+                moveToTarget(state, home, edge, place, pages, calm = false)
+            }
+            // Frame 1: target switches to home and Home composes
+            clock.advanceFrame(FrameStepNanos)
+            Snapshot.sendApplyNotifications()
+            clock.advanceFrame(FrameStepNanos)
+            composedTarget shouldBe home
+
+            // Simulate the heavy first Home frame (280 ms * scale, e.g. 2.8 s at scale 10)
+            val stallNanos = (280_000_000L * scale).toLong()
+            clock.advanceFrame(stallNanos)
+            // First visible frame after the heavy composition must NOT have jumped to the end of Sink
+            val easedAfterStall = KitCurve.Move.transform(state.fraction)
+            state.currentState shouldBe newTx
+            easedAfterStall shouldBeLessThan 0.25f
+
+            // Next normal 16 ms frame begins sinking smoothly from near 0
+            clock.advanceFrame(FrameStepNanos)
+            val easedNext = KitCurve.Move.transform(state.fraction)
+            (easedNext > 0f && easedNext < 0.5f) shouldBe true
+
+            // Remaining frames complete Sink cleanly to home
+            repeat(400) {
+                if (moveJob.isCompleted) return@repeat
+                clock.advanceFrame((FrameStepNanos * scale).toLong())
+            }
+            moveJob.join()
+            state.currentState shouldBe home
+            state.targetState shouldBe home
+
+            composition.dispose()
+            recomposer.cancel()
+            recomposerJob.cancel()
+        }
+    }
+
+    private object NoOpApplier : AbstractApplier<Unit>(Unit) {
+        override fun insertBottomUp(index: Int, instance: Unit) = Unit
+        override fun insertTopDown(index: Int, instance: Unit) = Unit
+        override fun move(from: Int, to: Int, count: Int) = Unit
+        override fun remove(index: Int, count: Int) = Unit
+        override fun onClear() = Unit
+    }
+
+    private class ManualFrameClock : MonotonicFrameClock {
+        private var timeNanos = 0L
+        private val waiters = mutableListOf<CompletableDeferred<Long>>()
+
+        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+            val tick = CompletableDeferred<Long>()
+            waiters += tick
+            return onFrame(tick.await())
+        }
+
+        suspend fun advanceFrame(stepNanos: Long) {
+            kotlinx.coroutines.yield()
+            timeNanos += stepNanos
+            val batch = waiters.toList()
+            waiters.clear()
+            batch.forEach { it.complete(timeNanos) }
+            kotlinx.coroutines.yield()
+            Snapshot.sendApplyNotifications()
+            kotlinx.coroutines.yield()
+        }
     }
 }
