@@ -63,6 +63,32 @@ fun KitButton(
     height: Dp = KitSize.Button,
     enabled: Boolean = true,
 ) {
+    KitButtonBox(
+        onClick = onClick,
+        modifier = modifier,
+        kind = kind,
+        height = height,
+        enabled = enabled,
+    ) { ink ->
+        BasicText(
+            text = text,
+            style = Kit.type.button.copy(color = ink, textAlign = TextAlign.Center),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Shell of [KitButton] for a single button whose label changes in place. */
+@Composable
+fun KitButtonBox(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: KitButtonKind = KitButtonKind.Main,
+    height: Dp = KitSize.Button,
+    enabled: Boolean = true,
+    content: @Composable (ink: Color) -> Unit,
+) {
     val colors = Kit.colors
     val fill = when {
         kind == KitButtonKind.Plain -> Color.Transparent
@@ -92,14 +118,7 @@ fun KitButton(
             .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            text = text,
-            style = Kit.type.button.copy(color = ink, textAlign = TextAlign.Center),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    ) { content(ink) }
 }
 
 /** Two of the same width, gap 8, the main one at the right. */

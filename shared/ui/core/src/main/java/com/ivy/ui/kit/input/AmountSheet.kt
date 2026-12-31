@@ -47,7 +47,6 @@ import com.ivy.ui.kit.KitSize
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.BigPlace
 import com.ivy.ui.kit.component.BigUnit
-import com.ivy.ui.kit.component.KitButton
 import com.ivy.ui.kit.component.KitPill
 import com.ivy.ui.kit.component.KitPillSize
 import com.ivy.ui.kit.component.kitPressScale
@@ -62,7 +61,6 @@ private val NumberTop = 6.dp
 private val NumberBottom = 18.dp
 private val ShortcutSpace = 14.dp
 private val ShortcutGap = 8.dp
-private val SaveGap = 8.dp
 private val SignCircle = 40.dp
 private val CalculatorIcon = 23.dp
 private const val SignSize = 24
@@ -134,15 +132,8 @@ fun AmountSheet(
             keyHeight = keyHeight(isInSheet = true),
             isCalculatorOrder = LocalCalculatorOrder.current,
             hasUse = true,
-            onUse = {
-                val error = entry.useError(allowsZero)
-                if (error != null) ask(error) else entry.calculate(false)
-            },
-        )
-        // While it calculates "Pakai" of the keypad stands here
-        if (!entry.isCalculating) {
-            Spacer(Modifier.height(SaveGap))
-            KitButton(ok, {
+            saveButton = ok,
+            onSave = {
                 val value = entry.value
                 val error = entry.useError(allowsZero)
                 if (value == null || error != null) {
@@ -150,8 +141,12 @@ fun AmountSheet(
                 } else {
                     onSave(value)
                 }
-            })
-        }
+            },
+            onUse = {
+                val error = entry.useError(allowsZero)
+                if (error != null) ask(error) else entry.calculate(false)
+            },
+        )
     }
 }
 
