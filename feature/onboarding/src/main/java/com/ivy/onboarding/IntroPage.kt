@@ -111,6 +111,8 @@ private const val TitleMillis = 220
 private const val WalletMillis = 500
 private const val SplashAt = .31f
 private const val WalletDrop = 90
+private const val TitleDrop = 28
+private const val MaxClearAt = 0.98f
 
 /** Where the parts of the page are, from the top of the window. */
 private class IntroPlace(
@@ -143,7 +145,7 @@ fun IntroPage(
         val metrics = rememberCardMetrics(width, height)
         val buttons = bottom + PageBottom + KitSize.Button
         val place = place(state.step, height, status, buttons, metrics)
-        val intro = rememberFirstTime(state.step == OnboardingState.First)
+        val intro = rememberFirstTime(state.step == OnboardingState.First, state.isViewOnly)
 
         Box(Modifier.align(Alignment.TopCenter).widthIn(max = MaxWidth).fillMaxSize()) {
             Header(state, place, intro, status, height, onEvent)
@@ -189,7 +191,7 @@ private fun place(
 private class FirstTime(val rise: Animatable<Float, *>, val rest: Animatable<Float, *>)
 
 @Composable
-private fun rememberFirstTime(isFirstStep: Boolean): FirstTime {
+private fun rememberFirstTime(isFirstStep: Boolean, isViewOnly: Boolean): FirstTime {
     val isStill = LocalInspectionMode.current
     var isSeen by rememberSaveable { mutableStateOf(isStill || !isFirstStep) }
     val intro = remember { FirstTime(Animatable(if (isSeen) 1f else 0f), Animatable(if (isSeen) 1f else 0f)) }
@@ -202,13 +204,36 @@ private fun rememberFirstTime(isFirstStep: Boolean): FirstTime {
             intro.rest.snapTo(1f)
             return@LaunchedEffect
         }
-        delay(Hold)
+        // Opened from Settings: move in step with the slide-in instead of waiting still
+        if (!isViewOnly) delay(Hold)
         coroutineScope {
             launch { intro.rise.animateTo(1f, kitFade(Rise)) }
             launch { intro.rest.animateTo(1f, kitFade(Appear)) }
         }
     }
     return intro
+}
+
+/**
+ * Fraction of the icon rise at which the bottom of the moving icon clears the top of the title text
+ * (which starts [titleDrop] below its final position). Returns 0 when the icon never crosses the title.
+ */
+internal fun titleClearAt(
+    splash: Float,
+    iconTop: Float,
+    iconSize: Float,
+    textTop: Float,
+    titleDrop: Float,
+): Float {
+    val travel = splash - iconTop - titleDrop
+    if (travel <= 0f) return 0f
+    return ((splash + iconSize - textTop - titleDrop) / travel).coerceIn(0f, MaxClearAt)
+}
+
+/** Normalized [0f, 1f] progress for the title fade and rise once [rise] passes [clearAt]. */
+internal fun titleRiseProgress(rise: Float, clearAt: Float): Float {
+    if (clearAt >= 1f) return if (rise >= 1f) 1f else 0f
+    return ((rise - clearAt) / (1f - clearAt)).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -231,17 +256,26 @@ private fun Header(
 
         if (isFirst) {
             val nameTop = titleTop - 10.dp
+            val line = with(LocalDensity.current) { (NameSize * Kit.type.kb * NameLine).sp.toDp() }
+            val textTop = nameTop + (place.titleHeight - line) / 2
+            val iconTop = textTop - IconGap - IconSize
+            val clearAt = if (place.isShort) {
+                0f
+            } else {
+                titleClearAt(splash.value, iconTop.value, IconSize.value, textTop.value, TitleDrop.toFloat())
+            }
             if (!place.isShort) {
-                // The gap counts from the line of the name, which is centered in its box
-                val line = with(LocalDensity.current) { (NameSize * Kit.type.kb * NameLine).sp.toDp() }
-                val iconTop = nameTop + (place.titleHeight - line) / 2 - IconGap - IconSize
                 AppIcon(Modifier.fillMaxWidth().offset(y = iconTop).fromSplash(iconTop))
             }
             Title(
                 state.step,
                 place.titleHeight,
                 place.isShort,
-                Modifier.offset(y = nameTop).fromSplash(nameTop),
+                Modifier.offset(y = nameTop).graphicsLayer {
+                    val progress = titleRiseProgress(intro.rise.value, clearAt)
+                    translationY = TitleDrop.dp.toPx() * (1f - progress)
+                    alpha = progress
+                },
             )
         } else if (place.hasWallet) {
             Title(state.step, place.titleHeight, place.isShort, Modifier.offset(y = titleTop))
