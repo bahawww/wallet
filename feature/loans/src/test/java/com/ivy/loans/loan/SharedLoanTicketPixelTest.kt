@@ -1,4 +1,13 @@
-@file:Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod")
+@file:Suppress(
+    "MagicNumber",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "NestedBlockDepth",
+    "MaxLineLength",
+    "MaximumLineLength",
+    "ArgumentListWrapping",
+    "PropertyWrapping",
+)
 
 package com.ivy.loans.loan
 
@@ -48,7 +57,6 @@ import java.util.TimeZone
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -495,7 +503,7 @@ class SharedLoanTicketPixelTest {
         return max(dr, max(dg, db))
     }
 
-    private fun hex(c: Int): String = String.format("#%06X", c and 0xFFFFFF)
+    private fun hex(c: Int): String = String.format(Locale.ROOT, "#%06X", c and 0xFFFFFF)
 
     private class CaptureHandler : SnapshotHandler {
         private var last: BufferedImage? = null
@@ -509,8 +517,8 @@ class SharedLoanTicketPixelTest {
                     g.dispose()
                     last = copy
                 }
-                override fun close() = Unit
+                override fun close(): Unit = Unit
             }
-        override fun close() = Unit
+        override fun close(): Unit = Unit
     }
 }
