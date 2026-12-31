@@ -10,7 +10,7 @@ Search the [existing issues](https://github.com/bahawww/wallet/issues) first. If
 
 1. For anything larger than a small fix, open an issue first so we can agree on the approach.
 2. Fork the repository and create a branch from `main`.
-3. Read the [developer guidelines](docs/Guidelines.md). If you change the UI, also read the [Material 3 guidelines](docs/guidelines/Material3.md).
+3. Read the [developer guidelines](docs/Guidelines.md). If you change the UI, use the colors, type and components of `com.ivy.ui.kit`. Screens do not use Material components.
 4. Keep the change focused. One pull request solves one problem.
 5. Run the checks:
 
