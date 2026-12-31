@@ -28,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitHaptic
@@ -227,7 +229,120 @@ internal fun morphDigitsOnlyKey(
     )
 }
 
-private enum class KeyKind { Shared, DigitsOnly, CalcOnly }
+internal enum class KeyKind { Shared, DigitsOnly, CalcOnly }
+
+internal class MorphKeyCell(
+    val key: String,
+    val kind: KeyKind,
+    val frame: KeyFrame,
+    val enabled: Boolean,
+)
+
+private class MorphKeyDef(
+    val id: String,
+    val kind: KeyKind,
+    val dRow: Int,
+    val dCol: Int,
+    val cRow: Int,
+    val cCol: Int,
+)
+
+internal fun isMorphKeyIncluded(kind: KeyKind, includeDigitsOnly: Boolean, includeCalcOnly: Boolean): Boolean =
+    when (kind) {
+        KeyKind.Shared -> true
+        KeyKind.DigitsOnly -> includeDigitsOnly
+        KeyKind.CalcOnly -> includeCalcOnly
+    }
+
+internal fun isMorphKeyEnabled(kind: KeyKind, isCalculating: Boolean, isInteractive: Boolean): Boolean =
+    isInteractive && when (kind) {
+        KeyKind.Shared -> true
+        KeyKind.DigitsOnly -> !isCalculating
+        KeyKind.CalcOnly -> isCalculating
+    }
+
+@Suppress("LongParameterList")
+internal fun morphKeyFrames(
+    totalWidth: Float,
+    gap: Float,
+    digitsKeyHeight: Float,
+    calcKeyHeight: Float,
+    isCalculatorOrder: Boolean,
+    hasDecimals: Boolean,
+    isCalculating: Boolean,
+    progress: Float,
+    isInteractive: Boolean = true,
+    isRtl: Boolean = false,
+): List<MorphKeyCell> {
+    val includeDigitsOnly = !isCalculating || progress < 1f
+    val includeCalcOnly = isCalculating || progress > 0f
+    val rows = digitRows(isCalculatorOrder)
+    val defs = buildList {
+        add(MorphKeyDef("clear", KeyKind.CalcOnly, 0, 0, 0, 0))
+        add(MorphKeyDef("open", KeyKind.CalcOnly, 0, 0, 0, 1))
+        add(MorphKeyDef("close", KeyKind.CalcOnly, 0, 0, 0, 2))
+        add(MorphKeyDef("div", KeyKind.CalcOnly, 0, 0, 0, 3))
+        rows.forEachIndexed { r, row ->
+            row.forEachIndexed { c, digit ->
+                add(MorphKeyDef("digit-$digit", KeyKind.Shared, r, c, r + 1, c))
+            }
+        }
+        add(MorphKeyDef("op-×", KeyKind.CalcOnly, 0, 0, 1, 3))
+        add(MorphKeyDef("op-\u2212", KeyKind.CalcOnly, 0, 0, 2, 3))
+        add(MorphKeyDef("op-+", KeyKind.CalcOnly, 0, 0, 3, 3))
+        if (hasDecimals) {
+            add(MorphKeyDef("mark", KeyKind.Shared, 3, 0, 4, 0))
+        } else {
+            add(MorphKeyDef("000", KeyKind.DigitsOnly, 3, 0, 4, 0))
+            add(MorphKeyDef("mark-calc", KeyKind.CalcOnly, 0, 0, 4, 0))
+        }
+        add(MorphKeyDef("digit-0", KeyKind.Shared, 3, 1, 4, 1))
+        add(MorphKeyDef("bksp", KeyKind.Shared, 3, 2, 4, 2))
+        add(MorphKeyDef("eq", KeyKind.CalcOnly, 0, 0, 4, 3))
+    }
+    return defs
+        .filter { isMorphKeyIncluded(it.kind, includeDigitsOnly, includeCalcOnly) }
+        .map { def ->
+            val raw = when (def.kind) {
+                KeyKind.Shared -> morphSharedKey(
+                    totalWidth = totalWidth,
+                    gap = gap,
+                    digitsKeyHeight = digitsKeyHeight,
+                    calcKeyHeight = calcKeyHeight,
+                    digitsRow = def.dRow,
+                    digitsCol = def.dCol,
+                    calcRow = def.cRow,
+                    calcCol = def.cCol,
+                    progress = progress,
+                )
+                KeyKind.DigitsOnly -> morphDigitsOnlyKey(
+                    totalWidth = totalWidth,
+                    gap = gap,
+                    digitsKeyHeight = digitsKeyHeight,
+                    calcKeyHeight = calcKeyHeight,
+                    digitsRow = def.dRow,
+                    digitsCol = def.dCol,
+                    progress = progress,
+                )
+                KeyKind.CalcOnly -> morphCalcOnlyKey(
+                    totalWidth = totalWidth,
+                    gap = gap,
+                    digitsKeyHeight = digitsKeyHeight,
+                    calcKeyHeight = calcKeyHeight,
+                    calcRow = def.cRow,
+                    calcCol = def.cCol,
+                    progress = progress,
+                )
+            }
+            val x = if (isRtl) totalWidth - raw.x - raw.width else raw.x
+            MorphKeyCell(
+                key = def.id,
+                kind = def.kind,
+                frame = raw.copy(x = x),
+                enabled = isMorphKeyEnabled(def.kind, isCalculating, isInteractive),
+            )
+        }
+}
 
 private class MorphKeySpec(
     val id: String,
@@ -280,11 +395,8 @@ private class MorphKeySpec(
         )
     }
 
-    fun isEnabled(isCalculating: Boolean): Boolean = when (kind) {
-        KeyKind.Shared -> true
-        KeyKind.DigitsOnly -> !isCalculating
-        KeyKind.CalcOnly -> isCalculating
-    }
+    fun isEnabled(isCalculating: Boolean, isInteractive: Boolean): Boolean =
+        isMorphKeyEnabled(kind, isCalculating, isInteractive)
 }
 
 /**
@@ -461,22 +573,32 @@ private fun KeypadMorphGrid(
     calcBottomGap: Dp,
     progress: () -> Float,
     modifier: Modifier = Modifier,
+    isInteractive: Boolean = true,
 ) {
     val specs = rememberMorphKeys(entry, isCalculatorOrder)
     val isCalculating = entry.isCalculating
+    val includeDigitsOnly by remember(isCalculating, progress) {
+        derivedStateOf { !isCalculating || progress() < 1f }
+    }
+    val includeCalcOnly by remember(isCalculating, progress) {
+        derivedStateOf { isCalculating || progress() > 0f }
+    }
+    val visibleSpecs = specs.filter { isMorphKeyIncluded(it.kind, includeDigitsOnly, includeCalcOnly) }
     Layout(
         modifier = modifier.fillMaxWidth().clipToBounds(),
         content = {
-            specs.forEach { spec ->
+            visibleSpecs.forEach { spec ->
                 key(spec.id) {
-                    val enabled = spec.isEnabled(isCalculating)
+                    val enabled = spec.isEnabled(isCalculating, isInteractive)
+                    val z = when {
+                        !enabled -> 0f
+                        spec.kind == KeyKind.Shared -> 2f
+                        else -> 1f
+                    }
                     Key(
                         onClick = spec.onClick,
-                        onHold = spec.onHold,
-                        name = spec.name,
-                        isOperator = spec.isOperator,
-                        enabled = enabled,
-                        modifier = Modifier.graphicsLayer {
+                        modifier = Modifier.zIndex(z),
+                        visualModifier = Modifier.graphicsLayer {
                             val p = progress()
                             val alpha = when (spec.kind) {
                                 KeyKind.Shared -> 1f
@@ -492,6 +614,10 @@ private fun KeypadMorphGrid(
                             this.scaleX = scale
                             this.scaleY = scale
                         },
+                        onHold = spec.onHold,
+                        name = spec.name,
+                        isOperator = spec.isOperator,
+                        enabled = enabled,
                         content = spec.content,
                     )
                 }
@@ -504,7 +630,7 @@ private fun KeypadMorphGrid(
         val dH = keyHeight.toPx()
         val cH = calcKeyHeight.toPx()
         val areaH = morphAreaHeight(dH, cH, bottomGap.toPx(), calcBottomGap.toPx(), p).roundToInt()
-        val frames = specs.map { it.frame(width.toFloat(), gap, dH, cH, p) }
+        val frames = visibleSpecs.map { it.frame(width.toFloat(), gap, dH, cH, p) }
         val placeables = measurables.mapIndexed { index, measurable ->
             val f = frames[index]
             val w = f.width.roundToInt().coerceAtLeast(0)
@@ -750,6 +876,7 @@ private fun OperatorText(text: String) {
 private fun Key(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    visualModifier: Modifier = Modifier,
     onHold: (() -> Unit)? = null,
     name: String? = null,
     isOperator: Boolean = false,
@@ -759,18 +886,20 @@ private fun Key(
     val colors = Kit.colors
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
-    val isPressed by interaction.collectIsPressedAsState()
+    val rawPressed by interaction.collectIsPressedAsState()
+    val isPressed = enabled && rawPressed
     val pressed = animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
         animationSpec = if (isPressed) snap() else kitFade(PressFade),
         label = "key",
     )
-    Box(
-        modifier = modifier
+    // Leaving keys have no combinedClickable node at all so they never capture touches, focus, or TalkBack stops.
+    val hitModifier = if (enabled) {
+        Modifier
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
-                enabled = enabled,
+                enabled = true,
                 role = Role.Button,
                 hapticFeedbackEnabled = false,
                 onLongClick = onHold?.let {
@@ -784,24 +913,30 @@ private fun Key(
                     onClick()
                 },
             )
-            .then(
-                if (!enabled) {
-                    Modifier.clearAndSetSemantics {}
-                } else {
-                    Modifier.semantics { if (name != null) contentDescription = name }
-                }
-            )
-            .padding(vertical = if (isOperator) 2.dp else 1.dp)
-            .drawBehind {
-                val shape = if (isOperator) OperatorShape else KeyShape
-                val outline = shape.createOutline(size, layoutDirection, this)
-                if (isOperator) {
-                    drawOutline(outline, colors.on.copy(alpha = if (colors.isDark) OperatorFillDark else OperatorFill))
-                }
-                if (pressed.value > 0f) drawOutline(outline, colors.on.copy(alpha = Pressed * pressed.value))
-            },
+            .semantics { if (name != null) contentDescription = name }
+    } else {
+        Modifier.clearAndSetSemantics {}
+    }
+    Box(
+        modifier = modifier.then(hitModifier),
         contentAlignment = Alignment.Center,
-    ) { content() }
+    ) {
+        Box(
+            modifier = visualModifier
+                .matchParentSize()
+                .padding(vertical = if (isOperator) 2.dp else 1.dp)
+                .drawBehind {
+                    val shape = if (isOperator) OperatorShape else KeyShape
+                    val outline = shape.createOutline(size, layoutDirection, this)
+                    if (isOperator) {
+                        val fillAlpha = if (colors.isDark) OperatorFillDark else OperatorFill
+                        drawOutline(outline, colors.on.copy(alpha = fillAlpha))
+                    }
+                    if (pressed.value > 0f) drawOutline(outline, colors.on.copy(alpha = Pressed * pressed.value))
+                },
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
 }
 
 /** The table of 04. The amounts of Filter use the page one. */
@@ -918,6 +1053,7 @@ fun KeypadPanel(
                     bottomGap = if (hasButton) KeyGap else 0.dp,
                     calcBottomGap = if (hasButton) UseGap else 0.dp,
                     progress = { morph.value },
+                    isInteractive = isUp,
                     modifier = Modifier
                         .shownPart { up.value }
                         .clipToBounds()
