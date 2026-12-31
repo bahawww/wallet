@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import com.ivy.ui.kit.frame.LocalKitPane
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,22 +56,38 @@ fun WalletObject(
 ) {
     val n = if (slots > 0) slots else cards.size + if (addLabel != null) 1 else 0
     val inside = if (slots > 0) cards.filter(shown) else cards
+    val frontFace = if (slots == 0) cards.lastOrNull() else null
+    val frontAt = if (frontFace != null) inside.indexOf(frontFace) else -1
+    val frontClick: (() -> Unit)? =
+        if (frontFace != null && onCard != null && frontAt >= 0) ({ onCard(frontFace) }) else null
+    val frontInteraction = remember(frontFace?.key) { MutableInteractionSource() }
     Box(modifier.fillMaxWidth().height(m.walletHeight(n)).walletBack(dark, m.short)) {
         if (addLabel != null) AddSlot(addLabel, addIcon, m, font, onAdd)
         cards.forEachIndexed { j, face ->
             key(face.key) {
                 val at = inside.indexOf(face)
+                val isFront = slots == 0 && j == cards.lastIndex
                 val place = if (slots > 0) Modifier.introSlot(at, inside.size, slots, m) else Modifier.offset(y = m.cardTop + m.step * (j + n - cards.size))
                 AccountCard(
                     face, m, CardKind.Wallet, dark, font, amount = amount,
                     onClick = if (onCard != null && at >= 0) ({ onCard(face) }) else null,
                     crowded = if (inside.size > slots && slots > 0) m.step * slots / inside.size + 4.dp else null,
                     modifier = Modifier.padding(horizontal = 9.dp).then(place).then(cardModifier(face)),
+                    interactionSource = if (isFront) frontInteraction else null,
                 )
             }
         }
-        Pocket(left, right, m, dark, font, amount,
-            Modifier.align(Alignment.BottomCenter).graphicsLayer { translationY = 150.dp.toPx() * pocketOut(); alpha = 1f - pocketOut() })
+        Pocket(
+            left = left,
+            right = right,
+            m = m,
+            dark = dark,
+            font = font,
+            amount = amount,
+            frontClick = frontClick,
+            frontInteraction = frontInteraction,
+            modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer { translationY = 150.dp.toPx() * pocketOut(); alpha = 1f - pocketOut() },
+        )
     }
 }
 
@@ -106,15 +123,158 @@ private fun AddSlot(label: String, icon: Painter?, m: CardMetrics, font: FontFam
     }
 }
 
+private val PocketEdgePad = 24.dp
+private val PocketMarginX = 12.dp
+private val PocketMarginY = 6.dp
+private val PocketMinHeight = 48.dp
+
 @Composable
-private fun Pocket(left: PocketText?, right: PocketText?, m: CardMetrics, dark: Boolean, font: FontFamily, amount: AmountText, modifier: Modifier) {
+private fun Pocket(
+    left: PocketText?,
+    right: PocketText?,
+    m: CardMetrics,
+    dark: Boolean,
+    font: FontFamily,
+    amount: AmountText,
+    frontClick: (() -> Unit)?,
+    frontInteraction: MutableInteractionSource,
+    modifier: Modifier,
+) {
     val two = left?.onClick != null && right?.onClick != null
     val whole = if (two) null else left?.onClick ?: right?.onClick
+    val wholeSrc = remember { MutableInteractionSource() }
+    val leftSrc = remember { MutableInteractionSource() }
+    val rightSrc = remember { MutableInteractionSource() }
+    val leftClick = if (two) left?.onClick else whole
+    val rightClick = if (two) right?.onClick else whole
+    val leftInteraction = if (two) leftSrc else wholeSrc
+    val rightInteraction = if (two) rightSrc else wholeSrc
+    val floor = pocketFloor(m.short)
+
     Box(modifier.fillMaxWidth().height(m.pocketHeight).walletPocket(dark, m.short)) {
-        Row(Modifier.fillMaxSize().then(if (whole != null) Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = whole) else Modifier)) {
-            // one text alone gets the whole width
-            if (left != null) PocketSide(left, two, Alignment.BottomStart, m, font, amount)
-            if (right != null) PocketSide(right, two, Alignment.BottomEnd, m, font, amount)
+        Layout(
+            content = {
+                // Visual text sits inside its own clickable button so TalkBack keeps merged name, role, and tight bounds
+                PocketButton(
+                    text = left,
+                    at = Alignment.BottomStart,
+                    click = leftClick,
+                    interaction = leftInteraction,
+                    m = m,
+                    font = font,
+                    amount = amount,
+                )
+                PocketButton(
+                    text = right,
+                    at = Alignment.BottomEnd,
+                    click = rightClick,
+                    interaction = rightInteraction,
+                    m = m,
+                    font = font,
+                    amount = amount,
+                )
+                // Upper pocket + notch belong to the front card (hidden from TalkBack so no duplicate node)
+                Box(
+                    if (frontClick != null) {
+                        Modifier
+                            .clearAndSetSemantics {}
+                            .clickable(frontInteraction, null, onClick = frontClick)
+                    } else {
+                        Modifier
+                    }
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            val edgePx = PocketEdgePad.roundToPx()
+            val floorPx = floor.roundToPx()
+            val marginXPx = PocketMarginX.roundToPx()
+            val marginYPx = PocketMarginY.roundToPx()
+            val minHeightPx = PocketMinHeight.roundToPx()
+            val halfMaxW = ((width / 2) - edgePx * 2).coerceAtLeast(0)
+            val fullMaxW = (width - edgePx * 2).coerceAtLeast(0)
+            val sideMaxW = if (left != null && right != null) halfMaxW else fullMaxW
+            val textConstraints = Constraints(
+                maxWidth = (sideMaxW + marginXPx * 2).coerceAtMost(width),
+                maxHeight = height,
+            )
+
+            val leftP = measurables[0].measure(textConstraints)
+            val rightP = measurables[1].measure(textConstraints)
+            val leftTextW = (leftP.width - marginXPx * 2).coerceAtLeast(0)
+            val leftTextH = (leftP.height - marginYPx * 2).coerceAtLeast(0)
+            val rightTextW = (rightP.width - marginXPx * 2).coerceAtLeast(0)
+            val rightTextH = (rightP.height - marginYPx * 2).coerceAtLeast(0)
+            val zones = computePocketHitZones(
+                pocketWidthPx = width,
+                pocketHeightPx = height,
+                edgePadPx = edgePx,
+                floorPx = floorPx,
+                marginXPx = marginXPx,
+                marginYPx = marginYPx,
+                minHeightPx = minHeightPx,
+                leftContent = if (left != null) IntSize(leftTextW, leftTextH) else null,
+                rightContent = if (right != null) IntSize(rightTextW, rightTextH) else null,
+            )
+            val frontHitP = measurables[2].measure(Constraints.fixed(width, zones.frontBottomPx))
+
+            layout(width, height) {
+                zones.leftRect?.let { leftP.placeRelative(it.left, it.bottom - leftP.height) }
+                zones.rightRect?.let { rightP.placeRelative(it.right - rightP.width, it.bottom - rightP.height) }
+                if (zones.frontBottomPx > 0) frontHitP.placeRelative(0, 0)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PocketButton(
+    text: PocketText?,
+    at: Alignment,
+    click: (() -> Unit)?,
+    interaction: MutableInteractionSource,
+    m: CardMetrics,
+    font: FontFamily,
+    amount: AmountText,
+) {
+    if (text == null) {
+        Box(Modifier)
+        return
+    }
+    val down by interaction.collectIsPressedAsState()
+    val a by animateFloatAsState(if (down) .6f else 1f, tween(200))
+    val isEnd = at == Alignment.BottomEnd
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minHeight = PocketMinHeight)
+            .then(
+                if (click != null) {
+                    Modifier.clickable(interaction, null, role = Role.Button, onClick = click)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = PocketMarginX, vertical = PocketMarginY),
+        contentAlignment = if (isEnd) Alignment.BottomEnd else Alignment.BottomStart,
+    ) {
+        Column(
+            Modifier.graphicsLayer { alpha = a },
+            horizontalAlignment = if (isEnd) Alignment.End else Alignment.Start,
+        ) {
+            val lh = if (m.short) 1.2f else 1.3f
+            BasicText(
+                text.label,
+                style = kitText(font, min(m.dp(13.5f), m.screen * .05f), 500, Color(0xFFA9A9B0), -.0178f, lh),
+                maxLines = 1,
+                softWrap = false,
+            )
+            // The space after the last letter is negative and counts for the width, as in the design
+            val last = if (isEnd) 19.dp * m.kb * .03f else 0.dp
+            Box(Modifier.offset(x = last)) {
+                amount(text.amount, kitText(font, 19.dp * m.kb, 600, Color.White, -.03f, lh, tnum = true))
+            }
         }
     }
 }
@@ -126,27 +286,6 @@ private val PanePocketDrop = 3.dp
 private fun pocketFloor(short: Boolean): Dp {
     val floor = if (short) 15.dp else 20.dp
     return if (LocalKitPane.current == null) floor else floor - PanePocketDrop
-}
-
-@Composable
-private fun RowScope.PocketSide(t: PocketText?, tap: Boolean, at: Alignment, m: CardMetrics, font: FontFamily, amount: AmountText) {
-    val src = remember { MutableInteractionSource() }
-    val down by src.collectIsPressedAsState()
-    val a by animateFloatAsState(if (down) .6f else 1f, tween(200))
-    Box(
-        Modifier.weight(1f).fillMaxHeight()
-            .then(if (tap) Modifier.clickable(src, null, role = Role.Button, onClick = t!!.onClick!!) else Modifier)
-            .padding(horizontal = 24.dp).padding(bottom = pocketFloor(m.short)),
-        contentAlignment = at,
-    ) {
-        if (t != null) Column(Modifier.graphicsLayer { alpha = a }, horizontalAlignment = if (at == Alignment.BottomEnd) Alignment.End else Alignment.Start) {
-            val lh = if (m.short) 1.2f else 1.3f
-            BasicText(t.label, style = kitText(font, min(m.dp(13.5f), m.screen * .05f), 500, Color(0xFFA9A9B0), -.0178f, lh), maxLines = 1, softWrap = false)
-            // The space after the last letter is negative and counts for the width, as in the design
-            val last = if (at == Alignment.BottomEnd) 19.dp * m.kb * .03f else 0.dp
-            Box(Modifier.offset(x = last)) { amount(t.amount, kitText(font, 19.dp * m.kb, 600, Color.White, -.03f, lh, tnum = true)) }
-        }
-    }
 }
 
 // ---------------------------------------------------------------- drawing, each picture is made once per size and theme

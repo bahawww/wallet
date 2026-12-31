@@ -87,9 +87,10 @@ fun AccountCard(
     face: AccountFace, m: CardMetrics, kind: CardKind, dark: Boolean, font: FontFamily, modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null, stats: List<CardStat> = emptyList(), amount: AmountText = PlainAmount,
     crowded: Dp? = null, // height of the visible strip when many cards share the wallet
+    interactionSource: MutableInteractionSource? = null,
 ) {
     val ink = remember(face.color, face.brand) { if (face.brand) Color.White else cardInk(face.color) }
-    val src = remember { MutableInteractionSource() }
+    val src = interactionSource ?: remember { MutableInteractionSource() }
     val down by src.collectIsPressedAsState()
     val lift by animateFloatAsState(if (down) 1f else 0f, tween(320, easing = Ez))
     val inWallet = kind == CardKind.Wallet
