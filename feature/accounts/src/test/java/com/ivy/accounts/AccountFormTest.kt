@@ -141,6 +141,9 @@ class AccountFormTest {
         blu.name shouldBe "blu by BCA"
         blu.showsLogo("Blu") shouldBe true
         blu.showsLogo("Blu 2") shouldBe false
+        kitBankOf("Blue card") shouldBe null
+        kitBankOf("Blue") shouldBe null
+        kitBankOf("My Blu") shouldBe null
 
         val old = stored(name = "Blu", color = KitCardColors[3].card.toArgb(), currency = "IDR", balance = 250_000.0)
         val start = formOf(old, "IDR")

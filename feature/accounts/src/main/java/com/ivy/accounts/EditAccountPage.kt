@@ -246,7 +246,7 @@ private fun FormPage(
         item(key = "quick") {
             QuickAccounts(
                 used = state.others.map { it.first }.toImmutableList(),
-                selected = kitBankOf(form.name)?.name,
+                selected = kitBankOf(form.name)?.name.takeIf { stored != null },
                 onPick = {
                     missing.clear()
                     form = form.toggleTemplate(it)
