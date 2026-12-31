@@ -448,6 +448,7 @@ private fun Label(
 }
 
 private const val LabelFadeMillis = 260
+private const val LabelOutEnd = .45f
 
 @Composable
 private fun LabelCrossfade(text: String, style: TextStyle, arrow: KitOpens) {
@@ -462,7 +463,7 @@ private fun LabelCrossfade(text: String, style: TextStyle, arrow: KitOpens) {
     Box(contentAlignment = Alignment.Center) {
         items.toList().forEach { label ->
             key(label) {
-                val alpha = transition.animateFloat(
+                val raw = transition.animateFloat(
                     transitionSpec = { kitFade(LabelFadeMillis) },
                     label = "labelAlpha",
                 ) { shown -> if (shown == label) 1f else 0f }
@@ -470,7 +471,14 @@ private fun LabelCrossfade(text: String, style: TextStyle, arrow: KitOpens) {
                 BasicText(
                     text = label,
                     modifier = Modifier
-                        .graphicsLayer { this.alpha = alpha.value }
+                        .graphicsLayer {
+                            val r = raw.value
+                            this.alpha = if (isTarget) {
+                                ((r - LabelOutEnd) / (1f - LabelOutEnd)).coerceIn(0f, 1f)
+                            } else {
+                                ((r - (1f - LabelOutEnd)) / LabelOutEnd).coerceIn(0f, 1f)
+                            }
+                        }
                         .then(if (isTarget) Modifier else Modifier.clearAndSetSemantics {})
                         .then(
                             if (arrow == KitOpens.Nothing) {

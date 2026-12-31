@@ -27,4 +27,14 @@ class LoanSideCrossfadeTest {
             (alphas.outAlpha + alphas.inAlpha) shouldBeGreaterThanOrEqual 1f
         }
     }
+
+    @Test
+    fun `non-overlapping text alphas never show outgoing and incoming text at the same time`() {
+        nonOverlapTextAlphas(0f) shouldBe CrossfadeAlphas(outAlpha = 1f, inAlpha = 0f)
+        nonOverlapTextAlphas(1f) shouldBe CrossfadeAlphas(outAlpha = 0f, inAlpha = 1f)
+        for (step in 0..100) {
+            val alphas = nonOverlapTextAlphas(step / 100f)
+            (alphas.outAlpha == 0f || alphas.inAlpha == 0f) shouldBe true
+        }
+    }
 }

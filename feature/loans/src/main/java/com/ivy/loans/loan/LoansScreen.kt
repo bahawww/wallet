@@ -1,6 +1,5 @@
 package com.ivy.loans.loan
 
-import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -24,10 +23,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -139,6 +136,8 @@ private val DropFrom = 8.dp
 
 private val Sides = listOf(LoanType.LEND, LoanType.BORROW)
 
+private const val TextOutEnd = .45f
+
 /**
  * Alpha values for an outgoing and incoming layer during a side cross-fade ([progress] 0 -> 1).
  * The sum is always >= 1f so no frame is ever empty. When [bothHaveShape] is true, the outgoing
@@ -153,6 +152,18 @@ internal fun sideCrossfadeAlphas(progress: Float, bothHaveShape: Boolean): Cross
     } else {
         CrossfadeAlphas(outAlpha = 1f - t, inAlpha = t)
     }
+}
+
+/**
+ * Non-overlapping text alphas for a side transition ([progress] 0 -> 1): outgoing text finishes
+ * fading out before incoming text starts fading in, so two labels never overlap into dirty text.
+ */
+internal fun nonOverlapTextAlphas(progress: Float): CrossfadeAlphas {
+    val t = progress.coerceIn(0f, 1f)
+    return CrossfadeAlphas(
+        outAlpha = (1f - t / TextOutEnd).coerceIn(0f, 1f),
+        inAlpha = ((t - TextOutEnd) / (1f - TextOutEnd)).coerceIn(0f, 1f),
+    )
 }
 
 /** "Utang" (layar/utang.md). */
@@ -170,48 +181,64 @@ fun LoansScreen(@Suppress("UnusedParameter") screen: LoansScreen) {
 
 @Immutable
 private class SideSnapshots(
-    val transition: Transition<LoanType>,
-    val activeSides: ImmutableList<LoanType>,
+    val position: State<Float>,
+    val targetPos: Float,
+    private val isCalm: Boolean,
     private val current: LoanScreenState,
     private val saved: Map<LoanType, LoanScreenState>,
 ) {
     val isSwitching: Boolean
-        get() = activeSides.size > 1 && transition.currentState != transition.targetState
+        get() = !isCalm && position.value != targetPos
 
     fun stateOf(side: LoanType): LoanScreenState? =
         if (side == current.side) current else saved[side]
 
-    fun hasEmpty(): Boolean = activeSides.any { side ->
-        val s = stateOf(side)
+    fun hasEmpty(): Boolean =
+        if (isSwitching) {
+            Sides.any { side -> isEmptySide(stateOf(side)) }
+        } else {
+            isEmptySide(current)
+        }
+
+    fun hasPaid(): Boolean =
+        if (isSwitching) {
+            Sides.any { side -> hasPaidSide(stateOf(side)) }
+        } else {
+            hasPaidSide(current)
+        }
+
+    fun hasOthers(): Boolean =
+        if (isSwitching) {
+            Sides.any { side -> hasOthersSide(stateOf(side)) }
+        } else {
+            hasOthersSide(current)
+        }
+
+    private fun isEmptySide(s: LoanScreenState?): Boolean =
         s != null && !s.isLoading && s.open.isEmpty() && s.paidOff.isEmpty()
-    }
 
-    fun hasPaid(): Boolean = activeSides.any { side ->
-        val s = stateOf(side)
+    private fun hasPaidSide(s: LoanScreenState?): Boolean =
         s != null && !s.isLoading && s.paidOff.isNotEmpty()
-    }
 
-    fun hasOthers(): Boolean = activeSides.any { side ->
-        val s = stateOf(side)
+    private fun hasOthersSide(s: LoanScreenState?): Boolean =
         s != null && !s.isLoading && s.totals.size > 1
-    }
 }
 
 @Composable
 private fun rememberSideSnapshots(state: LoanScreenState): SideSnapshots {
     val lastBySide = remember { HashMap<LoanType, LoanScreenState>() }
-    if (!state.isLoading) lastBySide[state.side] = state
-    val transition = updateTransition(targetState = state.side, label = "loanSide")
-    val activeSides = remember { mutableStateListOf<LoanType>() }
-    if (state.side !in activeSides) activeSides.add(state.side)
-    LaunchedEffect(transition.currentState, transition.targetState) {
-        if (transition.currentState == transition.targetState) {
-            activeSides.removeAll { it != transition.targetState }
-        }
-    }
+    if (state.isLoading) lastBySide.clear() else lastBySide[state.side] = state
+    val targetPos = if (state.side == LoanType.BORROW) 1f else 0f
+    val isCalm = Kit.calm
+    val position = animateFloatAsState(
+        targetValue = targetPos,
+        animationSpec = if (isCalm) snap() else kitFade(FadeMillis),
+        label = "loanSidePos",
+    )
     return SideSnapshots(
-        transition = transition,
-        activeSides = if (Kit.calm) persistentListOf(state.side) else activeSides.toImmutableList(),
+        position = position,
+        targetPos = targetPos,
+        isCalm = isCalm,
         current = state,
         saved = lastBySide,
     )
@@ -266,8 +293,14 @@ fun LoansPage(
         }
         item(key = "number") { Total(state, sides) }
         if (sides.isSwitching) {
-            val fromState = sides.stateOf(sides.transition.currentState) ?: state
-            switchingTickets(fromState, state, sides.transition, look, open)
+            switchingTickets(
+                lendState = sides.stateOf(LoanType.LEND),
+                borrowState = sides.stateOf(LoanType.BORROW),
+                targetSide = state.side,
+                position = { sides.position.value },
+                look = look,
+                onOpen = open,
+            )
         } else {
             tickets(shown, look, reorder, open)
         }
@@ -359,9 +392,9 @@ private fun rememberSaveOrder(onEvent: (LoanScreenEvent) -> Unit): (List<UUID>) 
 }
 
 /**
- * Cross-fades content between loan sides in the draw layer without recomposing per frame.
- * Uses symmetric [kitFade] so outgoing + incoming alpha stays 1f at every frame, and [kitShadowLayer]
- * so shadows and outlines drawn outside ticket bounds are never clipped while alpha < 1.
+ * Transitions content between loan sides in the draw layer without recomposing per frame.
+ * Uses non-overlapping text alphas so outgoing and incoming text never mash together, and
+ * [kitShadowLayer] so shadows and outlines drawn outside ticket bounds are never clipped.
  */
 @Composable
 private fun SideCrossfade(
@@ -371,48 +404,48 @@ private fun SideCrossfade(
     modifier: Modifier = Modifier,
     content: @Composable (LoanType) -> Unit,
 ) {
-    if (Kit.calm || sides.activeSides.size <= 1) {
+    if (!sides.isSwitching) {
         Box(modifier) { content(target) }
         return
     }
     Box(modifier) {
-        sides.activeSides.forEach { side ->
-            key(side) {
-                val alpha = sides.transition.animateFloat(
-                    transitionSpec = { kitFade(FadeMillis) },
-                    label = "sideAlpha",
-                ) { shown -> if (shown == side) 1f else 0f }
-                val isTarget = side == sides.transition.targetState
-                val layer = if (shadowRoom > 0.dp) {
-                    Modifier.kitShadowLayer(shadowRoom) { this.alpha = alpha.value }
-                } else {
-                    Modifier.graphicsLayer { this.alpha = alpha.value }
+        Sides.forEach { side ->
+            val isTarget = side == target
+            val layer = if (shadowRoom > 0.dp) {
+                Modifier.kitShadowLayer(shadowRoom) {
+                    val alphas = nonOverlapTextAlphas(sides.position.value)
+                    this.alpha = if (side == LoanType.LEND) alphas.outAlpha else alphas.inAlpha
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .zIndex(if (isTarget) 1f else 0f)
-                        .then(layer)
-                        .then(
-                            if (isTarget) {
-                                Modifier
-                            } else {
-                                Modifier
-                                    .clearAndSetSemantics {}
-                                    .pointerInput(Unit) {
-                                        awaitPointerEventScope {
-                                            while (true) {
-                                                awaitPointerEvent(PointerEventPass.Initial)
-                                                    .changes
-                                                    .forEach { it.consume() }
-                                            }
+            } else {
+                Modifier.graphicsLayer {
+                    val alphas = nonOverlapTextAlphas(sides.position.value)
+                    this.alpha = if (side == LoanType.LEND) alphas.outAlpha else alphas.inAlpha
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .zIndex(if (isTarget) 1f else 0f)
+                    .then(layer)
+                    .then(
+                        if (isTarget) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .clearAndSetSemantics {}
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            awaitPointerEvent(PointerEventPass.Initial)
+                                                .changes
+                                                .forEach { it.consume() }
                                         }
                                     }
-                            }
-                        ),
-                ) {
-                    content(side)
-                }
+                                }
+                        }
+                    ),
+            ) {
+                content(side)
             }
         }
     }
@@ -523,19 +556,22 @@ private fun LazyListScope.tickets(
 }
 
 private fun LazyListScope.switchingTickets(
-    fromState: LoanScreenState,
-    toState: LoanScreenState,
-    transition: Transition<LoanType>,
+    lendState: LoanScreenState?,
+    borrowState: LoanScreenState?,
+    targetSide: LoanType,
+    position: () -> Float,
     look: Look,
     onOpen: (LoanItem) -> Unit,
 ) {
-    val count = maxOf(fromState.open.size, toState.open.size)
+    val lendOpen = lendState?.open.orEmpty()
+    val borrowOpen = borrowState?.open.orEmpty()
+    val count = maxOf(lendOpen.size, borrowOpen.size)
     items(count, key = { "side-slot-$it" }) { index ->
         SideTicketSlot(
-            oldItem = fromState.open.getOrNull(index),
-            newItem = toState.open.getOrNull(index),
-            targetSide = toState.side,
-            transition = transition,
+            lendItem = lendOpen.getOrNull(index),
+            borrowItem = borrowOpen.getOrNull(index),
+            targetSide = targetSide,
+            position = position,
             look = look,
             onOpen = onOpen,
         )
@@ -544,110 +580,144 @@ private fun LazyListScope.switchingTickets(
 
 @Composable
 private fun SideTicketSlot(
-    oldItem: LoanItem?,
-    newItem: LoanItem?,
+    lendItem: LoanItem?,
+    borrowItem: LoanItem?,
     targetSide: LoanType,
-    transition: Transition<LoanType>,
+    position: () -> Float,
     look: Look,
     onOpen: (LoanItem) -> Unit,
 ) {
-    val progress = transition.animateFloat(
-        transitionSpec = { kitFade(FadeMillis) },
-        label = "ticketProgress",
-    ) { shown -> if (shown == targetSide) 1f else 0f }
-    Box(Modifier.fillMaxWidth().padding(bottom = TicketGap)) {
-        when {
-            oldItem != null && newItem != null ->
-                OverlappingTickets(oldItem, newItem, { progress.value }, look, onOpen)
-            newItem != null -> Ticket(
-                newItem,
-                newItem.slip(),
-                look,
-                Modifier.kitShadowLayer(ShadowLayerRoom) {
-                    alpha = sideCrossfadeAlphas(progress.value, bothHaveShape = false).inAlpha
-                },
-            ) { onOpen(newItem) }
-            oldItem != null -> Ticket(
-                oldItem,
-                oldItem.slip(),
-                look,
-                Modifier
-                    .kitShadowLayer(ShadowLayerRoom) {
-                        alpha = sideCrossfadeAlphas(progress.value, bothHaveShape = false).outAlpha
-                    }
-                    .clearAndSetSemantics {},
-            ) {}
+    when {
+        lendItem != null && borrowItem != null -> Box(Modifier.fillMaxWidth().padding(bottom = TicketGap)) {
+            OverlappingTickets(lendItem, borrowItem, targetSide, position, look, onOpen)
         }
+        lendItem != null -> SingleSideSlot(
+            item = lendItem,
+            visibility = { 1f - position() },
+            isInteractive = targetSide == LoanType.LEND,
+            look = look,
+            onOpen = onOpen,
+        )
+        borrowItem != null -> SingleSideSlot(
+            item = borrowItem,
+            visibility = position,
+            isInteractive = targetSide == LoanType.BORROW,
+            look = look,
+            onOpen = onOpen,
+        )
+    }
+}
+
+/** Smoothly collapses/expands extra tickets when the two sides have different counts so below items never jump. */
+@Composable
+private fun SingleSideSlot(
+    item: LoanItem,
+    visibility: () -> Float,
+    isInteractive: Boolean,
+    look: Look,
+    onOpen: (LoanItem) -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val v = visibility().coerceIn(0f, 1f)
+                val placeable = measurable.measure(constraints)
+                val height = (placeable.height * v).roundToInt()
+                layout(placeable.width, height) { if (height > 0) placeable.place(0, 0) }
+            }
+            .padding(bottom = TicketGap),
+    ) {
+        Ticket(
+            item = item,
+            slip = item.slip(),
+            look = look,
+            modifier = Modifier
+                .kitShadowLayer(ShadowLayerRoom) { alpha = visibility().coerceIn(0f, 1f) }
+                .then(if (isInteractive) Modifier else Modifier.clearAndSetSemantics {}),
+        ) { if (isInteractive) onOpen(item) }
     }
 }
 
 @Composable
 private fun OverlappingTickets(
-    oldItem: LoanItem,
-    newItem: LoanItem,
-    progress: () -> Float,
+    lendItem: LoanItem,
+    borrowItem: LoanItem,
+    targetSide: LoanType,
+    position: () -> Float,
     look: Look,
     onOpen: (LoanItem) -> Unit,
 ) {
     val locale = kitLocale()
-    val oldHasCoupons =
-        oldItem.sum.rest.signum() > 0 && couponsOf(oldItem.loan, oldItem.sum, locale) { "" }.isNotEmpty()
-    val newHasCoupons =
-        newItem.sum.rest.signum() > 0 && couponsOf(newItem.loan, newItem.sum, locale) { "" }.isNotEmpty()
-    val oldSlip = oldItem.slip()
-    val newSlip = newItem.slip()
+    val lendHasCoupons =
+        lendItem.sum.rest.signum() > 0 && couponsOf(lendItem.loan, lendItem.sum, locale) { "" }.isNotEmpty()
+    val borrowHasCoupons =
+        borrowItem.sum.rest.signum() > 0 && couponsOf(borrowItem.loan, borrowItem.sum, locale) { "" }.isNotEmpty()
+    val lendSlip = lendItem.slip()
+    val borrowSlip = borrowItem.slip()
+    val activeItem = if (targetSide == LoanType.BORROW) borrowItem else lendItem
+    val underItem = if (targetSide == LoanType.BORROW) lendItem else borrowItem
+    val activeSlip = if (targetSide == LoanType.BORROW) borrowSlip else lendSlip
+    val underSlip = if (targetSide == LoanType.BORROW) lendSlip else borrowSlip
+    val dirProgress = { if (targetSide == LoanType.BORROW) position() else 1f - position() }
     Box(Modifier.fillMaxWidth()) {
-        if (!oldHasCoupons && !newHasCoupons) {
-            // Identical paper shape stays still; only the inner head cross-fades
+        if (!lendHasCoupons && !borrowHasCoupons) {
+            val interaction = remember { MutableInteractionSource() }
+            // Identical paper shape stays opaque with full shadow/outline; text swaps without overlap
             LoanTicket(
                 coupons = emptyList(),
-                paid = newItem.sum.paidCoupons,
+                paid = activeItem.sum.paidCoupons,
                 small = true,
                 ink = PaperInk.of(Kit.colors.isDark),
                 text = Kit.type.paint,
-                modifier = Modifier.sharedFly("pj-${newItem.loan.id}"),
+                modifier = Modifier
+                    .sharedFly("pj-${activeItem.loan.id}")
+                    .kitPressScale(interaction)
+                    .clickable(interaction, indication = null) { onOpen(activeItem) },
             ) {
                 Box(Modifier.fillMaxWidth()) {
                     SlipHead(
-                        oldSlip,
+                        lendSlip,
                         look.sizes,
                         look.isStacked,
                         Modifier
-                            .graphicsLayer { alpha = sideCrossfadeAlphas(progress(), false).outAlpha }
+                            .graphicsLayer { alpha = nonOverlapTextAlphas(position()).outAlpha }
                             .clearAndSetSemantics {},
                     )
                     SlipHead(
-                        newSlip,
+                        borrowSlip,
                         look.sizes,
                         look.isStacked,
                         Modifier
-                            .graphicsLayer { alpha = sideCrossfadeAlphas(progress(), false).inAlpha }
+                            .graphicsLayer { alpha = nonOverlapTextAlphas(position()).inAlpha }
                             .clearAndSetSemantics {},
                     )
                 }
             }
         } else {
-            // Keep exiting ticket opaque underneath so dark-mode background never bleeds through
+            // Keep exiting paper opaque underneath while text swaps cleanly without overlapping
             Ticket(
-                oldItem,
-                oldSlip,
-                look,
-                Modifier
+                item = underItem,
+                slip = underSlip,
+                look = look,
+                modifier = Modifier
                     .kitShadowLayer(ShadowLayerRoom) {
-                        alpha = sideCrossfadeAlphas(progress(), bothHaveShape = true).outAlpha
+                        alpha = sideCrossfadeAlphas(dirProgress(), bothHaveShape = true).outAlpha
                     }
                     .clearAndSetSemantics {},
+                headAlpha = { nonOverlapTextAlphas(dirProgress()).outAlpha },
             ) {}
             Ticket(
-                newItem,
-                newSlip,
-                look,
-                Modifier
+                item = activeItem,
+                slip = activeSlip,
+                look = look,
+                modifier = Modifier
                     .zIndex(1f)
                     .kitShadowLayer(ShadowLayerRoom) {
-                        alpha = sideCrossfadeAlphas(progress(), bothHaveShape = true).inAlpha
+                        alpha = sideCrossfadeAlphas(dirProgress(), bothHaveShape = true).inAlpha
                     },
-            ) { onOpen(newItem) }
+                headAlpha = { nonOverlapTextAlphas(dirProgress()).inAlpha },
+            ) { onOpen(activeItem) }
         }
     }
 }
@@ -658,6 +728,7 @@ private fun Ticket(
     slip: SlipText,
     look: Look,
     modifier: Modifier = Modifier,
+    headAlpha: (() -> Float)? = null,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -666,6 +737,11 @@ private fun Ticket(
         if (item.sum.rest.signum() > 0) couponsOf(item.loan, item.sum, locale) { "" } else emptyList()
     }
     val said = item.spoken()
+    val headMod = if (headAlpha != null) {
+        Modifier.graphicsLayer { alpha = headAlpha() }.clearAndSetSemantics {}
+    } else {
+        Modifier.clearAndSetSemantics {}
+    }
     LoanTicket(
         coupons = coupons,
         paid = item.sum.paidCoupons,
@@ -685,7 +761,7 @@ private fun Ticket(
             .clickable(interaction, indication = null, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = said },
     ) {
-        SlipHead(slip, look.sizes, look.isStacked, Modifier.clearAndSetSemantics {})
+        SlipHead(slip, look.sizes, look.isStacked, headMod)
     }
 }
 
