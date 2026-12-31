@@ -19,12 +19,14 @@ internal fun applyWalletSnapshot(
     state: HomeState,
     snapshot: WalletSnapshot?,
     today: LocalDate,
+    homeLoadSeq: Long = 0L,
 ): HomeState {
     val fullAccounts = snapshot?.accounts
     val ratedIds = snapshot?.ratedIds
+    val hasFreshBalances = snapshot != null && snapshot.balancesSeq >= homeLoadSeq
     return when {
         snapshot == null || state.isLoading -> state
-        state.isCurrentPeriod(today) && fullAccounts != null && ratedIds != null ->
+        state.isCurrentPeriod(today) && hasFreshBalances && fullAccounts != null && ratedIds != null ->
             state.withFullSnapshot(snapshot, fullAccounts, ratedIds)
         else -> state.withReorderedOnly(snapshot)
     }
@@ -68,8 +70,8 @@ private fun HomeState.withFullSnapshot(
     val newOthers = otherCards(split.rest.mapNotNull(byId::get), inBase, snapshot)
     val newTotal = sumIncluded(inTotal, inBase, snapshot)
     val newAccounts = sorted.map { it.forHome(snapshot.unfilled) }.toImmutableList()
-    val unchanged = newCards.map { it.id } == cards.map { it.id } &&
-        newAccounts.map { it.id } == accounts.map { it.id } &&
+    val unchanged = newCards == cards &&
+        newAccounts == accounts &&
         newOthers == others &&
         newTotal == total
     return if (unchanged) {

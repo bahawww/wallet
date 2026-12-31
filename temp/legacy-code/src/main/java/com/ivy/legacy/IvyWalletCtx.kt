@@ -11,6 +11,7 @@ import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.datamodel.Account
 import com.ivy.ui.kit.model.AccountUi
 import java.util.*
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +19,7 @@ import javax.inject.Singleton
  * Latest account order (and optional full membership for a current period) published by Accounts,
  * front to back. Backed by Compose state so Home draws the new order on frame 0 of a return.
  */
+@Suppress("DataClassDefaultValues")
 data class WalletSnapshot(
     val orderedIds: List<UUID>,
     val isOwnOrder: Boolean,
@@ -26,6 +28,8 @@ data class WalletSnapshot(
     val unfilled: Set<UUID>,
     val isNewApp: Boolean,
     val ratedIds: Set<UUID>?,
+    /** Monotonic sequence taken before the DB read that produced [accounts]. */
+    val balancesSeq: Long = 0L,
 )
 
 @Deprecated("Legacy code. Don't use it, please.")
@@ -141,6 +145,11 @@ class IvyWalletCtx @Inject constructor() {
     var walletSnapshot: WalletSnapshot? by mutableStateOf(null)
         private set
 
+    private val loadSeq = AtomicLong(0L)
+
+    /** Monotonic sequence taken before a DB read so older snapshots never overwrite newer balances. */
+    fun nextLoadSeq(): Long = loadSeq.incrementAndGet()
+
     fun updateWalletSnapshot(snapshot: WalletSnapshot?) {
         walletSnapshot = snapshot
     }
@@ -159,6 +168,7 @@ class IvyWalletCtx @Inject constructor() {
         accountsData = emptyList()
         isHomeReady = false
         walletSnapshot = null
+        loadSeq.set(0L)
         initSelectedPeriodInMemory(startDayOfMonth, forceReinitialize = true)
     }
 }

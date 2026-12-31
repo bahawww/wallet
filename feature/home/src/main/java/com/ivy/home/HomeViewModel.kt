@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -122,6 +123,7 @@ class HomeViewModel @Inject constructor(
     /** What the last load read, for the sheet of a bill. */
     private var data: HomeData? = null
     private var reloadJob: Job? = null
+    private var homeLoadSeq by mutableLongStateOf(0L)
 
     @Composable
     override fun uiState(): HomeState {
@@ -161,8 +163,9 @@ class HomeViewModel @Inject constructor(
         val snapshot = ivyContext.walletSnapshot
         val today = timeProvider.localDateNow()
         val current = state
-        return remember(current, colored, snapshot, today) {
-            val synced = applyWalletSnapshot(current, snapshot, today)
+        val loadSeq = homeLoadSeq
+        return remember(current, colored, snapshot, today, loadSeq) {
+            val synced = applyWalletSnapshot(current, snapshot, today, loadSeq)
             if (colored) synced.withAccountColors() else synced
         }
     }
@@ -253,6 +256,7 @@ class HomeViewModel @Inject constructor(
         reloadJob = currentCoroutineContext()[Job]
 
         val snapshotBefore = ivyContext.walletSnapshot
+        val loadSeq = ivyContext.nextLoadSeq()
         val settings = settingsAct(Unit)
         // This method is used to restore the theme when user imports locally backed up data
         ivyContext.switchTheme(theme = settings.theme)
@@ -320,8 +324,13 @@ class HomeViewModel @Inject constructor(
             accounts = wallet.accounts,
             firstYear = firstYear,
         )
+        homeLoadSeq = loadSeq
         ivyContext.isHomeReady = true
-        if (ivyContext.walletSnapshot === snapshotBefore) {
+        val currentSnapshot = ivyContext.walletSnapshot
+        val supersededByLoad = currentSnapshot != null &&
+            currentSnapshot.balancesSeq <= loadSeq &&
+            currentSnapshot.orderedIds == wallet.accounts.map { it.id }
+        if (currentSnapshot === snapshotBefore || supersededByLoad) {
             ivyContext.updateWalletSnapshot(null)
         }
     }

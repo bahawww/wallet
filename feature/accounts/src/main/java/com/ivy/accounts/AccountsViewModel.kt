@@ -161,6 +161,7 @@ class AccountsViewModel @Inject constructor(
 
     private fun reorder(event: AccountsEvent.Reorder) {
         val previousSnapshot = ivyContext.walletSnapshot
+        val previousLastSnapshot = lastSnapshot
         val known = state.accounts.associateBy { it.id }
         val reordered = event.ids.mapNotNull(known::get).toImmutableList()
         state = state.copy(
@@ -179,9 +180,16 @@ class AccountsViewModel @Inject constructor(
                 unfilled = lastSnapshot?.unfilled.orEmpty(),
                 isNewApp = lastSnapshot?.isNewApp ?: state.isNewApp,
                 ratedIds = lastSnapshot?.ratedIds,
+                balancesSeq = lastSnapshot?.balancesSeq ?: 0L,
             )
         )
-        save(event, onFailure = { ivyContext.updateWalletSnapshot(previousSnapshot) }) {
+        save(
+            event,
+            onFailure = {
+                lastSnapshot = previousLastSnapshot
+                ivyContext.updateWalletSnapshot(previousSnapshot)
+            },
+        ) {
             val wasOwn = sharedPrefs.getBoolean(SharedPrefs.ACCOUNTS_OWN_ORDER, false)
             // Before the accounts: their write reloads the screen, which has to read it
             sharedPrefs.putBoolean(SharedPrefs.ACCOUNTS_OWN_ORDER, true)
@@ -202,6 +210,7 @@ class AccountsViewModel @Inject constructor(
 
     private fun orderByBalance() {
         val previousSnapshot = ivyContext.walletSnapshot
+        val previousLastSnapshot = lastSnapshot
         val nextIds = lastByBalanceIds ?: state.accounts.map { it.id }
         val known = state.accounts.associateBy { it.id }
         state = state.copy(
@@ -220,11 +229,15 @@ class AccountsViewModel @Inject constructor(
                 unfilled = lastSnapshot?.unfilled.orEmpty(),
                 isNewApp = lastSnapshot?.isNewApp ?: state.isNewApp,
                 ratedIds = lastSnapshot?.ratedIds,
+                balancesSeq = lastSnapshot?.balancesSeq ?: 0L,
             )
         )
         save(
             AccountsEvent.OrderByBalance,
-            onFailure = { ivyContext.updateWalletSnapshot(previousSnapshot) },
+            onFailure = {
+                lastSnapshot = previousLastSnapshot
+                ivyContext.updateWalletSnapshot(previousSnapshot)
+            },
         ) {
             sharedPrefs.putBoolean(SharedPrefs.ACCOUNTS_OWN_ORDER, false)
             dataObserver.post(DataWriteEvent.TransactionsChange)
@@ -269,6 +282,7 @@ class AccountsViewModel @Inject constructor(
 
     /** What is known before any balance is calculated. */
     private suspend fun readBasics(): Basics {
+        val loadSeq = ivyContext.nextLoadSeq()
         val accounts = accountRepository.findAll()
         val withoutBalance = sharedPrefs.getString(SharedPrefs.ACCOUNTS_WITHOUT_BALANCE, "")
             .orEmpty()
@@ -280,6 +294,7 @@ class AccountsViewModel @Inject constructor(
             isNewApp = !hasTrnsAct(Unit) || unfilled.isNotEmpty(),
             money = moneyContext(),
             isCompact = features.compactAccountsMode.isEnabled(context),
+            loadSeq = loadSeq,
         )
     }
 
@@ -341,6 +356,7 @@ class AccountsViewModel @Inject constructor(
                 unfilled = basics.unfilled.map { it.value }.toSet(),
                 isNewApp = basics.isNewApp,
                 ratedIds = inBase.keys.map { it.value }.toSet(),
+                balancesSeq = basics.loadSeq,
             )
         )
 
@@ -411,4 +427,5 @@ private class Basics(
     val isNewApp: Boolean,
     val money: MoneyContext,
     val isCompact: Boolean,
+    val loadSeq: Long,
 )

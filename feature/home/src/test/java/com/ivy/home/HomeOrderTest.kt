@@ -181,4 +181,51 @@ class HomeOrderTest {
         updated.others shouldBe OtherCards(50.0)
         updated.cards.first().balance shouldBe 100.0
     }
+
+    @Test
+    fun `stale balance snapshot only reorders and never overwrites newer Home balances`() {
+        val initial = state(
+            cards = listOf(c.copy(balance = 500.0), b.copy(balance = 250.0), a.copy(balance = 100.0)),
+            total = 850.0,
+        )
+        val staleSnapshot = WalletSnapshot(
+            orderedIds = listOf(a.id, c.id, b.id),
+            isOwnOrder = true,
+            accounts = listOf(a.copy(balance = 10.0), c.copy(balance = 30.0), b.copy(balance = 20.0)),
+            baseCurrency = "IDR",
+            unfilled = emptySet(),
+            isNewApp = false,
+            ratedIds = setOf(a.id, b.id, c.id),
+            balancesSeq = 2L,
+        )
+
+        val updated = applyWalletSnapshot(initial, staleSnapshot, today, homeLoadSeq = 5L)
+
+        updated.cards.map { it.name } shouldBe listOf("A", "C", "B")
+        updated.cards.map { it.balance } shouldBe listOf(100.0, 500.0, 250.0)
+        updated.total shouldBe 850.0
+    }
+
+    @Test
+    fun `fresh snapshot updates individual card balances even when order and total stay the same`() {
+        val initial = state(
+            cards = listOf(c.copy(balance = 300.0), b.copy(balance = 200.0), a.copy(balance = 100.0)),
+            total = 600.0,
+        )
+        val freshSnapshot = WalletSnapshot(
+            orderedIds = listOf(c.id, b.id, a.id),
+            isOwnOrder = true,
+            accounts = listOf(c.copy(balance = 250.0), b.copy(balance = 250.0), a.copy(balance = 100.0)),
+            baseCurrency = "IDR",
+            unfilled = emptySet(),
+            isNewApp = false,
+            ratedIds = setOf(a.id, b.id, c.id),
+            balancesSeq = 6L,
+        )
+
+        val updated = applyWalletSnapshot(initial, freshSnapshot, today, homeLoadSeq = 5L)
+
+        updated.cards.map { it.balance } shouldBe listOf(250.0, 250.0, 100.0)
+        updated.total shouldBe 600.0
+    }
 }
