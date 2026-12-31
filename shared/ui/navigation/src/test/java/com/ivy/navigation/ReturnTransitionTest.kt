@@ -199,4 +199,19 @@ class ReturnTransitionTest {
     private companion object {
         const val FrameStepNanos = 16_000_000L
     }
+
+    @Test
+    fun `back exits keep returning screen strictly below exiting screen even when depths tie`() {
+        val home = ScreenEntry(MainScreen, depth = 1, id = 1)
+        val newTx = ScreenEntry(BudgetScreen, depth = 2, id = 2)
+        val tiedHome = ScreenEntry(MainScreen, depth = 1, id = 3)
+        val tiedNewTx = ScreenEntry(BudgetScreen, depth = 1, id = 4)
+
+        for (backMove in listOf(KitMove.Sink, KitMove.Pop, KitMove.MeltBack)) {
+            (screenTargetZIndex(newTx, home, backMove) < newTx.depth.toFloat()) shouldBe true
+            (screenTargetZIndex(tiedNewTx, tiedHome, backMove) < 0f) shouldBe true
+        }
+        screenTargetZIndex(home, newTx, KitMove.Rise) shouldBe 2f
+        screenTargetZIndex(home, newTx, KitMove.Push) shouldBe 2f
+    }
 }

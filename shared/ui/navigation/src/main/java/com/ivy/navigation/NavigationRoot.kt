@@ -36,11 +36,13 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -363,6 +365,18 @@ private fun moveBetween(
     )
 }
 
+/** Z-order for [to] so an exiting page on Pop, Sink, or MeltBack always stays on top of [to]. */
+internal fun screenTargetZIndex(from: ScreenEntry?, to: ScreenEntry?, move: KitMove): Float {
+    val toDepth = to?.depth?.toFloat() ?: 0f
+    val isBackExit = move == KitMove.Sink || move == KitMove.Pop || move == KitMove.MeltBack
+    if (isBackExit && from != null && to != null) {
+        val belowFrom = from.depth.toFloat() - 1f
+        val base = minOf(toDepth, belowFrom)
+        return if (to.depth >= from.depth) minOf(base, -1f) else base
+    }
+    return toDepth
+}
+
 @Suppress("LongParameterList")
 private fun AnimatedContentTransitionScope<ScreenEntry?>.screenTransform(
     place: (Screen) -> KitPlace,
@@ -374,14 +388,14 @@ private fun AnimatedContentTransitionScope<ScreenEntry?>.screenTransform(
 ): ContentTransform {
     val from = initialState
     val to = targetState
-    // A deeper screen is drawn above the others
-    val depth = to?.depth?.toFloat() ?: 0f
     if (edge.isOn) {
+        val depth = to?.depth?.toFloat() ?: 0f
         return ContentTransform(edgeBackEnter(), ExitTransition.KeepUntilTransitionsFinished, depth, null)
     }
-    val transform = moveBetween(from, to, place, pages, calm)
-        .transform(tabShift, isRtl, slideBelow = { !edge.isOn })
-    return ContentTransform(transform.targetContentEnter, transform.initialContentExit, depth, null)
+    val move = moveBetween(from, to, place, pages, calm)
+    val transform = move.transform(tabShift, isRtl, slideBelow = { !edge.isOn })
+    val zIndex = screenTargetZIndex(from, to, move)
+    return ContentTransform(transform.targetContentEnter, transform.initialContentExit, zIndex, null)
 }
 
 internal fun edgeBackEnter(): EnterTransition = EnterTransition.None
@@ -435,10 +449,14 @@ private fun EdgeBackHandler(
             if (edge.isOn && !edge.isLeaving) stay()
             throw e
         }
-        if (edge.page === screen) edge.commit()
+        // Dispatch back first so an intercepted back (e.g., Discard popup) never marks edge as leaving
         if (navigation.change.to === screen) navigation.onBackPressed()
-        // Something else took the step back, so this screen stays
-        if (edge.isOn && navigation.change.to === screen) stay()
+        if (navigation.change.to !== screen) {
+            if (edge.page === screen) edge.commit()
+        } else if (edge.isOn) {
+            // Something else took the step back, so this screen stays
+            stay()
+        }
     }
 }
 
@@ -450,9 +468,13 @@ private fun ScreenContainer(
     content: @Composable () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(isCurrent) {
         // Hides the keyboard now and not when the transition ends
-        if (!isCurrent && (!edge.isOn || edge.isLeaving)) focusManager.clearFocus()
+        if (!isCurrent && (!edge.isOn || edge.isLeaving)) {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
     }
     // Back must not reach the back handlers of a screen that is not the current one
     val lifecycleOwner = rememberLifecycleOwner(
@@ -461,7 +483,9 @@ private fun ScreenContainer(
 
     // One place for the content in the composition, with or without the gesture
     val page = remember { movableContentOf { inner: @Composable () -> Unit -> inner() } }
-    Box(modifier = if (isCurrent) Modifier else Modifier.clearAndSetSemantics {}.ignoreTouches()) {
+    val boxModifier = (if (isCurrent) Modifier else Modifier.clearAndSetSemantics {}.ignoreTouches())
+        .focusProperties { canFocus = isCurrent }
+    Box(modifier = boxModifier) {
         val shown: @Composable () -> Unit = {
             page { CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner, content = content) }
         }
