@@ -150,7 +150,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val initialSystemDark =
             resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         viewModel.start(initialSystemDark, intent)
-        if (!isRecreated) holdSplash(isSpecialStart)
+        if (!isRecreated) {
+            ivyContext.isHomeReady = false
+            holdSplash(isSpecialStart)
+        }
         setContent {
             val viewModel: RootViewModel = viewModel()
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -208,7 +211,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 root = viewModel,
                 isLocked = isLocked,
                 onLeave = { moveTaskToBack(true) },
-                onReady = { isLockReady = true },
+                onReady = {
+                    isLockReady = true
+                    if (isSplashHeld) findViewById<View>(android.R.id.content)?.invalidate()
+                },
             )
             if (viewModel.isCovered) Cover()
         }

@@ -259,13 +259,13 @@ class HomeViewModel @Inject constructor(
         val budgetLeft = if (isCurrent) currentBudgets().totals().first?.left?.toDouble() else null
         val nextBill = nextPlannedPayment()?.let(loaded::bill)
         val card = customerJourneyLogic.loadCard()?.takeIf(::canShow)
-        val firstYear = withContext(dispatchers.default) {
-            updateKnownBalances(loaded)
-            loaded.firstYear()
+        val (balances, firstYear) = withContext(dispatchers.default) {
+            knownBalances(loaded) to loaded.firstYear()
         }
         // As late as possible: the eye can be tapped while this loads
         val hide = shouldHideBalanceAct(Unit)
 
+        ivyContext.updateBalances(balances)
         data = loaded
         // All at once: the screen never mixes the numbers of two loads
         state = state.copy(
@@ -342,21 +342,19 @@ class HomeViewModel @Inject constructor(
         card.id != CustomerJourneyCardsProvider.WidgetCard.id || canPinWidget(context)
 
     /** An account opens with its number. */
-    private fun updateKnownBalances(data: HomeData) {
+    private fun knownBalances(data: HomeData): List<AccountData> {
         val balances = data.transactions.balancesAt(data.money.today, data.money.dayOf)
-        ivyContext.updateBalances(
-            data.accounts.map { account ->
-                val balance = balances[account.id] ?: BigDecimal.ZERO
-                AccountData(
-                    account = account,
-                    balance = balance.toDouble(),
-                    balanceBaseCurrency = data.money.inBase(balance, account.asset).toDouble()
-                        .takeIf { account.asset != data.money.base },
-                    monthlyExpenses = 0.0,
-                    monthlyIncome = 0.0,
-                )
-            }
-        )
+        return data.accounts.map { account ->
+            val balance = balances[account.id] ?: BigDecimal.ZERO
+            AccountData(
+                account = account,
+                balance = balance.toDouble(),
+                balanceBaseCurrency = data.money.inBase(balance, account.asset).toDouble()
+                    .takeIf { account.asset != data.money.base },
+                monthlyExpenses = 0.0,
+                monthlyIncome = 0.0,
+            )
+        }
     }
 
     private suspend fun select(period: KitPeriod) {

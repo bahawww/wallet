@@ -131,6 +131,30 @@ class RootViewModelTest {
     }
 
     @Test
+    fun `duplicate start with same theme does not race initTheme ahead of upgrade`() {
+        val upgradeDone = java.util.concurrent.atomic.AtomicBoolean(false)
+        var themeReadAfterUpgrade = false
+        coEvery { upgradeToWallet3.invoke() } coAnswers {
+            delay(150)
+            upgradeDone.set(true)
+        }
+        val settingsDao = mockk<SettingsDao> {
+            coEvery { findAll() } answers {
+                themeReadAfterUpgrade = upgradeDone.get()
+                emptyList()
+            }
+        }
+        val viewModel = createViewModel(settingsDao = settingsDao)
+
+        viewModel.start(systemDarkMode = false, intent = notificationIntent())
+        viewModel.start(systemDarkMode = false, intent = notificationIntent())
+        runBlocking { withTimeout(5_000) { viewModel.appLocked.first { it != null } } }
+
+        themeReadAfterUpgrade shouldBe true
+        coVerify(exactly = 1) { settingsDao.findAll() }
+    }
+
+    @Test
     fun `a bill notification opens its transaction above the main screen`() {
         val id = UUID.randomUUID()
         coEvery { transactionRepository.findById(TransactionId(id)) } returns bill(rule = null)

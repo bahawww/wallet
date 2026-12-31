@@ -13,6 +13,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -62,13 +63,55 @@ fun LockLayer(
     onReady: () -> Unit = {},
     model: LockViewModel = viewModel(),
 ) {
-    val session = root.lockSession
     val context = LocalContext.current
+    LockLayerSurface(
+        root = root,
+        isLocked = isLocked,
+        onLeave = onLeave,
+        onReady = onReady,
+        model = model,
+        hasFinger = { context.finger() == Finger.Ready },
+        hasPhoneLock = { context.hasPhoneLock() },
+    ) { flow, fade, onDismiss ->
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+                dismissOnClickOutside = false,
+                securePolicy = SecureFlagPolicy.SecureOn,
+            ),
+        ) {
+            FullWindow()
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade() }) {
+                LockPage(root, model, flow, isLocked, onLeave)
+                if (root.isCovered) Cover()
+            }
+        }
+    }
+}
+
+/** Drives [LockLayer]'s lock lifecycle and fade animation independently of the Android Dialog shell. */
+@Suppress("LongParameterList", "ViewModelForwarding")
+@Composable
+internal fun LockLayerSurface(
+    root: RootViewModel,
+    isLocked: Boolean,
+    onLeave: () -> Unit,
+    onReady: () -> Unit,
+    model: LockViewModel,
+    hasFinger: () -> Boolean,
+    hasPhoneLock: () -> Boolean,
+    content: @Composable (flow: PinFlow, fade: () -> Float, onDismiss: () -> Unit) -> Unit,
+) {
+    val session = root.lockSession
+    val fingerReady by rememberUpdatedState(hasFinger)
+    val phoneLockReady by rememberUpdatedState(hasPhoneLock)
     val fade = remember { Animatable(1f) }
     var isShown by remember { mutableStateOf(false) }
     LaunchedEffect(isLocked, session) {
         if (isLocked) {
-            model.begin(session, context.finger() == Finger.Ready, context.hasPhoneLock())
+            model.begin(session, fingerReady(), phoneLockReady())
             fade.snapTo(1f)
             // Wait a frame only when another app window may already be open below
             if (root.wasUnlocked) withFrameNanos {}
@@ -81,20 +124,8 @@ fun LockLayer(
     val flow = model.flow
     if (isShown && flow != null) {
         SideEffect { onReady() }
-        Dialog(
-            onDismissRequest = { if (!flow.back()) onLeave() },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false,
-                dismissOnClickOutside = false,
-                securePolicy = SecureFlagPolicy.SecureOn,
-            ),
-        ) {
-            FullWindow()
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
-                LockPage(root, model, flow, onLeave)
-                if (root.isCovered) Cover()
-            }
+        content(flow, { fade.value }) {
+            if (isLocked && flow.result == null && !flow.back()) onLeave()
         }
     }
 }
@@ -116,7 +147,13 @@ private fun FullWindow() {
 }
 
 @Composable
-private fun LockPage(root: RootViewModel, model: LockViewModel, flow: PinFlow, onLeave: () -> Unit) {
+private fun LockPage(
+    root: RootViewModel,
+    model: LockViewModel,
+    flow: PinFlow,
+    isLocked: Boolean,
+    onLeave: () -> Unit,
+) {
     val context = LocalContext.current
     val auth = rememberDeviceAuth(
         onFingerprint = { model.flow?.fingerprintPassed() },
@@ -152,7 +189,7 @@ private fun LockPage(root: RootViewModel, model: LockViewModel, flow: PinFlow, o
         PinPage(
             state = flow.state,
             onEvent = { event ->
-                if (flow.result != null) return@PinPage
+                if (!isLocked || flow.result != null) return@PinPage
                 when (event) {
                     PinEvent.Back -> if (!flow.back()) onLeave()
                     PinEvent.Open -> if (context.hasPhoneLock()) auth.phoneLock() else flow.phoneLockPassed()

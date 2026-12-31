@@ -266,6 +266,39 @@ class AppLockFlowTest {
         // Keypad must still respond (isChecking was reset)
         flow.digit('9')
         flow.state.filled shouldBe 1
+
+        // Recovery via phone lock still works and replaces the corrupted PIN
+        flow.forgot(hasPhoneLock = true)
+        flow.dismissPopup()
+        flow.phoneLockPassed()
+        flow.state.mode shouldBe PinMode.Create
+        type(flow, "654321")
+        type(flow, "654321")
+        await { flow.result != null }
+        root.lockDone(flow.result!!)
+        root.appLocked.value shouldBe false
+        appLock.check("654321") shouldBe true
+    }
+
+    @Test
+    fun `unlock finishing after leaving the app does not clear inactivity timer`() = runTest {
+        appLock.setPin("123456")
+        appLock.enable()
+        appLock.afterSeconds = 60
+
+        startApp()
+        lockVm.begin(root.lockSession, hasFinger = false, hasPhoneLock = true)
+        val flow = lockVm.flow!!
+
+        // User leaves the app (openedByWallet is false) right before unlock finishes
+        root.paused(isRecreating = false, now = 5_000)
+        type(flow, "123456")
+        await { flow.result != null }
+        root.lockDone(flow.result!!)
+
+        // Returning hours later must still lock the app
+        root.resumed(now = 3_605_000)
+        root.appLocked.value shouldBe true
     }
 
     @Test

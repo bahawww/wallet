@@ -42,6 +42,7 @@ import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLo
 import com.ivy.wallet.ui.applocked.AppLock
 import com.ivy.wallet.ui.applocked.PinResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -81,6 +82,8 @@ class RootViewModel @Inject constructor(
     }
 
     private var started = false
+    private var lastSystemDark: Boolean? = null
+    private var firstStartJob: Job? = null
 
     // Held here so a picker result still reaches its caller after the activity is recreated
     var onFileOpened: ((Uri) -> Unit)? = null
@@ -115,10 +118,13 @@ class RootViewModel @Inject constructor(
     fun start(systemDarkMode: Boolean, intent: Intent) {
         // The activity calls this again after every recreation (theme, font, rotation)
         val firstStart = !started
+        if (!firstStart && lastSystemDark == systemDarkMode) return
         started = true
+        lastSystemDark = systemDarkMode
 
-        viewModelScope.launch {
+        val job = viewModelScope.launch {
             TestIdlingResource.increment()
+            if (!firstStart) firstStartJob?.join()
 
             ioThread {
                 // Before the first screen reads a setting
@@ -132,6 +138,7 @@ class RootViewModel @Inject constructor(
 
             TestIdlingResource.decrement()
         }
+        if (firstStart) firstStartJob = job
     }
 
     private suspend fun initTheme(systemDarkMode: Boolean) {
@@ -273,7 +280,8 @@ class RootViewModel @Inject constructor(
 
     fun unlockApp() {
         wasUnlocked = true
-        inactiveSince = null
+        // Clear inactivity only when the pause was our own auth prompt, not leaving the app
+        if (openedByWallet) inactiveSince = null
         _appLocked.value = false
     }
 

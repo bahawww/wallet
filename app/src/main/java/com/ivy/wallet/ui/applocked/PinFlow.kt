@@ -183,6 +183,7 @@ class PinFlow(
 
     /** The phone lock was right: a new PIN. The old one stays until the new one is saved. */
     fun phoneLockPassed() {
+        if (result != null) return
         isChange = start != PinMode.Upgrade
         move(PinMode.Create)
     }
