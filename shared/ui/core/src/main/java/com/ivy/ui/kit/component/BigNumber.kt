@@ -1,8 +1,10 @@
 package com.ivy.ui.kit.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,7 +23,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,6 +77,7 @@ import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.sharedFly
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitAmount
+import com.ivy.ui.kit.kitFade
 import com.ivy.ui.kit.kitSymbol
 import com.ivy.ui.kit.kitTween
 import kotlinx.coroutines.delay
@@ -199,6 +204,7 @@ fun BigNumber(
                     opens == KitOpens.Page || onClick != null -> KitOpens.Page
                     else -> KitOpens.Nothing
                 },
+                crossfade = rises,
             )
         }
         if (end != null) {
@@ -404,7 +410,13 @@ private fun LoadingBlock(loadingText: String?, boxHeight: Dp, loadingWaits: Bool
 
 /** One line, 19,5 high at font size 1. The arrow stands after it and does not move it from the middle. */
 @Composable
-private fun Label(text: String, isStrong: Boolean, isLoading: Boolean, arrow: KitOpens) {
+private fun Label(
+    text: String,
+    isStrong: Boolean,
+    isLoading: Boolean,
+    arrow: KitOpens,
+    crossfade: Boolean = false,
+) {
     val colors = Kit.colors
     val type = Kit.type
     val density = LocalDensity.current
@@ -420,6 +432,8 @@ private fun Label(text: String, isStrong: Boolean, isLoading: Boolean, arrow: Ki
             val measurer = rememberTextMeasurer()
             val width = with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
             Skeleton { SkeletonBox(width, 15.dp, radius = 8.dp) }
+        } else if (crossfade && !Kit.calm) {
+            LabelCrossfade(text, style, arrow)
         } else {
             val color = style.color
             BasicText(
@@ -429,6 +443,47 @@ private fun Label(text: String, isStrong: Boolean, isLoading: Boolean, arrow: Ki
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+private const val LabelFadeMillis = 260
+
+@Composable
+private fun LabelCrossfade(text: String, style: TextStyle, arrow: KitOpens) {
+    val transition = updateTransition(targetState = text, label = "bigNumberLabel")
+    val items = remember { mutableStateListOf<String>() }
+    if (text !in items) items.add(text)
+    val current = transition.currentState
+    val next = transition.targetState
+    LaunchedEffect(current, next) {
+        if (current == next) items.removeAll { it != next }
+    }
+    Box(contentAlignment = Alignment.Center) {
+        items.toList().forEach { label ->
+            key(label) {
+                val alpha = transition.animateFloat(
+                    transitionSpec = { kitFade(LabelFadeMillis) },
+                    label = "labelAlpha",
+                ) { shown -> if (shown == label) 1f else 0f }
+                val isTarget = label == next
+                BasicText(
+                    text = label,
+                    modifier = Modifier
+                        .graphicsLayer { this.alpha = alpha.value }
+                        .then(if (isTarget) Modifier else Modifier.clearAndSetSemantics {})
+                        .then(
+                            if (arrow == KitOpens.Nothing) {
+                                Modifier
+                            } else {
+                                Modifier.arrow(style.color, arrow == KitOpens.Sheet)
+                            }
+                        ),
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
