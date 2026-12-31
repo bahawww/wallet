@@ -57,10 +57,10 @@ private const val CoverScale = 1.47f
 @Composable
 fun LockLayer(
     root: RootViewModel,
+    isLocked: Boolean,
     onLeave: () -> Unit,
     model: LockViewModel = viewModel(),
 ) {
-    val isLocked = root.appLocked.value == true
     val session = root.lockSession
     val context = LocalContext.current
     val fade = remember { Animatable(1f) }
@@ -131,19 +131,26 @@ private fun LockPage(root: RootViewModel, model: LockViewModel, flow: PinFlow, o
         delay(PromptDelay)
         val state = flow.state
         if (model.isOffered || state.filled > 0) return@LaunchedEffect
-        model.isOffered = true
         when {
-            state.mode == PinMode.Unlock && state.hasFingerprint -> auth.fingerprint(title)
-            state.mode == PinMode.Upgrade -> auth.phoneLock()
+            state.mode == PinMode.Unlock && state.hasFingerprint -> {
+                model.isOffered = true
+                auth.fingerprint(title)
+            }
+
+            state.mode == PinMode.Upgrade -> {
+                model.isOffered = true
+                auth.phoneLock()
+            }
         }
     }
     LaunchedEffect(flow.result) {
-        flow.result?.let(root::lockDone)
+        flow.result?.takeIf { root.isAppLocked() }?.let(root::lockDone)
     }
     KitWindow(floating = KitFloating(KitDock.None, tab = null)) {
         PinPage(
             state = flow.state,
             onEvent = { event ->
+                if (flow.result != null) return@PinPage
                 when (event) {
                     PinEvent.Back -> if (!flow.back()) onLeave()
                     PinEvent.Open -> if (context.hasPhoneLock()) auth.phoneLock() else flow.phoneLockPassed()

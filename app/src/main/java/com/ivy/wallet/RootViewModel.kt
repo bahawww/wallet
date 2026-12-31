@@ -260,6 +260,7 @@ class RootViewModel @Inject constructor(
 
     fun unlockApp() {
         wasUnlocked = true
+        inactiveSince = null
         _appLocked.value = false
     }
 
@@ -275,7 +276,8 @@ class RootViewModel @Inject constructor(
 
     /** It is over, also one that did not pause the app (the fingerprint). */
     fun cameBack() {
-        openedByWallet = false
+        // Keep the mark if the activity was paused during the prompt so resumed() consumes it
+        if (inactiveSince == null) openedByWallet = false
     }
 
     fun paused(isRecreating: Boolean, now: Long = SystemClock.elapsedRealtime()) {

@@ -82,14 +82,29 @@ class AppLock @Inject constructor(
         clearWrong()
     }
 
-    /** False also while a wait runs, and then the try does not count. */
+    /** False also while a wait runs (and then the try does not count) or if the stored value is malformed. */
     suspend fun check(pin: String): Boolean {
         val stored = prefs.getString(SharedPrefs.APP_LOCK_PIN, null)
-        if (stored == null || waitSeconds() > 0) return false
-        val (salt, hash) = stored.split(':').map { Base64.getDecoder().decode(it) }
-        val isRight = MessageDigest.isEqual(hash, hash(pin, salt))
-        if (isRight) clearWrong() else countWrong()
-        return isRight
+        val decoded = if (stored != null && waitSeconds() == 0) decodeStored(stored) else null
+        return if (decoded == null) {
+            false
+        } else {
+            val isRight = MessageDigest.isEqual(decoded.second, hash(pin, decoded.first))
+            if (isRight) clearWrong() else countWrong()
+            isRight
+        }
+    }
+
+    private fun decodeStored(stored: String): Pair<ByteArray, ByteArray>? {
+        val parts = stored.split(':')
+        val decoder = Base64.getDecoder()
+        val salt = parts.takeIf { it.size == 2 }
+            ?.let { runCatching { decoder.decode(it[0]) }.getOrNull() }
+            ?.takeIf { it.isNotEmpty() }
+        val hash = parts.takeIf { it.size == 2 }
+            ?.let { runCatching { decoder.decode(it[1]) }.getOrNull() }
+            ?.takeIf { it.isNotEmpty() }
+        return if (salt != null && hash != null) salt to hash else null
     }
 
     fun clearWrong() {

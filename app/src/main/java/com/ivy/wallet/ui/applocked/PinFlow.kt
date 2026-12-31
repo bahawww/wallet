@@ -59,7 +59,7 @@ class PinFlow(
         filled = 0,
         isWrong = false,
         isMismatch = false,
-        waitSeconds = 0,
+        waitSeconds = if (checksPin(mode)) appLock.waitSeconds() else 0,
         hasForgot = checksPin(mode) && appLock.wrongCount > 0,
         hasFingerprint = hasFingerprint && (mode == PinMode.Unlock || mode == PinMode.TurnOff),
         shake = 0,
@@ -76,9 +76,12 @@ class PinFlow(
         if (digits.length == PinLength) {
             isChecking = true
             scope.launch {
-                delay(SeenMillis)
-                submit()
-                isChecking = false
+                try {
+                    delay(SeenMillis)
+                    submit()
+                } finally {
+                    isChecking = false
+                }
             }
         }
     }

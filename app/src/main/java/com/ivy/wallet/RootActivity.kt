@@ -175,7 +175,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             } else {
                 Box(Modifier.fillMaxSize().background(Kit.colors.bg))
             }
-            LockLayer(viewModel, onLeave = { moveTaskToBack(true) })
+            LockLayer(viewModel, isLocked = isLocked, onLeave = { moveTaskToBack(true) })
             if (viewModel.isCovered) Cover()
         }
     }
