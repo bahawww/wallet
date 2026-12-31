@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -183,13 +184,12 @@ fun LoansScreen(@Suppress("UnusedParameter") screen: LoansScreen) {
 @Immutable
 private class SideSnapshots(
     val position: State<Float>,
-    val targetPos: Float,
-    private val isCalm: Boolean,
+    private val switching: State<Boolean>,
     private val current: LoanScreenState,
     private val saved: Map<LoanType, LoanScreenState>,
 ) {
     val isSwitching: Boolean
-        get() = !isCalm && position.value != targetPos
+        get() = switching.value
 
     fun stateOf(side: LoanType): LoanScreenState? =
         if (side == current.side) current else saved[side]
@@ -236,10 +236,13 @@ private fun rememberSideSnapshots(state: LoanScreenState): SideSnapshots {
         animationSpec = if (isCalm) snap() else kitFade(FadeMillis),
         label = "loanSidePos",
     )
+    // Derive the boolean so reading isSwitching never recomposes the page on every animation frame
+    val switching = remember(position, targetPos, isCalm) {
+        derivedStateOf { !isCalm && position.value != targetPos }
+    }
     return SideSnapshots(
         position = position,
-        targetPos = targetPos,
-        isCalm = isCalm,
+        switching = switching,
         current = state,
         saved = lastBySide,
     )
@@ -411,6 +414,9 @@ private fun SingleEmptySideRow(
     }
 }
 
+private fun LoanScreenState?.hasPaidLoans(): Boolean =
+    this != null && !isLoading && paidOff.isNotEmpty()
+
 @Composable
 private fun PaidSideSection(
     side: LoanType,
@@ -422,51 +428,167 @@ private fun PaidSideSection(
 ) {
     val lendState = sides.stateOf(LoanType.LEND)
     val borrowState = sides.stateOf(LoanType.BORROW)
-    val lendHasPaid = lendState != null && !lendState.isLoading && lendState.paidOff.isNotEmpty()
-    val borrowHasPaid = borrowState != null && !borrowState.isLoading && borrowState.paidOff.isNotEmpty()
-    if (sides.isSwitching && lendHasPaid != borrowHasPaid) {
-        val isBorrowOnly = borrowHasPaid
-        val shownState = (if (isBorrowOnly) borrowState else lendState) ?: return
-        val vis = { singleSideVisibility(sides.position.value, isBorrowSide = isBorrowOnly) }
-        val isInteractive = (isBorrowOnly && side == LoanType.BORROW) || (!isBorrowOnly && side == LoanType.LEND)
-        val sidePaid = shownState.paidOff.map { it.slip() }.toImmutableList()
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val v = vis()
-                    val placeable = measurable.measure(constraints)
-                    val height = (placeable.height * v).roundToInt()
-                    layout(placeable.width, height) { if (height > 0) placeable.place(0, 0) }
-                }
-                .kitShadowLayer(ShadowLayerRoom) { alpha = vis() }
-                .then(if (isInteractive) Modifier else Modifier.clearAndSetSemantics {}),
-        ) {
-            PaidOff(
-                items = shownState.paidOff,
-                slips = sidePaid,
+    val lendHasPaid = lendState.hasPaidLoans()
+    val borrowHasPaid = borrowState.hasPaidLoans()
+    when {
+        sides.isSwitching && lendHasPaid != borrowHasPaid -> {
+            val isBorrowOnly = borrowHasPaid
+            val shownState = (if (isBorrowOnly) borrowState else lendState) ?: return
+            SinglePaidSideSection(
+                shownState = shownState,
+                isBorrowOnly = isBorrowOnly,
+                isInteractive = isBorrowOnly == (side == LoanType.BORROW),
+                position = { sides.position.value },
                 look = look,
                 isOpen = isOpen,
-                hasGap = shownState.open.isNotEmpty(),
-                onToggle = { if (isInteractive) onToggle() },
-                onOpen = { if (isInteractive) onOpen(it) },
-            )
-        }
-        return
-    }
-    SideCrossfade(target = side, sides = sides, shadowRoom = ShadowLayerRoom) { shown ->
-        val s = sides.stateOf(shown)
-        if (s != null && !s.isLoading && s.paidOff.isNotEmpty()) {
-            val sidePaid = s.paidOff.map { it.slip() }.toImmutableList()
-            PaidOff(
-                items = s.paidOff,
-                slips = sidePaid,
-                look = look,
-                isOpen = isOpen,
-                hasGap = s.open.isNotEmpty(),
                 onToggle = onToggle,
                 onOpen = onOpen,
             )
+        }
+        sides.isSwitching && lendState != null && borrowState != null && lendHasPaid && borrowHasPaid -> {
+            SwitchingPaidOff(
+                lendState = lendState,
+                borrowState = borrowState,
+                targetSide = side,
+                position = { sides.position.value },
+                look = look,
+                isOpen = isOpen,
+                onToggle = onToggle,
+                onOpen = onOpen,
+            )
+        }
+        else -> {
+            val shown = sides.stateOf(side)
+            if (shown.hasPaidLoans()) {
+                val paidState = shown ?: return
+                PaidOff(
+                    items = paidState.paidOff,
+                    slips = paidState.paidOff.map { it.slip() }.toImmutableList(),
+                    look = look,
+                    isOpen = isOpen,
+                    hasGap = paidState.open.isNotEmpty(),
+                    onToggle = onToggle,
+                    onOpen = onOpen,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+@Suppress("LongParameterList")
+private fun SinglePaidSideSection(
+    shownState: LoanScreenState,
+    isBorrowOnly: Boolean,
+    isInteractive: Boolean,
+    position: () -> Float,
+    look: Look,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    onOpen: (LoanItem) -> Unit,
+) {
+    val vis = { singleSideVisibility(position(), isBorrowSide = isBorrowOnly) }
+    val sidePaid = shownState.paidOff.map { it.slip() }.toImmutableList()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val v = vis()
+                val placeable = measurable.measure(constraints)
+                val height = (placeable.height * v).roundToInt()
+                layout(placeable.width, height) { if (height > 0) placeable.place(0, 0) }
+            }
+            .kitShadowLayer(ShadowLayerRoom) { alpha = vis() }
+            .then(if (isInteractive) Modifier else Modifier.clearAndSetSemantics {}),
+    ) {
+        PaidOff(
+            items = shownState.paidOff,
+            slips = sidePaid,
+            look = look,
+            isOpen = isOpen,
+            hasGap = shownState.open.isNotEmpty(),
+            onToggle = { if (isInteractive) onToggle() },
+            onOpen = { if (isInteractive) onOpen(it) },
+        )
+    }
+}
+
+/** Keeps the "Lunas" row steady and shares one paper per expanded paid slot when both sides have paid loans. */
+@Composable
+@Suppress("LongParameterList")
+private fun SwitchingPaidOff(
+    lendState: LoanScreenState,
+    borrowState: LoanScreenState,
+    targetSide: LoanType,
+    position: () -> Float,
+    look: Look,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    onOpen: (LoanItem) -> Unit,
+) {
+    val turn = animateFloatAsState(
+        targetValue = if (isOpen) TurnedDegrees else 0f,
+        animationSpec = if (Kit.calm) snap() else kitFade(TurnMillis),
+        label = "lunasSwitch",
+    )
+    val state = stringResource(
+        if (isOpen) R.string.k3_common_a11y_expanded else R.string.k3_common_a11y_collapsed
+    )
+    val hasGap = lendState.open.isNotEmpty() || borrowState.open.isNotEmpty()
+    val lendCountMod = Modifier
+        .graphicsLayer { alpha = nonOverlapTextAlphas(position()).outAlpha }
+        .then(if (targetSide == LoanType.LEND) Modifier else Modifier.clearAndSetSemantics {})
+    val borrowCountMod = Modifier
+        .graphicsLayer { alpha = nonOverlapTextAlphas(position()).inAlpha }
+        .then(if (targetSide == LoanType.BORROW) Modifier else Modifier.clearAndSetSemantics {})
+    Column {
+        if (hasGap) Spacer(Modifier.height(BeforePaid))
+        KitRow(
+            title = stringResource(R.string.k3_loan_paid_off),
+            modifier = Modifier.semantics { stateDescription = state },
+            end = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ChevronGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        BasicText(
+                            text = lendState.paidOff.size.toString(),
+                            modifier = lendCountMod,
+                            style = Kit.type.amount.copy(color = Kit.colors.on2),
+                        )
+                        BasicText(
+                            text = borrowState.paidOff.size.toString(),
+                            modifier = borrowCountMod,
+                            style = Kit.type.amount.copy(color = Kit.colors.on2),
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.kit_down),
+                        contentDescription = null,
+                        tint = Kit.colors.on2,
+                        modifier = Modifier
+                            .size(ChevronSize)
+                            .rotate(turn.value),
+                    )
+                }
+            },
+            onClick = onToggle,
+        )
+        if (isOpen) {
+            val maxSlots = maxOf(lendState.paidOff.size, borrowState.paidOff.size)
+            Column(Modifier.padding(top = PaidTop)) {
+                for (index in 0 until maxSlots) {
+                    SideTicketSlot(
+                        lendItem = lendState.paidOff.getOrNull(index),
+                        borrowItem = borrowState.paidOff.getOrNull(index),
+                        targetSide = targetSide,
+                        position = position,
+                        look = look,
+                        onOpen = onOpen,
+                    )
+                }
+            }
         }
     }
 }
@@ -740,7 +862,8 @@ private fun SingleSideSlot(
             modifier = Modifier
                 .kitShadowLayer(ShadowLayerRoom) { alpha = visibility().coerceIn(0f, 1f) }
                 .then(if (isInteractive) Modifier else Modifier.clearAndSetSemantics {}),
-        ) { if (isInteractive) onOpen(item) }
+            onClick = if (isInteractive) ({ onOpen(item) }) else null,
+        )
     }
 }
 
@@ -780,8 +903,7 @@ private fun OverlappingTickets(
             .kitPressScale(interaction)
             .clickable(interaction, indication = null) { onOpen(activeItem) }
             .semantics(mergeDescendants = true) { contentDescription = said },
-    ) {
-        Box(Modifier.fillMaxWidth()) {
+        lendHeader = {
             SlipHead(
                 lendSlip,
                 look.sizes,
@@ -790,6 +912,8 @@ private fun OverlappingTickets(
                     .graphicsLayer { alpha = nonOverlapTextAlphas(position()).outAlpha }
                     .clearAndSetSemantics {},
             )
+        },
+        borrowHeader = {
             SlipHead(
                 borrowSlip,
                 look.sizes,
@@ -798,8 +922,8 @@ private fun OverlappingTickets(
                     .graphicsLayer { alpha = nonOverlapTextAlphas(position()).inAlpha }
                     .clearAndSetSemantics {},
             )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -809,7 +933,7 @@ private fun Ticket(
     look: Look,
     modifier: Modifier = Modifier,
     headAlpha: (() -> Float)? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val locale = kitLocale()
@@ -821,6 +945,13 @@ private fun Ticket(
         Modifier.graphicsLayer { alpha = headAlpha() }.clearAndSetSemantics {}
     } else {
         Modifier.clearAndSetSemantics {}
+    }
+    val clickMod = if (onClick != null) {
+        Modifier
+            .kitPressScale(interaction)
+            .clickable(interaction, indication = null, onClick = onClick)
+    } else {
+        Modifier
     }
     LoanTicket(
         coupons = coupons,
@@ -837,8 +968,7 @@ private fun Ticket(
                 side = 8.dp,
                 bottom = 6.dp,
             )
-            .kitPressScale(interaction)
-            .clickable(interaction, indication = null, onClick = onClick)
+            .then(clickMod)
             .semantics(mergeDescendants = true) { contentDescription = said },
     ) {
         SlipHead(slip, look.sizes, look.isStacked, headMod)
