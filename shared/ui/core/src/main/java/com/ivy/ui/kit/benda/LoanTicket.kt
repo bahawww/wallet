@@ -5,14 +5,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -162,5 +167,249 @@ private fun Modifier.drawTicket(d: TicketData, ink: PaperInk, text: TextStyle, m
                 withTransform({ translate(0f, (5 * s + 41 * f) * px); rotate(2.5f * s + 4.5f * f, Offset(x[i + 1] * px, a * px)) }) { if (f == 0f) parts[i]?.let { dpSpace { halo(it, sg, shade, dy) } }; part(i, 1 - f) } }
         }
         dpSpace { drawPath(body, ink.paper) }
+    }
+}
+
+private const val SharedTextOutEnd = .45f
+
+private fun sharedOutAlpha(progress: Float): Float = (1f - progress.coerceIn(0f, 1f) / SharedTextOutEnd).coerceIn(0f, 1f)
+private fun sharedInAlpha(progress: Float): Float = ((progress.coerceIn(0f, 1f) - SharedTextOutEnd) / (1f - SharedTextOutEnd)).coerceIn(0f, 1f)
+
+/**
+ * Single loan slip drawn once for a shared slot while switching between two sides.
+ * Paper, shadow, outline, and perforation dashes never stack or fade; only the header and coupon
+ * contents cross-fade, and the total height interpolates smoothly when coupon rows differ.
+ */
+@Composable
+fun SharedLoanTicket(
+    lendCoupons: List<Coupon>,
+    lendPaid: Int,
+    borrowCoupons: List<Coupon>,
+    borrowPaid: Int,
+    ink: PaperInk,
+    text: TextStyle,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    small: Boolean = true,
+    header: @Composable () -> Unit,
+) {
+    val m = rememberTextMeasurer(24)
+    val data = remember(lendCoupons, lendPaid, borrowCoupons, borrowPaid, small) {
+        SharedTicketData(lendCoupons, lendPaid, borrowCoupons, borrowPaid, small)
+    }
+    Layout({
+        Box { header() }
+        Box(Modifier.drawSharedTicket(data, ink, text, m, progress))
+    }, modifier) { ms, c ->
+        val k = fontScale
+        val h = ms[0].measure(Constraints(minWidth = c.maxWidth, maxWidth = c.maxWidth))
+        val a = max(if (small) 72 else 88, (h.height / density + if (small) 24 else 30).roundToInt())
+        val wDp = c.maxWidth / density
+        val lg = couponGrid(m, this, text, lendCoupons, lendPaid, lendPaid, small, wDp)
+        val bg = couponGrid(m, this, text, borrowCoupons, borrowPaid, borrowPaid, small, wDp)
+        val lExtra = if (lendPaid >= lendCoupons.size) 0f else couponHeight(small, lg.stacked, k).toFloat()
+        val bExtra = if (borrowPaid >= borrowCoupons.size) 0f else couponHeight(small, bg.stacked, k).toFloat()
+        val p = progress().coerceIn(0f, 1f)
+        data.a.floatValue = a.toFloat()
+        data.lendExtra.floatValue = lExtra
+        data.borrowExtra.floatValue = bExtra
+        val totalDp = a + lExtra + (bExtra - lExtra) * p
+        val totalPx = (totalDp * density).roundToInt()
+        val t = ms[1].measure(Constraints.fixed(c.maxWidth, totalPx))
+        layout(c.maxWidth, totalPx) {
+            t.place(0, 0)
+            h.place(0, ((a * density - h.height) / 2).roundToInt())
+        }
+    }
+}
+
+private class SharedTicketData(
+    val lendCoupons: List<Coupon>,
+    val lendPaid: Int,
+    val borrowCoupons: List<Coupon>,
+    val borrowPaid: Int,
+    val small: Boolean,
+) {
+    val a = androidx.compose.runtime.mutableFloatStateOf(72f)
+    val lendExtra = androidx.compose.runtime.mutableFloatStateOf(0f)
+    val borrowExtra = androidx.compose.runtime.mutableFloatStateOf(0f)
+}
+
+private class SharedSideGeometry(
+    val body: Path,
+    val tray: Path?,
+    val parts: List<Path?>,
+    val lines: List<List<SharedTextLine>>,
+    val x: FloatArray,
+    val hasCoupons: Boolean,
+)
+
+private class SharedTextLine(val layout: TextLayoutResult, val y: Float)
+
+private fun buildSideGeometry(
+    coupons: List<Coupon>,
+    paid: Int,
+    small: Boolean,
+    a: Float,
+    hh: Float,
+    w: Float,
+    k: Float,
+    ink: PaperInk,
+    text: TextStyle,
+    m: TextMeasurer,
+    d: Density,
+): SharedSideGeometry {
+    val n = coupons.size
+    val r = if (small) 18f else 22f
+    val hasCoupons = paid < n && hh > 0f
+    val h = if (hasCoupons) a + hh else a
+    val g = couponGrid(m, d, text, coupons, paid, paid, small, w)
+    val x = g.x
+    val q = g.q
+    val rows = max(1, (hh / 8.4f).roundToInt())
+    val qv = if (hasCoupons) hh / rows else 0f
+    val body = Path().apply {
+        if (!hasCoupons) {
+            addRoundRect(rrect(0f, 0f, w, h, r))
+        } else {
+            moveTo(0f, r)
+            arcTo(Rect(0f, 0f, 2 * r, 2 * r), 180f, 90f, false)
+            lineTo(w - r, 0f)
+            arcTo(Rect(w - 2 * r, 0f, w, 2 * r), 270f, 90f, false)
+            lineTo(w, a)
+            for (j in 0 until g.total) {
+                val c = w - (j + .5f) * q
+                lineTo(c + HOLE, a)
+                bite(c, a, 0f, -180f)
+            }
+            lineTo(0f, a)
+            close()
+        }
+    }
+    val parts = List(n) { i ->
+        if (i < paid || !hasCoupons) null else Path().apply {
+            val l = x[i]; val e = x[i + 1]; moveTo(l, a)
+            for (j in 0 until g.holes[i]) { val c = l + (j + .5f) * q; lineTo(c - HOLE, a); bite(c, a, 180f, -180f) }
+            lineTo(e, a)
+            if (i == n - 1) {
+                lineTo(e, h - r); arcTo(Rect(e - 2 * r, h - 2 * r, e, h), 0f, 90f, false)
+            } else {
+                for (j in 0 until rows) { val c = a + (j + .5f) * qv; lineTo(e, c - HOLE); bite(e, c, 270f, -180f) }
+                lineTo(e, h)
+            }
+            if (i == 0) {
+                lineTo(l + r, h); arcTo(Rect(l, h - 2 * r, l + 2 * r, h), 90f, 90f, false)
+            } else {
+                lineTo(l, h)
+                for (j in 0 until rows) { val c = h - (j + .5f) * qv; lineTo(l, c + HOLE); bite(l, c, 90f, -180f) }
+            }
+            close()
+        }
+    }
+    val tray = if (hasCoupons && paid in 1 until n) Path().apply {
+        val e = x[paid] + 4
+        moveTo(0f, a - 4); lineTo(e, a - 4); lineTo(e, h); lineTo(r, h)
+        arcTo(Rect(0f, h - 2 * r, 2 * r, h), 90f, 90f, false)
+        close()
+    } else null
+    fun measure(s: String, big: Boolean, smallFont: Boolean = false) = m.measure(
+        s,
+        d.couponText(text, big).copy(color = if (big) ink.on else ink.on2)
+            .let { if (smallFont) it.copy(fontSize = d.linearSp(g.font / k)) else it },
+        maxLines = 1,
+        softWrap = false,
+    )
+    val lines = List(n) { i ->
+        if (i < paid || !hasCoupons) emptyList() else coupons[i].let { c ->
+            val f = 12.5f * k
+            if (small) {
+                if (g.stacked) listOf(SharedTextLine(measure(c.day, false, true), hh / 2 - f * .2f), SharedTextLine(measure(c.month, false, true), hh / 2 + f * .95f))
+                else listOf(SharedTextLine(measure("${c.day} ${c.month}", false), hh / 2 + f * .38f))
+            } else {
+                listOf(SharedTextLine(measure("${c.day} ${c.month}", false), 15 + 17 * k), SharedTextLine(measure(c.amount, true), 15 + 38 * k))
+            }
+        }
+    }
+    return SharedSideGeometry(body, tray, parts, lines, x, hasCoupons)
+}
+
+private fun Modifier.drawSharedTicket(
+    d: SharedTicketData,
+    ink: PaperInk,
+    text: TextStyle,
+    m: TextMeasurer,
+    progress: () -> Float,
+) = drawWithCache {
+    val w = size.width / density
+    val a = d.a.floatValue
+    val lH = a + d.lendExtra.floatValue
+    val bH = a + d.borrowExtra.floatValue
+    val refH = max(lH, bH)
+    val r = if (d.small) 18f else 22f
+    val k = fontScale
+    val shadeColor = if (ink.dark) Color.White.copy(.55f) else Color(0xFF151719).copy(.4f)
+    val sg = if (ink.dark) .6f else .8f
+    val dy = if (ink.dark) 0f else .5f
+    val softShade = if (d.small) PaperShade(6f, 16f, 0f, Color(0xFF151719).copy(.07f))
+    else PaperShade(11f, 26f, 0f, Color(0xFF151719).copy(.09f))
+    val soft = if (ink.dark) null else softShadow(w, refH, r, listOf(softShade), "karcis${d.small}")
+    val lendGeo = buildSideGeometry(d.lendCoupons, d.lendPaid, d.small, a, d.lendExtra.floatValue, w, k, ink, text, m, this)
+    val borrowGeo = buildSideGeometry(d.borrowCoupons, d.borrowPaid, d.small, a, d.borrowExtra.floatValue, w, k, ink, text, m, this)
+    val shadowPad = softShade.blur * 1.5f + kotlin.math.abs(softShade.dy) + softShade.spread.coerceAtLeast(0f) + 1f
+    val sameShape = d.lendCoupons.size == d.borrowCoupons.size &&
+        d.lendPaid == d.borrowPaid &&
+        d.lendExtra.floatValue == d.borrowExtra.floatValue &&
+        lendGeo.hasCoupons == borrowGeo.hasCoupons
+    val curBody = Path()
+    onDrawBehind {
+        val p = progress().coerceIn(0f, 1f)
+        val curH = lH + (bH - lH) * p
+        val outA = sharedOutAlpha(p)
+        val inA = sharedInAlpha(p)
+        val useBorrow = p >= SharedTextOutEnd
+        val geo = if (useBorrow) borrowGeo else lendGeo
+        val curTextA = if (useBorrow) inA else outA
+        // One shadow at full rest alpha (scaled smoothly only when the two sides differ in height)
+        soft?.let {
+            val scaleY = if (refH > 0f && refH != curH) (curH + 2f * shadowPad) / (refH + 2f * shadowPad) else 1f
+            if (scaleY == 1f) {
+                with(it) { draw(w, curH) }
+            } else {
+                val pivotY = -shadowPad * this@onDrawBehind.density
+                withTransform({ scale(1f, scaleY, pivot = Offset(0f, pivotY)) }) {
+                    with(it) { draw(w, refH) }
+                }
+            }
+        }
+        val activeBody = if (geo.hasCoupons) geo.body else curBody.set(rrect(0f, 0f, w, curH, r))
+        if (geo.hasCoupons) {
+            clipRect(bottom = curH * density) {
+                dpSpace {
+                    geo.tray?.let {
+                        drawPath(it, if (ink.dark) Color(0xFF0E0E10) else Color(0xFFF0F0F2))
+                        if (ink.dark) drawPath(it, Color.White.copy(.12f), style = Stroke(1f))
+                    }
+                    geo.parts.forEach { it?.let { part -> halo(part, sg, shadeColor, dy) } }
+                    halo(activeBody, sg, shadeColor, dy)
+                    geo.parts.forEach { it?.let { part -> drawPath(part, ink.paper) } }
+                }
+                if (sameShape) {
+                    // Coupon paper and dashes never change; only date labels cross-fade
+                    lendGeo.lines.forEachIndexed { i, list ->
+                        list.forEach { l -> textBase(l.layout, (lendGeo.x[i] + lendGeo.x[i + 1]) / 2, a + l.y, alpha = outA) }
+                    }
+                    borrowGeo.lines.forEachIndexed { i, list ->
+                        list.forEach { l -> textBase(l.layout, (borrowGeo.x[i] + borrowGeo.x[i + 1]) / 2, a + l.y, alpha = inA) }
+                    }
+                } else {
+                    geo.lines.forEachIndexed { i, list ->
+                        list.forEach { l -> textBase(l.layout, (geo.x[i] + geo.x[i + 1]) / 2, a + l.y, alpha = curTextA) }
+                    }
+                }
+            }
+        } else {
+            dpSpace { halo(activeBody, sg, shadeColor, dy) }
+        }
+        dpSpace { drawPath(activeBody, ink.paper) }
     }
 }

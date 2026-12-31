@@ -37,4 +37,24 @@ class LoanSideCrossfadeTest {
             (alphas.outAlpha == 0f || alphas.inAlpha == 0f) shouldBe true
         }
     }
+
+    @Test
+    fun `shared slot draws at most one paper with rest shadow alpha and smooth height`() {
+        SharedSlotPaperCount shouldBe 1
+        SharedSlotShadowAlpha shouldBe 1f
+        interpolatedSlotHeight(72f, 112f, 0f) shouldBe 72f
+        interpolatedSlotHeight(72f, 112f, 0.5f) shouldBe 92f
+        interpolatedSlotHeight(72f, 112f, 1f) shouldBe 112f
+        // Fast reversal from mid-way moves smoothly back toward start height
+        interpolatedSlotHeight(72f, 112f, 0.3f).shouldBeWithinPercentageOf(84f, 0.01)
+    }
+
+    @Test
+    fun `single-side slot fades paper and content together and reverses cleanly`() {
+        for (step in 0..20) {
+            val p = step / 20f
+            singleSideVisibility(p, isBorrowSide = true) shouldBe p
+            singleSideVisibility(p, isBorrowSide = false).shouldBeWithinPercentageOf(1f - p, 0.01)
+        }
+    }
 }

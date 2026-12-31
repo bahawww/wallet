@@ -70,6 +70,7 @@ import com.ivy.ui.kit.ShadowLayerRoom
 import com.ivy.ui.kit.benda.Coupon
 import com.ivy.ui.kit.benda.LoanTicket
 import com.ivy.ui.kit.benda.PaperInk
+import com.ivy.ui.kit.benda.SharedLoanTicket
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.BigPlace
 import com.ivy.ui.kit.component.BigUnit
@@ -325,18 +326,88 @@ fun LoansPage(
     }
 }
 
+/**
+ * Shared slot paper invariant: while switching between two sides that both have a slip at index n,
+ * exactly one paper object and one shadow are drawn at full rest alpha (1f).
+ */
+internal const val SharedSlotPaperCount = 1
+
+internal const val SharedSlotShadowAlpha = 1f
+
+/** Smooth height and alpha for a slot that exists on only one side ([visibility] in 0..1). */
+internal fun singleSideVisibility(progress: Float, isBorrowSide: Boolean): Float {
+    val t = progress.coerceIn(0f, 1f)
+    return if (isBorrowSide) t else 1f - t
+}
+
+internal fun interpolatedSlotHeight(lendHeight: Float, borrowHeight: Float, progress: Float): Float {
+    val t = progress.coerceIn(0f, 1f)
+    return lendHeight + (borrowHeight - lendHeight) * t
+}
+
+private fun LoanScreenState?.isEmptyLoanSide(): Boolean =
+    this != null && !isLoading && open.isEmpty() && paidOff.isEmpty()
+
 @Composable
 private fun EmptySideRow(side: LoanType, sides: SideSnapshots, onAdd: () -> Unit) {
-    SideCrossfade(target = side, sides = sides, shadowRoom = 0.dp) { shown ->
-        val s = sides.stateOf(shown)
-        val isEmpty = s != null && !s.isLoading && s.open.isEmpty() && s.paidOff.isEmpty()
-        if (isEmpty) {
+    val lendEmpty = sides.stateOf(LoanType.LEND).isEmptyLoanSide()
+    val borrowEmpty = sides.stateOf(LoanType.BORROW).isEmptyLoanSide()
+    when {
+        sides.isSwitching && lendEmpty != borrowEmpty -> {
+            SingleEmptySideRow(
+                side = side,
+                isBorrowOnly = borrowEmpty,
+                position = { sides.position.value },
+                onAdd = onAdd,
+            )
+        }
+        lendEmpty && borrowEmpty -> {
             KitRow(
                 title = stringResource(R.string.k3_loan_first),
                 tile = { PlainTile(R.drawable.kit_loan) },
                 onClick = onAdd,
             )
         }
+        else -> {
+            SideCrossfade(target = side, sides = sides, shadowRoom = 0.dp) { shown ->
+                if (sides.stateOf(shown).isEmptyLoanSide()) {
+                    KitRow(
+                        title = stringResource(R.string.k3_loan_first),
+                        tile = { PlainTile(R.drawable.kit_loan) },
+                        onClick = onAdd,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SingleEmptySideRow(
+    side: LoanType,
+    isBorrowOnly: Boolean,
+    position: () -> Float,
+    onAdd: () -> Unit,
+) {
+    val vis = { singleSideVisibility(position(), isBorrowSide = isBorrowOnly) }
+    val isInteractive = (isBorrowOnly && side == LoanType.BORROW) || (!isBorrowOnly && side == LoanType.LEND)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val v = vis()
+                val placeable = measurable.measure(constraints)
+                val height = (placeable.height * v).roundToInt()
+                layout(placeable.width, height) { if (height > 0) placeable.place(0, 0) }
+            }
+            .graphicsLayer { alpha = vis() }
+            .then(if (isInteractive) Modifier else Modifier.clearAndSetSemantics {}),
+    ) {
+        KitRow(
+            title = stringResource(R.string.k3_loan_first),
+            tile = { PlainTile(R.drawable.kit_loan) },
+            onClick = { if (isInteractive) onAdd() },
+        )
     }
 }
 
@@ -349,6 +420,40 @@ private fun PaidSideSection(
     onToggle: () -> Unit,
     onOpen: (LoanItem) -> Unit,
 ) {
+    val lendState = sides.stateOf(LoanType.LEND)
+    val borrowState = sides.stateOf(LoanType.BORROW)
+    val lendHasPaid = lendState != null && !lendState.isLoading && lendState.paidOff.isNotEmpty()
+    val borrowHasPaid = borrowState != null && !borrowState.isLoading && borrowState.paidOff.isNotEmpty()
+    if (sides.isSwitching && lendHasPaid != borrowHasPaid) {
+        val isBorrowOnly = borrowHasPaid
+        val shownState = (if (isBorrowOnly) borrowState else lendState) ?: return
+        val vis = { singleSideVisibility(sides.position.value, isBorrowSide = isBorrowOnly) }
+        val isInteractive = (isBorrowOnly && side == LoanType.BORROW) || (!isBorrowOnly && side == LoanType.LEND)
+        val sidePaid = shownState.paidOff.map { it.slip() }.toImmutableList()
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val v = vis()
+                    val placeable = measurable.measure(constraints)
+                    val height = (placeable.height * v).roundToInt()
+                    layout(placeable.width, height) { if (height > 0) placeable.place(0, 0) }
+                }
+                .kitShadowLayer(ShadowLayerRoom) { alpha = vis() }
+                .then(if (isInteractive) Modifier else Modifier.clearAndSetSemantics {}),
+        ) {
+            PaidOff(
+                items = shownState.paidOff,
+                slips = sidePaid,
+                look = look,
+                isOpen = isOpen,
+                hasGap = shownState.open.isNotEmpty(),
+                onToggle = { if (isInteractive) onToggle() },
+                onOpen = { if (isInteractive) onOpen(it) },
+            )
+        }
+        return
+    }
     SideCrossfade(target = side, sides = sides, shadowRoom = ShadowLayerRoom) { shown ->
         val s = sides.stateOf(shown)
         if (s != null && !s.isLoading && s.paidOff.isNotEmpty()) {
@@ -649,75 +754,50 @@ private fun OverlappingTickets(
     onOpen: (LoanItem) -> Unit,
 ) {
     val locale = kitLocale()
-    val lendHasCoupons =
-        lendItem.sum.rest.signum() > 0 && couponsOf(lendItem.loan, lendItem.sum, locale) { "" }.isNotEmpty()
-    val borrowHasCoupons =
-        borrowItem.sum.rest.signum() > 0 && couponsOf(borrowItem.loan, borrowItem.sum, locale) { "" }.isNotEmpty()
+    val lendCoupons = remember(lendItem, locale) {
+        if (lendItem.sum.rest.signum() > 0) couponsOf(lendItem.loan, lendItem.sum, locale) { "" } else emptyList()
+    }
+    val borrowCoupons = remember(borrowItem, locale) {
+        if (borrowItem.sum.rest.signum() > 0) couponsOf(borrowItem.loan, borrowItem.sum, locale) { "" } else emptyList()
+    }
     val lendSlip = lendItem.slip()
     val borrowSlip = borrowItem.slip()
     val activeItem = if (targetSide == LoanType.BORROW) borrowItem else lendItem
-    val underItem = if (targetSide == LoanType.BORROW) lendItem else borrowItem
-    val activeSlip = if (targetSide == LoanType.BORROW) borrowSlip else lendSlip
-    val underSlip = if (targetSide == LoanType.BORROW) lendSlip else borrowSlip
-    val dirProgress = { if (targetSide == LoanType.BORROW) position() else 1f - position() }
-    Box(Modifier.fillMaxWidth()) {
-        if (!lendHasCoupons && !borrowHasCoupons) {
-            val interaction = remember { MutableInteractionSource() }
-            // Identical paper shape stays opaque with full shadow/outline; text swaps without overlap
-            LoanTicket(
-                coupons = emptyList(),
-                paid = activeItem.sum.paidCoupons,
-                small = true,
-                ink = PaperInk.of(Kit.colors.isDark),
-                text = Kit.type.paint,
-                modifier = Modifier
-                    .sharedFly("pj-${activeItem.loan.id}")
-                    .kitPressScale(interaction)
-                    .clickable(interaction, indication = null) { onOpen(activeItem) },
-            ) {
-                Box(Modifier.fillMaxWidth()) {
-                    SlipHead(
-                        lendSlip,
-                        look.sizes,
-                        look.isStacked,
-                        Modifier
-                            .graphicsLayer { alpha = nonOverlapTextAlphas(position()).outAlpha }
-                            .clearAndSetSemantics {},
-                    )
-                    SlipHead(
-                        borrowSlip,
-                        look.sizes,
-                        look.isStacked,
-                        Modifier
-                            .graphicsLayer { alpha = nonOverlapTextAlphas(position()).inAlpha }
-                            .clearAndSetSemantics {},
-                    )
-                }
-            }
-        } else {
-            // Keep exiting paper opaque underneath while text swaps cleanly without overlapping
-            Ticket(
-                item = underItem,
-                slip = underSlip,
-                look = look,
-                modifier = Modifier
-                    .kitShadowLayer(ShadowLayerRoom) {
-                        alpha = sideCrossfadeAlphas(dirProgress(), bothHaveShape = true).outAlpha
-                    }
+    val said = activeItem.spoken()
+    val interaction = remember { MutableInteractionSource() }
+    // One paper, one shadow, one outline per shared slot; only header and coupon contents cross-fade
+    SharedLoanTicket(
+        lendCoupons = lendCoupons,
+        lendPaid = lendItem.sum.paidCoupons,
+        borrowCoupons = borrowCoupons,
+        borrowPaid = borrowItem.sum.paidCoupons,
+        ink = PaperInk.of(Kit.colors.isDark),
+        text = Kit.type.paint,
+        progress = position,
+        modifier = Modifier
+            .fillMaxWidth()
+            .sharedFly("pj-${activeItem.loan.id}")
+            .kitPressScale(interaction)
+            .clickable(interaction, indication = null) { onOpen(activeItem) }
+            .semantics(mergeDescendants = true) { contentDescription = said },
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            SlipHead(
+                lendSlip,
+                look.sizes,
+                look.isStacked,
+                Modifier
+                    .graphicsLayer { alpha = nonOverlapTextAlphas(position()).outAlpha }
                     .clearAndSetSemantics {},
-                headAlpha = { nonOverlapTextAlphas(dirProgress()).outAlpha },
-            ) {}
-            Ticket(
-                item = activeItem,
-                slip = activeSlip,
-                look = look,
-                modifier = Modifier
-                    .zIndex(1f)
-                    .kitShadowLayer(ShadowLayerRoom) {
-                        alpha = sideCrossfadeAlphas(dirProgress(), bothHaveShape = true).inAlpha
-                    },
-                headAlpha = { nonOverlapTextAlphas(dirProgress()).inAlpha },
-            ) { onOpen(activeItem) }
+            )
+            SlipHead(
+                borrowSlip,
+                look.sizes,
+                look.isStacked,
+                Modifier
+                    .graphicsLayer { alpha = nonOverlapTextAlphas(position()).inAlpha }
+                    .clearAndSetSemantics {},
+            )
         }
     }
 }
