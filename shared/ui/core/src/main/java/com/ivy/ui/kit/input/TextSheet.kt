@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,10 +28,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,8 +43,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
@@ -61,6 +70,7 @@ import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.KitHaptic
 import com.ivy.ui.kit.KitRadius
 import com.ivy.ui.kit.KitSize
+import com.ivy.ui.kit.KitTime
 import com.ivy.ui.kit.component.KitButton
 import com.ivy.ui.kit.component.KitPill
 import com.ivy.ui.kit.component.KitPillSize
@@ -68,7 +78,11 @@ import com.ivy.ui.kit.frame.KitSheet
 import com.ivy.ui.kit.frame.LocalKitOverlay
 import com.ivy.ui.kit.frame.kitBleed
 import com.ivy.ui.kit.kitHaptic
+import com.ivy.ui.kit.kitTween
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
 private val QuickHeight = 52.dp
 private val QuickGap = 8.dp
@@ -320,19 +334,85 @@ private fun Input(
     )
 }
 
-/** From edge to edge, fixed height 52. */
+/** From edge to edge, fixed height 52. [selected] marks the matching pill and scrolls it into view. */
 @Composable
-fun QuickNames(names: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+fun QuickNames(
+    names: List<String>,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    selected: String? = null,
+) {
+    val scroll = rememberScrollState()
+    val positions = remember { mutableStateMapOf<String, Int>() }
+    val side = with(LocalDensity.current) { KitSize.Side.roundToPx() }
+    val isCalm = Kit.calm
+    LaunchedEffect(selected) {
+        val key = selected?.lowercase() ?: return@LaunchedEffect
+        val target = snapshotFlow { positions[key] }.filterNotNull().first()
+        val dest = (target - side).coerceAtLeast(0)
+        if (isCalm) scroll.scrollTo(dest) else scroll.animateScrollTo(dest, kitTween(KitTime.Swap))
+    }
     Row(
         modifier = modifier
             .kitBleed()
             .height(QuickHeight)
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(horizontal = KitSize.Side),
         horizontalArrangement = Arrangement.spacedBy(QuickGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        names.forEach { KitPill(it, { onPick(it) }, size = KitPillSize.Big) }
+        names.forEach {
+            val isSelected = selected != null && it.equals(selected, ignoreCase = true)
+            KitPill(
+                text = it,
+                onClick = { onPick(it) },
+                modifier = Modifier.onGloballyPositioned { coords ->
+                    positions[it.lowercase()] = coords.positionInParent().x.roundToInt()
+                },
+                size = KitPillSize.Big,
+                selected = isSelected,
+            )
+        }
+    }
+}
+
+/** Tracks IME visibility so dismissing the keyboard by back gesture clears the blinking caret. */
+internal class ImeFocusTracker {
+    private var wasImeVisible = false
+
+    fun onImeChanged(isImeVisible: Boolean, isFocused: Boolean): Boolean {
+        return when {
+            isImeVisible -> {
+                wasImeVisible = true
+                false
+            }
+            wasImeVisible && isFocused -> {
+                wasImeVisible = false
+                true
+            }
+            !isFocused -> {
+                wasImeVisible = false
+                false
+            }
+            else -> false
+        }
+    }
+}
+
+/** Clears focus (and the blinking caret) after the phone keyboard is dismissed via back gesture. */
+@Composable
+fun ClearFocusOnKeyboardHide(isFocused: Boolean) {
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val tracker = remember { ImeFocusTracker() }
+    val ime = WindowInsets.ime
+    val isImeVisible by remember(density, ime) {
+        derivedStateOf { ime.getBottom(density) > 0 }
+    }
+    LaunchedEffect(isImeVisible, isFocused) {
+        if (tracker.onImeChanged(isImeVisible, isFocused)) {
+            focusManager.clearFocus(force = true)
+        }
     }
 }
 
@@ -356,8 +436,12 @@ fun NameRow(
 ) {
     val colors = Kit.colors
     val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val interaction = remember { MutableInteractionSource() }
     val row = remember { MutableInteractionSource() }
+    var isFocused by remember { mutableStateOf(false) }
+    ClearFocusOnKeyboardHide(isFocused)
     val field = Kit.type.field
     val typed = field.copy(color = colors.on, fontWeight = FontWeight.SemiBold) // kit-ok: w600 of NameRow
     val iconName = stringResource(R.string.k3_common_a11y_change_icon)
@@ -390,10 +474,19 @@ fun NameRow(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
             ),
+            actions = KeyboardActions(
+                onDone = {
+                    keyboard?.hide()
+                    focusManager.clearFocus(force = true)
+                },
+            ),
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(focus)
-                .onFocusChanged { if (it.isFocused) onFocus() },
+                .onFocusChanged {
+                    isFocused = it.isFocused
+                    if (it.isFocused) onFocus()
+                },
         ) { input ->
             Box(Modifier.heightIn(min = NameField), contentAlignment = Alignment.CenterStart) { input() }
         }
