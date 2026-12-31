@@ -59,10 +59,11 @@ import com.ivy.ui.kit.frame.KitBar
 import com.ivy.ui.kit.frame.KitPage
 import com.ivy.ui.kit.frame.SkeletonBox
 import com.ivy.ui.kit.frame.Skeleton
+import com.ivy.ui.kit.frame.CalendarPaperSpec
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.frame.paneMark
-import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.frame.rememberCalendarFly
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitBillDay
 import com.ivy.ui.kit.kitTween
@@ -189,7 +190,6 @@ private fun NextSubscription(state: MoreState, onClick: () -> Unit) {
         Calendar(
             date = next?.date ?: state.today,
             modifier = Modifier
-                .sharedFly("cal")
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
@@ -222,20 +222,26 @@ private fun spokenNext(today: LocalDate, next: NextBill?): String {
 @Composable
 private fun Calendar(date: LocalDate, modifier: Modifier = Modifier) {
     val ink = PaperInk.of(Kit.colors.isDark)
+    val calFly = rememberCalendarFly(
+        spec = CalendarPaperSpec(radius = 22f, stack = true, ringCount = Rings, ringSide = RingsSide.value),
+        ink = ink,
+    )
     Box(
         modifier
             .width(CalendarWidth)
-            .paperPad(ink)
+            .then(calFly.modifier)
+            .paperPad(ink, show = { !calFly.hideChrome() })
     ) {
         Box(
             Modifier
                 .matchParentSize()
                 .padding(horizontal = RingsSide)
-                .wireRings(Rings)
+                .wireRings(Rings, show = { !calFly.hideChrome() })
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(calFly.contentModifier)
                 .padding(
                     start = CalendarSide,
                     end = CalendarSide,

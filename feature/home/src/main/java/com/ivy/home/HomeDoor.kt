@@ -61,10 +61,11 @@ import com.ivy.ui.kit.component.KitRow
 import com.ivy.ui.kit.component.PlainTile
 import com.ivy.ui.kit.component.kitPressScale
 import com.ivy.ui.kit.KitSign
+import com.ivy.ui.kit.frame.CalendarPaperSpec
 import com.ivy.ui.kit.frame.LocalBaseCurrency
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.money
-import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.frame.rememberCalendarFly
 import com.ivy.ui.kit.input.BillRow
 import com.ivy.ui.kit.kitDate
 import com.ivy.ui.kit.kitTween
@@ -112,8 +113,28 @@ internal fun DoorRow(door: Door, list: HomeList, modifier: Modifier = Modifier) 
 
 /** A tear-off day: the day of the month, or the short name of a month. */
 @Composable
-private fun DayTile(label: String, modifier: Modifier = Modifier) {
-    DateTile(label, PaperInk.of(Kit.colors.isDark), Kit.type.paint, modifier)
+private fun DayTile(
+    label: String,
+    modifier: Modifier = Modifier,
+    flyAsCalendar: Boolean = false,
+) {
+    val ink = PaperInk.of(Kit.colors.isDark)
+    if (flyAsCalendar) {
+        val calFly = rememberCalendarFly(
+            spec = CalendarPaperSpec(radius = 12f, stack = false, ringCount = 2, isPins = true),
+            ink = ink,
+        )
+        DateTile(
+            label = label,
+            ink = ink,
+            text = Kit.type.paint,
+            modifier = modifier.then(calFly.modifier),
+            hideChrome = calFly.hideChrome,
+            contentModifier = calFly.contentModifier,
+        )
+    } else {
+        DateTile(label, ink, Kit.type.paint, modifier)
+    }
 }
 
 @Composable
@@ -141,7 +162,7 @@ private fun SubscriptionsRow(next: BillUi?, list: HomeList, modifier: Modifier =
     KitRow(
         title = stringResource(R.string.k3_common_subscriptions),
         modifier = modifier,
-        tile = { DayTile(day.dayOfMonth.toString(), Modifier.sharedFly("cal")) },
+        tile = { DayTile(day.dayOfMonth.toString(), flyAsCalendar = true) },
         subtitle = below,
         value = next?.let { money(it.amount, it.currency) },
         opens = KitOpens.Page,
@@ -203,7 +224,7 @@ private fun AddSubscriptionRow(list: HomeList, modifier: Modifier = Modifier) {
         KitRow(
             title = title,
             modifier = it,
-            tile = { DayTile(list.shown.today.dayOfMonth.toString(), Modifier.sharedFly("cal")) },
+            tile = { DayTile(list.shown.today.dayOfMonth.toString(), flyAsCalendar = true) },
             onClick = {
                 list.onEvent(HomeEvent.Open(EditPlannedScreen(null, TransactionType.EXPENSE)))
             },

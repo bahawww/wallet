@@ -69,45 +69,65 @@ fun calendarHeight(rows: Int, fontScale: Float, compact: Boolean = false) = top(
  * Taps are the caller's: put a clickable of cell size over each marked day (dayOffset), and two fixed 44 dp month buttons at top 12 (compact 7), right 52 and 8, z above the rings.
  */
 @Composable
-fun TearCalendar(months: List<CalendarMonth>, current: Int, selected: Int, weekdays: List<String>, ink: PaperInk, text: TextStyle, modifier: Modifier = Modifier, compact: Boolean = false, still: Boolean = LocalInspectionMode.current) {
+fun TearCalendar(
+    months: List<CalendarMonth>,
+    current: Int,
+    selected: Int,
+    weekdays: List<String>,
+    ink: PaperInk,
+    text: TextStyle,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    still: Boolean = LocalInspectionMode.current,
+    hideChrome: () -> Boolean = { false },
+    contentModifier: Modifier = Modifier,
+) {
     val fontScale = LocalDensity.current.fontScale
     val m = rememberTextMeasurer(96)
     val h = calendarHeight(months[current].rows, fontScale, compact)
-    Box(modifier.fillMaxWidth().height(h.dp).paperPad(ink)) {
-        for (i in (current - 1).coerceAtLeast(0)..(current + 1).coerceAtMost(months.lastIndex)) key(i) {
-            val up = remember { Animatable(if (i < current) 1f else 0f) }
-            LaunchedEffect(i < current) { val to = if (i < current) 1f else 0f; if (still) up.snapTo(to) else up.animateTo(to, tween(560, easing = PaperEase)) }
-            val under by animateFloatAsState(if (i > current) 1f else 0f, tween(if (still) 0 else 400, easing = PaperEase), label = "")
-            val seen by remember { derivedStateOf { up.value < .999f } }
-            if (seen) Box(
-                Modifier.zIndex((months.size - i).toFloat()).fillMaxWidth().height((if (i > current) h else calendarHeight(months[i].rows, fontScale, compact)).dp)
-                    .graphicsLayer {
-                        transformOrigin = TransformOrigin(.5f, -2f * density / size.height); cameraDistance = 2600f * density / 72f // axis = the wire
-                        rotationX = 128f * up.value
-                        alpha = ((1f - up.value) / .12f).coerceIn(0f, 1f)
-                    }.sheetSides(ink, { up.value }, { under }),
-            ) { MonthPage(months[i], if (i == current) selected else 0, i > 0, i < months.lastIndex, weekdays, ink, text, m, fontScale, compact, still) }
+    Box(modifier.fillMaxWidth().height(h.dp).paperPad(ink, show = { !hideChrome() })) {
+        Box(contentModifier.fillMaxSize()) {
+            for (i in (current - 1).coerceAtLeast(0)..(current + 1).coerceAtMost(months.lastIndex)) key(i) {
+                val up = remember { Animatable(if (i < current) 1f else 0f) }
+                LaunchedEffect(i < current) { val to = if (i < current) 1f else 0f; if (still) up.snapTo(to) else up.animateTo(to, tween(560, easing = PaperEase)) }
+                val under by animateFloatAsState(if (i > current) 1f else 0f, tween(if (still) 0 else 400, easing = PaperEase), label = "")
+                val seen by remember { derivedStateOf { up.value < .999f } }
+                if (seen) Box(
+                    Modifier.zIndex((months.size - i).toFloat()).fillMaxWidth().height((if (i > current) h else calendarHeight(months[i].rows, fontScale, compact)).dp)
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin(.5f, -2f * density / size.height); cameraDistance = 2600f * density / 72f // axis = the wire
+                            rotationX = 128f * up.value
+                            // Hide neighbour sheets during the shared calendar flight so they never bleed through
+                            alpha = if (hideChrome() && i != current) 0f else ((1f - up.value) / .12f).coerceIn(0f, 1f)
+                        }.sheetSides(ink, { up.value }, { under }, hideChrome),
+                ) { MonthPage(months[i], if (i == current) selected else 0, i > 0, i < months.lastIndex, weekdays, ink, text, m, fontScale, compact, still) }
+            }
         }
-        Box(Modifier.zIndex(99f).fillMaxSize().wireRings())
+        Box(Modifier.zIndex(99f).fillMaxSize().wireRings(show = { !hideChrome() }))
     }
 }
 
 /** Front with its shade; past 90 degrees the blank back. */
-private fun Modifier.sheetSides(ink: PaperInk, up: () -> Float, under: () -> Float) = drawWithContent {
-    val r = CornerRadius(22f * density); val u = up(); val b = under()
+private fun Modifier.sheetSides(ink: PaperInk, up: () -> Float, under: () -> Float, hideChrome: () -> Boolean) = drawWithContent {
+    val r = CornerRadius(22f * density); val u = up(); val b = under(); val chrome = !hideChrome()
     if (u * 128f > 90f) {
-        drawRoundRect(Brush.verticalGradient(listOf(ink.paper2, ink.paper)), cornerRadius = r) // mirrored: seen from behind
-        dpSpace { ring(1f, 1f, size.width / density - 1, size.height / density - 1, 21f, ink.edge) }
+        if (chrome) {
+            drawRoundRect(Brush.verticalGradient(listOf(ink.paper2, ink.paper)), cornerRadius = r) // mirrored: seen from behind
+            dpSpace { ring(1f, 1f, size.width / density - 1, size.height / density - 1, 21f, ink.edge) }
+        }
     } else {
-        drawRoundRect(ink.paper, cornerRadius = r); drawContent()
-        val s = Color(0xFF141418)
-        if (u > 0f) { drawRoundRect(Brush.verticalGradient(listOf(s.copy(0f), s.copy(.1f))), cornerRadius = r, alpha = u); dpSpace { ring(0f, 0f, size.width / density, size.height / density, 22f, ink.edge.copy(ink.edge.alpha * u)) } }
-        if (b > 0f) drawRoundRect(Brush.verticalGradient(listOf(s.copy(.16f), s.copy(.03f))), cornerRadius = r, alpha = b)
+        if (chrome) drawRoundRect(ink.paper, cornerRadius = r)
+        drawContent()
+        if (chrome) {
+            val s = Color(0xFF141418)
+            if (u > 0f) { drawRoundRect(Brush.verticalGradient(listOf(s.copy(0f), s.copy(.1f))), cornerRadius = r, alpha = u); dpSpace { ring(0f, 0f, size.width / density, size.height / density, 22f, ink.edge.copy(ink.edge.alpha * u)) } }
+            if (b > 0f) drawRoundRect(Brush.verticalGradient(listOf(s.copy(.16f), s.copy(.03f))), cornerRadius = r, alpha = b)
+        }
     }
 }
 
 /** 11 wire rings, 9 x 22 dp, 28 dp from the sides, 9 dp above the edge. */
-fun Modifier.wireRings(count: Int = 11): Modifier = drawWithCache {
+fun Modifier.wireRings(count: Int = 11, show: () -> Boolean = { true }): Modifier = drawWithCache {
     val img = PaperCache.get("ring$density") {
         bake(17f, 32f) { withOrigin(4f, 3f) {
             drawRoundRect(Color(0xFF2A2A2D).copy(.82f), Offset(-2f, 14f), Size(13f, 11f), CornerRadius(5.5f))
@@ -116,7 +136,11 @@ fun Modifier.wireRings(count: Int = 11): Modifier = drawWithCache {
             drawRoundRect(vGrad(0f, 22f, 0f to Color.White.copy(.55f), .3f to Color.White.copy(0f), .62f to Color.Black.copy(0f), 1f to Color.Black.copy(.42f)), size = Size(9f, 22f), cornerRadius = CornerRadius(4.5f))
         } }
     }
-    onDrawBehind { val w = size.width / density; for (i in 0 until count) drawImage(img, Offset((24f + i * (w - 65f) / (count - 1)) * density, -12f * density)) }
+    onDrawBehind {
+        if (!show()) return@onDrawBehind
+        val w = size.width / density
+        for (i in 0 until count) drawImage(img, Offset((24f + i * (w - 65f) / (count - 1)) * density, -12f * density))
+    }
 }
 
 /** Top left of a day cell in dp; cell = ((w - 24) / 7) x 48. */

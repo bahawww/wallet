@@ -59,8 +59,9 @@ import com.ivy.ui.kit.benda.TearCalendar
 import com.ivy.ui.kit.benda.calendarHeight
 import com.ivy.ui.kit.benda.dayOffset
 import com.ivy.ui.kit.benda.markTilt
+import com.ivy.ui.kit.frame.CalendarPaperSpec
 import com.ivy.ui.kit.frame.kitLocale
-import com.ivy.ui.kit.frame.sharedFly
+import com.ivy.ui.kit.frame.rememberCalendarFly
 import com.ivy.ui.kit.frame.spokenMoney
 import com.ivy.ui.kit.kitBillDay
 import com.ivy.ui.kit.kitLogoOf
@@ -131,16 +132,23 @@ internal fun BillCalendar(
             .swipeMonths(toPrevious, toNext)
     ) {
         val width = maxWidth
+        val ink = PaperInk.of(Kit.colors.isDark)
+        val calFly = rememberCalendarFly(
+            spec = CalendarPaperSpec(radius = 22f, stack = true, ringCount = 11, alignTop = true),
+            ink = ink,
+        )
         Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true)) {
             TearCalendar(
                 months = pages,
                 current = current,
                 selected = picked ?: 0,
                 weekdays = DayOfWeek.entries.map { it.getDisplayName(TextStyle.SHORT_STANDALONE, locale) },
-                ink = PaperInk.of(Kit.colors.isDark),
+                ink = ink,
                 text = Kit.type.paint,
-                modifier = Modifier.sharedFly("cal"),
+                modifier = calFly.modifier,
                 compact = compact,
+                hideChrome = calFly.hideChrome,
+                contentModifier = calFly.contentModifier,
             )
             // Says the new month after it changes
             val title = "${pages[current].name} ${pages[current].year}"

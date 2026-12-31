@@ -76,6 +76,8 @@ import com.ivy.ui.kit.KitPlace
 import com.ivy.ui.kit.KitRoot
 import com.ivy.ui.kit.doubleTapGuard
 import com.ivy.ui.kit.durationMillis
+import com.ivy.ui.kit.frame.CalendarFlightOverlay
+import com.ivy.ui.kit.frame.CalendarFlightState
 import com.ivy.ui.kit.frame.KitFly
 import com.ivy.ui.kit.frame.KitFlyPage
 import com.ivy.ui.kit.frame.LocalKitFly
@@ -192,6 +194,7 @@ fun NavigationRoot(
             val moveFlyKey = remember(state, navigation) {
                 derivedStateOf { activeFlyKey(state.currentState, state.targetState, navigation.change) }
             }
+            val calFlight = remember { CalendarFlightState() }
             transition.AnimatedContent(
                 transitionSpec = { screenTransform(place, pages, edge, calm, tabShift, isRtl) }
             ) { entry ->
@@ -204,13 +207,15 @@ fun NavigationRoot(
                     }
                 }
                 val page = pages.flyOf(id)
-                val fly = remember(this, page, edge, moveFlyKey) {
+                val fly = remember(this, page, edge, moveFlyKey, calFlight, id) {
                     KitFly(
                         transition = this@SharedTransitionLayout,
                         visibility = this,
                         page = page,
                         isEnabled = { !edge.isOn },
                         allows = { key -> isFlyKeyAllowed(key, moveFlyKey.value) },
+                        calendar = calFlight,
+                        pageId = id,
                     )
                 }
                 CompositionLocalProvider(
@@ -223,6 +228,21 @@ fun NavigationRoot(
                     }
                 }
             }
+            CalendarFlightOverlay(
+                state = calFlight,
+                fromId = state.currentState?.id ?: NoScreen,
+                toId = state.targetState?.id ?: NoScreen,
+                isActive = {
+                    isCalendarFlyActive(
+                        calm = calm,
+                        isEdgeBack = edge.isOn,
+                        flyKey = moveFlyKey.value,
+                        current = state.currentState,
+                        target = state.targetState,
+                    )
+                },
+                progress = { state.fraction },
+            )
         }
         if (dialog != null) {
             key(dialog.id) {
@@ -233,6 +253,14 @@ fun NavigationRoot(
         }
     }
 }
+
+private fun isCalendarFlyActive(
+    calm: Boolean,
+    isEdgeBack: Boolean,
+    flyKey: String?,
+    current: ScreenEntry?,
+    target: ScreenEntry?,
+): Boolean = !calm && !isEdgeBack && flyKey == "cal" && current != null && target != null && current !== target
 
 /** A screen of a wide window: beside the rail, or over the whole of it. */
 @Composable

@@ -36,7 +36,12 @@ import kotlinx.coroutines.delay
 internal val PaperEase = CubicBezierEasing(.32f, .72f, 0f, 1f) // Kit.ease
 
 /** White sheet, radius 22, soft lift shadow, and (stack) two more sheets peeking out 5 and 10 dp below. Draws outside its bounds: never clip the parent. */
-fun Modifier.paperPad(ink: PaperInk, stack: Boolean = true, radius: Float = 22f): Modifier = drawWithCache {
+fun Modifier.paperPad(
+    ink: PaperInk,
+    stack: Boolean = true,
+    radius: Float = 22f,
+    show: () -> Boolean = { true },
+): Modifier = drawWithCache {
     val w = size.width / density; val h = size.height / density
     val lift = softShadow(w, h, radius, if (ink.dark) listOf(PaperShade(18f, 34f, -10f, Color.Black.copy(.7f)))
         else listOf(PaperShade(14f, 30f, -10f, Lift.copy(.14f)), PaperShade(1f, 2f, 0f, Lift.copy(.05f))), if (ink.dark) "liftD" else "lift")
@@ -47,6 +52,7 @@ fun Modifier.paperPad(ink: PaperInk, stack: Boolean = true, radius: Float = 22f)
     val rb = Path().set(rrect(3.5f, h - 35.5f, w - 3.5f, h + 5.5f, 0f, 21.5f))
     val line = androidx.compose.ui.graphics.drawscope.Stroke(1f)
     onDrawBehind {
+        if (!show()) return@onDrawBehind
         if (stack) dpSpace {
             drawPath(a, ink.paper2); drawPath(ra, ink.edge, style = line)
             drawPath(b, ink.paper2); drawPath(rb, ink.edge, style = line)

@@ -78,6 +78,8 @@ class KitFly(
     val page: KitFlyPage,
     val isEnabled: () -> Boolean = { true },
     val allows: (String) -> Boolean = { true },
+    val calendar: CalendarFlightState? = null,
+    val pageId: Int = -1,
 )
 
 /** NavigationRoot gives it. Null in a snapshot, in a layer and in two panes. */
