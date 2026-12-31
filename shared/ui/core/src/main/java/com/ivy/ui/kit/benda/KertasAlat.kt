@@ -183,6 +183,54 @@ internal class SoftShadow(private val img: ImageBitmap, private val m: Float, pr
             if (dw > 0 && dh > 0) drawImage(img, IntOffset(sx, sy), IntSize(sw, sh), IntOffset(dx, dy), IntSize(dw, dh), alpha, filterQuality = FilterQuality.Low)
         }
     }
+
+    /**
+     * Draws a full-baked shadow stretched/shrunk vertically to [targetH] dp while keeping the top
+     * shadow anchored at [y] and the bottom shadow anchored at [y] + [targetH] (never shifting
+     * the top edge upward into a dark smudge).
+     */
+    internal fun DrawScope.drawVerticalStretch(
+        w: Float,
+        targetH: Float,
+        x: Float = 0f,
+        y: Float = 0f,
+        alpha: Float = 1f,
+    ) {
+        if (canDrawAt(w, targetH)) {
+            draw(w, targetH, x, y, alpha)
+            return
+        }
+        val d = density
+        val l = ((x - m) * d).roundToInt()
+        val t = ((y - m) * d).roundToInt()
+        val dstH = ((targetH + 2f * m) * d).roundToInt().coerceAtLeast(1)
+        val srcW = img.width
+        val srcH = img.height
+        val dstW = ((w + 2f * m) * d).roundToInt().coerceAtLeast(1)
+        if (dstH >= srcH) {
+            val topSrc = srcH / 2
+            val botSrc = srcH - topSrc
+            val midDst = dstH - srcH
+            if (topSrc > 0) {
+                drawImage(img, IntOffset(0, 0), IntSize(srcW, topSrc), IntOffset(l, t), IntSize(dstW, topSrc), alpha, filterQuality = FilterQuality.Low)
+            }
+            if (midDst > 0) {
+                drawImage(img, IntOffset(0, topSrc), IntSize(srcW, 1), IntOffset(l, t + topSrc), IntSize(dstW, midDst), alpha, filterQuality = FilterQuality.Low)
+            }
+            if (botSrc > 0) {
+                drawImage(img, IntOffset(0, topSrc), IntSize(srcW, botSrc), IntOffset(l, t + topSrc + midDst), IntSize(dstW, botSrc), alpha, filterQuality = FilterQuality.Low)
+            }
+        } else {
+            val topDst = dstH / 2
+            val botDst = dstH - topDst
+            if (topDst > 0) {
+                drawImage(img, IntOffset(0, 0), IntSize(srcW, topDst), IntOffset(l, t), IntSize(dstW, topDst), alpha, filterQuality = FilterQuality.Low)
+            }
+            if (botDst > 0) {
+                drawImage(img, IntOffset(0, srcH - botDst), IntSize(srcW, botDst), IntOffset(l, t + topDst), IntSize(dstW, botDst), alpha, filterQuality = FilterQuality.Low)
+            }
+        }
+    }
 }
 
 /** 1 dp (or [width]) ring just outside a round rect, like box-shadow 0 0 0 1px. */

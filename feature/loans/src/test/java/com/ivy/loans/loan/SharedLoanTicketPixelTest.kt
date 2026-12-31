@@ -324,6 +324,112 @@ class SharedLoanTicketPixelTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    @Test
+    fun `mixed-height ticket across seven frames keeps top shadow steady and horizontal perforations intact`() {
+        Locale.setDefault(Locale.forLanguageTag("id-ID"))
+        TimeZone.setDefault(TimeZone.getTimeZone(KitFixture.Zone))
+        val lendCoupons = listOf(Coupon("28", "Des", "300rb"), Coupon("28", "Jan", "300rb"))
+        val lendSlip = SlipText("Raka", "900 rb dari 1,5 jt", "600.000", isQuiet = false)
+        val borrowSlip = SlipText("Budi", null, "500.000", isQuiet = true)
+        val sevenProgress = listOf(0f, 0.02f, 0.25f, 0.5f, 0.75f, 0.98f, 1f)
+        val failures = mutableListOf<String>()
+
+        for (dark in listOf(false, true)) {
+            val tag = if (dark) "dark" else "light"
+            val lendPair = renderWithHeight(dark, "mix7-rest-lend-$tag") { onH ->
+                RestingSlip(lendCoupons, paid = 0, slip = lendSlip, dark = dark, onHeight = onH)
+            }
+            val borrowPair = renderWithHeight(dark, "mix7-rest-borrow-$tag") { onH ->
+                RestingSlip(emptyList(), paid = 0, slip = borrowSlip, dark = dark, onHeight = onH)
+            }
+            val framesWithH = sevenProgress.associateWith { p ->
+                renderWithHeight(dark, "mix7-shared-$tag-$p") { onH ->
+                    SharedSlip(lendCoupons, 0, lendSlip, emptyList(), 0, borrowSlip, p, dark, onHeight = onH)
+                }
+            }
+            val frames = framesWithH.mapValues { it.value.first }
+            saveSevenFrameStripIfRequested("debts-mixed-7frames-$tag", lendPair.first, borrowPair.first, sevenProgress, frames)
+
+            val ticketLeft = (20 * pxPerDp).roundToInt()
+            val ticketRight = (lendPair.first.width - ticketLeft - 1).coerceAtLeast(ticketLeft)
+            val ticketTop = (48 * pxPerDp).roundToInt()
+            val midX = (ticketLeft + ticketRight) / 2
+            val bg = if (dark) 0 else 255
+            val paper = if (dark) 0x1B else 0xFF
+            val lendA = lendPair.second - (36 * pxPerDp).roundToInt()
+            val borrowA = borrowPair.second
+
+            for (p in sevenProgress) {
+                val img = frames.getValue(p)
+                // Top shadow & outline band above ticketTop must match resting slip (no upward shadow shift)
+                var topWorst = 0
+                var topAt = ""
+                for (y in (ticketTop - 18).coerceAtLeast(0)..ticketTop) {
+                    for (x in ticketLeft..ticketRight) {
+                        val d = pixelDiff(img.getRGB(x, y), borrowPair.first.getRGB(x, y))
+                        if (d > topWorst) {
+                            topWorst = d
+                            topAt = "($x,$y) shared=${hex(img.getRGB(x, y))} rest=${hex(borrowPair.first.getRGB(x, y))}"
+                        }
+                    }
+                }
+                if (topWorst > 2) {
+                    failures += "[mix7 $tag p=$p] top shadow/edge shifted (max diff=$topWorst at $topAt)"
+                }
+
+                // Horizontal perforations along curA must stay open while coupon strip is visible (0.02..0.75)
+                if (p in listOf(0.02f, 0.25f, 0.5f, 0.75f)) {
+                    val curPerfY = ticketTop + (lendA + (borrowA - lendA) * p).roundToInt()
+                    val holeContrast = (midX - 24..midX - 8).maxOf { x ->
+                        (-2..2).maxOf { dy -> maxChannelDiff(img.getRGB(x, curPerfY + dy), paper) }
+                    }
+                    if (holeContrast < 16) {
+                        failures += "[mix7 $tag p=$p] horizontal perforation vanished at y=$curPerfY (contrast=$holeContrast)"
+                    }
+                }
+
+                // Bottom edge at p=0.98 must show perforated bottom teeth, not flat white corners
+                if (p == 0.98f) {
+                    val bottomY = ticketTop + framesWithH.getValue(p).second
+                    val teethRange = (midX - 18..midX + 18).map { x ->
+                        maxChannelDiff(img.getRGB(x, bottomY - 1), bg)
+                    }
+                    if (teethRange.max() - teethRange.min() < 12) {
+                        failures += "[mix7 $tag p=0.98] bottom perforation teeth missing (min=${teethRange.min()} max=${teethRange.max()})"
+                    }
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    private fun saveSevenFrameStripIfRequested(
+        title: String,
+        restLend: BufferedImage,
+        restBorrow: BufferedImage,
+        steps: List<Float>,
+        frames: Map<Float, BufferedImage>,
+    ) {
+        val dirPath = System.getenv("PROOF_DIR") ?: System.getProperty("proof.dir") ?: return
+        val dir = File(dirPath).apply { mkdirs() }
+        val cols = listOf(restLend) + steps.map { frames.getValue(it) } + listOf(restBorrow)
+        val gap = 6
+        val cw = restLend.width
+        val ch = restLend.height
+        val out = BufferedImage(cw * cols.size + gap * (cols.size - 1), ch * 2 + gap, BufferedImage.TYPE_INT_ARGB)
+        val g = out.createGraphics()
+        g.color = java.awt.Color(0x88, 0x88, 0x88)
+        g.fillRect(0, 0, out.width, out.height)
+        val bg = if (title.contains("dark")) 0 else 255
+        cols.forEachIndexed { idx, img ->
+            val x = idx * (cw + gap)
+            g.drawImage(img, x, 0, cw, ch, null)
+            g.drawImage(raiseContrast(img, bg, 6f), x, ch + gap, cw, ch, null)
+        }
+        g.dispose()
+        ImageIO.write(out, "png", File(dir, "$title.png"))
+    }
+
     @androidx.compose.runtime.Composable
     private fun RestingSlip(
         coupons: List<Coupon>,

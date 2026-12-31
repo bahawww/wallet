@@ -534,7 +534,8 @@ private fun SwitchingPaidOff(
     val state = stringResource(
         if (isOpen) R.string.k3_common_a11y_expanded else R.string.k3_common_a11y_collapsed
     )
-    val hasGap = lendState.open.isNotEmpty() || borrowState.open.isNotEmpty()
+    val hasLendGap = lendState.open.isNotEmpty()
+    val hasBorrowGap = borrowState.open.isNotEmpty()
     val lendCountMod = Modifier
         .graphicsLayer { alpha = nonOverlapTextAlphas(position()).outAlpha }
         .then(if (targetSide == LoanType.LEND) Modifier else Modifier.clearAndSetSemantics {})
@@ -542,7 +543,18 @@ private fun SwitchingPaidOff(
         .graphicsLayer { alpha = nonOverlapTextAlphas(position()).inAlpha }
         .then(if (targetSide == LoanType.BORROW) Modifier else Modifier.clearAndSetSemantics {})
     Column {
-        if (hasGap) Spacer(Modifier.height(BeforePaid))
+        if (hasLendGap || hasBorrowGap) {
+            Box(
+                Modifier.layout { measurable, constraints ->
+                    val gapPx = BeforePaid.roundToPx()
+                    val fromH = if (hasLendGap) gapPx else 0
+                    val toH = if (hasBorrowGap) gapPx else 0
+                    val h = (fromH + (toH - fromH) * position().coerceIn(0f, 1f)).roundToInt()
+                    val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                    layout(placeable.width, h) { placeable.place(0, 0) }
+                }
+            )
+        }
         KitRow(
             title = stringResource(R.string.k3_loan_paid_off),
             modifier = Modifier.semantics { stateDescription = state },
@@ -900,6 +912,13 @@ private fun OverlappingTickets(
         modifier = Modifier
             .fillMaxWidth()
             .sharedFly("pj-${activeItem.loan.id}")
+            .paneMark(
+                selected = isPaneSelected { it is LoanDetailsScreen && it.loanId == activeItem.loan.id },
+                radius = 22.dp,
+                top = 6.dp,
+                side = 8.dp,
+                bottom = 6.dp,
+            )
             .kitPressScale(interaction)
             .clickable(interaction, indication = null) { onOpen(activeItem) }
             .semantics(mergeDescendants = true) { contentDescription = said },
