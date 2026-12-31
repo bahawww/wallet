@@ -21,7 +21,6 @@ object PrefsKey {
     const val INCOME = "income_v2"
     const val EXPENSE = "expense_v2"
     const val HIDE_BALANCE = "hideBalance"
-    const val HIDE_INCOME = "hideIncome"
     const val CARDS = "cards"
     const val SETUP = "setup"
     const val NO_BALANCE = "noBalance"
@@ -36,7 +35,6 @@ internal data class BalanceState(
     val income: Double,
     val expense: Double,
     val hideBalance: Boolean,
-    val hideIncome: Boolean,
     /** Back to front, as they are drawn. */
     val cards: List<Int>,
     val unfilled: Boolean,
@@ -54,7 +52,6 @@ internal fun balanceState(prefs: Preferences): BalanceState {
         income = prefs[doublePreferencesKey(PrefsKey.INCOME)] ?: 0.0,
         expense = prefs[doublePreferencesKey(PrefsKey.EXPENSE)] ?: 0.0,
         hideBalance = prefs[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] == true,
-        hideIncome = prefs[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] == true,
         cards = cardsOf(prefs[stringPreferencesKey(PrefsKey.CARDS)].orEmpty()),
         unfilled = prefs[booleanPreferencesKey(PrefsKey.NO_BALANCE)] == true,
     )

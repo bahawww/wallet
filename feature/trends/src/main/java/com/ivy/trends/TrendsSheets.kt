@@ -11,7 +11,6 @@ import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.benda.TrendSheet
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.LocalAmountsHidden
-import com.ivy.ui.kit.frame.LocalIncomeHidden
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.kitAmount
 import com.ivy.ui.kit.kitDate
@@ -47,7 +46,6 @@ internal data class TrendWords(
     val today: LocalDate,
     val fontScale: Float,
     val isHidden: Boolean,
-    val isIncomeHidden: Boolean,
     val todayName: String,
     val yesterdayName: String,
     val averagePerDay: String,
@@ -81,7 +79,6 @@ internal fun trendWords(currency: String, today: LocalDate): TrendWords = TrendW
     today = today,
     fontScale = Kit.type.k,
     isHidden = LocalAmountsHidden.current,
-    isIncomeHidden = LocalIncomeHidden.current,
     todayName = stringResource(R.string.k3_common_today),
     yesterdayName = stringResource(R.string.k3_common_yesterday),
     averagePerDay = stringResource(R.string.k3_trend_average_per_day),
@@ -357,7 +354,7 @@ private fun TrendWords.balanceSheet(
     )
 }
 
-/** Without the income there is only the spending of each month. */
+/** Income and expense difference for each month. */
 private fun TrendWords.differenceSheet(
     trends: Trends,
     window: MonthWindow,
@@ -366,26 +363,21 @@ private fun TrendWords.differenceSheet(
     val months = window.months
     val shown = months[window.rest]
 
-    fun valueOf(month: MonthTrend): Double = if (isIncomeHidden) {
-        month.expense
-    } else {
+    fun valueOf(month: MonthTrend): Double =
         month.income.toBigDecimal().subtract(month.expense.toBigDecimal()).toDouble()
-    }
 
-    fun labelOf(month: MonthTrend): String = when {
-        isIncomeHidden -> expenseOf.format(monthName(month.month))
-        trends.startDay != 1 -> differenceOf.format(rangeName(month.from, month.to))
-        else -> differenceOf.format(monthName(month.month))
+    fun labelOf(month: MonthTrend): String = if (trends.startDay != 1) {
+        differenceOf.format(rangeName(month.from, month.to))
+    } else {
+        differenceOf.format(monthName(month.month))
     }
 
     fun tags(index: Int): List<Pair<String, String>> {
         val month = months[if (index < 0) window.rest else index]
-        val spent = expense to short(month.expense)
-        return if (isIncomeHidden) listOf(spent) else listOf(spent, income to short(month.income))
+        return listOf(expense to short(month.expense), income to short(month.income))
     }
 
-    val sign = if (isIncomeHidden) KitSign.Minus else KitSign.Both
-    val row = if (isIncomeHidden) perMonth else difference
+    val sign = KitSign.Both
     return SheetUi(
         sheet = TrendsSheet.Difference,
         chart = TrendSheet(
@@ -393,11 +385,7 @@ private fun TrendWords.differenceSheet(
             n = months.size,
             last = months.lastIndex,
             rest = window.rest,
-            lines = if (isIncomeHidden) {
-                listOf(window.line { it.expense })
-            } else {
-                listOf(window.line { it.expense }, window.line { it.income })
-            },
+            lines = listOf(window.line { it.expense }, window.line { it.income }),
             topRows = DifferenceRows,
             axis = axis,
             dayName = { shortMonth(months[it].month) },
@@ -407,8 +395,8 @@ private fun TrendWords.differenceSheet(
             first = window.first,
             tags = ::tags,
         ),
-        icon = if (isIncomeHidden) R.drawable.kit_trend_expense else R.drawable.kit_trend_difference,
-        row = row,
+        icon = R.drawable.kit_trend_difference,
+        row = difference,
         rowValue = valueOf(shown),
         label = labelOf(shown),
         value = valueOf(shown),

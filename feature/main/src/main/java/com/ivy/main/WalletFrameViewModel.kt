@@ -33,7 +33,6 @@ class WalletFrameViewModel @Inject constructor(
 ) : ViewModel() {
 
     val hidesAmounts: StateFlow<Boolean> = setting(SharedPrefs.HIDE_CURRENT_BALANCE)
-    val hidesIncome: StateFlow<Boolean> = setting(SharedPrefs.HIDE_INCOME)
 
     /** 7 8 9 above on the keypads. */
     val isCalculatorOrder: StateFlow<Boolean> = features.standardKeypadLayout.enabledFlow(context)

@@ -28,6 +28,7 @@ import com.ivy.ui.R
 import com.ivy.ui.kit.Kit
 import com.ivy.ui.kit.benda.rememberCardMetrics
 import com.ivy.ui.kit.frame.BarIcon
+import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.HoldAction
 import com.ivy.ui.kit.frame.KitBar
 import com.ivy.ui.kit.frame.KitPage
@@ -137,7 +138,11 @@ private fun HomeBar(
             )
         },
         // Without Rp: the currency of the app
-        mini = if (state.isLoading) null else money(bigValue(state, shown)),
+        mini = when {
+            state.isLoading -> null
+            state.hideBalance || (shown.big != BigKind.Spending && state.hideTotalBalance) -> HiddenDots
+            else -> money(bigValue(state, shown))
+        },
         onTitle = onPeriod,
         onSwipeTitle = { isNext ->
             onEvent(if (isNext) HomeEvent.SelectNextMonth else HomeEvent.SelectPreviousMonth)

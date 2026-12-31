@@ -14,7 +14,6 @@ import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.LocalBaseCurrency
-import com.ivy.ui.kit.frame.LocalIncomeHidden
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.frame.sharedFly
@@ -42,7 +41,7 @@ internal fun CategoryRow(
         title = categoryName(line.item),
         modifier = modifier,
         tile = { KitTile(categoryTileOf(line.item), Modifier.sharedFly(flyKeyOf(line.item))) },
-        subtitle = comparisonText(line.change, isIncome, since),
+        subtitle = comparisonText(line.change, since),
         value = money(
             line.amount,
             sign = if (hasPlus && line.amount > 0.0) KitSign.Both else KitSign.Minus,
@@ -97,8 +96,8 @@ internal fun comparedName(period: KitPeriod, startDay: Int): String {
 
 /** "+324 rb dari Nov", "−214 rb", "Sama". [since] only on the first row of the page. */
 @Composable
-private fun comparisonText(change: Double?, isIncome: Boolean, since: String?): String? {
-    if (change == null || isIncome && LocalIncomeHidden.current) return null
+private fun comparisonText(change: Double?, since: String?): String? {
+    if (change == null) return null
     val isSame = abs(change) < SameBelow
     val amount = if (LocalAmountsHidden.current) {
         HiddenDots

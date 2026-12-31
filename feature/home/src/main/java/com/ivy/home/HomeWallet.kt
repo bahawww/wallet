@@ -4,6 +4,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import com.ivy.legacy.ui.kit.rememberAccountFace
 import com.ivy.navigation.AccountsScreen
 import com.ivy.navigation.BudgetScreen
@@ -32,6 +35,8 @@ import com.ivy.ui.kit.benda.PocketText
 import com.ivy.ui.kit.benda.WalletObject
 import com.ivy.ui.kit.component.BigNumber
 import com.ivy.ui.kit.component.KitOpens
+import com.ivy.ui.kit.frame.HiddenDots
+import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.LocalBaseCurrency
 import com.ivy.ui.kit.frame.LocalKitFly
 import com.ivy.ui.kit.frame.heroKey
@@ -91,20 +96,24 @@ internal fun HomeNumber(
     val label = bigLabel(shown)
     val value = bigValue(state, shown)
     val opens = shown.opensAccounts && !state.isLoading
-    BigNumber(
-        value = value.takeUnless { state.isLoading },
-        label = label,
-        modifier = modifier,
-        onClick = if (opens) {
-            { onEvent(HomeEvent.Open(AccountsScreen)) }
-        } else {
-            null
-        },
-        opens = if (opens) KitOpens.Page else KitOpens.Nothing,
-        loadingText = LoadingNumber,
-        isLabelLoading = state.isLoading,
-        flyKey = if (opens) heroKey(label, value, LocalBaseCurrency.current) else null,
-    )
+    val hideTotal = state.hideBalance || (shown.big != BigKind.Spending && state.hideTotalBalance)
+    CompositionLocalProvider(LocalAmountsHidden provides hideTotal) {
+        BigNumber(
+            value = value.takeUnless { state.isLoading },
+            label = label,
+            modifier = modifier,
+            onClick = if (opens) {
+                { onEvent(HomeEvent.Open(AccountsScreen)) }
+            } else {
+                null
+            },
+            opens = if (opens) KitOpens.Page else KitOpens.Nothing,
+            loadingText = LoadingNumber,
+            isLabelLoading = state.isLoading,
+            // Never fly the unhidden total from Accounts onto a hidden Home total
+            flyKey = if (opens && !hideTotal) heroKey(label, value, LocalBaseCurrency.current) else null,
+        )
+    }
 }
 
 @Composable
@@ -116,20 +125,27 @@ internal fun HomeWallet(
     fade: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val hideCards = state.hideBalance || state.hideAccountBalances
     // Back to front
-    val cards = buildList {
-        state.others?.let { add(otherFace(it)) }
-        state.cards.asReversed().forEach { add(rememberAccountFace(it)) }
-    }
+    val cards = walletCardFaces(state, hideCards)
     val canAdd = !state.isLoading &&
         (state.accounts.isEmpty() || state.isNewApp && state.accounts.size < NewAppCards)
     // The pocket opens only on the way to "Akun"
     var toAccounts by rememberSaveable { mutableStateOf(false) }
     val pocketOut = pocketOut(toAccounts)
+    val hiddenSpoken = stringResource(R.string.k3_common_hidden)
     val text: AmountText = { amount, style ->
         BasicText(
             text = amount,
-            modifier = Modifier.graphicsLayer { alpha = fade() },
+            modifier = Modifier
+                .graphicsLayer { alpha = fade() }
+                .then(
+                    if (amount == HiddenDots) {
+                        Modifier.clearAndSetSemantics { contentDescription = hiddenSpoken }
+                    } else {
+                        Modifier
+                    }
+                ),
             style = style,
             softWrap = false,
             maxLines = 1,
@@ -166,9 +182,9 @@ internal fun HomeWallet(
             val lifted = isPaneSelected {
                 it is TransactionsScreen && it.accountId?.toString() == face.key
             }
-            Modifier
-                .sharedFly("cd-${face.key}", above = false)
-                .then(if (lifted) Modifier.offset(y = (-4).dp) else Modifier)
+            // Never fly an unhidden card from Accounts onto a hidden Home card
+            val fly = if (hideCards) Modifier else Modifier.sharedFly("cd-${face.key}", above = false)
+            fly.then(if (lifted) Modifier.offset(y = (-4).dp) else Modifier)
         },
     )
 }
@@ -183,6 +199,20 @@ private fun pocketOut(toAccounts: Boolean): State<Float>? {
         label = "pocket",
     ) {
         if (it == EnterExitState.Visible || !toAccounts) 0f else 1f
+    }
+}
+
+@Composable
+private fun walletCardFaces(state: HomeState, hideCards: Boolean): List<AccountFace> {
+    var othersFace: AccountFace? = null
+    val cardFaces = ArrayList<AccountFace>(state.cards.size)
+    CompositionLocalProvider(LocalAmountsHidden provides hideCards) {
+        state.others?.let { othersFace = otherFace(it) }
+        state.cards.asReversed().forEach { cardFaces.add(rememberAccountFace(it)) }
+    }
+    return buildList(cardFaces.size + if (othersFace != null) 1 else 0) {
+        othersFace?.let(::add)
+        addAll(cardFaces)
     }
 }
 

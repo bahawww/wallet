@@ -156,6 +156,8 @@ internal object HomeFixture {
             startDay = startDay,
             isLoading = false,
             hideBalance = false,
+            hideTotalBalance = false,
+            hideAccountBalances = false,
             isNewApp = isNewApp,
             cards = wallet.cards,
             others = wallet.others,

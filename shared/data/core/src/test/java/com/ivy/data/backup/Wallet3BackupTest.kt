@@ -231,7 +231,8 @@ class Wallet3BackupTest {
     fun `the new switches go into a backup and the secrets of this phone do not`() = runTest {
         val original = Phone()
         val switches = mapOf<String, Any?>(
-            SharedPrefs.HIDE_INCOME to true,
+            SharedPrefs.HIDE_TOTAL_BALANCE to true,
+            SharedPrefs.HIDE_ACCOUNT_BALANCES to true,
             SharedPrefs.START_DATE_OF_MONTH to 25,
             SharedPrefs.ACCOUNTS_OWN_ORDER to true,
             SharedPrefs.NOTIF_DAILY to false,
@@ -256,6 +257,25 @@ class Wallet3BackupTest {
         switches.forEach { (key, value) -> restored.values[key] shouldBe value }
         // One of the four is on
         restored.values[SharedPrefs.SHOW_NOTIFICATIONS] shouldBe true
+    }
+
+    @Test
+    fun `old backups carrying hide_income restore without error and leave it ignored`() = runTest {
+        val backup = IvyWalletCompleteData(
+            sharedPrefs = hashMapOf(
+                SharedPrefs.HIDE_INCOME to "true",
+                SharedPrefs.HIDE_TOTAL_BALANCE to "true",
+                SharedPrefs.HIDE_ACCOUNT_BALANCES to "false",
+            ),
+        )
+        val phone = Phone()
+        phone.values[SharedPrefs.HIDE_INCOME] = false
+
+        phone.useCase.importJson(json.encodeToString(backup))
+
+        phone.values[SharedPrefs.HIDE_INCOME] shouldBe false
+        phone.values[SharedPrefs.HIDE_TOTAL_BALANCE] shouldBe true
+        phone.values[SharedPrefs.HIDE_ACCOUNT_BALANCES] shouldBe false
     }
 
     @Test
@@ -338,7 +358,7 @@ class Wallet3BackupTest {
         phone.transactions.save(kept)
         phone.goals.save(goal)
         phone.settings.save(settings)
-        phone.values[SharedPrefs.HIDE_INCOME] = false
+        phone.values[SharedPrefs.HIDE_TOTAL_BALANCE] = false
         phone.values[SharedPrefs.ACCOUNTS_WITHOUT_BALANCE] = cash.id.toString()
         val valuesBefore = phone.values.toMap()
 
@@ -392,6 +412,7 @@ class Wallet3BackupTest {
                 )
             ),
             sharedPrefs = hashMapOf(
+                SharedPrefs.HIDE_TOTAL_BALANCE to "true",
                 SharedPrefs.HIDE_INCOME to "true",
                 SharedPrefs.NOTIF_DAILY to "true",
             ),

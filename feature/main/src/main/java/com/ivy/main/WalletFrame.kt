@@ -45,7 +45,6 @@ import kotlinx.coroutines.withContext
 fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit) {
     val viewModel: WalletFrameViewModel = viewModel()
     val hidesAmounts by viewModel.hidesAmounts.collectAsState()
-    val hidesIncome by viewModel.hidesIncome.collectAsState()
     val isCalculatorOrder by viewModel.isCalculatorOrder.collectAsState()
     val ivyContext = ivyWalletCtx()
     val screen = navigation.currentScreen
@@ -108,7 +107,6 @@ fun BoxScope.WalletFrame(navigation: Navigation, screens: @Composable () -> Unit
         modifier = Modifier.clipToBounds(),
         state = state,
         hideAmounts = hidesAmounts,
-        hideIncome = hidesIncome,
         baseCurrency = viewModel.baseCurrency,
         isCalculatorOrder = isCalculatorOrder,
         page = screens,

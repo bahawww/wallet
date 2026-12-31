@@ -297,7 +297,7 @@ class BackupDataUseCaseTest {
 
         transactions shouldBe 1
         useCase.generateJsonBackup() shouldBe emptyJson
-        verify(exactly = 12) { sharedPrefs.putBoolean(any(), any()) }
+        verify(exactly = 13) { sharedPrefs.putBoolean(any(), any()) }
     }
 
     @Test

@@ -139,13 +139,32 @@ class HomeViewModel @Inject constructor(
 
         LaunchedEffect(Unit) {
             dataObserver.writeEvents.collect { event ->
-                if (event is DataWriteEvent.TransactionsChange) viewModelScope.launch { reload() }
+                if (event is DataWriteEvent.TransactionsChange || event is DataWriteEvent.AccountChange) {
+                    viewModelScope.launch { reload() }
+                }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            sharedPrefs.flow(SharedPrefs.HIDE_TOTAL_BALANCE, false).collect { hide ->
+                state = state.copy(hideTotalBalance = hide)
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            sharedPrefs.flow(SharedPrefs.HIDE_ACCOUNT_BALANCES, false).collect { hide ->
+                state = state.copy(hideAccountBalances = hide)
             }
         }
 
         val colored = features.showAccountColorsInTransactions.asEnabledState()
+        val snapshot = ivyContext.walletSnapshot
+        val today = timeProvider.localDateNow()
         val current = state
-        return remember(current, colored) { if (colored) current.withAccountColors() else current }
+        return remember(current, colored, snapshot, today) {
+            val synced = applyWalletSnapshot(current, snapshot, today)
+            if (colored) synced.withAccountColors() else synced
+        }
     }
 
     override fun onEvent(event: HomeEvent) {
@@ -196,6 +215,8 @@ class HomeViewModel @Inject constructor(
             startDay = startDay,
             isLoading = true,
             hideBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false),
+            hideTotalBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_TOTAL_BALANCE, false),
+            hideAccountBalances = sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNT_BALANCES, false),
             isNewApp = false,
             cards = persistentListOf(),
             others = null,
@@ -231,6 +252,7 @@ class HomeViewModel @Inject constructor(
         reloadJob?.cancel()
         reloadJob = currentCoroutineContext()[Job]
 
+        val snapshotBefore = ivyContext.walletSnapshot
         val settings = settingsAct(Unit)
         // This method is used to restore the theme when user imports locally backed up data
         ivyContext.switchTheme(theme = settings.theme)
@@ -264,6 +286,8 @@ class HomeViewModel @Inject constructor(
         }
         // As late as possible: the eye can be tapped while this loads
         val hide = shouldHideBalanceAct(Unit)
+        val hideTotal = sharedPrefs.getBoolean(SharedPrefs.HIDE_TOTAL_BALANCE, false)
+        val hideAccounts = sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNT_BALANCES, false)
 
         ivyContext.updateBalances(balances)
         data = loaded
@@ -273,6 +297,8 @@ class HomeViewModel @Inject constructor(
             startDay = startDay,
             isLoading = false,
             hideBalance = hide,
+            hideTotalBalance = hideTotal,
+            hideAccountBalances = hideAccounts,
             isNewApp = isNewApp,
             cards = wallet.cards,
             others = wallet.others,
@@ -295,6 +321,9 @@ class HomeViewModel @Inject constructor(
             firstYear = firstYear,
         )
         ivyContext.isHomeReady = true
+        if (ivyContext.walletSnapshot === snapshotBefore) {
+            ivyContext.updateWalletSnapshot(null)
+        }
     }
 
     /** The first load shows the names before the numbers are there. */

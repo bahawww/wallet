@@ -20,7 +20,8 @@ data class SettingsState(
     val notifyingKinds: ImmutableSet<NotificationKind>?,
     val lockApp: Boolean?,
     val hideBalance: Boolean,
-    val hideIncome: Boolean,
+    val hideTotalBalance: Boolean,
+    val hideAccountBalances: Boolean,
     val backup: BackupValue?,
     val autoBackup: AutoBackupValue,
     /** Not null while "Hapus semua data?" is open. */

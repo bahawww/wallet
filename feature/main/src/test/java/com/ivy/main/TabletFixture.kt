@@ -79,6 +79,8 @@ internal object TabletFixture {
             startDay = 1,
             isLoading = false,
             hideBalance = false,
+            hideTotalBalance = false,
+            hideAccountBalances = false,
             isNewApp = false,
             cards = accounts.toImmutableList(),
             others = null as OtherCards?,

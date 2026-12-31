@@ -188,10 +188,15 @@ private fun Themes(
             KitWindow(
                 floating = KitFloating(KitDock.Tabs, KitTab.Home, hasTemplates = true),
                 hideAmounts = home.hideBalance,
-                hideIncome = state.hideIncome,
                 baseCurrency = state.currencyCode ?: "IDR",
             ) {
-                HomeUi(home, onEvent = {})
+                HomeUi(
+                    home.copy(
+                        hideTotalBalance = state.hideTotalBalance,
+                        hideAccountBalances = state.hideAccountBalances,
+                    ),
+                    onEvent = {},
+                )
             }
         }
     }
@@ -265,9 +270,15 @@ private fun PrivacyRows(
         minHeight = RowMinHeight,
     )
     SwitchRow(
-        title = stringResource(R.string.k3_settings_hide_income),
-        checked = state.hideIncome,
-        onChange = { onEvent(SettingsEvent.SetHideIncome(it)) },
+        title = stringResource(R.string.k3_settings_hide_total_balance),
+        checked = state.hideTotalBalance,
+        onChange = { onEvent(SettingsEvent.SetHideTotalBalance(it)) },
+        minHeight = RowMinHeight,
+    )
+    SwitchRow(
+        title = stringResource(R.string.k3_settings_hide_account_balances),
+        checked = state.hideAccountBalances,
+        onChange = { onEvent(SettingsEvent.SetHideAccountBalances(it)) },
         minHeight = RowMinHeight,
     )
 }

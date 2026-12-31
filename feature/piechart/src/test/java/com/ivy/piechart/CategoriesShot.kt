@@ -256,16 +256,6 @@ class CategoriesShot : KitShot() {
     @Test
     fun hiddenAmounts(): Unit = page("insight-hide", KitFrame.L, open = KitOpen(hidesAmounts = true))
 
-    @Test
-    fun hiddenIncome(): Unit = shot(
-        "insight-tanpa-pemasukan",
-        KitFrame.L,
-        floating = insight,
-        open = KitOpen(scroll = end, hidesIncome = true),
-    ) {
-        AtEnd { Insight(CategoriesFixture.state()) }
-    }
-
     /** Nothing was ever recorded. */
     private fun untouched(): CategoriesPageState {
         val state = CategoriesFixture.state(period = CategoriesFixture.month(YearMonth.of(2027, 1)))

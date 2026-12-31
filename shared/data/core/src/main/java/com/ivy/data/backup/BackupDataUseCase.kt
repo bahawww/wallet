@@ -193,6 +193,12 @@ class BackupDataUseCase @Inject constructor(
         hashmap[SharedPrefs.HIDE_CURRENT_BALANCE] =
             sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false).toString()
 
+        hashmap[SharedPrefs.HIDE_TOTAL_BALANCE] =
+            sharedPrefs.getBoolean(SharedPrefs.HIDE_TOTAL_BALANCE, false).toString()
+
+        hashmap[SharedPrefs.HIDE_ACCOUNT_BALANCES] =
+            sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNT_BALANCES, false).toString()
+
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
             sharedPrefs.getBoolean(
                 SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
@@ -201,9 +207,6 @@ class BackupDataUseCase @Inject constructor(
 
         hashmap[SharedPrefs.AMOLED_DARK_MODE] =
             sharedPrefs.getBoolean(SharedPrefs.AMOLED_DARK_MODE, false).toString()
-
-        hashmap[SharedPrefs.HIDE_INCOME] =
-            sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false).toString()
 
         hashmap[SharedPrefs.START_DATE_OF_MONTH] =
             sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1).toString()
@@ -726,9 +729,10 @@ class BackupDataUseCase @Inject constructor(
             SharedPrefs.SHOW_NOTIFICATIONS,
             SharedPrefs.APP_LOCK_ENABLED,
             SharedPrefs.HIDE_CURRENT_BALANCE,
+            SharedPrefs.HIDE_TOTAL_BALANCE,
+            SharedPrefs.HIDE_ACCOUNT_BALANCES,
             SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
             SharedPrefs.AMOLED_DARK_MODE,
-            SharedPrefs.HIDE_INCOME,
             SharedPrefs.ACCOUNTS_OWN_ORDER,
             SharedPrefs.INTRO_PICK_PENDING,
         )

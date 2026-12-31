@@ -70,7 +70,6 @@ data class KitOpen(
     val isMenu: Boolean = false,
     val swipe: KitAdd? = null,
     val hidesAmounts: Boolean = false,
-    val hidesIncome: Boolean = false,
 )
 
 /** Dock and add button of a tab, or of a page below one ([dock] AddOnly). Templates are there, like in the pictures. */
@@ -163,7 +162,6 @@ open class KitShot {
         floating = floating,
         state = rememberKitWindowState(isMenuOpen = open.isMenu, swipe = open.swipe, toast = open.toast),
         hideAmounts = open.hidesAmounts,
-        hideIncome = open.hidesIncome,
         page = content,
     )
 

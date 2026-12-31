@@ -811,7 +811,8 @@
     <string name="k3_settings_on">Nyala</string>
     <string name="k3_settings_off">Mati</string>
     <string name="k3_settings_privacy">Privasi</string>
-    <string name="k3_settings_hide_income">Hide pemasukan</string>
+    <string name="k3_settings_hide_total_balance">Hide total saldo</string>
+    <string name="k3_settings_hide_account_balances">Hide saldo akun</string>
     <string name="k3_settings_data">Data</string>
     <string name="k3_settings_backup">Backup</string>
     <string name="k3_settings_never">Belum pernah</string>

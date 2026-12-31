@@ -121,7 +121,6 @@ class TemplatesWidgetUpdater @Inject constructor(
     private suspend fun rows(): List<TemplateRow> {
         val hideAll = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false) ||
             sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
-        val hideIncome = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
         val words = RowWords(
             locale = context.resources.configuration.locales[0],
             baseCurrency = currencies.getBaseCurrency().code,
@@ -132,7 +131,7 @@ class TemplatesWidgetUpdater @Inject constructor(
             templateRow(
                 template = it,
                 name = nameOf(it),
-                hideAmount = hideAll || hideIncome && it.entity.type == TransactionType.INCOME,
+                hideAmount = hideAll,
                 words = words,
             )
         }

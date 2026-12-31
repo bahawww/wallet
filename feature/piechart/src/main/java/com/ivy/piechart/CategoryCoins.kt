@@ -41,7 +41,6 @@ import com.ivy.ui.kit.component.KitTile
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.LocalBaseCurrency
-import com.ivy.ui.kit.frame.LocalIncomeHidden
 import com.ivy.ui.kit.frame.kitLocale
 import com.ivy.ui.kit.frame.money
 import com.ivy.ui.kit.frame.spokenMoney
@@ -75,7 +74,7 @@ internal fun CoinColumns(
     modifier: Modifier = Modifier,
 ) {
     val unit = coinUnit(parts.maxOf { it.amount })
-    val isHidden = LocalAmountsHidden.current || isIncome && LocalIncomeHidden.current
+    val isHidden = LocalAmountsHidden.current
     val coin = if (isHidden) HiddenDots else kitShort(unit, LocalBaseCurrency.current, kitLocale())
     val description = stringResource(R.string.k3_insight_a11y_coins, label, spokenMoney(coin))
     val time = rememberCoinDrop(play = !hasDropped, stacks = parts.size)

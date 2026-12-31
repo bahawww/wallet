@@ -173,14 +173,6 @@ class TrendsShot : KitShot() {
     )
 
     @Test
-    fun incomeHidden(): Unit = trends(
-        "tren-tanpa-pemasukan",
-        KitFrame.L,
-        { state(TrendsSheet.Difference) },
-        open = KitOpen(hidesIncome = true),
-    )
-
-    @Test
     fun nothingRecorded(@TestParameter frame: LightDark): Unit =
         trends("tren-kosong", frame.frame, { state(transactions = emptyList()) })
 

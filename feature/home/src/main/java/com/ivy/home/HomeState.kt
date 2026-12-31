@@ -34,6 +34,8 @@ data class HomeState(
     /** Only the accounts and the period are known: no number is shown yet. */
     val isLoading: Boolean,
     val hideBalance: Boolean,
+    val hideTotalBalance: Boolean,
+    val hideAccountBalances: Boolean,
     val isNewApp: Boolean,
     /** What stands in the wallet, front to back. Without a balance: only the name. */
     val cards: ImmutableList<AccountUi>,

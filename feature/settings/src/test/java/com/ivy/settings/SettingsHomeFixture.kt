@@ -65,6 +65,8 @@ internal object SettingsHomeFixture {
             startDay = startDay,
             isLoading = false,
             hideBalance = false,
+            hideTotalBalance = false,
+            hideAccountBalances = false,
             isNewApp = false,
             cards = cards,
             others = null,

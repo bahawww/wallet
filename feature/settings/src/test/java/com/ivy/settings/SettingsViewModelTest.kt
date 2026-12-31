@@ -94,6 +94,23 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `total and account balance hide switches persist to preferences`() {
+        val stored = mutableMapOf<String, Boolean>()
+        val sharedPrefs = mockk<SharedPrefs>(relaxed = true) {
+            every { putBoolean(any(), any()) } answers {
+                stored[firstArg()] = secondArg()
+            }
+        }
+        val vm = createViewModel(sharedPrefs = sharedPrefs)
+
+        vm.onEvent(SettingsEvent.SetHideTotalBalance(true))
+        vm.onEvent(SettingsEvent.SetHideAccountBalances(true))
+
+        stored[SharedPrefs.HIDE_TOTAL_BALANCE] shouldBe true
+        stored[SharedPrefs.HIDE_ACCOUNT_BALANCES] shouldBe true
+    }
+
+    @Test
     fun `the widget is refreshed and the toast sent after all data is deleted`() {
         var isDone = false
 

@@ -10,7 +10,8 @@ sealed interface SettingsEvent {
     data class SetName(val newName: String) : SettingsEvent
     data class SetTheme(val theme: Theme) : SettingsEvent
     data class SetHideCurrentBalance(val hideCurrentBalance: Boolean) : SettingsEvent
-    data class SetHideIncome(val hideIncome: Boolean) : SettingsEvent
+    data class SetHideTotalBalance(val hideTotalBalance: Boolean) : SettingsEvent
+    data class SetHideAccountBalances(val hideAccountBalances: Boolean) : SettingsEvent
     data class SetStartDateOfMonth(val startDate: Int) : SettingsEvent
 
     /** [onEmpty] when there is nothing to put in the file. */

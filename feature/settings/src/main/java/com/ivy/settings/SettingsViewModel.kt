@@ -90,7 +90,8 @@ class SettingsViewModel @Inject constructor(
     private var notifyingKinds by mutableStateOf<ImmutableSet<NotificationKind>?>(null)
     private var lockApp by mutableStateOf<Boolean?>(null)
     private var hideBalance by mutableStateOf(false)
-    private var hideIncome by mutableStateOf(false)
+    private var hideTotalBalance by mutableStateOf(false)
+    private var hideAccountBalances by mutableStateOf(false)
     private var lastBackupAt by mutableStateOf<Long?>(null)
     private var deletion by mutableStateOf<DeletePrompt?>(null)
     private var isDeleting by mutableStateOf(false)
@@ -112,7 +113,8 @@ class SettingsViewModel @Inject constructor(
             notifyingKinds = notifyingKinds,
             lockApp = lockApp,
             hideBalance = hideBalance,
-            hideIncome = hideIncome,
+            hideTotalBalance = hideTotalBalance,
+            hideAccountBalances = hideAccountBalances,
             backup = backupValue(lastBackupAt, automatic?.lastSuccess),
             autoBackup = autoBackupValue(automatic),
             deletion = deletion,
@@ -132,9 +134,14 @@ class SettingsViewModel @Inject constructor(
                 putPrivacy(SharedPrefs.HIDE_CURRENT_BALANCE, event.hideCurrentBalance)
             }
 
-            is SettingsEvent.SetHideIncome -> {
-                hideIncome = event.hideIncome
-                putPrivacy(SharedPrefs.HIDE_INCOME, event.hideIncome)
+            is SettingsEvent.SetHideTotalBalance -> {
+                hideTotalBalance = event.hideTotalBalance
+                putPrivacy(SharedPrefs.HIDE_TOTAL_BALANCE, event.hideTotalBalance)
+            }
+
+            is SettingsEvent.SetHideAccountBalances -> {
+                hideAccountBalances = event.hideAccountBalances
+                putPrivacy(SharedPrefs.HIDE_ACCOUNT_BALANCES, event.hideAccountBalances)
             }
 
             is SettingsEvent.SetStartDateOfMonth -> setStartDateOfMonth(event.startDate)
@@ -163,7 +170,8 @@ class SettingsViewModel @Inject constructor(
         notifyingKinds = notifyingKinds()
         lockApp = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
         hideBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
-        hideIncome = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
+        hideTotalBalance = sharedPrefs.getBoolean(SharedPrefs.HIDE_TOTAL_BALANCE, false)
+        hideAccountBalances = sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNT_BALANCES, false)
         lastBackupAt = sharedPrefs.getLong(SharedPrefs.LAST_BACKUP_AT, 0L)
     }
 

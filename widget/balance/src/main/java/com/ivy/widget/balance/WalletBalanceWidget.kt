@@ -207,8 +207,6 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
             this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
             this[booleanPreferencesKey(PrefsKey.HIDE_BALANCE)] =
                 sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
-            this[booleanPreferencesKey(PrefsKey.HIDE_INCOME)] =
-                sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
             this[doublePreferencesKey(PrefsKey.BALANCE)] = balance.toDouble()
             this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
             this[doublePreferencesKey(PrefsKey.INCOME)] = incomeExpense.income.toDouble()

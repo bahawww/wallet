@@ -69,7 +69,6 @@ import com.ivy.ui.kit.KitSign
 import com.ivy.ui.kit.frame.HiddenDots
 import com.ivy.ui.kit.frame.LocalAmountsHidden
 import com.ivy.ui.kit.frame.LocalBaseCurrency
-import com.ivy.ui.kit.frame.LocalIncomeHidden
 import com.ivy.ui.kit.frame.Skeleton
 import com.ivy.ui.kit.frame.SkeletonBox
 import com.ivy.ui.kit.frame.heroEdge
@@ -111,7 +110,7 @@ private const val DigitFrom = .22f
  * Under Hide saldo the number is dots; a typed one is not.
  * [rises] = another value comes from below, from the first digit that is not the same (Nabung).
  */
-@Suppress("CyclomaticComplexMethod")
+@Suppress("CyclomaticComplexMethod", "UnusedParameter")
 @Composable
 fun BigNumber(
     value: Double?,
@@ -137,7 +136,7 @@ fun BigNumber(
     end: (@Composable () -> Unit)? = null,
     loadingWaits: Boolean = true,
 ) {
-    val isHidden = typed == null && (LocalAmountsHidden.current || isIncome && LocalIncomeHidden.current)
+    val isHidden = typed == null && LocalAmountsHidden.current
     val symbol = when (unit) {
         BigUnit.Code -> if (currency == "IDR") kitSymbol(currency) else currency
         BigUnit.Symbol -> kitSymbol(currency)

@@ -317,7 +317,7 @@ private fun Month(state: BalanceState) {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
     val room = (LocalSize.current.width.value - MonthSpace) / 2
-    val income = if (state.hideBalance || state.hideIncome) {
+    val income = if (state.hideBalance) {
         Hidden
     } else {
         widgetMoney(state.income, state.currency, locale)

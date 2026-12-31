@@ -21,10 +21,6 @@ const val HiddenDots = "••••••"
 @SuppressLint("ComposeCompositionLocalUsage")
 val LocalAmountsHidden = staticCompositionLocalOf { false }
 
-/** "Hide pemasukan" of Setting. */
-@SuppressLint("ComposeCompositionLocalUsage")
-val LocalIncomeHidden = staticCompositionLocalOf { false }
-
 @SuppressLint("ComposeCompositionLocalUsage")
 val LocalBaseCurrency = staticCompositionLocalOf { "IDR" }
 
@@ -34,9 +30,9 @@ fun kitLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /**
  * Every amount of the app goes through here, or through BigNumber: "28.000", "−USD 2,99", or [HiddenDots]. The code stands
- * there only for another currency than the one of the app. [isIncome] = also hidden by Hide pemasukan.
+ * there only for another currency than the one of the app.
  */
-@Suppress("ReturnCount")
+@Suppress("ReturnCount", "UnusedParameter")
 @Composable
 @ReadOnlyComposable
 fun money(
@@ -45,7 +41,7 @@ fun money(
     sign: KitSign = KitSign.Minus,
     isIncome: Boolean = false,
 ): String {
-    if (LocalAmountsHidden.current || isIncome && LocalIncomeHidden.current) return HiddenDots
+    if (LocalAmountsHidden.current) return HiddenDots
     val amount = kitAmount(value, currency, kitLocale(), sign)
     if (currency == LocalBaseCurrency.current) return amount
     val digits = amount.trimStart('+', '\u2212')

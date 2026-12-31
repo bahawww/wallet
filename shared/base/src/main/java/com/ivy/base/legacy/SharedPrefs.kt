@@ -30,6 +30,10 @@ class SharedPrefs @Inject constructor(
         const val SHOW_NOTIFICATIONS = "show_notifications"
         const val AMOLED_DARK_MODE = "amoled_dark_mode"
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
+        const val HIDE_TOTAL_BALANCE = "hide_total_balance"
+        const val HIDE_ACCOUNT_BALANCES = "hide_account_balances"
+
+        /** Legacy key kept so old backups/prefs are never deleted; no longer used. */
         const val HIDE_INCOME = "hide_income"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"
 

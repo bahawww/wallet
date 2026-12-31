@@ -28,7 +28,8 @@ class SettingsShot : KitShot() {
         notifyingKinds = persistentSetOf(),
         lockApp = false,
         hideBalance = false,
-        hideIncome = false,
+        hideTotalBalance = false,
+        hideAccountBalances = false,
         backup = BackupValue.Never,
         autoBackup = AutoBackupValue.Off,
         deletion = null,
@@ -58,7 +59,11 @@ class SettingsShot : KitShot() {
     private fun Screen(state: SettingsState, sheet: SettingsSheet, isNotifying: Boolean) {
         SettingsUi(
             state = state,
-            home = SettingsHomeFixture.state(state.startDay ?: 1).copy(hideBalance = state.hideBalance),
+            home = SettingsHomeFixture.state(state.startDay ?: 1).copy(
+                hideBalance = state.hideBalance,
+                hideTotalBalance = state.hideTotalBalance,
+                hideAccountBalances = state.hideAccountBalances,
+            ),
             clock = "17.20",
             isNotifying = isNotifying,
             onEvent = {},

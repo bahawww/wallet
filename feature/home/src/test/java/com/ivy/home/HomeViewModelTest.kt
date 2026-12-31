@@ -64,6 +64,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Before
 import org.junit.Test
 import java.math.BigDecimal
@@ -101,6 +102,7 @@ class HomeViewModelTest {
     @Before
     fun setup() {
         appContext = mockk<Context>(relaxed = true)
+        every { sharedPrefs.flow(any(), any()) } returns emptyFlow()
         ivyContext = IvyWalletCtx()
         coEvery { hideBalanceAct(Unit) } returns false
         val settingsAct = mockk<SettingsAct>()
@@ -174,6 +176,19 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `an account change reloads Home`() {
+        val added = account(name = "Blu")
+        viewModel.runAsyncTest { state ->
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            coEvery { accountRepository.findAll() } returns listOf(wallet, added, outside, euro, gold)
+
+            dataObserver.post(DataWriteEvent.SaveAccounts(listOf(added)))
+
+            eventually(5.seconds) { state().cards.map { it.name }.toSet() shouldBe setOf("Wallet", "Blu") }
+        }
+    }
+
+    @Test
     fun `an entry that a widget records is in the balance at once`() {
         viewModel.runAsyncTest { state ->
             eventually(5.seconds) { state().isLoading shouldBe false }
@@ -195,6 +210,20 @@ class HomeViewModelTest {
 
             eventually(5.seconds) { state().hideBalance shouldBe true }
             verify { sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, true) }
+        }
+    }
+
+    @Test
+    fun `hide total and account balance switches are read before the first frame`() {
+        every { sharedPrefs.getBoolean(SharedPrefs.HIDE_TOTAL_BALANCE, false) } returns true
+        every { sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNT_BALANCES, false) } returns true
+
+        viewModel.runAsyncTest { state ->
+            state().hideTotalBalance shouldBe true
+            state().hideAccountBalances shouldBe true
+            eventually(5.seconds) { state().isLoading shouldBe false }
+            state().hideTotalBalance shouldBe true
+            state().hideAccountBalances shouldBe true
         }
     }
 
